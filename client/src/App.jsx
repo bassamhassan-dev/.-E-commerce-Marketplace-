@@ -12,6 +12,7 @@ import {
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
 import { BrandWindow } from './components/home/BrandWindow';
+import { SectionNotice } from './components/home/SectionNotice';
 import { ShelfSkeletons } from './components/home/ShelfSkeletons';
 import { ShopDoor } from './components/home/ShopDoor';
 
@@ -93,6 +94,9 @@ export default function App() {
   // behind its own flag: `VITE_LEGACY_WINDOW=on npm run build:client`.
   const legacyWindow = import.meta.env.VITE_LEGACY_WINDOW === 'on';
   const [promos, setPromos] = useState(null);
+  const [promosFailed, setPromosFailed] = useState(false);
+  const [promosAttempt, setPromosAttempt] = useState(0);
+  const [gridAttempt, setGridAttempt] = useState(0);
   const [strip, setStrip] = useState(null);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
   const [grid, setGrid] = useState({
@@ -141,9 +145,17 @@ export default function App() {
     loadBrandWindow().then((next) => {
       if (alive) setBrandWindow(next);
     });
-    loadPromos().then((next) => {
-      if (alive && next) setPromos(next);
-    });
+    setPromosFailed(false);
+    loadPromos()
+      .then((next) => {
+        if (alive) setPromos(next || []);
+      })
+      .catch(() => {
+        if (alive) {
+          setPromos([]);
+          setPromosFailed(true);
+        }
+      });
     loadStrip().then((next) => {
       if (alive) setStrip(next);
     });
@@ -153,7 +165,7 @@ export default function App() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [promosAttempt]);
   const { message } = useToast();
 
   useEffect(() => {
@@ -202,7 +214,7 @@ export default function App() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [category, storeFilter, query, page, sort]);
+  }, [category, storeFilter, query, page, sort, gridAttempt]);
 
   /* Keep the address bar in step with what is on screen. */
   useEffect(() => {
@@ -356,25 +368,14 @@ export default function App() {
               sits: that is the row's own order field. */}
           {sections === null ? <ShelfSkeletons /> : null}
           {sectionsFailed ? (
-            <section
-              className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5"
-              role="alert"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3.5">
-                <p className="text-[14px] font-bold">
-                  الرفوف مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSections(null);
-                    setSectionsAttempt((n) => n + 1);
-                  }}
-                  className="inline-flex min-h-[38px] items-center rounded-pill bg-gold px-4 font-head text-[13.5px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong active:scale-[0.98]"
-                >
-                  حاول تاني
-                </button>
-              </div>
+            <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
+              <SectionNotice
+                message="الرفوف مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
+                onRetry={() => {
+                  setSections(null);
+                  setSectionsAttempt((n) => n + 1);
+                }}
+              />
             </section>
           ) : null}
           {(sections || []).map((section) =>
@@ -421,7 +422,19 @@ export default function App() {
             )
           ) : null}
 
-          <PromoSlider cards={promos ?? undefined} onPick={pickCategory} />
+          {promosFailed ? (
+            <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
+              <SectionNotice
+                message="العروض مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
+                onRetry={() => {
+                  setPromos(null);
+                  setPromosAttempt((n) => n + 1);
+                }}
+              />
+            </section>
+          ) : promos === null ? null : (
+            <PromoSlider cards={promos} onPick={pickCategory} />
+          )}
           <ProductGrid
             items={grid.items}
             chips={grid.chips}
@@ -448,6 +461,7 @@ export default function App() {
             pages={grid.pages}
             loadingMore={grid.loadingMore}
             onMore={loadMore}
+            onRetry={() => setGridAttempt((n) => n + 1)}
             onOpen={openProduct}
           />
           <TrustStrip />
