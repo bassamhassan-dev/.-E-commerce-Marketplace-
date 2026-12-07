@@ -7,6 +7,7 @@ import {
   reactivateUser,
   suspendUser,
 } from '../../api/admin';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage } from '../../lib/adminError';
 import { toArabicDigits } from '../../lib/format';
@@ -71,6 +72,8 @@ export function UsersScreen() {
   const [suspending, setSuspending] = useState(null);
   const [reason, setReason] = useState('');
   const toast = useToast();
+  // The signed-in admin's own row offers nothing the server will refuse.
+  const { user: me } = useAuth();
 
   const load = useCallback(() => {
     setError(null);
@@ -209,7 +212,7 @@ export function UsersScreen() {
                   <select
                     className="h-[34px] rounded-sm border border-line bg-surface2 px-2 text-[12px] font-bold text-body"
                     value={row.role}
-                    disabled={busy || row.status === 'deleted'}
+                    disabled={busy || row.status === 'deleted' || row.id === me?.id}
                     onChange={(event) =>
                       act(
                         () => changeUserRole(row.id, event.target.value),
@@ -231,7 +234,7 @@ export function UsersScreen() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={busy}
+                      disabled={busy || row.id === me?.id}
                       onClick={() => act(() => reactivateUser(row.id), 'الحساب رجع يشتغل')}
                     >
                       تفعيل
@@ -241,7 +244,7 @@ export function UsersScreen() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={busy}
+                      disabled={busy || row.id === me?.id}
                       onClick={() => askSuspend(row)}
                     >
                       إيقاف
@@ -272,7 +275,7 @@ export function UsersScreen() {
                       type="button"
                       variant="quiet"
                       size="sm"
-                      disabled={busy || row.status === 'deleted'}
+                      disabled={busy || row.status === 'deleted' || row.id === me?.id}
                       onClick={() => setConfirming(row.id)}
                     >
                       مسح
