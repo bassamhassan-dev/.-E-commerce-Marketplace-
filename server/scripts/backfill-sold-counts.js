@@ -60,7 +60,11 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error('Backfill failed:', error.message);
-  process.exitCode = 1;
-});
+// Only when run as a script: the test imports the function above, and importing
+// it must not open a database connection of its own.
+if (process.argv[1] && process.argv[1].endsWith('backfill-sold-counts.js')) {
+  main().catch((error) => {
+    console.error('Backfill failed:', error.message);
+    process.exitCode = 1;
+  });
+}

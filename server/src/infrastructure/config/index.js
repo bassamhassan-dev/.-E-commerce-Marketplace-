@@ -94,6 +94,10 @@ const envSchema = z.object({
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
+  // The API document and its Swagger UI. On everywhere except production, where
+  // it is opt-in: a deployment that has not asked for it answers 404.
+  DOCS_ENABLED: optionalBool,
+
   GEMINI_API_KEY: z.string().trim().optional(),
   AI_MODEL: z.string().trim().default('gemini-2.5-flash'),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
@@ -217,6 +221,10 @@ function toConfig(values) {
     log: {
       level: values.LOG_LEVEL,
       pretty: values.NODE_ENV === 'development',
+    },
+
+    docs: {
+      enabled: values.DOCS_ENABLED ?? !isProduction,
     },
   };
 }

@@ -131,8 +131,10 @@ export function orderedSections(sections) {
   if (!Array.isArray(sections) || sections.length === 0) return HOME_SECTIONS.map((s) => s.key);
 
   const known = new Map(HOME_SECTIONS.map((section) => [section.key, section]));
+  const seen = new Set();
   const ordered = sections
     .filter((section) => known.has(section.key) && section.isVisible !== false)
+    .filter((section) => (seen.has(section.key) ? false : seen.add(section.key)))
     .sort((a, b) => a.order - b.order)
     .map((section) => section.key);
 

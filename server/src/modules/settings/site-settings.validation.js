@@ -96,6 +96,10 @@ export const saveSiteSettingsSchema = z
         }),
       )
       .max(20)
+      // One row per section: a section listed twice would draw twice.
+      .refine((list) => new Set(list.map((section) => section.key)).size === list.length, {
+        message: 'A section can only appear once',
+      })
       .optional(),
   })
   .refine((value) => Object.keys(value).length > 0, { message: 'Nothing to save' });
