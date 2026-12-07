@@ -96,7 +96,7 @@ export function ConfirmAction({
                 : 'bg-gold text-ink hover:bg-gold-strong hover:shadow-gold',
               /* While it counts the button is inert, so it is drawn as a quiet
                  surface with readable ink rather than a washed-out gold. */
-              held && 'cursor-not-allowed bg-surface2 text-muted shadow-none hover:bg-surface2 hover:shadow-none',
+              held && 'cursor-not-allowed bg-surface2 text-body shadow-none hover:bg-surface2 hover:shadow-none',
             )}
           >
             {confirmLabel}
