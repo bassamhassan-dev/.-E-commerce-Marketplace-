@@ -133,6 +133,33 @@ const PROMOS = [
     sub: { ar: 'أذرع تحكم وإكسسوارات', en: 'Controllers and accessories' },
     target: { kind: 'category', slug: 'gaming' },
   },
+  {
+    /* Switched off, so the list shows the inactive mark on the screen he opens. */
+    key: 'winter-off',
+    order: 7,
+    tone: 'ink2',
+    image: '/img/hero-home.jpg',
+    alt: 'أدوات منزلية',
+    kicker: { ar: 'عرض الشتا', en: 'Winter' },
+    title: { ar: 'عرض الشتا اللي فات', en: 'Last winter' },
+    sub: { ar: 'قفلناه خلاص', en: 'Switched off' },
+    target: { kind: 'category', slug: 'home-kitchen' },
+    isActive: false,
+  },
+  {
+    /* Still switched on, but its window closed, so the list shows the out-of-window mark. */
+    key: 'eid-offer',
+    order: 8,
+    tone: 'gold',
+    image: '/img/p-headphones.jpg',
+    alt: 'سماعات رأس',
+    kicker: { ar: 'عرض العيد', en: 'Eid' },
+    title: { ar: 'عرض العيد خلص', en: 'Eid offer, over' },
+    sub: { ar: 'المدة خلصت من أسبوع', en: 'Window closed a week ago' },
+    target: { kind: 'category', slug: 'electronics' },
+    startsAt: new Date(Date.now() - 40 * 86400000),
+    endsAt: new Date(Date.now() - 7 * 86400000),
+  },
 ];
 
 /**
@@ -277,7 +304,18 @@ async function seed() {
       }
     }
 
-    for (const [category, slug, sku, ar, en, description, price, compareAtPrice, stock, photo] of PRODUCTS) {
+    for (const [
+      category,
+      slug,
+      sku,
+      ar,
+      en,
+      description,
+      price,
+      compareAtPrice,
+      stock,
+      photo,
+    ] of PRODUCTS) {
       const shop = shops.get(shopForRoot.get(rootOf.get(category)));
       const photos = PHOTOS[category] || [];
 
@@ -329,7 +367,9 @@ async function seed() {
         key: card.key,
         placement: PROMO_PLACEMENT.RAIL,
         order: card.order,
-        isActive: true,
+        isActive: card.isActive ?? true,
+        startsAt: card.startsAt ?? null,
+        endsAt: card.endsAt ?? null,
         tone: card.tone,
         image: { url: card.image, alt: card.alt },
         kicker: card.kicker,

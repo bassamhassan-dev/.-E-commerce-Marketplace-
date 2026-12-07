@@ -10,6 +10,12 @@ import { AppError } from '../../shared/errors/app-error.js';
  * credentials (tests, a fresh clone). When it is not configured, the signing
  * endpoint answers 503 instead of pretending, and nothing half-works.
  */
+const MISSING_CLOUDINARY_SETTINGS = [
+  'CLOUDINARY_CLOUD_NAME',
+  'CLOUDINARY_API_KEY',
+  'CLOUDINARY_API_SECRET',
+];
+
 export function createImageStorage({ config, logger }) {
   const settings = config.cloudinary;
   const enabled = Boolean(settings?.cloudName && settings?.apiKey && settings?.apiSecret);
@@ -27,7 +33,17 @@ export function createImageStorage({ config, logger }) {
     if (!enabled) {
       throw new AppError(
         'IMAGE_UPLOAD_UNAVAILABLE',
-        'Image uploads are not configured on this server yet',
+        'Image uploads are not configured on this server: set CLOUDINARY_CLOUD_NAME, ' +
+          'CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in server/.env, then restart the API',
+        {
+          // Nothing secret here: it is the name of a setting that is missing,
+          // and the person looking at the screen is the one who can add it.
+          expose: true,
+          details: MISSING_CLOUDINARY_SETTINGS.map((name) => ({
+            field: name,
+            message: 'not set',
+          })),
+        },
       );
     }
 

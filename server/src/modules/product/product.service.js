@@ -515,7 +515,78 @@ export function createProductService({ logger, inventory, imageStorage }) {
     return { status: PRODUCT_STATUS.PUBLISHED, store: { $in: activeStores } };
   }
 
-  async function listPublic({ category, store, q, minPrice, maxPrice, sort, page, limit }) {
+  /**
+   * The deals query: products whose compareAtPrice is genuinely above their
+   * price, biggest cut first.
+   *
+   * A product with no compareAtPrice never appears, and neither does one whose
+   * compareAtPrice equals its price: a "deals" list that quietly contains
+   * full-price items is how a customer stops believing the prices. The threshold
+   * is used as given, never clamped.
+   */
+  async function discountedPage({ filter, threshold, sort, page, limit }) {
+    const pipeline = [
+      { $match: filter },
+      { $unwind: '$variants' },
+      {
+        $match: {
+          'variants.isActive': true,
+          'variants.price': { $gt: 0 },
+          $expr: { $gt: ['$variants.compareAtPrice', '$variants.price'] },
+        },
+      },
+      {
+        $addFields: {
+          discount: {
+            $multiply: [
+              {
+                $divide: [
+                  { $subtract: ['$variants.compareAtPrice', '$variants.price'] },
+                  '$variants.compareAtPrice',
+                ],
+              },
+              100,
+            ],
+          },
+        },
+      },
+      { $match: { discount: { $gte: threshold } } },
+      {
+        $group: { _id: '$_id', discount: { $max: '$discount' }, newest: { $max: '$publishedAt' } },
+      },
+      { $sort: sort === 'discount' ? { discount: -1, _id: 1 } : { newest: -1, _id: 1 } },
+      {
+        $facet: {
+          rows: [{ $skip: (page - 1) * limit }, { $limit: limit }],
+          total: [{ $count: 'count' }],
+        },
+      },
+    ];
+
+    const [result] = await Product.aggregate(pipeline);
+    const ids = (result?.rows ?? []).map((row) => row._id);
+    const total = result?.total?.[0]?.count ?? 0;
+
+    if (ids.length === 0) return { items: [], meta: meta(page, limit, total) };
+
+    const found = await Product.find({ _id: { $in: ids } }).populate('store', 'name slug');
+    const byId = new Map(found.map((product) => [String(product._id), product]));
+    const items = ids.map((id) => byId.get(String(id))).filter(Boolean);
+
+    return { items, meta: meta(page, limit, total) };
+  }
+
+  async function listPublic({
+    category,
+    store,
+    q,
+    minPrice,
+    maxPrice,
+    sort,
+    minDiscount,
+    page,
+    limit,
+  }) {
     const filter = await publicFilter();
     let impossible = false;
 
@@ -567,6 +638,18 @@ export function createProductService({ logger, inventory, imageStorage }) {
     if (maxPrice !== undefined) filter.priceFrom = { $lte: maxPrice };
 
     if (impossible) return { items: [], meta: meta(page, limit, 0) };
+
+    // The deals path: asked for by sort, or by a discount floor. Either way a
+    // product needs a real discount to be here, so the floor is at least 1%.
+    if (sort === 'discount' || minDiscount !== undefined) {
+      return discountedPage({
+        filter,
+        threshold: Math.max(minDiscount ?? 1, 1),
+        sort,
+        page,
+        limit,
+      });
+    }
 
     const [items, total] = await Promise.all([
       Product.find(filter)

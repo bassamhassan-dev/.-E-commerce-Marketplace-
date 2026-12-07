@@ -23,7 +23,27 @@ import { useEffect, useState } from 'react';
 
 export const HOME = '/';
 
+const ADMIN_PROMOS = /^\/admin\/promos(?:\/([^/]+))?\/?$/;
+const ADMIN_BLOCKS = /^\/admin\/merch\/blocks(?:\/([^/]+))?\/?$/;
+
+/** /admin/promos, /admin/promos/new, /admin/promos/<id>: the same three shapes twice. */
+function adminParams(found) {
+  if (!found) return null;
+
+  const part = found[1] ? decodeURIComponent(found[1]) : null;
+  if (!part) return {};
+  if (part === 'new') return { create: true };
+
+  return { id: part };
+}
+
 const ROUTES = [
+  { name: 'admin-promos', match: (path) => adminParams(ADMIN_PROMOS.exec(path)) },
+  { name: 'admin-blocks', match: (path) => adminParams(ADMIN_BLOCKS.exec(path)) },
+  {
+    name: 'admin-promos',
+    match: (path) => (path === '/admin' || path === '/admin/' ? {} : null),
+  },
   {
     name: 'product',
     match: (path) => {

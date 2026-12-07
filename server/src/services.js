@@ -37,7 +37,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     order: createOrderService({ inventory, ledger }),
     return: createReturnService({ ledger }),
     search: createSearchService(),
-    merch: createMerchService({ logger }),
+    merch: createMerchService({ logger, imageStorage }),
     ledger,
   };
 }

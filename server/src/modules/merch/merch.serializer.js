@@ -32,6 +32,47 @@ export function serializePromo(promo) {
   };
 }
 
+/** The admin sees the switch and the window, which the storefront never does. */
+export function serializePromoAdmin(promo) {
+  return {
+    ...serializePromo(promo),
+    placement: promo.placement,
+    order: promo.order,
+    isActive: promo.isActive,
+    startsAt: promo.startsAt ?? null,
+    endsAt: promo.endsAt ?? null,
+    createdAt: promo.createdAt ?? null,
+    updatedAt: promo.updatedAt ?? null,
+  };
+}
+
+/** A shelf as the admin edits it: the rule or the list, and when it runs. */
+export function serializeDealBlockAdmin(block) {
+  return {
+    id: String(block._id),
+    key: block.key,
+    order: block.order,
+    isActive: block.isActive,
+    startsAt: block.startsAt ?? null,
+    endsAt: block.endsAt ?? null,
+    title: localized(block.title),
+    source: block.source,
+    query: block.query
+      ? {
+          categorySlug: block.query.categorySlug ?? null,
+          storeSlug: block.query.storeSlug ?? null,
+          minDiscountPercent: block.query.minDiscountPercent ?? 0,
+          sort: block.query.sort ?? null,
+          limit: block.query.limit ?? null,
+        }
+      : null,
+    productIds: (block.productIds ?? []).map((id) => String(id)),
+    promoId: block.promo ? String(block.promo) : null,
+    createdAt: block.createdAt ?? null,
+    updatedAt: block.updatedAt ?? null,
+  };
+}
+
 /**
  * One product on a shelf. The crossed-out price is the variant's own
  * compareAtPrice, paired with the cheapest active variant's price, so the two

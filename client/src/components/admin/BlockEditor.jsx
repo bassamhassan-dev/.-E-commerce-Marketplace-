@@ -1,0 +1,571 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, Loader2, Plus, X } from 'lucide-react';
+
+import {
+  createBlock,
+  listBlocks,
+  listPromos,
+  loadAdminProducts,
+  loadCategoryTree,
+  previewBlock,
+  updateBlock,
+} from '../../api/admin';
+import { useToast } from '../../context/ToastContext';
+import { adminMessage, fieldErrors } from '../../lib/adminError';
+import { toArabicDigits } from '../../lib/format';
+import { fromLocalInput, toLocalInput } from '../../lib/adminStatus';
+import { navigate } from '../../lib/router';
+import { Button } from '../ui/button';
+import { AdminLayout } from './AdminLayout';
+import { Chips, dayInWords, Field, Section, Toggle } from './fields';
+import { ResolutionBadge } from './ResolutionBadge';
+
+const MAX_PRODUCTS = 12;
+
+const SOURCES = [
+  { value: 'query', label: 'قاعدة' },
+  { value: 'curated', label: 'منتجات مختارة' },
+];
+
+const SORTS = [
+  { value: 'newest', label: 'الأحدث' },
+  { value: 'price_asc', label: 'الأرخص' },
+  { value: 'price_desc', label: 'الأغلى' },
+];
+
+const EMPTY = {
+  key: '',
+  title: { ar: '', en: '' },
+  source: 'query',
+  isActive: true,
+  categorySlug: '',
+  storeSlug: '',
+  minDiscountPercent: '',
+  sort: 'newest',
+  limit: '',
+  productIds: [],
+  promoId: '',
+  startsAt: '',
+  endsAt: '',
+};
+
+function localizedPair(value) {
+  const ar = (value.ar || '').trim();
+  const en = (value.en || '').trim();
+
+  if (!ar) return null;
+
+  return en ? { ar, en } : { ar };
+}
+
+function fromRow(row) {
+  const query = row.query || {};
+
+  return {
+    key: row.key || '',
+    title: { ar: (row.title && row.title.ar) || '', en: (row.title && row.title.en) || '' },
+    source: row.source || 'query',
+    isActive: row.isActive !== false,
+    categorySlug: query.categorySlug || '',
+    storeSlug: query.storeSlug || '',
+    minDiscountPercent: Number.isFinite(query.minDiscountPercent) ? String(query.minDiscountPercent) : '',
+    sort: query.sort || 'newest',
+    limit: Number.isFinite(query.limit) ? String(query.limit) : '',
+    productIds: row.productIds || [],
+    promoId: row.promoId || '',
+    startsAt: toLocalInput(row.startsAt),
+    endsAt: toLocalInput(row.endsAt),
+  };
+}
+
+/** Only what was filled in, so the server's defaults do the rest. */
+function bodyFrom(form) {
+  const body = {
+    key: form.key.trim(),
+    title: localizedPair(form.title),
+    source: form.source,
+    isActive: form.isActive,
+    promoId: form.promoId || null,
+    startsAt: fromLocalInput(form.startsAt),
+    endsAt: fromLocalInput(form.endsAt),
+  };
+
+  if (form.source === 'curated') {
+    body.productIds = form.productIds;
+    return body;
+  }
+
+  const query = {};
+  if (form.categorySlug) query.categorySlug = form.categorySlug;
+  if (form.storeSlug.trim()) query.storeSlug = form.storeSlug.trim();
+  if (form.minDiscountPercent !== '') query.minDiscountPercent = Number(form.minDiscountPercent);
+  if (form.limit !== '') query.limit = Number(form.limit);
+  if (form.sort) query.sort = form.sort;
+  body.query = query;
+
+  return body;
+}
+
+function flattenCategories(nodes, depth = 0, into = []) {
+  for (const node of nodes) {
+    into.push({ slug: node.slug, label: `${'— '.repeat(depth)}${node.name.ar}`, isActive: node.isActive });
+    if (node.children && node.children.length) flattenCategories(node.children, depth + 1, into);
+  }
+
+  return into;
+}
+
+/**
+ * One shelf, with its answer visible while it is being built.
+ *
+ * The preview strip asks the server the same question the storefront will ask,
+ * for a shelf nobody has saved yet: a rule that finds nothing says so before the
+ * admin walks away thinking he built something.
+ */
+export function BlockEditor({ blockId }) {
+  const [form, setForm] = useState(EMPTY);
+  const [loading, setLoading] = useState(Boolean(blockId));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [promos, setPromos] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [search, setSearch] = useState('');
+  const [preview, setPreview] = useState(null);
+  const [previewError, setPreviewError] = useState(null);
+  const toast = useToast();
+
+  useEffect(() => {
+    listPromos()
+      .then(setPromos)
+      .catch(() => setPromos([]));
+    loadCategoryTree()
+      .then((tree) => setCategories(flattenCategories(tree)))
+      .catch(() => setCategories([]));
+    loadAdminProducts()
+      .then(setProducts)
+      .catch(() => setProducts([]));
+
+    if (!blockId) return;
+
+    listBlocks()
+      .then((rows) => {
+        const row = rows.find((item) => item.id === blockId);
+        if (!row) {
+          setError('الرف ده مش موجود. يمكن اتشال من حد تاني.');
+          return;
+        }
+        setForm(fromRow(row));
+        setPreview(row.resolution);
+      })
+      .catch((problem) => setError(adminMessage(problem)))
+      .finally(() => setLoading(false));
+  }, [blockId]);
+
+  function update(path, value) {
+    setForm((current) => {
+      const next = { ...current };
+      const parts = path.split('.');
+      let cursor = next;
+
+      for (let index = 0; index < parts.length - 1; index += 1) {
+        cursor[parts[index]] = { ...cursor[parts[index]] };
+        cursor = cursor[parts[index]];
+      }
+      cursor[parts[parts.length - 1]] = value;
+
+      return next;
+    });
+  }
+
+  const body = useMemo(() => bodyFrom(form), [form]);
+  const readyForPreview =
+    form.key.trim().length >= 2 &&
+    (form.title.ar || '').trim().length >= 2 &&
+    (form.source === 'query' || form.productIds.length > 0);
+
+  useEffect(() => {
+    if (!readyForPreview) {
+      setPreview(null);
+      setPreviewError(null);
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      previewBlock(body)
+        .then((resolution) => {
+          setPreview(resolution);
+          setPreviewError(null);
+        })
+        .catch((problem) => {
+          setPreview(null);
+          setPreviewError(adminMessage(problem));
+        });
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [body, readyForPreview]);
+
+  const productName = (id) => {
+    const found = products.find((item) => item.id === id);
+    return found ? found.name.ar : id;
+  };
+
+  const results = search.trim()
+    ? products
+        .filter((item) => {
+          const needle = search.trim().toLowerCase();
+          return (
+            (item.name.ar || '').toLowerCase().includes(needle) ||
+            (item.name.en || '').toLowerCase().includes(needle)
+          );
+        })
+        .slice(0, 8)
+    : [];
+
+  function addProduct(id) {
+    if (form.productIds.includes(id) || form.productIds.length >= MAX_PRODUCTS) return;
+    update('productIds', [...form.productIds, id]);
+    setSearch('');
+  }
+
+  async function save() {
+    if (saving) return;
+
+    setSaving(true);
+    setError(null);
+    setErrors({});
+
+    try {
+      if (blockId) await updateBlock(blockId, body);
+      else await createBlock(body);
+
+      toast.show(blockId ? 'التعديلات اتحفظت' : 'الرف اتضاف');
+      navigate('/admin/merch/blocks');
+    } catch (problem) {
+      setErrors(fieldErrors(problem));
+      setError(adminMessage(problem));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <AdminLayout
+      current="blocks"
+      title={blockId ? 'تعديل رف' : 'رف جديد'}
+      subtitle="الرف إما قاعدة بتتحسب دلوقتي، أو قائمة منتجات مختارة بترتيبها."
+      action={
+        <Button
+          type="button"
+          variant="quiet"
+          size="sm"
+          onClick={() => navigate('/admin/merch/blocks')}
+        >
+          <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          رجوع للقائمة
+        </Button>
+      }
+    >
+      {loading ? <p className="text-[13px] text-muted">بنحمّل الرف…</p> : null}
+
+      {error ? (
+        <div className="mb-4 rounded-md border border-danger/40 bg-danger-tint p-4 text-[13px] font-bold text-danger">
+          {error}
+        </div>
+      ) : null}
+
+      {!loading ? (
+        <div className="flex flex-col gap-4">
+          <Section title="الرف" description="اسم الرف في الكود، والعنوان اللي بيتكتب فوق المنتجات.">
+            <Field
+              id="key"
+              label="key"
+              value={form.key}
+              onChange={(event) => update('key', event.target.value)}
+              placeholder="flash-deals"
+              error={errors.key}
+              dir="ltr"
+            />
+            <div className="flex items-center justify-between gap-3 rounded-sm bg-surface2 px-3 py-2.5">
+              <div>
+                <p className="font-head text-[12.5px] font-extrabold text-body">ظاهر على المتجر</p>
+                <p className="text-[11.5px] text-muted">الرف المقفول بيفضل هنا ومش بيظهر للزوار.</p>
+              </div>
+              <Toggle
+                checked={form.isActive}
+                onChange={(value) => update('isActive', value)}
+                label="ظاهر على المتجر"
+              />
+            </div>
+            <Field
+              id="title-ar"
+              label="العنوان (عربي)"
+              value={form.title.ar}
+              onChange={(event) => update('title.ar', event.target.value)}
+              error={errors['title.ar']}
+            />
+            <Field
+              id="title-en"
+              label="العنوان (إنجليزي)"
+              value={form.title.en}
+              onChange={(event) => update('title.en', event.target.value)}
+              error={errors['title.en']}
+              dir="ltr"
+            />
+            <div className="sm:col-span-2">
+              <span className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
+                الرف بيتبني إزاي
+              </span>
+              <Chips
+                value={form.source}
+                onChange={(value) => update('source', value)}
+                options={SOURCES}
+                label="مصدر الرف"
+              />
+            </div>
+          </Section>
+
+          {form.source === 'query' ? (
+            <Section title="القاعدة" description="بتتحسب لحظة العرض، فأي منتج جديد مطابق بيظهر لوحده.">
+              <div>
+                <label
+                  htmlFor="categorySlug"
+                  className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted"
+                >
+                  القسم
+                </label>
+                <select
+                  id="categorySlug"
+                  value={form.categorySlug}
+                  onChange={(event) => update('categorySlug', event.target.value)}
+                  className="h-[44px] w-full rounded-sm border border-line bg-surface2 px-3 text-[14px] text-body outline-none focus:border-gold focus:ring-2 focus:ring-gold/25"
+                >
+                  <option value="">كل الأقسام</option>
+                  {categories.map((category) => (
+                    <option key={category.slug} value={category.slug}>
+                      {category.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Field
+                id="storeSlug"
+                label="متجر واحد (اختياري)"
+                value={form.storeSlug}
+                onChange={(event) => update('storeSlug', event.target.value)}
+                placeholder="slug المتجر"
+                error={errors['query.storeSlug']}
+                dir="ltr"
+              />
+              <Field
+                id="minDiscountPercent"
+                label="أقل خصم %"
+                type="number"
+                min="0"
+                max="90"
+                value={form.minDiscountPercent}
+                onChange={(event) => update('minDiscountPercent', event.target.value)}
+                error={errors['query.minDiscountPercent']}
+                hint="من 0 لـ 90. أي رقم بره المدى بيترفض، مش بيتقصّ."
+              />
+              <Field
+                id="limit"
+                label="أقصى عدد منتجات"
+                type="number"
+                min="1"
+                max={MAX_PRODUCTS}
+                value={form.limit}
+                onChange={(event) => update('limit', event.target.value)}
+                error={errors['query.limit']}
+              />
+              <div className="sm:col-span-2">
+                <span className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
+                  الترتيب
+                </span>
+                <Chips
+                  value={form.sort}
+                  onChange={(value) => update('sort', value)}
+                  options={SORTS}
+                  label="ترتيب المنتجات"
+                />
+              </div>
+            </Section>
+          ) : (
+            <Section
+              title="المنتجات"
+              description={`اختار من ${toArabicDigits(2)} لـ ${toArabicDigits(MAX_PRODUCTS)} منتج، والترتيب هنا هو ترتيبها على المتجر.`}
+            >
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="product-search"
+                  className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted"
+                >
+                  دوّر على منتج
+                </label>
+                <input
+                  id="product-search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="اسم المنتج"
+                  className="h-[44px] w-full rounded-sm border border-line bg-surface2 px-3.5 text-[14px] text-body outline-none placeholder:text-placeholder focus:border-gold focus:ring-2 focus:ring-gold/25"
+                />
+                {results.length > 0 ? (
+                  <ul className="mt-2 flex flex-col gap-1 rounded-sm border border-line bg-surface p-1">
+                    {results.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() => addProduct(item.id)}
+                          className="flex w-full items-center justify-between gap-2 rounded-xs px-2.5 py-2 text-start text-[12.5px] text-body transition-colors hover:bg-surface2"
+                        >
+                          <span>{item.name.ar}</span>
+                          <Plus className="h-4 w-4 text-muted" strokeWidth={2} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {search.trim() && results.length === 0 ? (
+                  <p className="mt-2 text-[11.5px] text-muted">مفيش منتج بالاسم ده.</p>
+                ) : null}
+              </div>
+
+              <div className="sm:col-span-2">
+                <p className="mb-1.5 font-head text-[12px] font-extrabold text-muted">
+                  المختار ({form.productIds.length})
+                </p>
+                {form.productIds.length === 0 ? (
+                  <p className="text-[12px] text-muted">لسه مفيش منتجات. الرف محتاج اتنين على الأقل.</p>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {form.productIds.map((id, index) => (
+                      <li
+                        key={id}
+                        className="flex items-center justify-between gap-2 rounded-sm border border-line bg-surface2 px-2.5 py-2"
+                      >
+                        <span className="text-[12.5px] text-body">
+                          {index + 1}. {productName(id)}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="شيل المنتج"
+                          onClick={() =>
+                            update(
+                              'productIds',
+                              form.productIds.filter((item) => item !== id),
+                            )
+                          }
+                          className="grid h-7 w-7 place-items-center rounded-xs text-muted transition-colors hover:bg-surface hover:text-danger"
+                        >
+                          <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {errors.productIds ? (
+                  <p className="mt-1.5 text-[11.5px] font-bold text-danger">{errors.productIds}</p>
+                ) : null}
+              </div>
+            </Section>
+          )}
+
+          <Section title="الكارت" description="كارت عرض بيتحط جنب الرف، لو حبيت.">
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="promoId"
+                className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted"
+              >
+                الكارت المرتبط
+              </label>
+              <select
+                id="promoId"
+                value={form.promoId}
+                onChange={(event) => update('promoId', event.target.value)}
+                className="h-[44px] w-full rounded-sm border border-line bg-surface2 px-3 text-[14px] text-body outline-none focus:border-gold focus:ring-2 focus:ring-gold/25"
+              >
+                <option value="">من غير كارت</option>
+                {promos.map((promo) => (
+                  <option key={promo.id} value={promo.id}>
+                    {promo.title.ar}
+                    {promo.isActive ? '' : ' (مقفول)'}
+                  </option>
+                ))}
+              </select>
+              {errors.promoId ? (
+                <p className="mt-1.5 text-[11.5px] font-bold text-danger">{errors.promoId}</p>
+              ) : null}
+            </div>
+          </Section>
+
+          <Section title="المدة" description="سيبها فاضية والرف يفضل شغّال على طول.">
+            <Field
+              id="startsAt"
+              echo={dayInWords(form.startsAt, 'يبدأ')}
+              label="يبدأ"
+              type="datetime-local"
+              value={form.startsAt}
+              onChange={(event) => update('startsAt', event.target.value)}
+              error={errors.startsAt}
+            />
+            <Field
+              id="endsAt"
+              echo={dayInWords(form.endsAt, 'ينتهي')}
+              label="يخلص"
+              type="datetime-local"
+              value={form.endsAt}
+              onChange={(event) => update('endsAt', event.target.value)}
+              error={errors.endsAt}
+              hint="لازم يكون بعد البداية."
+            />
+          </Section>
+
+          <section className="rounded-md border border-line bg-surface p-4 shadow-1">
+            <h2 className="font-head text-[13.5px] font-extrabold text-body">الرف هيظهر إيه؟</h2>
+            {!readyForPreview ? (
+              <p className="mt-2 text-[12px] text-muted">
+                اكتب الـ key والعنوان، والرف يوريك اللي هيظهر بيه على المتجر.
+              </p>
+            ) : previewError ? (
+              <p className="mt-2 text-[12px] font-bold text-danger">{previewError}</p>
+            ) : preview ? (
+              <div className="mt-2">
+                <ResolutionBadge resolution={preview} verbose />
+                {preview.renders ? (
+                  <p className="mt-1.5 text-[11.5px] text-muted">
+                    ده اللي الرف بيجيبه دلوقتي، من غير ما تحفظ.
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-2 text-[12px] text-muted">بنحسب…</p>
+            )}
+          </section>
+
+          <div className="sticky bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface p-3 shadow-2">
+            <p className="text-[11.5px] text-muted">الحفظ بيرجعك للقائمة، والترتيب بيتظبط من هناك.</p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="quiet"
+                size="sm"
+                onClick={() => navigate('/admin/merch/blocks')}
+                disabled={saving}
+              >
+                إلغاء
+              </Button>
+              <Button type="button" size="sm" onClick={save} disabled={saving}>
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                ) : null}
+                حفظ
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </AdminLayout>
+  );
+}

@@ -1,0 +1,165 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+
+import { listBlocks, reorderBlocks, setBlockActive } from '../../api/admin';
+import { useToast } from '../../context/ToastContext';
+import { adminMessage } from '../../lib/adminError';
+import { stateBadge, windowLabel } from '../../lib/adminStatus';
+import { navigate } from '../../lib/router';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { AdminLayout } from './AdminLayout';
+import { Toggle } from './fields';
+import { ResolutionBadge } from './ResolutionBadge';
+import { SortableRows } from './SortableRows';
+
+/** The rule, in one line the admin can check against what he meant. */
+export function ruleSummary(block) {
+  if (block.source === 'curated') {
+    return `${block.productIds.length} منتجات مختارة`;
+  }
+
+  const query = block.query || {};
+  const bits = [query.categorySlug ? `قسم ${query.categorySlug}` : 'كل الأقسام'];
+
+  if (query.storeSlug) bits.push(`متجر ${query.storeSlug}`);
+  if (query.minDiscountPercent) bits.push(`خصم ${query.minDiscountPercent}%+`);
+  if (query.limit) bits.push(`حتى ${query.limit} منتجات`);
+
+  return bits.join(' · ');
+}
+
+/**
+ * The shelves, each with the answer to "would this show anything?".
+ *
+ * The badge is the point of this screen. A shelf that resolves to nothing is
+ * dropped by the storefront silently, so the only place the reason can be seen is
+ * here, next to the shelf it belongs to.
+ */
+export function BlockScreen() {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  const load = useCallback(() => {
+    setError(null);
+    listBlocks()
+      .then(setRows)
+      .catch((problem) => setError(adminMessage(problem)));
+  }, []);
+
+  useEffect(load, [load]);
+
+  async function toggle(row) {
+    setBusy(true);
+    try {
+      const updated = await setBlockActive(row.id, !row.isActive);
+      setRows((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      toast.show(updated.isActive ? 'الرف اتشغّل' : 'الرف اتقفل، ومش هيظهر على المتجر');
+    } catch (problem) {
+      toast.show(adminMessage(problem));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reorder(ids) {
+    try {
+      setRows(await reorderBlocks(ids));
+    } catch (problem) {
+      toast.show(adminMessage(problem));
+      load();
+    }
+  }
+
+  return (
+    <AdminLayout
+      current="blocks"
+      title="أرفف العروض"
+      subtitle="كل رف إما قاعدة بتتحسب لحظة العرض، أو قائمة منتجات مختارة. الترتيب هنا هو ترتيب الأرفف على المتجر."
+      action={
+        <Button type="button" size="sm" onClick={() => navigate('/admin/merch/blocks/new')}>
+          <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+          رف جديد
+        </Button>
+      }
+    >
+      {error ? (
+        <div className="rounded-md border border-danger/40 bg-danger-tint p-4 text-[13px] font-bold text-danger">
+          {error}
+        </div>
+      ) : null}
+
+      {rows === null && !error ? <p className="text-[13px] text-muted">بنحمّل الأرفف…</p> : null}
+
+      {rows !== null && rows.length === 0 ? (
+        <div className="rounded-md border border-line bg-surface p-8 text-center shadow-1">
+          <p className="font-head text-[15px] font-extrabold text-body">مفيش أرفف لسه</p>
+          <p className="mt-1.5 text-[12.5px] text-muted">
+            الرف بيجمع منتجات تحت عنوان واحد، إما بقاعدة أو باختيار يدوي.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            className="mt-4"
+            onClick={() => navigate('/admin/merch/blocks/new')}
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+            رف جديد
+          </Button>
+        </div>
+      ) : null}
+
+      {rows !== null && rows.length > 0 ? (
+        <SortableRows
+          items={rows}
+          onReorder={reorder}
+          busy={busy}
+          renderRow={(row) => {
+            const state = stateBadge(row);
+
+            return (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-[170px] flex-1">
+                  <p className="font-head text-[13.5px] font-extrabold text-body">{row.title.ar}</p>
+                  <p className="mt-0.5 text-[11.5px] text-muted">{ruleSummary(row)}</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge kind={row.source === 'curated' ? 'link' : 'tint'}>
+                    {row.source === 'curated' ? 'منتجات مختارة' : 'قاعدة'}
+                  </Badge>
+                  <Badge kind={state.tone}>{state.label}</Badge>
+                </div>
+
+                <div className="min-w-[190px]">
+                  <ResolutionBadge resolution={row.resolution} verbose />
+                </div>
+
+                <p className="text-[11.5px] text-muted">{windowLabel(row)}</p>
+
+                <div className="ms-auto flex items-center gap-2">
+                  <Toggle
+                    checked={row.isActive}
+                    disabled={busy}
+                    label={row.isActive ? 'اقفل الرف' : 'شغّل الرف'}
+                    onChange={() => toggle(row)}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(`/admin/merch/blocks/${row.id}`)}
+                  >
+                    تعديل
+                  </Button>
+                </div>
+              </div>
+            );
+          }}
+        />
+      ) : null}
+    </AdminLayout>
+  );
+}

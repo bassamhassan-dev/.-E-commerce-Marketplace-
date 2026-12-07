@@ -1,3 +1,5 @@
+import { AppError } from '../../shared/errors/app-error.js';
+import { recordAuditEntry } from '../audit/audit-log.service.js';
 import { Category } from '../category/category.model.js';
 import { Product } from '../product/product.model.js';
 import { PRODUCT_STATUS } from '../product/product.states.js';
@@ -23,7 +25,7 @@ function clamp(value, min, max) {
  * expired is simply not returned. The client never hides a live row and never
  * shows a dead one, because it never sees a dead one.
  */
-export function createMerchService({ logger }) {
+export function createMerchService({ logger, imageStorage }) {
   /** Switched on, and inside its window when it has one. */
   function live(now) {
     return {
@@ -177,5 +179,302 @@ export function createMerchService({ logger }) {
     return resolved;
   }
 
-  return { promos, sections };
+  // ------------------------------------------------------------------ admin
+
+  /**
+   * Reordering is one write, not a loop of writes: the list the admin sent is
+   * the order, and an id that is not in the collection is a mistake to refuse
+   * rather than a row to skip silently.
+   */
+  async function reorderModel({ model, ids }) {
+    if (new Set(ids).size !== ids.length) {
+      throw new AppError('VALIDATION_ERROR', 'The same id appears twice in the order', {
+        details: [{ field: 'ids', message: 'Each id may appear once' }],
+      });
+    }
+
+    const found = await model.find({ _id: { $in: ids } }).select('_id');
+    const known = new Set(found.map((row) => String(row._id)));
+    const unknown = ids.filter((id) => !known.has(id));
+
+    if (unknown.length > 0) {
+      throw new AppError('VALIDATION_ERROR', 'Some of these ids are not in this collection', {
+        details: unknown.map((id) => ({ field: 'ids', message: `${id} is not here` })),
+      });
+    }
+
+    await model.bulkWrite(
+      ids.map((id, index) => ({
+        updateOne: { filter: { _id: id }, update: { $set: { order: index } } },
+      })),
+    );
+  }
+
+  /** Every promo, switched off ones included: the switch has to be visible. */
+  function listPromos() {
+    return Promo.find({}).sort({ placement: 1, order: 1, createdAt: 1 });
+  }
+
+  async function createPromo({ admin, data }) {
+    const promo = await Promo.create(data);
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'promo.create',
+      resourceType: 'Promo',
+      resourceId: promo._id,
+      metadata: { key: promo.key, placement: promo.placement },
+    });
+
+    return promo;
+  }
+
+  async function updatePromo({ admin, promoId, data }) {
+    const promo = await Promo.findById(promoId);
+    if (!promo) throw new AppError('NOT_FOUND', 'Promo not found');
+
+    Object.assign(promo, data);
+    await promo.save();
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'promo.update',
+      resourceType: 'Promo',
+      resourceId: promo._id,
+      metadata: { key: promo.key },
+    });
+
+    return promo;
+  }
+
+  async function setPromoActive({ admin, promoId, isActive }) {
+    const promo = await Promo.findById(promoId);
+    if (!promo) throw new AppError('NOT_FOUND', 'Promo not found');
+
+    promo.isActive = isActive;
+    await promo.save();
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'promo.set_active',
+      resourceType: 'Promo',
+      resourceId: promo._id,
+      metadata: { key: promo.key, isActive },
+    });
+
+    return promo;
+  }
+
+  async function reorderPromos({ admin, ids }) {
+    await reorderModel({ model: Promo, ids });
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'promo.reorder',
+      resourceType: 'Promo',
+      metadata: { ids },
+    });
+
+    return listPromos();
+  }
+
+  /** Whether the card a shelf points at would actually paint. */
+  async function promoState(promoId, now) {
+    if (!promoId) return null;
+
+    const promo = await Promo.findById(promoId);
+    if (!promo) return 'missing';
+    if (!promo.isActive) return 'not_live';
+    if (promo.startsAt && promo.startsAt > now) return 'not_live';
+    if (promo.endsAt && promo.endsAt <= now) return 'not_live';
+
+    return 'live';
+  }
+
+  /**
+   * Whether the category or store a rule names is itself the problem.
+   *
+   * "Nothing matches your filters" and "that category has nothing in it yet" look
+   * identical to a rule and have completely different fixes, so they are told
+   * apart here: ok means the scope has products and the filters are what
+   * excluded them, empty means the scope has nothing published, unknown means the
+   * slug names nothing.
+   */
+  async function scopeState(query) {
+    if (!query || (!query.categorySlug && !query.storeSlug)) return 'ok';
+
+    if (query.categorySlug) {
+      const category = await Category.findOne({ slug: query.categorySlug, isActive: true });
+      if (!category) return 'unknown';
+    }
+
+    if (query.storeSlug) {
+      const store = await Store.findOne({ slug: query.storeSlug, status: STORE_STATUS.ACTIVE });
+      if (!store) return 'unknown';
+    }
+
+    const inScope = await productsForQuery({
+      categorySlug: query.categorySlug,
+      storeSlug: query.storeSlug,
+      limit: 1,
+    });
+
+    return inScope.length === 0 ? 'empty' : 'ok';
+  }
+
+  /**
+   * Why a shelf does or does not reach the storefront.
+   *
+   * A shelf that resolves to nothing is dropped by `sections()` without a word,
+   * which from the admin's side is indistinguishable from a broken site. This
+   * is the same computation, asked out loud: how many products the rule finds
+   * right now, and the first reason it would not render.
+   */
+  async function resolutionFor(block, now = new Date()) {
+    const products =
+      block.source === DEAL_SOURCE.CURATED
+        ? await productsForCurated(block.productIds ?? [])
+        : await productsForQuery(block.query ?? {});
+
+    let reason = null;
+    if (!block.isActive) reason = 'inactive';
+    else if (block.startsAt && block.startsAt > now) reason = 'out_of_window';
+    else if (block.endsAt && block.endsAt <= now) reason = 'out_of_window';
+    else if (products.length === 0) {
+      const scope = await scopeState(block.query);
+      reason =
+        scope === 'unknown' ? 'unknown_scope' : scope === 'empty' ? 'empty_scope' : 'no_products';
+    } else if (products.length < MIN_PRODUCTS_PER_BLOCK) reason = 'too_few_products';
+
+    return {
+      products: products.length,
+      minimum: MIN_PRODUCTS_PER_BLOCK,
+      renders: reason === null,
+      reason,
+      // A missing card does not stop a shelf rendering, so it is not a reason.
+      promo: await promoState(block.promo, now),
+    };
+  }
+
+  async function withResolution(block) {
+    return { block, resolution: await resolutionFor(block) };
+  }
+
+  /** Every shelf, switched off ones included, for the same reason. */
+  async function listDealBlocks() {
+    const blocks = await DealBlock.find({}).sort({ order: 1, createdAt: 1 });
+
+    return Promise.all(blocks.map(withResolution));
+  }
+
+  /** The same answer for a shelf nobody has saved yet. */
+  async function previewDealBlock({ data }) {
+    return resolutionFor(new DealBlock(await dealBlockData(data)));
+  }
+
+  /** The one way this project puts an image anywhere: a signed direct upload. */
+  function signPromoImage() {
+    return imageStorage.signUpload({ folder: 'promos' });
+  }
+
+  /**
+   * The body says `promoId`, the document keeps a reference called `promo`, and
+   * a reference to a card that does not exist is refused here rather than
+   * discovered by a customer looking at an empty shelf.
+   */
+  async function dealBlockData(data) {
+    const { promoId, ...rest } = data;
+
+    if (promoId === undefined) return rest;
+    if (promoId === null) return { ...rest, promo: null };
+
+    const promo = await Promo.exists({ _id: promoId });
+    if (!promo) {
+      throw new AppError('VALIDATION_ERROR', 'That promo does not exist', {
+        details: [{ field: 'promoId', message: 'No promo has this id' }],
+      });
+    }
+
+    return { ...rest, promo: promoId };
+  }
+
+  async function createDealBlock({ admin, data }) {
+    const block = await DealBlock.create(await dealBlockData(data));
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'dealBlock.create',
+      resourceType: 'DealBlock',
+      resourceId: block._id,
+      metadata: { key: block.key, source: block.source },
+    });
+
+    return withResolution(block);
+  }
+
+  async function updateDealBlock({ admin, blockId, data }) {
+    const block = await DealBlock.findById(blockId);
+    if (!block) throw new AppError('NOT_FOUND', 'Deal block not found');
+
+    Object.assign(block, await dealBlockData(data));
+    await block.save();
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'dealBlock.update',
+      resourceType: 'DealBlock',
+      resourceId: block._id,
+      metadata: { key: block.key },
+    });
+
+    return withResolution(block);
+  }
+
+  async function setDealBlockActive({ admin, blockId, isActive }) {
+    const block = await DealBlock.findById(blockId);
+    if (!block) throw new AppError('NOT_FOUND', 'Deal block not found');
+
+    block.isActive = isActive;
+    await block.save();
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'dealBlock.set_active',
+      resourceType: 'DealBlock',
+      resourceId: block._id,
+      metadata: { key: block.key, isActive },
+    });
+
+    return withResolution(block);
+  }
+
+  async function reorderDealBlocks({ admin, ids }) {
+    await reorderModel({ model: DealBlock, ids });
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'dealBlock.reorder',
+      resourceType: 'DealBlock',
+      metadata: { ids },
+    });
+
+    return listDealBlocks();
+  }
+
+  return {
+    promos,
+    sections,
+    listPromos,
+    createPromo,
+    updatePromo,
+    setPromoActive,
+    reorderPromos,
+    listDealBlocks,
+    previewDealBlock,
+    signPromoImage,
+    createDealBlock,
+    updateDealBlock,
+    setDealBlockActive,
+    reorderDealBlocks,
+  };
 }
