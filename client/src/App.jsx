@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { BRAND } from './brand';
 import {
@@ -90,21 +91,12 @@ export default function App() {
   // The admin's order for the blocks that are not shelves. A block he hid is
   // simply not in this list; one he never mentioned keeps its place at the end.
   const homeOrder = orderedSections(site.sections);
-  const [sections, setSections] = useState(null);
-  const [sectionsFailed, setSectionsFailed] = useState(false);
-  const [sectionsAttempt, setSectionsAttempt] = useState(0);
-  const [brandWindow, setBrandWindow] = useState(null);
   /* الشارع takes the same slot as الشباك, and until it has been seen and
      approved it only appears when it is asked for by address. */
-  const [street, setStreet] = useState([]);
   // The shop door is the section now. The old brand window stays in the tree
   // behind its own flag: `VITE_LEGACY_WINDOW=on npm run build:client`.
   const legacyWindow = import.meta.env.VITE_LEGACY_WINDOW === 'on';
-  const [promos, setPromos] = useState(null);
-  const [promosFailed, setPromosFailed] = useState(false);
-  const [promosAttempt, setPromosAttempt] = useState(0);
   const [gridAttempt, setGridAttempt] = useState(0);
-  const [strip, setStrip] = useState(null);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
   const [grid, setGrid] = useState({
     items: [],
@@ -122,57 +114,37 @@ export default function App() {
   });
   const { open: openCart } = useCart();
 
-  /* The shelves are the admin's rows, resolved by the server. Loaded once: they
-     change when the admin changes them, not while someone is reading. */
-  useEffect(() => {
-    let alive = true;
-    setSectionsFailed(false);
-    loadSections()
-      .then((next) => {
-        if (alive) setSections(next);
-      })
-      .catch(() => {
-        /* The shelves will not load. Say so and offer the one thing that can
-           help, rather than holding a placeholder that never resolves. */
-        if (alive) {
-          setSections([]);
-          setSectionsFailed(true);
-        }
-      });
-    return () => {
-      alive = false;
-    };
-  }, [sectionsAttempt]);
+  /* The shelves are the admin's rows, resolved by the server. One cached read:
+     they change when the admin changes them, not while someone is reading, and
+     the admin screen drops this key when it saves. A read that is still on its
+     way holds the shelves' place with a skeleton rather than a silent gap. */
+  const queryClient = useQueryClient();
+  const sectionsQuery = useQuery({ queryKey: ['sections'], queryFn: loadSections, retry: false });
+  const sections = sectionsQuery.isPending ? null : sectionsQuery.data || [];
+  const sectionsFailed = sectionsQuery.isError;
 
   /* الشباك is the one block on the page that is not a shelf, so it is read on its
      own: a switch and one line, and the photos behind the arch resolved from the
      live catalogue. If it is off or unreachable, the page is complete without it. */
-  useEffect(() => {
-    let alive = true;
-    loadBrandWindow().then((next) => {
-      if (alive) setBrandWindow(next);
-    });
-    setPromosFailed(false);
-    loadPromos()
-      .then((next) => {
-        if (alive) setPromos(next || []);
-      })
-      .catch(() => {
-        if (alive) {
-          setPromos([]);
-          setPromosFailed(true);
-        }
-      });
-    loadStrip().then((next) => {
-      if (alive) setStrip(next);
-    });
-    loadStreet().then((next) => {
-      if (alive) setStreet(next);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [promosAttempt]);
+  const brandWindow = useQuery({
+    queryKey: ['brand-window'],
+    queryFn: loadBrandWindow,
+    retry: false,
+  }).data;
+  const street = useQuery({ queryKey: ['street'], queryFn: loadStreet, retry: false }).data || [];
+  const strip = useQuery({ queryKey: ['strip'], queryFn: loadStrip, retry: false }).data;
+
+  /* The rail keeps the one thing that made it a failure rather than an empty
+     row: `loadPromos` answers null for "no cards", and throws when it could not
+     ask. Only the second one earns the notice. */
+  const promosQuery = useQuery({
+    queryKey: ['promos', 'rail'],
+    queryFn: () => loadPromos('rail'),
+    retry: false,
+  });
+  const promos = promosQuery.isPending ? null : promosQuery.data || [];
+  const promosFailed = promosQuery.isError;
+
   const { message } = useToast();
 
   useEffect(() => {
@@ -394,10 +366,7 @@ export default function App() {
                     <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
                       <SectionNotice
                         message="الرفوف مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
-                        onRetry={() => {
-                          setSections(null);
-                          setSectionsAttempt((n) => n + 1);
-                        }}
+                        onRetry={() => queryClient.resetQueries({ queryKey: ['sections'] })}
                       />
                     </section>
                   ) : null}
@@ -460,10 +429,7 @@ export default function App() {
                   >
                     <SectionNotice
                       message="العروض مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
-                      onRetry={() => {
-                        setPromos(null);
-                        setPromosAttempt((n) => n + 1);
-                      }}
+                      onRetry={() => queryClient.resetQueries({ queryKey: ['promos', 'rail'] })}
                     />
                   </section>
                 );
