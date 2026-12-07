@@ -1,20 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ApiError, request, setAccessToken } from '../lib/api';
 import { clearStoredSession, mayHaveSession, readStoredSession, storeSession } from '../lib/session';
+import { SITE_SETTINGS_KEY } from '../lib/site-settings';
 
 const AuthContext = createContext(null);
 
-/**
- * The boot exchange, run at most once at a time.
- *
- * Two mounts (React's double render, or a second surface on the same tab) must
- * not both hit `/auth/refresh`: the API rotates the refresh token and treats a
- * second use of the old one as a stolen session, which would sign the visitor
- * out for doing nothing wrong. One promise is shared until it settles.
- */
-let bootRequest = null;
-let primed = false;
+export const SESSION_KEY = ['session'];
 
 /**
  * The stored token, in place before the first screen's effect runs.
@@ -22,8 +15,11 @@ let primed = false;
  * React runs a child's effect before its provider's, so a page that asks for
  * its data on mount used to call the API before the session had been restored
  * and read the 401 as an empty list: the checkout showed no saved address.
- * This is idempotent and never renews anything; the refresh stays in boot.
+ * This is idempotent and never renews anything; the refresh happens in the
+ * session read below.
  */
+let primed = false;
+
 function primeStoredToken() {
   if (primed) return;
   primed = true;
@@ -32,116 +28,128 @@ function primeStoredToken() {
   if (stored?.accessToken) setAccessToken(stored.accessToken);
 }
 
-function bootSession() {
-  if (bootRequest) return bootRequest;
+/**
+ * The boot exchange: who is signed in, if anyone.
+ *
+ * A stored access token is used straight away, and if the API says it has
+ * expired the httpOnly refresh cookie is exchanged for a new one. Only when
+ * both fail is the visitor anonymous, so a reload keeps you signed in without
+ * ever putting the refresh token in JavaScript.
+ *
+ * This is one request for the whole tab. The cache holds it under one key, so
+ * two mounts (React's double render, or a second surface on the same tab) join
+ * the same read instead of both hitting `/auth/refresh`: the API rotates the
+ * refresh token and treats a second use of the old one as a stolen session,
+ * which would sign the visitor out for doing nothing wrong.
+ */
+async function readSession() {
+  const stored = readStoredSession();
+  if (stored) setAccessToken(stored.accessToken);
 
-  bootRequest = (async () => {
-    const stored = readStoredSession();
-    if (stored) setAccessToken(stored.accessToken);
+  let session = null;
 
-    if (stored) {
-      try {
-        const me = await request('/api/v1/auth/me');
-        return { accessToken: stored.accessToken, expiresIn: stored.expiresIn, user: me.user };
-      } catch (error) {
-        if (!(error instanceof ApiError) || error.status !== 401) throw error;
-      }
+  if (stored) {
+    try {
+      const me = await request('/api/v1/auth/me');
+      session = { accessToken: stored.accessToken, expiresIn: stored.expiresIn, user: me.user };
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) throw error;
     }
+  }
 
-    // Nothing to renew on a first visit from a signed-out visitor: no stored
-    // session and no marker that one ever existed. Asking anyway is what put a
-    // 401 in the console of every anonymous page load.
+  // Nothing to renew on a first visit from a signed-out visitor: no stored
+  // session and no marker that one ever existed. Asking anyway is what put a
+  // 401 in the console of every anonymous page load.
+  if (!session) {
     if (!stored && !mayHaveSession()) return null;
+    session = await request('/api/v1/auth/refresh', { method: 'POST', auth: false });
+  }
 
-    return request('/api/v1/auth/refresh', { method: 'POST', auth: false });
-  })();
+  setAccessToken(session.accessToken);
+  storeSession(session);
 
-  bootRequest = bootRequest.finally(() => {
-    bootRequest = null;
-  });
-
-  return bootRequest;
+  return session;
 }
 
 /**
  * The session.
  *
- * On load: a stored access token is used straight away, and if the API says it
- * has expired the httpOnly refresh cookie is exchanged for a new one. Only when
- * both fail is the visitor anonymous, so a reload keeps you signed in without
- * ever putting the refresh token in JavaScript.
+ * The read is server state and lives in the cache. Signing in, registering and
+ * the Google exchange all answer with the same row, so they write it straight
+ * into the cache rather than setting a second copy of the user in this file.
  */
 export function AuthProvider({ children }) {
   primeStoredToken();
 
-  const [user, setUser] = useState(null);
-  const [status, setStatus] = useState('loading');
+  const queryClient = useQueryClient();
 
-  const apply = useCallback((result) => {
-    setAccessToken(result.accessToken);
-    storeSession(result);
-    setUser(result.user);
-    setStatus('signed-in');
-    return result.user;
-  }, []);
+  const { data: session, isPending, isError } = useQuery({
+    queryKey: SESSION_KEY,
+    queryFn: readSession,
+    // The session changes when someone signs in or out, and those are the only
+    // two things that write it. Nothing to refetch in the background.
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
 
   const forget = useCallback(() => {
     setAccessToken(null);
     clearStoredSession();
-    setUser(null);
-    setStatus('anonymous');
-  }, []);
+    queryClient.setQueryData(SESSION_KEY, null);
+    // Everything the signed-out account was looking at goes with it. The site's
+    // own settings are the same for everyone, so they stay.
+    queryClient.removeQueries({
+      predicate: (query) => query.queryKey[0] !== SITE_SETTINGS_KEY[0],
+    });
+  }, [queryClient]);
 
+  // A read that failed is not a session: the stored token is no good, and the
+  // visitor is anonymous.
   useEffect(() => {
-    let alive = true;
+    if (isError) forget();
+  }, [isError, forget]);
 
-    bootSession()
-      .then((result) => {
-        // A null result is "there is nothing to restore", not a failure: the
-        // visitor is anonymous and no request was made.
-        if (!alive) return;
-        if (result) apply(result);
-        else setStatus('anonymous');
-      })
-      .catch(() => {
-        if (alive) forget();
-      });
-
-    return () => {
-      alive = false;
-    };
-  }, [apply, forget]);
+  const adopt = useCallback(
+    (result) => {
+      setAccessToken(result.accessToken);
+      storeSession(result);
+      queryClient.setQueryData(SESSION_KEY, result);
+      return result.user;
+    },
+    [queryClient],
+  );
 
   const signIn = useCallback(
     async (email, password) =>
-      apply(
+      adopt(
         await request('/api/v1/auth/login', {
           method: 'POST',
           auth: false,
           body: { email, password },
         }),
       ),
-    [apply],
+    [adopt],
   );
 
   const registerUser = useCallback(
     async (name, email, password) =>
-      apply(
+      adopt(
         await request('/api/v1/auth/register', {
           method: 'POST',
           auth: false,
           body: { name, email, password },
         }),
       ),
-    [apply],
+    [adopt],
   );
 
   const signInWithGoogle = useCallback(
     async (idToken) =>
-      apply(
-        await request('/api/v1/auth/google', { method: 'POST', auth: false, body: { idToken } }),
-      ),
-    [apply],
+      adopt(await request('/api/v1/auth/google', { method: 'POST', auth: false, body: { idToken } })),
+    [adopt],
   );
 
   const signOut = useCallback(async () => {
@@ -152,6 +160,9 @@ export function AuthProvider({ children }) {
     }
     forget();
   }, [forget]);
+
+  const user = (session && session.user) || null;
+  const status = isPending ? 'loading' : session ? 'signed-in' : 'anonymous';
 
   const value = useMemo(
     () => ({
