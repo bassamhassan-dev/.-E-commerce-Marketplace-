@@ -105,6 +105,22 @@ export const loadCategories = () =>
   );
 
 /** The shop's own record: the store and the application that created it. */
+/* المرتجعات: the seller decides, and records the money when it goes back. */
+export const loadSellerReturns = (params = {}) =>
+  request(`/api/v1/seller/returns${withQuery({ limit: 50, ...params })}`).then(
+    (data) => data.returns ?? [],
+  );
+
+export const decideSellerReturn = (id, body) =>
+  request(`/api/v1/seller/returns/${id}/decision`, { method: 'POST', body }).then(
+    (data) => data.return,
+  );
+
+export const recordSellerRefund = (id, body) =>
+  request(`/api/v1/seller/returns/${id}/refund`, { method: 'POST', body }).then(
+    (data) => data.return,
+  );
+
 export const loadSellerApplication = () => request('/api/v1/seller/application');
 
 export const updateSellerApplication = (body) =>

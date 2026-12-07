@@ -121,7 +121,7 @@ export function createReviewService() {
     if (status) query.status = status;
     if (rating) query.rating = Number(rating);
 
-    const [items, total] = await Promise.all([
+    const [reviews, total] = await Promise.all([
       Review.find(query)
         .populate('customer', 'name email')
         .sort({ createdAt: -1 })
@@ -129,6 +129,31 @@ export function createReviewService() {
         .limit(limit),
       Review.countDocuments(query),
     ]);
+
+    // A review is about an order, and the order is what knows what arrived. The
+    // names are read once for the whole page, not once per review.
+    const orderIds = reviews.map((review) => review.order);
+    const lines = orderIds.length
+      ? await SellerOrder.find({ order: { $in: orderIds } })
+          .select('order items.name')
+          .lean()
+      : [];
+
+    const productsByOrder = new Map();
+    for (const line of lines) {
+      const key = String(line.order);
+      const names = productsByOrder.get(key) ?? [];
+      for (const item of line.items ?? []) {
+        const name = item?.name?.ar || item?.name?.en;
+        if (name && !names.includes(name)) names.push(name);
+      }
+      productsByOrder.set(key, names);
+    }
+
+    const items = reviews.map((review) => ({
+      ...review.toObject(),
+      products: productsByOrder.get(String(review.order)) ?? [],
+    }));
 
     return { items, total };
   }

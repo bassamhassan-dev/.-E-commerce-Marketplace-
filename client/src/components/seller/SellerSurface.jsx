@@ -1,3 +1,4 @@
+import { SellerReturnsScreen } from './returns/SellerReturnsScreen';
 import { SellerDashboardScreen } from './dashboard/SellerDashboardScreen';
 import { OrderScreen } from './orders/OrderScreen';
 import { OrdersScreen } from './orders/OrdersScreen';
@@ -25,6 +26,8 @@ export function SellerSurface({ route }) {
         <ProductEditorScreen />
       ) : route.name === 'seller-product' ? (
         <ProductEditorScreen productId={route.id} />
+      ) : route.name === 'seller-returns' ? (
+        <SellerReturnsScreen />
       ) : route.name === 'seller-settings' ? (
         <SellerSettingsScreen />
       ) : route.name === 'seller-messages' ? (

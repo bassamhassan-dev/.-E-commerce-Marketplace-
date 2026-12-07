@@ -7,7 +7,7 @@ import {
   updateAdminMessage,
   updateAdminReview,
 } from '../../../api/admin';
-import { timeAgo, toDigits } from '../../../lib/format';
+import { timeAgo } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
@@ -254,8 +254,8 @@ function ReviewsPanel({ rows, busy, reason, reasonFor, onReason, onOpenReason, o
               )}
 
               <p className="mt-1 text-[11.5px] text-muted">
-                {row.storeNames?.length ? row.storeNames.join('، ') : '—'} ·{' '}
-                {toDigits(row.itemsCount)} منتج
+                {[row.storeNames?.join('، '), row.products?.join('، ')].filter(Boolean).join(' · ') ||
+                  '—'}
               </p>
 
               {row.status === 'hidden' ? (
