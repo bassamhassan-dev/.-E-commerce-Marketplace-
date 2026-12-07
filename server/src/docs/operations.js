@@ -476,6 +476,23 @@ export const OPERATIONS = {
     description: 'Writes the two reversal entries: the money and the commission.',
     returns: 'the return request with the reversal recorded.',
   },
+  'GET /admin/messages': {
+    summary: 'What people wrote to the site, newest first',
+    returns: 'one page of messages, filtered by state or kind.',
+  },
+  'PATCH /admin/messages/{id}': {
+    summary: 'Move a message through its states',
+    returns: 'the message after the change, with who handled it and when.',
+  },
+  'GET /admin/reviews': {
+    summary: 'Reviews for the moderation desk',
+    returns: 'one page of reviews with their order, stores and moderation state.',
+  },
+  'PATCH /admin/reviews/{id}': {
+    summary: 'Hide a review with a reason, or publish it again',
+    description: 'Hiding keeps the reason beside the review; publishing again clears it. A review is never deleted.',
+    returns: 'the review after the decision.',
+  },
   'GET /admin/dashboard': {
     summary: 'The admin home screen',
     returns: 'the counts, money and recent activity, all read at the same moment.',
