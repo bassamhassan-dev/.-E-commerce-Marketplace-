@@ -231,7 +231,6 @@ export const SAMPLE_PRODUCTS = [
 ];
 
 export const SAMPLE_GRID = SAMPLE_PRODUCTS.filter((product) => !product.flash);
-export const SAMPLE_FLASH = SAMPLE_PRODUCTS.filter((product) => product.flash);
 
 export const HERO_SLIDES = [
   {

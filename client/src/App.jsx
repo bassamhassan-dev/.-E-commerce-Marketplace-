@@ -6,7 +6,6 @@ import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
 import { BrandWindow } from './components/home/BrandWindow';
 import { CategoryTiles } from './components/home/CategoryTiles';
-import { FlashDeals } from './components/home/FlashDeals';
 import { HeroSlider } from './components/home/HeroSlider';
 import { ProductGrid } from './components/home/ProductGrid';
 import { PromoSlider } from './components/home/PromoSlider';
@@ -353,7 +352,6 @@ export default function App() {
           {brandWindow ? <BrandWindow line={brandWindow.line} photos={brandWindow.photos} /> : null}
 
           <PromoSlider cards={promos ?? undefined} onPick={pickCategory} />
-          <FlashDeals onOpen={openProduct} />
           <ProductGrid
             items={grid.items}
             chips={grid.chips}

@@ -811,8 +811,6 @@ export const PRODUCTS = [
     'حبر أزرق ثابت لا ينقط، وجسم مريح في اليد.', 8900, 11900, 60, 0],
   ['stationery', 'pencil-set', 'ST-PCL', 'أقلام رصاص HB', 'HB pencils',
     'اثنا عشر قلماً برصاص HB، مع أستيكة في كل قلم.', 6900, null, 55, 1],
-  ['notebooks', 'notebook-a5', 'NB-A5', 'طقم مشابك ورق', 'Paper clip set',
-    'ورق 80 جرام لا يشف، وسلك يسمح بفتح الصفحات كاملة.', 5900, 7900, 65, 0],
   ['notebooks', 'notebook-daily', 'NB-DAY', 'أوراق ملاحظات لاصقة', 'Sticky notes',
     'صفحات مؤرخة وأخرى حرة، بغلاف مقوى يناسب الحقيبة.', 14900, null, 30, 1],
   ['art-printing', 'paint-set', 'AR-PNT', 'طقم ألوان أكريليك', 'Acrylic paint set',

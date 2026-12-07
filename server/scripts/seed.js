@@ -246,6 +246,16 @@ const DEAL_BLOCKS = [
     promoKey: 'coffee',
   },
   {
+    /* تخفيضات: every product with a real cut on a variant, deepest first. No
+       deadline and no countdown: nothing here claims an offer ends at a time
+       nobody set. */
+    key: 'discounts',
+    order: 4,
+    title: { ar: 'تخفيضات', en: 'Discounts' },
+    query: { minDiscountPercent: 10, sort: 'newest', limit: 8 },
+    promoKey: null,
+  },
+  {
     /* أكبر خصومات: a shelf on the rule the catalogue already answers, so the
        ranking is the real cut on a real variant, not a list someone froze. */
     key: 'biggest-discounts',
