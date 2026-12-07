@@ -116,6 +116,15 @@ export function serializeStore(store) {
       name: company.name,
       trackingUrlPattern: company.trackingUrlPattern ?? null,
     })),
+    // What the checkout promises the buyer, and the courier the store ships
+    // with unless the seller picks another one per order (OPEN-07).
+    shippingDuration: store.shippingDuration
+      ? {
+          minDays: store.shippingDuration.minDays ?? null,
+          maxDays: store.shippingDuration.maxDays ?? null,
+        }
+      : null,
+    defaultShippingCompany: store.defaultShippingCompany ?? null,
     statusChangedAt: store.statusChangedAt,
     createdAt: store.createdAt,
     updatedAt: store.updatedAt,

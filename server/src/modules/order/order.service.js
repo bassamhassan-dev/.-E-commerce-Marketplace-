@@ -132,15 +132,20 @@ export function createOrderService({ inventory, ledger }) {
       if (!groups.has(key)) groups.set(key, { store, items: [], subtotal: 0 });
 
       const group = groups.get(key);
-      const lineTotal = variant.price * item.quantity;
+      // Phase 1 runs no promotion engine, so the line discount is zero; it is
+      // recorded anyway because the commission base is the line after it.
+      const discountMinor = 0;
+      const lineTotalMinor = variant.price * item.quantity - discountMinor;
+
       group.items.push({
         product,
         variant,
         quantity: item.quantity,
-        unitPrice: variant.price,
-        lineTotal,
+        unitPriceMinor: variant.price,
+        discountMinor,
+        lineTotalMinor,
       });
-      group.subtotal += lineTotal;
+      group.subtotal += lineTotalMinor;
     }
 
     if (strict && unavailable.length > 0) {
@@ -169,6 +174,15 @@ export function createOrderService({ inventory, ledger }) {
       }
 
       group.shippingFee = fee;
+      // The wait the store promises, so the buyer sees it before confirming
+      // (OPEN-07). A store that has not set one says nothing rather than
+      // inventing a date.
+      group.deliveryDays = group.store.shippingDuration
+        ? {
+            minDays: group.store.shippingDuration.minDays ?? null,
+            maxDays: group.store.shippingDuration.maxDays ?? null,
+          }
+        : null;
     }
 
     return { groups: [...groups.values()], unavailable };
@@ -231,6 +245,7 @@ export function createOrderService({ inventory, ledger }) {
           store: group.store,
           subtotal: group.subtotal,
           shippingFee: group.shippingFee,
+          deliveryDays: group.deliveryDays,
           items: group.items,
         })),
         unavailable,
@@ -344,6 +359,9 @@ export function createOrderService({ inventory, ledger }) {
         const number = await nextNumber({ session });
         const subtotal = sumMoney(groups.map((group) => group.subtotal));
         const shippingTotal = sumMoney(groups.map((group) => group.shippingFee));
+        // Phase 1 has no tax and the field is written anyway (OPEN-13): a rate
+        // that arrives later applies to new orders, never to a migration.
+        const taxMinor = 0;
         const itemsCount = groups.reduce(
           (total, group) => total + group.items.reduce((count, line) => count + line.quantity, 0),
           0,
@@ -361,7 +379,8 @@ export function createOrderService({ inventory, ledger }) {
               itemsCount,
               subtotal,
               shippingTotal,
-              grandTotal: subtotal + shippingTotal,
+              taxMinor,
+              grandTotal: subtotal + shippingTotal + taxMinor,
               currency: CURRENCY,
               idempotencyKey,
               requestHash,
@@ -406,13 +425,16 @@ export function createOrderService({ inventory, ledger }) {
                   sku: line.variant.sku,
                   attributes: attributesOf(line.variant),
                   image: line.product.images?.[0]?.url,
-                  unitPrice: line.unitPrice,
+                  unitPriceMinor: line.unitPriceMinor,
                   quantity: line.quantity,
-                  lineTotal: line.lineTotal,
+                  discountMinor: line.discountMinor,
+                  lineTotalMinor: line.lineTotalMinor,
                 })),
                 subtotal: group.subtotal,
                 shippingFee: group.shippingFee,
-                total: group.subtotal + group.shippingFee,
+                taxMinor,
+                total: group.subtotal + group.shippingFee + taxMinor,
+                deliveryDuration: group.deliveryDays ?? undefined,
                 commissionBase: group.subtotal,
                 commissionRateBps: commissionRate.rateBps,
                 commissionAmount,
@@ -487,6 +509,7 @@ export function createOrderService({ inventory, ledger }) {
 
     const subtotal = sumMoney(live.map((sellerOrder) => sellerOrder.subtotal));
     const shippingTotal = sumMoney(live.map((sellerOrder) => sellerOrder.shippingFee));
+    const taxMinor = sumMoney(live.map((sellerOrder) => sellerOrder.taxMinor ?? 0));
     const itemsCount = live.reduce(
       (total, sellerOrder) =>
         total + sellerOrder.items.reduce((count, item) => count + item.quantity, 0),
@@ -499,7 +522,8 @@ export function createOrderService({ inventory, ledger }) {
         $set: {
           subtotal,
           shippingTotal,
-          grandTotal: subtotal + shippingTotal,
+          taxMinor,
+          grandTotal: subtotal + shippingTotal + taxMinor,
           itemsCount,
           paymentStatus: computePaymentStatus(live.map((sellerOrder) => sellerOrder.paymentStatus)),
         },

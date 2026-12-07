@@ -14,6 +14,15 @@ const shippingCompanySchema = new mongoose.Schema(
   { _id: false },
 );
 
+/** How long a parcel takes, in whole days: the promise the quote shows. */
+const shippingDurationSchema = new mongoose.Schema(
+  {
+    minDays: { type: Number, min: 0, max: 60 },
+    maxDays: { type: Number, min: 0, max: 60 },
+  },
+  { _id: false },
+);
+
 export const MAX_SHIPPING_COMPANIES = 10;
 
 /**
@@ -46,6 +55,13 @@ const storeSchema = new mongoose.Schema(
     // The couriers this store actually works with. The seller picks one per
     // order when shipping it (OPEN-07), and the list is what they pick from.
     shippingCompanies: { type: [shippingCompanySchema], default: [] },
+    // How long the parcel takes, in whole days, as the store promises it at
+    // checkout (OPEN-07). Left unset by a store that has not said, so the quote
+    // shows no duration rather than an invented one.
+    shippingDuration: { type: shippingDurationSchema, default: undefined },
+    // The courier this store ships with unless the seller picks another one per
+    // order (OPEN-07). It is a name from `shippingCompanies`.
+    defaultShippingCompany: { type: String, trim: true, maxlength: 80 },
     statusChangedAt: { type: Date, default: () => new Date() },
   },
   { timestamps: true, versionKey: false },

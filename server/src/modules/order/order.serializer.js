@@ -17,6 +17,8 @@ function serializeAddress(address) {
 
 function serializeItem(item) {
   return {
+    // The item's own id: a return and the 14-day window point at one line.
+    id: item._id ? String(item._id) : null,
     productId: String(item.product),
     variantId: String(item.variantId),
     name: { ar: item.name?.ar ?? null, en: item.name?.en ?? null },
@@ -26,9 +28,10 @@ function serializeItem(item) {
         ? Object.fromEntries(item.attributes)
         : { ...(item.attributes ?? {}) },
     image: item.image ?? null,
-    unitPrice: money(item.unitPrice),
+    unitPrice: money(item.unitPriceMinor),
     quantity: item.quantity,
-    lineTotal: money(item.lineTotal),
+    discount: money(item.discountMinor ?? 0),
+    lineTotal: money(item.lineTotalMinor),
   };
 }
 
@@ -40,9 +43,10 @@ function quoteItem(line) {
     sku: line.variant.sku,
     attributes: line.variant.attributes,
     image: line.product.images?.[0]?.url ?? null,
-    unitPrice: line.unitPrice,
+    unitPriceMinor: line.unitPriceMinor,
     quantity: line.quantity,
-    lineTotal: line.lineTotal,
+    discountMinor: line.discountMinor,
+    lineTotalMinor: line.lineTotalMinor,
   });
 }
 
@@ -61,6 +65,7 @@ export function serializeQuote(quote) {
     itemCount: items.reduce((count, line) => count + line.quantity, 0),
     subtotal: money(subtotal),
     shippingTotal: money(shippingTotal),
+    taxMinor: money(0),
     grandTotal: money(subtotal + shippingTotal),
     stores: quote.stores.map((group) => ({
       store: {
@@ -70,6 +75,8 @@ export function serializeQuote(quote) {
       },
       subtotal: money(group.subtotal),
       shippingFee: money(group.shippingFee),
+      // The store's own promise, or null when it has not made one (OPEN-07).
+      deliveryDays: group.deliveryDays ?? null,
       items: group.items.map(quoteItem),
     })),
     unavailable: quote.unavailable.map((item) => ({
@@ -129,7 +136,14 @@ export function serializeSellerOrder(sellerOrder, shipment = null, tracking = []
     itemCount: (sellerOrder.items ?? []).reduce((total, item) => total + item.quantity, 0),
     subtotal: money(sellerOrder.subtotal),
     shippingFee: money(sellerOrder.shippingFee),
+    taxMinor: money(sellerOrder.taxMinor ?? 0),
     total: money(sellerOrder.total),
+    deliveryDuration: sellerOrder.deliveryDuration
+      ? {
+          minDays: sellerOrder.deliveryDuration.minDays ?? null,
+          maxDays: sellerOrder.deliveryDuration.maxDays ?? null,
+        }
+      : null,
     commissionBase: money(sellerOrder.commissionBase),
     commissionRateBps: sellerOrder.commissionRateBps,
     commissionAmount: money(sellerOrder.commissionAmount),
@@ -172,6 +186,7 @@ export function serializeOrder({ order, sellerOrders = [], shipments = [], track
     itemsCount: order.itemsCount,
     subtotal: money(order.subtotal),
     shippingTotal: money(order.shippingTotal),
+    taxMinor: money(order.taxMinor ?? 0),
     grandTotal: money(order.grandTotal),
     currency: order.currency,
     address: serializeAddress(order.address),

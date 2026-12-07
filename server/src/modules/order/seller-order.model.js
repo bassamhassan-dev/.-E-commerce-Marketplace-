@@ -16,11 +16,18 @@ const orderItemSchema = new mongoose.Schema(
     sku: { type: String, required: true },
     attributes: { type: Map, of: String, default: () => ({}) },
     image: { type: String },
-    unitPrice: { type: Number, required: true, min: 1 },
+    // Every amount is an integer number of piasters, named so nothing has to be
+    // guessed. The unit price and the discount are kept apart because the
+    // commission base is the line after its discount (OPEN-02): a rate that
+    // arrives later is computed from these two, never by a migration.
+    unitPriceMinor: { type: Number, required: true, min: 1 },
     quantity: { type: Number, required: true, min: 1 },
-    lineTotal: { type: Number, required: true, min: 1 },
+    discountMinor: { type: Number, required: true, min: 0, default: 0 },
+    lineTotalMinor: { type: Number, required: true, min: 1 },
   },
-  { _id: false },
+  // An item keeps its own id. The 14-day return window and a return both point
+  // at one line of one order, and an id cannot be invented after the sale.
+  { versionKey: false },
 );
 
 /**
@@ -37,7 +44,17 @@ const sellerOrderSchema = new mongoose.Schema(
     items: { type: [orderItemSchema], required: true },
     subtotal: { type: Number, required: true, min: 1 },
     shippingFee: { type: Number, required: true, min: 0 },
+    // Phase 1 charges no tax, and records the zero from the first order so a
+    // later rate never needs a migration (OPEN-13).
+    taxMinor: { type: Number, required: true, min: 0, default: 0 },
     total: { type: Number, required: true, min: 1 },
+    // What the buyer was told the wait would be at checkout. Stored, not read
+    // back from the store: a store that changes its duration later cannot
+    // rewrite a promise already made.
+    deliveryDuration: {
+      minDays: { type: Number, min: 0, max: 60 },
+      maxDays: { type: Number, min: 0, max: 60 },
+    },
     // The commission is charged on the goods, never on shipping (OPEN-02).
     // Base, rate and amount are all frozen at checkout: a rate changed later
     // never rewrites an order that was already placed.
