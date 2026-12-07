@@ -29,7 +29,7 @@ describe('the seller dashboard', () => {
     expect(body.totals.orders).toBe(1);
     expect(body.today.orders).toBe(1);
     expect(body.recentOrders[0]).toMatchObject({
-      number: placed.body.data.order.sellers[0].number,
+      number: placed.body.data.order.number,
       status: 'pending',
     });
     expect(body.topProducts[0]).toMatchObject({ quantity: 1 });
@@ -77,8 +77,9 @@ describe('the seller dashboard', () => {
     expect(body.totals.pricedOrders).toBe(1);
     expect(body.totals.value).toMatchObject({ amount: 105_000, currency: 'EGP' });
     expect(body.totals.commissionOwed).toMatchObject({ currency: 'EGP' });
+    // The list shows the customer's order number, not this shop's slice of it.
     expect(body.recentOrders.map((order) => order.number)).toContain(
-      placed.body.data.order.sellers[0].number,
+      placed.body.data.order.number,
     );
   });
 

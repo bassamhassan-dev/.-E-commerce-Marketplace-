@@ -108,7 +108,8 @@ export function createDashboardSellerService({ seller, ledger }) {
         SellerOrder.find({ store: store._id })
           .sort({ createdAt: -1 })
           .limit(RECENT_ORDERS)
-          .select('number status total createdAt items shippingAddress.recipientName')
+          .select('number order status total createdAt items shippingAddress.recipientName')
+          .populate('order', 'number')
           .lean(),
         Product.aggregate([
           { $match: { store: store._id, status: PRODUCT_STATUS.PUBLISHED } },
@@ -173,7 +174,9 @@ export function createDashboardSellerService({ seller, ledger }) {
       })),
       recentOrders: recentOrders.map((order) => ({
         id: String(order._id),
-        number: order.number,
+        // The customer's number, not this shop's slice of it: the seller
+        // looks for the order they were told about, not for the line item.
+        number: order.order?.number ?? order.number,
         status: order.status,
         total: order.total,
         items: order.items.reduce((sum, item) => sum + item.quantity, 0),

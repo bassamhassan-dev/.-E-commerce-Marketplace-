@@ -16,7 +16,6 @@ const TONE_DOT = {
 export function OrdersByStatus({ overview }) {
   const { byStatus, total, needsAction } = overview.orders;
   const rows = ORDER_FLOW.map((status) => ({ status, count: byStatus[status] ?? 0 }));
-  const peak = Math.max(...rows.map((row) => row.count), 1);
   const waiting = needsAction.toConfirm + needsAction.toShip;
   const offFlow = ORDER_OFF_FLOW.reduce((sum, status) => sum + (byStatus[status] ?? 0), 0);
 
@@ -41,7 +40,10 @@ export function OrdersByStatus({ overview }) {
             {rows.map((row) => {
               const meta = orderStatus(row.status);
               const Icon = meta.Icon;
-              const share = Math.round((row.count / peak) * 100);
+              // The row's share of every order the shop has, so the bar
+              // answers "how much of my work is standing here" and an empty
+              // row is visibly empty.
+              const share = Math.round((row.count / total) * 100);
 
               return (
                 <li key={row.status} className="flex items-center gap-2.5">
@@ -63,7 +65,7 @@ export function OrdersByStatus({ overview }) {
                         {formatCount(row.count)}
                       </p>
                     </div>
-                    <span className="mt-1 block h-1.5 overflow-hidden rounded-pill bg-surface2">
+                    <span className="mt-1 block h-1.5 overflow-hidden rounded-pill bg-line/70">
                       <span
                         className={cn(
                           'block h-full rounded-pill',
