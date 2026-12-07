@@ -2,7 +2,11 @@ import { toArabicDigits } from '../../lib/format';
 import { Badge } from '../ui/badge';
 
 const REASONS = {
-  no_products: 'مفيش منتجات مطابقة للقاعدة دلوقتي. الرف محتاج منتجين على الأقل عشان يظهر.',
+  no_products:
+    'مفيش منتجات منشورة مطابقة للشروط دي. جرّب تقلّل أقل خصم، أو تشيل شرط المتجر، أو توسّع القسم.',
+  empty_scope:
+    'القسم أو المتجر اللي في القاعدة لسه مفيش فيه منتجات منشورة. المشكلة مش في القاعدة، المكان نفسه لسه فاضي.',
+  unknown_scope: 'القسم أو المتجر اللي في القاعدة مش موجود. راجع الـ slug اللي كتبته.',
   too_few_products: 'القاعدة بترجع منتج واحد بس، والرف محتاج اتنين على الأقل.',
   inactive: 'الرف مقفول، فمش بيظهر على المتجر حتى لو فيه منتجات.',
   out_of_window: 'الرف بره المدة، فمش بيظهر في التوقيت ده.',
@@ -31,7 +35,9 @@ export function ResolutionBadge({ resolution, verbose = false }) {
         </Badge>
         {verbose && resolution.promo ? (
           <p className="mt-1.5 text-[11.5px] text-muted">
-            {resolution.promo === 'live' ? 'والكارت المرتبط بيه شغّال.' : PROMO_NOTES[resolution.promo]}
+            {resolution.promo === 'live'
+              ? 'والكارت المرتبط بيه شغّال.'
+              : PROMO_NOTES[resolution.promo]}
           </p>
         ) : null}
       </div>

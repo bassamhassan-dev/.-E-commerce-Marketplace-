@@ -292,6 +292,37 @@ export function createMerchService({ logger, imageStorage }) {
   }
 
   /**
+   * Whether the category or store a rule names is itself the problem.
+   *
+   * "Nothing matches your filters" and "that category has nothing in it yet" look
+   * identical to a rule and have completely different fixes, so they are told
+   * apart here: ok means the scope has products and the filters are what
+   * excluded them, empty means the scope has nothing published, unknown means the
+   * slug names nothing.
+   */
+  async function scopeState(query) {
+    if (!query || (!query.categorySlug && !query.storeSlug)) return 'ok';
+
+    if (query.categorySlug) {
+      const category = await Category.findOne({ slug: query.categorySlug, isActive: true });
+      if (!category) return 'unknown';
+    }
+
+    if (query.storeSlug) {
+      const store = await Store.findOne({ slug: query.storeSlug, status: STORE_STATUS.ACTIVE });
+      if (!store) return 'unknown';
+    }
+
+    const inScope = await productsForQuery({
+      categorySlug: query.categorySlug,
+      storeSlug: query.storeSlug,
+      limit: 1,
+    });
+
+    return inScope.length === 0 ? 'empty' : 'ok';
+  }
+
+  /**
    * Why a shelf does or does not reach the storefront.
    *
    * A shelf that resolves to nothing is dropped by `sections()` without a word,
@@ -309,8 +340,11 @@ export function createMerchService({ logger, imageStorage }) {
     if (!block.isActive) reason = 'inactive';
     else if (block.startsAt && block.startsAt > now) reason = 'out_of_window';
     else if (block.endsAt && block.endsAt <= now) reason = 'out_of_window';
-    else if (products.length === 0) reason = 'no_products';
-    else if (products.length < MIN_PRODUCTS_PER_BLOCK) reason = 'too_few_products';
+    else if (products.length === 0) {
+      const scope = await scopeState(block.query);
+      reason =
+        scope === 'unknown' ? 'unknown_scope' : scope === 'empty' ? 'empty_scope' : 'no_products';
+    } else if (products.length < MIN_PRODUCTS_PER_BLOCK) reason = 'too_few_products';
 
     return {
       products: products.length,

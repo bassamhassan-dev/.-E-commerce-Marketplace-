@@ -462,3 +462,49 @@ describe('why a shelf does or does not show', () => {
     expect(refused.body.error.message).toMatch(/CLOUDINARY_API_SECRET/);
   });
 });
+
+describe('an empty category is not the same as a bad rule', () => {
+  it('tells the three apart', async () => {
+    const { app, admin, category } = await shopWithProducts(2);
+    const empty = await createCategory(app, admin.accessToken, {
+      name: { ar: 'ألعاب', en: 'Toys' },
+    });
+
+    const inEmpty = await as(
+      app,
+      admin.accessToken,
+      'post',
+      '/api/v1/admin/merch/blocks',
+      blockRow({ key: 'toys', query: { categorySlug: empty.slug, limit: 6 } }),
+    ).expect(201);
+    expect(inEmpty.body.data.block.resolution).toMatchObject({
+      products: 0,
+      renders: false,
+      reason: 'empty_scope',
+    });
+
+    const tooNarrow = await as(
+      app,
+      admin.accessToken,
+      'post',
+      '/api/v1/admin/merch/blocks',
+      blockRow({
+        key: 'deep-discount',
+        query: { categorySlug: category.slug, minDiscountPercent: 90 },
+      }),
+    ).expect(201);
+    expect(tooNarrow.body.data.block.resolution).toMatchObject({
+      products: 0,
+      reason: 'no_products',
+    });
+
+    const missing = await as(
+      app,
+      admin.accessToken,
+      'post',
+      '/api/v1/admin/merch/blocks',
+      blockRow({ key: 'ghost', query: { categorySlug: 'no-such-category', limit: 6 } }),
+    ).expect(201);
+    expect(missing.body.data.block.resolution).toMatchObject({ reason: 'unknown_scope' });
+  });
+});
