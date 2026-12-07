@@ -24,6 +24,7 @@ import { useEffect, useState } from 'react';
 export const HOME = '/';
 
 const ADMIN_PROMOS = /^\/admin\/promos(?:\/([^/]+))?\/?$/;
+const ORDER_DETAIL = /^\/orders\/([^/]+)\/?$/;
 const ADMIN_BLOCKS = /^\/admin\/merch\/blocks(?:\/([^/]+))?\/?$/;
 
 /** /admin/promos, /admin/promos/new, /admin/promos/<id>: the same three shapes twice. */
@@ -41,17 +42,18 @@ const ROUTES = [
   { name: 'admin-promos', match: (path) => adminParams(ADMIN_PROMOS.exec(path)) },
   { name: 'admin-blocks', match: (path) => adminParams(ADMIN_BLOCKS.exec(path)) },
   {
-    name: 'admin-promos',
-    match: (path) => (path === '/admin' || path === '/admin/' ? {} : null),
+    name: 'admin-dashboard',
+    match: (path) =>
+      path === '/admin' || path === '/admin/' || path === '/admin/dashboard' ? {} : null,
   },
   {
     name: 'order',
     match: (path) => {
-      const found = /^\/orders\/([^/]+)\/?$/.exec(path);
+      const found = ORDER_DETAIL.exec(path);
       return found ? { id: decodeURIComponent(found[1]) } : null;
     },
   },
-  { name: 'orders', match: (path) => (/^\/orders\/?$/.test(path) ? {} : null) },
+  { name: 'orders', match: (path) => (path === '/orders' || path === '/orders/' ? {} : null) },
   { name: 'checkout', match: (path) => (/^\/checkout\/?$/.test(path) ? {} : null) },
   {
     name: 'product',
@@ -69,6 +71,14 @@ const ROUTES = [
 
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
+}
+
+export function ordersPath() {
+  return '/orders';
+}
+
+export function orderPath(id) {
+  return '/orders/' + encodeURIComponent(String(id));
 }
 
 export function productPath(slug) {

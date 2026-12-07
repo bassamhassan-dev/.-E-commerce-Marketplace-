@@ -80,7 +80,7 @@ function requestFingerprint({ address, note, contactPhone, items }) {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
-export function createOrderService({ inventory, ledger }) {
+export function createOrderService({ inventory, ledger, notifier }) {
   async function nextNumber({ session, key = 'order' }) {
     const counter = await Counter.findOneAndUpdate(
       { _id: key },
@@ -305,6 +305,9 @@ export function createOrderService({ inventory, ledger }) {
 
     const session = await mongoose.startSession();
     let orderId;
+    // Rows written inside the transaction, emailed after it commits: a
+    // notification and the status it describes are committed together.
+    const notifications = [];
 
     try {
       await session.withTransaction(async () => {
@@ -472,6 +475,15 @@ export function createOrderService({ inventory, ledger }) {
             ],
             { session },
           );
+
+          notifications.push(
+            await notifier.orderStatus({
+              sellerOrder,
+              store: group.store,
+              status: SELLER_ORDER_STATUS.PENDING,
+              session,
+            }),
+          );
         }
 
         await Cart.updateOne({ _id: cart._id }, { $set: { items: [] } }, { session });
@@ -492,6 +504,8 @@ export function createOrderService({ inventory, ledger }) {
     } finally {
       await session.endSession();
     }
+
+    await notifier.dispatch(notifications);
 
     return { order: await loadDetail(orderId), replayed: false };
   }
@@ -616,6 +630,7 @@ export function createOrderService({ inventory, ledger }) {
   }) {
     const session = await mongoose.startSession();
     let updatedId;
+    const notifications = [];
 
     try {
       await session.withTransaction(async () => {
@@ -726,6 +741,19 @@ export function createOrderService({ inventory, ledger }) {
           { session },
         );
 
+        // The customer hears about every step, from the confirmation to the
+        // delivery, in the same transaction that moved the order.
+        notifications.push(
+          await notifier.orderStatus({
+            sellerOrder: updated,
+            store,
+            status: to,
+            reason,
+            shipping: { ...shipping, trackingUrl },
+            session,
+          }),
+        );
+
         await applyShipment({
           sellerOrder: updated,
           to,
@@ -758,6 +786,8 @@ export function createOrderService({ inventory, ledger }) {
       await session.endSession();
     }
 
+    await notifier.dispatch(notifications);
+
     return loadSellerOrder(updatedId);
   }
 
@@ -776,6 +806,7 @@ export function createOrderService({ inventory, ledger }) {
    */
   async function recordTracking({ sellerOrderId, store, actor, role, input }) {
     const session = await mongoose.startSession();
+    const notifications = [];
 
     try {
       await session.withTransaction(async () => {
@@ -822,10 +853,26 @@ export function createOrderService({ inventory, ledger }) {
           { $set: { trackingStatus: input.status, trackingUpdatedAt: occurredAt } },
           { session },
         );
+
+        // The courier's own steps are a second chain, and the customer follows
+        // both: "shipped" is the seller handing the parcel over, "in transit"
+        // is the parcel moving.
+        notifications.push(
+          await notifier.shipmentStatus({
+            sellerOrder,
+            store,
+            shipment,
+            status: input.status,
+            note: input.note,
+            session,
+          }),
+        );
       });
     } finally {
       await session.endSession();
     }
+
+    await notifier.dispatch(notifications);
 
     return loadSellerOrder(sellerOrderId);
   }

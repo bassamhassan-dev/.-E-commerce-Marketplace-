@@ -51,3 +51,29 @@ export function requireRole(...roles) {
     return next();
   };
 }
+
+/**
+ * Loads the account when a valid access token is present, and does nothing when
+ * it is not. For the few endpoints a visitor may use - site feedback is the one
+ * so far - where a signed-in sender is tied to their account but a missing token
+ * is not an error.
+ *
+ * A token that is present but invalid is ignored rather than rejected: the
+ * visitor can still send the message, and it is stored without an account.
+ */
+export const attachUserIfSignedIn = asyncHandler(async (req, _res, next) => {
+  const header = req.get('authorization') ?? '';
+  const [scheme, token] = header.split(' ');
+
+  if (!token || scheme.toLowerCase() !== 'bearer') return next();
+
+  try {
+    const payload = verifyAccessToken(token, req.app.locals.config);
+    const user = await User.findById(payload.sub);
+    if (user) req.user = user;
+  } catch {
+    /* an expired or malformed token is simply not a session */
+  }
+
+  return next();
+});

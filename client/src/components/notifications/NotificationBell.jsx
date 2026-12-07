@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Bell, CheckCheck } from 'lucide-react';
+
+import {
+  loadNotifications,
+  loadUnreadCount,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../../api/account';
+import { useAuth } from '../../context/AuthContext';
+import { notificationCopy, timeAgo } from '../../lib/orderStatus';
+import { navigate } from '../../lib/router';
+import { cn } from '../../lib/utils';
+
+const POLL_MS = 60000;
+
+/**
+ * The customer's bell.
+ *
+ * It polls one number - how many are unread - once a minute, and on the moment
+ * the tab comes back into focus, because a notification is only useful while the
+ * customer is looking. The list itself is read when the panel is opened, not on
+ * the timer.
+ */
+export function NotificationBell() {
+  const { isSignedIn } = useAuth();
+  const [unread, setUnread] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const wrapperRef = useRef(null);
+
+  const refreshCount = useCallback(() => {
+    if (!isSignedIn) return;
+    loadUnreadCount()
+      .then((count) => setUnread(count))
+      .catch(() => {
+        /* a failed count is not a reason to take the bell away */
+      });
+  }, [isSignedIn]);
+
+  useEffect(() => {
+    if (!isSignedIn) {
+      setUnread(0);
+      setOpen(false);
+      setItems(null);
+      return undefined;
+    }
+
+    refreshCount();
+    const timer = window.setInterval(refreshCount, POLL_MS);
+    const onFocus = () => refreshCount();
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [isSignedIn, refreshCount]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const onPointerDown = (event) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) setOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  function toggle() {
+    const next = !open;
+    setOpen(next);
+
+    if (!next) return;
+
+    setLoading(true);
+    setError(null);
+    loadNotifications({ limit: 20 })
+      .then((data) => {
+        setItems(data.notifications ?? []);
+        setUnread(data.meta?.unread ?? 0);
+      })
+      .catch((failure) => setError(failure.message || 'ما قدرناش نجيب الإشعارات.'))
+      .finally(() => setLoading(false));
+  }
+
+  function openNotification(notification) {
+    setOpen(false);
+
+    if (!notification.read) {
+      markNotificationRead(notification.id)
+        .then(() => {
+          setUnread((count) => Math.max(0, count - 1));
+          setItems((current) =>
+            (current ?? []).map((item) =>
+              item.id === notification.id ? { ...item, read: true } : item,
+            ),
+          );
+        })
+        .catch(() => {});
+    }
+
+    if (notification.order?.id) navigate('/orders/' + notification.order.id);
+  }
+
+  function markAll() {
+    markAllNotificationsRead()
+      .then(() => {
+        setUnread(0);
+        setItems((current) => (current ?? []).map((item) => ({ ...item, read: true })));
+      })
+      .catch(() => {});
+  }
+
+  if (!isSignedIn) return null;
+
+  return (
+    <div ref={wrapperRef} className="relative">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={unread > 0 ? `الإشعارات، ${unread} غير مقروء` : 'الإشعارات'}
+        aria-expanded={open}
+        aria-haspopup="true"
+        className="relative flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-white transition-colors hover:bg-white/10"
+      >
+        <span className="relative grid place-items-center">
+          <Bell className="h-[23px] w-[23px]" strokeWidth={1.7} aria-hidden="true" />
+          {unread > 0 ? (
+            <span className="absolute -top-1.5 -start-2 grid h-5 min-w-5 place-items-center rounded-pill bg-gold px-1 font-head text-[11px] font-extrabold text-ink">
+              {unread > 9 ? '٩+' : unread}
+            </span>
+          ) : null}
+        </span>
+        <span className="text-[13.5px] font-bold max-[1180px]:hidden">الإشعارات</span>
+      </button>
+
+      {open ? (
+        <div className="menu-panel absolute end-0 top-[calc(100%+12px)] z-70 w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-md bg-surface shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)]">
+          <header className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
+            <p className="font-head text-[13.5px] font-extrabold">الإشعارات</p>
+            {unread > 0 ? (
+              <button
+                type="button"
+                onClick={markAll}
+                className="inline-flex items-center gap-1 text-[11.5px] font-bold text-link-text hover:underline"
+              >
+                <CheckCheck className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                علّم الكل كمقروء
+              </button>
+            ) : null}
+          </header>
+
+          <div className="max-h-[min(60vh,420px)] overflow-y-auto">
+            {loading ? (
+              <p className="px-4 py-6 text-center text-[13px] text-muted">بنجيب الإشعارات…</p>
+            ) : error ? (
+              <p className="px-4 py-6 text-center text-[13px] text-danger">{error}</p>
+            ) : items && items.length > 0 ? (
+              <ul className="divide-y divide-line">
+                {items.map((notification) => {
+                  const copy = notificationCopy(notification);
+
+                  return (
+                    <li key={notification.id}>
+                      <button
+                        type="button"
+                        onClick={() => openNotification(notification)}
+                        className={cn(
+                          'flex w-full flex-col items-start gap-1 px-3.5 py-3 text-start transition-colors hover:bg-surface2',
+                          !notification.read && 'bg-gold-tint/40',
+                        )}
+                      >
+                        <span className="flex w-full items-center justify-between gap-2">
+                          <span className="font-head text-[12.5px] font-extrabold text-body">
+                            {copy.title}
+                          </span>
+                          <span className="shrink-0 text-[10.5px] text-muted">
+                            {timeAgo(notification.createdAt)}
+                          </span>
+                        </span>
+                        <span className="text-[12px] leading-[1.7] text-muted">{copy.body}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="px-4 py-6 text-center text-[13px] text-muted">
+                مفيش إشعارات لسه. أول ما طلبك يتحرك هتلاقيه هنا.
+              </p>
+            )}
+          </div>
+
+          <footer className="border-t border-line px-3.5 py-2">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                navigate('/orders');
+              }}
+              className="w-full text-center text-[12px] font-bold text-link-text hover:underline"
+            >
+              كل طلباتي
+            </button>
+          </footer>
+        </div>
+      ) : null}
+    </div>
+  );
+}

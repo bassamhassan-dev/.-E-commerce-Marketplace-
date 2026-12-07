@@ -74,14 +74,6 @@ export function placeOrder({ addressId, address, contactPhone, note, idempotency
   }).then((data) => data.order);
 }
 
-export function loadOrders({ page = 1, limit = 20 } = {}) {
-  return request('/api/v1/orders?page=' + page + '&limit=' + limit).then((data) => data);
-}
-
-export function loadOrder(orderId) {
-  return request('/api/v1/orders/' + orderId).then((data) => data.order);
-}
-
 export function cancelOrder(orderId, reason) {
   return request('/api/v1/orders/' + orderId + '/cancel', {
     method: 'POST',

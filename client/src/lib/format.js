@@ -36,3 +36,72 @@ export function moneyFromMinor(value) {
 export function toArabicDigits(value) {
   return String(value).replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
 }
+
+/**
+ * Money as the API sends it: piasters and a currency, never a bare number.
+ *
+ * Prices in the shop are read one at a time, but the dashboard reads totals, so
+ * it can ask for the short form: "٤٥٫٦ ألف" beside a big number is a fact the
+ * eye can hold, where six digits are not.
+ */
+export function formatMoney(value, { compact = false } = {}) {
+  const pounds = Number(value?.amount ?? 0) / 100;
+
+  if (compact && pounds >= 1_000_000) return `${trimToTenth(pounds / 1_000_000)} مليون ج.م`;
+  if (compact && pounds >= 10_000) return `${trimToTenth(pounds / 1_000)} ألف ج.م`;
+
+  return pounds.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' ج.م';
+}
+
+/** A count in the digits the copy uses, grouped so four figures stay readable. */
+export function formatCount(value) {
+  return toArabicDigits(Number(value || 0).toLocaleString('en-US'));
+}
+
+function trimToTenth(value) {
+  const rounded = Math.round(value * 10) / 10;
+  return rounded.toLocaleString('en-US', { maximumFractionDigits: 1 });
+}
+
+/** Arabic counts agree with their noun: one, two, a few, then the plural. */
+export function arabicCount(value, { one, two, few, many }) {
+  const count = Number(value || 0);
+
+  if (count === 1) return one;
+  if (count === 2) return two;
+  if (count >= 3 && count <= 10) return `${toArabicDigits(count)} ${few}`;
+  return `${toArabicDigits(count)} ${many}`;
+}
+
+/** "دلوقتي", "من ٥ دقايق", "من ساعتين": how long ago something happened. */
+export function timeAgo(iso, now = Date.now()) {
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return '';
+
+  const minutes = Math.max(0, Math.floor((now - then) / 60_000));
+  if (minutes < 1) return 'دلوقتي';
+  if (minutes < 60)
+    return `من ${arabicCount(minutes, { one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' })}`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24)
+    return `من ${arabicCount(hours, { one: 'ساعة', two: 'ساعتين', few: 'ساعات', many: 'ساعة' })}`;
+
+  const days = Math.floor(hours / 24);
+  if (days < 30)
+    return `من ${arabicCount(days, { one: 'يوم', two: 'يومين', few: 'أيام', many: 'يوم' })}`;
+
+  const months = Math.floor(days / 30);
+  return `من ${arabicCount(months, { one: 'شهر', two: 'شهرين', few: 'شهور', many: 'شهر' })}`;
+}
+
+/** A day on a chart axis: "٧ ديسمبر". */
+export function shortDay(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+
+  return toArabicDigits(
+    date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', timeZone: 'UTC' }),
+  );
+}
+
