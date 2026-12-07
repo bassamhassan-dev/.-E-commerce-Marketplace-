@@ -621,6 +621,7 @@ export function createOrderService({ inventory, ledger }) {
           set.paymentStatus = PAYMENT_STATUS.COLLECTED;
           set.collectedAmount = amount;
           set.collectedAt = new Date();
+          set.deliveredAt = new Date();
         }
 
         const from = sellerOrder.status;

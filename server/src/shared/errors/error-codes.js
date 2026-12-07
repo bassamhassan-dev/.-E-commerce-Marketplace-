@@ -121,6 +121,18 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 500,
     message: 'The ledger entry does not balance, so it was not written',
   },
+  RETURN_WINDOW_CLOSED: {
+    status: 409,
+    message: 'The return window for this order has closed',
+  },
+  RETURN_ALREADY_EXISTS: {
+    status: 409,
+    message: 'This order already has a return request',
+  },
+  REFUND_EXCEEDS_COLLECTED: {
+    status: 409,
+    message: 'The refund is more than the money actually collected',
+  },
   LEDGER_ENTRY_NOT_REVERSIBLE: {
     status: 409,
     message: 'This entry cannot be reversed',

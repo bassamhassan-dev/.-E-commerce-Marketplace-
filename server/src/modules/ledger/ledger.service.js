@@ -405,6 +405,64 @@ export function createLedgerService({ defaultRateBps }) {
     });
   }
 
+  /**
+   * The seller gave the buyer their money back, and an admin has seen the proof
+   * (OPEN-04). The collection entry is mirrored for the refunded amount: the
+   * cash that was in transit is gone, and the seller no longer owes it. It is a
+   * mirror, never an edit, and it can never give back more than was collected.
+   */
+  async function postRefundReversal({
+    sellerOrder,
+    returnRequest,
+    amount,
+    actor,
+    session,
+    occurredAt,
+  }) {
+    const collection = await LedgerEntry.findOne({
+      type: LEDGER_ENTRY_TYPE.COD_COLLECTION,
+      source: sellerOrder._id,
+    }).session(session ?? null);
+
+    if (!collection) {
+      throw new AppError(
+        'LEDGER_ENTRY_NOT_REVERSIBLE',
+        'This order has no collection entry to mirror',
+      );
+    }
+
+    const [already] = await LedgerEntry.aggregate([
+      { $match: { reversalOf: collection._id } },
+      { $group: { _id: null, total: { $sum: '$amount' } } },
+    ]).session(session ?? null);
+
+    if (amount > collection.amount - (already?.total ?? 0)) {
+      throw new AppError(
+        'REFUND_EXCEEDS_COLLECTED',
+        'The refund is more than the money actually collected on this order',
+      );
+    }
+
+    return post({
+      type: LEDGER_ENTRY_TYPE.REVERSAL,
+      seller: sellerOrder.seller,
+      store: sellerOrder.store,
+      order: sellerOrder.order,
+      sellerOrder: sellerOrder._id,
+      reversalOf: collection._id,
+      source: returnRequest._id,
+      memo: `Refund on ${sellerOrder.number}: ${returnRequest.reason}`,
+      lines: [
+        { account: LEDGER_ACCOUNT.SELLER_PAYABLE, debit: amount },
+        { account: LEDGER_ACCOUNT.COD_IN_TRANSIT, credit: amount },
+      ],
+      actor,
+      actorRole: 'admin',
+      occurredAt,
+      session,
+    });
+  }
+
   async function list({ seller, type, page = 1, limit = 20 }) {
     const query = {};
     if (seller) query.seller = seller;
@@ -468,6 +526,7 @@ export function createLedgerService({ defaultRateBps }) {
     recordCommissionPayment,
     receivableFor,
     reverse,
+    postRefundReversal,
     list,
     summary,
     sellerStatement,
