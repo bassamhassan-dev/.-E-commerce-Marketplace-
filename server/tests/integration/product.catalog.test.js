@@ -72,6 +72,25 @@ describe('product catalog', () => {
     expect(published.body.data.product.price.from).toBe(120_000);
   });
 
+  it('refuses an image URL that is not a photo over https', async () => {
+    const { app, seller, category } = await setup();
+
+    const created = await createProduct(app, seller.accessToken, category.id).expect(201);
+    const id = created.body.data.product.id;
+
+    for (const url of [
+      'javascript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'http://evil.example/a.jpg',
+    ]) {
+      const refused = await addImage(app, seller.accessToken, id, { url }).expect(422);
+
+      expect(refused.body.error.code).toBe('VALIDATION_ERROR');
+    }
+
+    await addImage(app, seller.accessToken, id).expect(201);
+  });
+
   it('refuses to publish a product whose category was turned off', async () => {
     const { app, seller, admin, category } = await setup();
     const id = await readyProduct(app, seller.accessToken, category.id);
