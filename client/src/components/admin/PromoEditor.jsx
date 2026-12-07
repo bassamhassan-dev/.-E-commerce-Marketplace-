@@ -3,6 +3,8 @@ import { ArrowRight, Loader2 } from 'lucide-react';
 
 import { createPromo, listPromos, updatePromo } from '../../api/admin';
 import { useToast } from '../../context/ToastContext';
+import { useCopy } from '../../lib/copy';
+import { useLanguage } from '../../stores/language';
 import { adminMessage, fieldErrors } from '../../lib/adminError';
 import { fromLocalInput, toLocalInput } from '../../lib/adminStatus';
 import { navigate } from '../../lib/router';
@@ -32,23 +34,23 @@ const EMPTY = {
 };
 
 const PLACEMENTS = [
-  { value: 'rail', label: 'الشريط' },
-  { value: 'merch', label: 'مكان العروض' },
+  { value: 'rail', label: 'bo.ad.pr.rail' },
+  { value: 'merch', label: 'bo.ad.pr.merch' },
 ];
 
 const TONES = [
-  { value: 'ink', label: 'غامق' },
-  { value: 'ink2', label: 'غامق ٢' },
-  { value: 'gold', label: 'ذهبي' },
-  { value: 'paper', label: 'ورقي' },
-  { value: 'link', label: 'أخضر' },
+  { value: 'ink', label: 'bo.ad.pr.ink' },
+  { value: 'ink2', label: 'bo.ad.pr.ink2' },
+  { value: 'gold', label: 'bo.ad.pr.gold' },
+  { value: 'paper', label: 'bo.ad.pr.paper' },
+  { value: 'link', label: 'bo.ad.pr.link' },
 ];
 
 const TARGETS = [
-  { value: 'none', label: 'من غير وجهة' },
-  { value: 'category', label: 'قسم' },
-  { value: 'search', label: 'بحث' },
-  { value: 'url', label: 'لينك' },
+  { value: 'none', label: 'bo.ad.pr.none' },
+  { value: 'category', label: 'bo.ad.pr.category' },
+  { value: 'search', label: 'bo.ad.pr.search' },
+  { value: 'url', label: 'bo.ad.pr.url' },
 ];
 
 function localizedPair(value) {
@@ -125,6 +127,8 @@ function bodyFrom(form) {
  * endpoint would buy nothing.
  */
 export function PromoEditor({ promoId }) {
+  const t = useCopy();
+  const lang = useLanguage((state) => state.lang);
   const [form, setForm] = useState(EMPTY);
   const [loading, setLoading] = useState(Boolean(promoId));
   const [saving, setSaving] = useState(false);
@@ -139,7 +143,7 @@ export function PromoEditor({ promoId }) {
       .then((rows) => {
         const row = rows.find((item) => item.id === promoId);
         if (!row) {
-          setError('الكارت ده مش موجود. يمكن اتشال من حد تاني.');
+          setError('bo.ad.pr.missing');
           return;
         }
         setForm(fromRow(row));
@@ -176,7 +180,7 @@ export function PromoEditor({ promoId }) {
       if (promoId) await updatePromo(promoId, body);
       else await createPromo(body);
 
-      toast.show(promoId ? 'التعديلات اتحفظت' : 'الكارت اتضاف');
+      toast.show(promoId ? t('bo.ad.pr.saved') : t('bo.ad.pr.added'));
       navigate('/admin/promos');
     } catch (problem) {
       setErrors(fieldErrors(problem));
@@ -189,28 +193,28 @@ export function PromoEditor({ promoId }) {
   return (
     <AdminLayout
       current="promos"
-      title={promoId ? 'تعديل كارت' : 'كارت جديد'}
-      subtitle="كل حقل هنا هو اللي الكارت بيترسم بيه على المتجر. اللي مش عايزه سيب مكانه فاضي."
+      title={promoId ? t('bo.ad.pr.editTitle') : t('bo.ad.pr.newTitle')}
+      subtitle={t('bo.ad.pr.subtitle')}
       action={
         <Button type="button" variant="quiet" size="sm" onClick={() => navigate('/admin/promos')}>
           <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          رجوع للقائمة
+          {t('bo.ad.pr.back')}
         </Button>
       }
     >
-      {loading ? <p className="text-[13px] text-muted">بنحمّل الكارت…</p> : null}
+      {loading ? <p className="text-[13px] text-muted">{t('bo.ad.pr.loading')}</p> : null}
 
       {error ? (
         <div className="mb-4 rounded-md border border-danger/40 bg-danger-tint p-4 text-[13px] font-bold text-danger">
-          {error}
+          {t(error)}
         </div>
       ) : null}
 
       {!loading ? (
         <div className="flex flex-col gap-4">
           <Section
-            title="البطاقة"
-            description="الـ key هو اسم الكارت في الكود: حروف صغيرة وأرقام وشرطات بس."
+            title={t('bo.ad.pr.card')}
+            description={t('bo.ad.pr.cardHint')}
           >
             <Field
               id="key"
@@ -223,13 +227,13 @@ export function PromoEditor({ promoId }) {
             />
             <div>
               <span className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
-                المكان
+                {t('bo.ad.pr.place')}
               </span>
               <Chips
                 value={form.placement}
                 onChange={(value) => update('placement', value)}
                 options={PLACEMENTS}
-                label="المكان"
+                label={t('bo.ad.pr.place')}
               />
               {errors.placement ? (
                 <p className="mt-1.5 text-[11.5px] font-bold text-danger">{errors.placement}</p>
@@ -237,27 +241,29 @@ export function PromoEditor({ promoId }) {
             </div>
             <div>
               <span className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
-                اللون
+                {t('bo.ad.pr.color')}
               </span>
-              <Chips value={form.tone} onChange={(value) => update('tone', value)} options={TONES} label="اللون" />
+              <Chips value={form.tone} onChange={(value) => update('tone', value)} options={TONES} label={t('bo.ad.pr.color')} />
               {errors.tone ? (
                 <p className="mt-1.5 text-[11.5px] font-bold text-danger">{errors.tone}</p>
               ) : null}
             </div>
             <div className="flex items-center justify-between gap-3 rounded-sm bg-surface2 px-3 py-2.5">
               <div>
-                <p className="font-head text-[12.5px] font-extrabold text-body">ظاهر على المتجر</p>
-                <p className="text-[11.5px] text-muted">لو قفلته، الكارت بيفضل هنا ومش بيظهر للزوار.</p>
+                <p className="font-head text-[12.5px] font-extrabold text-body">
+                  {t('bo.ad.pr.visible')}
+                </p>
+                <p className="text-[11.5px] text-muted">{t('bo.ad.pr.visibleHint')}</p>
               </div>
               <Toggle
                 checked={form.isActive}
                 onChange={(value) => update('isActive', value)}
-                label="ظاهر على المتجر"
+                label={t('bo.ad.pr.visible')}
               />
             </div>
           </Section>
 
-          <Section title="الصورة" description="الصورة بترفع على Cloudinary، والسيرفر بيحفظ رابطها.">
+          <Section title={t('bo.ad.pr.image')} description={t('bo.ad.pr.imageHint')}>
             <ImageField
               value={form.image}
               onChange={(value) => update('image', value)}
@@ -266,17 +272,17 @@ export function PromoEditor({ promoId }) {
             />
           </Section>
 
-          <Section title="النصوص" description="العربي مطلوب، والإنجليزي اختياري.">
+          <Section title={t('bo.ad.pr.texts')} description={t('bo.ad.pr.textsHint')}>
             <Field
               id="kicker-ar"
-              label="سطر علوي (عربي)"
+              label={t('bo.ad.pr.eyebrowAr')}
               value={form.kicker.ar}
               onChange={(event) => update('kicker.ar', event.target.value)}
               error={errors['kicker.ar']}
             />
             <Field
               id="kicker-en"
-              label="سطر علوي (إنجليزي)"
+              label={t('bo.ad.pr.eyebrowEn')}
               value={form.kicker.en}
               onChange={(event) => update('kicker.en', event.target.value)}
               error={errors['kicker.en']}
@@ -284,14 +290,14 @@ export function PromoEditor({ promoId }) {
             />
             <Field
               id="title-ar"
-              label="العنوان (عربي)"
+              label={t('bo.ad.pr.titleAr')}
               value={form.title.ar}
               onChange={(event) => update('title.ar', event.target.value)}
               error={errors['title.ar']}
             />
             <Field
               id="title-en"
-              label="العنوان (إنجليزي)"
+              label={t('bo.ad.pr.titleEn')}
               value={form.title.en}
               onChange={(event) => update('title.en', event.target.value)}
               error={errors['title.en']}
@@ -299,14 +305,14 @@ export function PromoEditor({ promoId }) {
             />
             <Field
               id="sub-ar"
-              label="سطر تحت العنوان (عربي)"
+              label={t('bo.ad.pr.subAr')}
               value={form.sub.ar}
               onChange={(event) => update('sub.ar', event.target.value)}
               error={errors['sub.ar']}
             />
             <Field
               id="sub-en"
-              label="سطر تحت العنوان (إنجليزي)"
+              label={t('bo.ad.pr.subEn')}
               value={form.sub.en}
               onChange={(event) => update('sub.en', event.target.value)}
               error={errors['sub.en']}
@@ -314,27 +320,29 @@ export function PromoEditor({ promoId }) {
             />
           </Section>
 
-          <Section title="العرض" description="الشريحة اللي على الكارت، زي «خصم» و«٣٠٪».">
+          <Section title={t('bo.ad.pr.deal')} description={t('bo.ad.pr.dealHint')}>
             <div className="flex items-center justify-between gap-3 rounded-sm bg-surface2 px-3 py-2.5 sm:col-span-2">
-              <p className="font-head text-[12.5px] font-extrabold text-body">الكارت فيه عرض؟</p>
+              <p className="font-head text-[12.5px] font-extrabold text-body">
+                {t('bo.ad.pr.hasDeal')}
+              </p>
               <Toggle
                 checked={form.hasOffer}
                 onChange={(value) => update('hasOffer', value)}
-                label="الكارت فيه عرض"
+                label={t('bo.ad.pr.hasDealLabel')}
               />
             </div>
             {form.hasOffer ? (
               <>
                 <Field
                   id="offer-label-ar"
-                  label="نص العرض (عربي)"
+                  label={t('bo.ad.pr.dealText')}
                   value={form.offer.label.ar}
                   onChange={(event) => update('offer.label.ar', event.target.value)}
                   error={errors['offer.label.ar']}
                 />
                 <Field
                   id="offer-value-ar"
-                  label="قيمة العرض (عربي)"
+                  label={t('bo.ad.pr.dealValue')}
                   value={form.offer.value.ar}
                   onChange={(event) => update('offer.value.ar', event.target.value)}
                   error={errors['offer.value.ar']}
@@ -343,56 +351,56 @@ export function PromoEditor({ promoId }) {
             ) : null}
           </Section>
 
-          <Section title="الوجهة" description="الكارت بيروح فين لما حد يضغط عليه.">
+          <Section title={t('bo.ad.pr.destination')} description={t('bo.ad.pr.destinationHint')}>
             <div className="sm:col-span-2">
               <Chips
                 value={form.targetKind}
                 onChange={(value) => update('targetKind', value)}
                 options={TARGETS}
-                label="الوجهة"
+                label={t('bo.ad.pr.destLabel')}
               />
             </div>
             {form.targetKind === 'category' ? (
               <Field
                 id="slug"
-                label="slug القسم"
+                label={t('bo.ad.pr.slug')}
                 value={form.slug}
                 onChange={(event) => update('slug', event.target.value)}
                 placeholder="home-kitchen"
                 error={errors['target.slug']}
-                hint="زي ما هو في شجرة الأقسام."
+                hint={t('bo.ad.pr.slugHint')}
                 dir="ltr"
               />
             ) : null}
             {form.targetKind === 'search' ? (
               <Field
                 id="q"
-                label="كلمة البحث"
+                label={t('bo.ad.pr.searchWord')}
                 value={form.q}
                 onChange={(event) => update('q', event.target.value)}
-                placeholder="سماعات"
+                placeholder={t('bo.ad.pr.searchPlaceholder')}
                 error={errors['target.q']}
               />
             ) : null}
             {form.targetKind === 'url' ? (
               <Field
                 id="href"
-                label="اللينك"
+                label={t('bo.ad.pr.linkLabel')}
                 value={form.href}
                 onChange={(event) => update('href', event.target.value)}
                 placeholder="https://"
                 error={errors['target.href']}
-                hint="https بس. أي حاجة تانية السيرفر بيرفضها."
+                hint={t('bo.ad.pr.linkHint')}
                 dir="ltr"
               />
             ) : null}
           </Section>
 
-          <Section title="المدة" description="سيبها فاضية والكارت يفضل شغّال على طول.">
+          <Section title={t('bo.ad.pr.window')} description={t('bo.ad.pr.windowHint')}>
             <Field
               id="startsAt"
-              echo={dayInWords(form.startsAt, 'يبدأ')}
-              label="يبدأ"
+              echo={dayInWords(form.startsAt, t('bo.ad.pr.dayStarts'), lang)}
+              label={t('bo.ad.pr.starts')}
               type="datetime-local"
               value={form.startsAt}
               onChange={(event) => update('startsAt', event.target.value)}
@@ -400,18 +408,18 @@ export function PromoEditor({ promoId }) {
             />
             <Field
               id="endsAt"
-              echo={dayInWords(form.endsAt, 'ينتهي')}
-              label="يخلص"
+              echo={dayInWords(form.endsAt, t('bo.ad.pr.dayEnds'), lang)}
+              label={t('bo.ad.pr.ends')}
               type="datetime-local"
               value={form.endsAt}
               onChange={(event) => update('endsAt', event.target.value)}
               error={errors.endsAt}
-              hint="لازم يكون بعد البداية."
+              hint={t('bo.ad.pr.endsHint')}
             />
           </Section>
 
           <div className="sticky bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface p-3 shadow-2">
-            <p className="text-[11.5px] text-muted">الحفظ بيرجعك للقائمة، والترتيب بيتظبط من هناك.</p>
+            <p className="text-[11.5px] text-muted">{t('bo.ad.pr.saveHint')}</p>
             <div className="flex gap-2">
               <Button
                 type="button"
@@ -420,13 +428,13 @@ export function PromoEditor({ promoId }) {
                 onClick={() => navigate('/admin/promos')}
                 disabled={saving}
               >
-                إلغاء
+                {t('bo.ad.pr.cancel')}
               </Button>
               <Button type="button" size="sm" onClick={save} disabled={saving}>
                 {saving ? (
                   <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
                 ) : null}
-                حفظ
+                {t('bo.ad.pr.save')}
               </Button>
             </div>
           </div>

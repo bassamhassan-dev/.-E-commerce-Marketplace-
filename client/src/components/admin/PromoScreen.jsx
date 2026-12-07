@@ -5,6 +5,9 @@ import { Plus } from 'lucide-react';
 import { listPromos, reorderPromos, setPromoActive } from '../../api/admin';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
+import { useCopy } from '../../lib/copy';
+import { nameOf } from '../../lib/format';
+import { useLanguage } from '../../stores/language';
 import { adminMessage } from '../../lib/adminError';
 import { stateBadge, windowLabel } from '../../lib/adminStatus';
 import { navigate } from '../../lib/router';
@@ -15,12 +18,12 @@ import { Chips, Toggle } from './fields';
 import { SortableRows } from './SortableRows';
 
 const PLACEMENTS = [
-  { value: 'all', label: 'الكل' },
-  { value: 'rail', label: 'الشريط' },
-  { value: 'merch', label: 'مكان العروض' },
+  { value: 'all', label: 'bo.ad.pl.all' },
+  { value: 'rail', label: 'bo.ad.pl.rail' },
+  { value: 'merch', label: 'bo.ad.pl.merch' },
 ];
 
-const PLACEMENT_LABEL = { rail: 'الشريط', merch: 'مكان العروض' };
+const PLACEMENT_LABEL = { rail: 'bo.ad.pl.rail', merch: 'bo.ad.pl.merch' };
 
 /**
  * The cards, in the order the storefront will paint them.
@@ -31,6 +34,8 @@ const PLACEMENT_LABEL = { rail: 'الشريط', merch: 'مكان العروض' }
  * screen's.
  */
 export function PromoScreen() {
+  const t = useCopy();
+  const lang = useLanguage((state) => state.lang);
   /* The list is the cache's. A write answers with the row it changed, so the
      screen patches that row in place instead of re-reading the whole list. */
   const queryClient = useQueryClient();
@@ -57,9 +62,9 @@ export function PromoScreen() {
   async function toggle(row) {
     if (row.isActive) {
       const ok = await confirm({
-        title: 'تقفل الكارت؟',
-        body: 'الكارت هيختفي من المتجر على طول. تقدر تشغّله تاني في أي وقت.',
-        confirmLabel: 'اقفل الكارت',
+        title: t('bo.ad.pl.closeTitle'),
+        body: t('bo.ad.pl.closeBody'),
+        confirmLabel: t('bo.ad.pl.closeConfirm'),
         countdown: 3,
       });
       if (!ok) return;
@@ -72,7 +77,7 @@ export function PromoScreen() {
       );
       // The rail the shopper is looking at is the same fact.
       queryClient.invalidateQueries({ queryKey: ['promos'] });
-      toast.show(updated.isActive ? 'الكارت اتشغّل' : 'الكارت اتقفل، ومش هيظهر على المتجر');
+      toast.show(updated.isActive ? t('bo.ad.pl.onToast') : t('bo.ad.pl.offToast'));
     } catch (problem) {
       toast.show(adminMessage(problem));
     } finally {
@@ -93,20 +98,25 @@ export function PromoScreen() {
   return (
     <AdminLayout
       current="promos"
-      title="كروت العروض"
-      subtitle="الكروت اللي بتظهر في الشريط وفي مكان العروض. الترتيب هنا هو الترتيب على المتجر."
+      title={t('bo.ad.pl.title')}
+      subtitle={t('bo.ad.pl.subtitle')}
       action={
         <Button type="button" size="sm" onClick={() => navigate('/admin/promos/new')}>
           <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
-          كارت جديد
+          {t('bo.ad.pl.new')}
         </Button>
       }
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Chips value={placement} onChange={setPlacement} options={PLACEMENTS} label="المكان" />
+        <Chips
+          value={placement}
+          onChange={setPlacement}
+          options={PLACEMENTS.map((row) => ({ ...row, label: t(row.label) }))}
+          label={t('bo.ad.pl.place')}
+        />
         {placement !== 'all' ? (
           <p className="text-[11.5px] text-muted">
-            الترتيب بيتغيّر من «الكل»، عشان ترتيب الشريط ومكان العروض بيتبني على نفس القائمة.
+            {t('bo.ad.pl.orderNote')}
           </p>
         ) : null}
       </div>
@@ -117,17 +127,17 @@ export function PromoScreen() {
         </div>
       ) : null}
 
-      {rows === null && !error ? <p className="text-[13px] text-muted">بنحمّل الكروت…</p> : null}
+      {rows === null && !error ? <p className="text-[13px] text-muted">{t('bo.ad.pl.loading')}</p> : null}
 
       {rows !== null && rows.length === 0 ? (
         <div className="rounded-md border border-line bg-surface p-8 text-center shadow-1">
-          <p className="font-head text-[15px] font-extrabold text-body">مفيش كروت لسه</p>
+          <p className="font-head text-[15px] font-extrabold text-body">{t('bo.ad.pl.emptyTitle')}</p>
           <p className="mt-1.5 text-[12.5px] text-muted">
-            أول كارت بيبدأ من هنا، وبعد كده الشريط في الصفحة الرئيسية بيبقى فيه حاجة.
+            {t('bo.ad.pl.emptyHint')}
           </p>
           <Button type="button" size="sm" className="mt-4" onClick={() => navigate('/admin/promos/new')}>
             <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
-            كارت جديد
+            {t('bo.ad.pl.new')}
           </Button>
         </div>
       ) : null}
@@ -153,24 +163,24 @@ export function PromoScreen() {
                 </div>
 
                 <div className="min-w-[160px] flex-1">
-                  <p className="font-head text-[13.5px] font-extrabold text-body">{row.title.ar}</p>
+                  <p className="font-head text-[13.5px] font-extrabold text-body">{nameOf(row.title)}</p>
                   <p className="mt-0.5 text-[11.5px] text-muted">
-                    {row.kicker.ar}
+                    {nameOf(row.kicker)}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge kind={state.tone}>{state.label}</Badge>
-                  <Badge kind="tint">{PLACEMENT_LABEL[row.placement]}</Badge>
+                  <Badge kind={state.tone}>{t(state.label)}</Badge>
+                  <Badge kind="tint">{t(PLACEMENT_LABEL[row.placement])}</Badge>
                 </div>
 
-                <p className="text-[11.5px] text-muted">{windowLabel(row)}</p>
+                <p className="text-[11.5px] text-muted">{windowLabel(row, t, lang)}</p>
 
                 <div className="ms-auto flex items-center gap-2">
                   <Toggle
                     checked={row.isActive}
                     disabled={busy}
-                    label={row.isActive ? 'اقفل الكارت' : 'شغّل الكارت'}
+                    label={row.isActive ? t('bo.ad.pl.switchOff') : t('bo.ad.pl.switchOn')}
                     onChange={() => toggle(row)}
                   />
                   <Button
@@ -179,7 +189,7 @@ export function PromoScreen() {
                     size="sm"
                     onClick={() => navigate(`/admin/promos/${row.id}`)}
                   >
-                    تعديل
+                    {t('bo.ad.pl.edit')}
                   </Button>
                 </div>
               </div>

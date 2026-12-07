@@ -6,11 +6,11 @@ import { useCopy } from '../../lib/copy';
  * looks, and that follows the admin's own locale, so the line under the field
  * spells the meaning out instead of fighting the format.
  */
-export function dayInWords(value, verb) {
+export function dayInWords(value, verb, lang = 'ar') {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  const day = new Intl.DateTimeFormat('ar-EG', {
+  const day = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-EG', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
