@@ -1,3 +1,5 @@
+import { money } from '../../shared/money/index.js';
+
 function attributesOf(variant) {
   const raw = variant.attributes ?? {};
   const entries = raw instanceof Map ? [...raw.entries()] : Object.entries(raw);
@@ -58,6 +60,19 @@ export function serializeProduct(product, { audience = 'public' } = {}) {
     hiddenBy: audience === 'admin' && product.hiddenBy ? String(product.hiddenBy) : undefined,
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
+  };
+}
+
+/** One line of the restock list: enough to find the variant and change its stock. */
+export function serializeStockRow(row) {
+  return {
+    productId: row.productId,
+    name: { ar: row.name?.ar ?? null, en: row.name?.en ?? null },
+    slug: row.slug,
+    variantId: row.variantId,
+    sku: row.sku,
+    stock: row.stock,
+    price: money(row.price),
   };
 }
 

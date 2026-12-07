@@ -4,6 +4,13 @@ import mongoose from 'mongoose';
 import { AppError } from '../../shared/errors/app-error.js';
 import { slugify } from '../../shared/utils/slug.js';
 import { recordAuditEntry } from '../audit/audit-log.service.js';
+import { CodRemittance } from '../ledger/cod-remittance.model.js';
+import { SELLER_ORDER_STATUS, SELLER_ORDER_STATUS_VALUES } from '../order/order.states.js';
+import { SellerOrder } from '../order/seller-order.model.js';
+import { PRODUCT_STATUS, PRODUCT_STATUS_VALUES } from '../product/product.states.js';
+import { Product } from '../product/product.model.js';
+import { RETURN_STATUS } from '../return/return.states.js';
+import { ReturnRequest } from '../return/return.model.js';
 import { SellerProfile } from './seller-profile.model.js';
 import { Store } from './store.model.js';
 import {
@@ -23,7 +30,7 @@ function storeSlugFrom(name) {
   return base.length >= 3 ? base : `store-${randomBytes(3).toString('hex')}`;
 }
 
-export function createSellerService({ logger, payoutEncryption }) {
+export function createSellerService({ logger, payoutEncryption, ledger }) {
   /** The account number is encrypted before it ever reaches the database. */
   function encryptPayoutMethod(payout) {
     return {
@@ -132,6 +139,71 @@ export function createSellerService({ logger, payoutEncryption }) {
     await profile.save();
 
     return profile;
+  }
+
+  /**
+   * The panel's first screen: what needs the seller right now, counted from the
+   * records themselves rather than from a cached figure that can drift. One read
+   * and one round trip, so a seller does not page four lists to find out whether
+   * anything is waiting on them.
+   *
+   * The counts are the seller's own moves only: an admin's suspension or a
+   * courier's tracking event is not a task the seller can act on, so it is not
+   * in needsAction.
+   */
+  async function overview({ user, store }) {
+    const [orderCounts, productCounts, outOfStock, returnsAwaiting, dues, lastRemittance] =
+      await Promise.all([
+        SellerOrder.aggregate([
+          { $match: { store: store._id } },
+          { $group: { _id: '$status', count: { $sum: 1 } } },
+        ]),
+        Product.aggregate([
+          { $match: { store: store._id } },
+          { $group: { _id: '$status', count: { $sum: 1 } } },
+        ]),
+        Product.countDocuments({
+          store: store._id,
+          status: PRODUCT_STATUS.PUBLISHED,
+          variants: { $not: { $elemMatch: { isActive: true, stock: { $gt: 0 } } } },
+        }),
+        ReturnRequest.countDocuments({ store: store._id, status: RETURN_STATUS.REQUESTED }),
+        ledger.duesFor({ seller: user.id ?? user._id }),
+        CodRemittance.findOne({ store: store._id }).sort({ remittedAt: -1, createdAt: -1 }),
+      ]);
+
+    const byStatus = Object.fromEntries(SELLER_ORDER_STATUS_VALUES.map((status) => [status, 0]));
+    for (const row of orderCounts) byStatus[row._id] = row.count;
+
+    const products = Object.fromEntries(PRODUCT_STATUS_VALUES.map((status) => [status, 0]));
+    for (const row of productCounts) products[row._id] = row.count;
+
+    return {
+      orders: {
+        total: SELLER_ORDER_STATUS_VALUES.reduce((sum, status) => sum + byStatus[status], 0),
+        byStatus,
+        needsAction: {
+          toConfirm: byStatus[SELLER_ORDER_STATUS.PENDING],
+          toShip:
+            byStatus[SELLER_ORDER_STATUS.CONFIRMED] + byStatus[SELLER_ORDER_STATUS.PROCESSING],
+        },
+      },
+      returns: { awaitingDecision: returnsAwaiting },
+      products: { ...products, outOfStock },
+      money: {
+        owedToSeller: dues.owedToSeller,
+        disputed: dues.disputed,
+        oldest: dues.oldest,
+        lastRemittance: lastRemittance
+          ? {
+              id: String(lastRemittance._id),
+              amount: lastRemittance.amount,
+              status: lastRemittance.status,
+              remittedAt: lastRemittance.remittedAt,
+            }
+          : null,
+      },
+    };
   }
 
   async function listApplications({ status, page, limit }) {
@@ -447,6 +519,7 @@ export function createSellerService({ logger, payoutEncryption }) {
   }
 
   return {
+    overview,
     updateShippingCompanies,
     readPayoutAccountNumber,
     submitApplication,

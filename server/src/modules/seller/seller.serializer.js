@@ -1,3 +1,4 @@
+import { money } from '../../shared/money/index.js';
 import { maskSecret } from '../../shared/utils/mask.js';
 
 /**
@@ -18,6 +19,41 @@ function serializePayoutMethod(
     accountName: payoutMethod.accountName,
     accountNumber: revealAccountNumber ? accountNumber : null,
     accountNumberMasked: maskSecret(accountNumber),
+  };
+}
+
+/** The panel's home: counts stay plain numbers, money becomes EGP. */
+export function serializeOverview(overview) {
+  return {
+    orders: overview.orders,
+    returns: overview.returns,
+    products: overview.products,
+    money: {
+      owedToSeller: {
+        total: money(overview.money.owedToSeller.amount),
+        orders: overview.money.owedToSeller.orders,
+      },
+      disputed: {
+        total: money(overview.money.disputed.amount),
+        orders: overview.money.disputed.orders,
+      },
+      oldest: overview.money.oldest
+        ? {
+            sellerOrderId: overview.money.oldest.sellerOrderId,
+            number: overview.money.oldest.number,
+            ageDays: overview.money.oldest.ageDays,
+            amount: money(overview.money.oldest.amount),
+          }
+        : null,
+      lastRemittance: overview.money.lastRemittance
+        ? {
+            id: overview.money.lastRemittance.id,
+            amount: money(overview.money.lastRemittance.amount),
+            status: overview.money.lastRemittance.status,
+            remittedAt: overview.money.lastRemittance.remittedAt,
+          }
+        : null,
+    },
   };
 }
 

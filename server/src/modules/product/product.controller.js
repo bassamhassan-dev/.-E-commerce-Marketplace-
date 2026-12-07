@@ -1,6 +1,6 @@
 import { asyncHandler } from '../../shared/utils/async-handler.js';
 import { sendSuccess } from '../../shared/utils/response.js';
-import { serializeMovement, serializeProduct } from './product.serializer.js';
+import { serializeMovement, serializeProduct, serializeStockRow } from './product.serializer.js';
 
 export function createProductController(service) {
   return {
@@ -13,6 +13,16 @@ export function createProductController(service) {
         items.map((item) => serializeProduct(item, { audience: 'seller' })),
         { meta },
       );
+    }),
+
+    lowStock: asyncHandler(async (req, res) => {
+      const { rows, threshold, total } = await service.lowStock({
+        store: req.store,
+        threshold: req.query.threshold,
+        limit: req.query.limit,
+      });
+
+      return sendSuccess(res, rows.map(serializeStockRow), { meta: { threshold, total } });
     }),
 
     create: asyncHandler(async (req, res) => {

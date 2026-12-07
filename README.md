@@ -705,6 +705,7 @@ npm run create-admin -- --email admin@example.com --password "..." --name "Admin
 | PATCH | `/api/v1/seller/application` | تعديل الطلب وهو `pending` أو `more_information_required` |
 | GET | `/api/v1/seller/store` | المتجر بتاعي |
 | PATCH | `/api/v1/seller/store` | تعديل الاسم والوصف والموبايل |
+| GET | `/api/v1/seller/overview` | لوحة البائع: عدّادات الطلبات واللي مستني إجراء، المرتجعات، المنتجات، والفلوس |
 | POST | `/api/v1/seller/store/deactivate` | أوقف متجري |
 | POST | `/api/v1/seller/store/reactivate` | رجّع متجري شغال (لو أنا اللي وقفته) |
 
@@ -892,6 +893,7 @@ active ──► suspended ──► active        (التعليق ورفعه: �
 
 | Method | المسار | الوصف |
 | --- | --- | --- |
+| GET | `/api/v1/seller/products/low-stock?threshold=5` | الأسطر اللي المخزون بتاعها قرّب يخلص |
 | GET | `/api/v1/seller/products` | منتجاتي، فلترة بالحالة وبحث |
 | POST | `/api/v1/seller/products` | منتج جديد (يبدأ `draft`) |
 | GET / PATCH | `/api/v1/seller/products/:id` | منتج واحد / تعديل الاسم والوصف والتصنيف |
@@ -1146,6 +1148,19 @@ PATCH /api/v1/seller/store/shipping
 | GET | `/api/v1/admin/orders` | كل الـ `Seller Orders` |
 | GET | `/api/v1/admin/orders/:id` | طلب واحد + العميل والعنوان |
 | POST | `/api/v1/admin/orders/:id/transitions` | تعديل أدمن + قيد تدقيق |
+
+### لوحة البائع
+
+`GET /api/v1/seller/overview` بترجّع صورة واحدة سريعة للبائع: عدّادات الطلبات لكل حالة،
+واللي مستني منه إجراء دلوقتي (يأكد طلب، أو يشحن طلب مؤكد)، والمرتجعات اللي محتاجة قرار،
+وعدّادات المنتجات بما فيها اللي خلص مخزونها، والفلوس اللي لسه مع شركة الشحن وآخر تحويل سجّله.
+
+العدّادات بتتحسب من السجلات نفسها مش من رقم مخزّن، فمستحيل تتأخر عن الواقع. و`needsAction`
+فيه خطوات البائع بس: إيقاف المتجر من الأدمن أو تحديث شحنة من شركة الشحن مش حاجة البائع يعملها،
+فمش محتسبة عليه.
+
+`GET /api/v1/seller/products/low-stock?threshold=5` بيرجّع سطور المخزون اللي وصلت للحد ده أو
+أقل، الأقل الأول، من المنتجات المنشورة بس.
 
 ### تسعير السلة قبل الطلب
 

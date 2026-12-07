@@ -100,6 +100,13 @@ export const listMineSchema = z.object({
   }),
 });
 
+export const lowStockSchema = z.object({
+  query: z.object({
+    threshold: z.coerce.number().int().min(0).max(1_000).default(5),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+  }),
+});
+
 export const listMovementsSchema = z.object({
   params: z.object({ id: objectId }),
   query: z.object(pagination),

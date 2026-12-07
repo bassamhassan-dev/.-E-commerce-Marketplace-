@@ -4,6 +4,7 @@ import { ROLES } from '../../shared/constants/index.js';
 import { validate } from '../../shared/middleware/validate.js';
 import { requireAuth, requireRole } from '../auth/auth.middleware.js';
 import { createSellerController } from './seller.controller.js';
+import { requireStore } from './store.middleware.js';
 import {
   submitApplicationSchema,
   updateApplicationSchema,
@@ -21,6 +22,10 @@ export function createSellerRouter({ service }) {
   router.post('/application', validate(submitApplicationSchema), controller.submitApplication);
   router.get('/application', controller.getMyApplication);
   router.patch('/application', validate(updateApplicationSchema), controller.updateApplication);
+
+  // The panel's home. A seller with no store has nothing to count, so the
+  // route asks for one instead of answering a wall of zeros.
+  router.get('/overview', requireStore(), controller.overview);
 
   router.get('/store', controller.getStore);
   router.patch('/store', validate(updateStoreSchema), controller.updateStore);
