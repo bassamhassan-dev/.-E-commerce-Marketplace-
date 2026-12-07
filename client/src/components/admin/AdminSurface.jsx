@@ -1,3 +1,4 @@
+import { AdminMessagesScreen } from './messages/AdminMessagesScreen';
 import { AdminOrderScreen } from './orders/AdminOrderScreen';
 import { AdminOrdersScreen } from './orders/AdminOrdersScreen';
 import { AdminGate } from './AdminGate';
@@ -21,7 +22,9 @@ import { SiteSettingsScreen } from './SiteSettingsScreen';
 export function AdminSurface({ route }) {
   return (
     <AdminGate>
-      {route.name === 'admin-orders' ? (
+      {route.name === 'admin-messages' ? (
+        <AdminMessagesScreen />
+      ) : route.name === 'admin-orders' ? (
         <AdminOrdersScreen />
       ) : route.name === 'admin-order' ? (
         <AdminOrderScreen orderId={route.id} />
