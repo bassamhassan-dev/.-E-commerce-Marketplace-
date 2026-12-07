@@ -4,6 +4,7 @@ import { createCartService } from './modules/cart/cart.service.js';
 import { createCategoryService } from './modules/category/category.service.js';
 import { createInventoryService } from './modules/inventory/inventory.service.js';
 import { createLedgerService } from './modules/ledger/ledger.service.js';
+import { createMerchService } from './modules/merch/merch.service.js';
 import { createOrderService } from './modules/order/order.service.js';
 import { createImageStorage } from './modules/product/image.storage.js';
 import { Product } from './modules/product/product.model.js';
@@ -36,6 +37,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     order: createOrderService({ inventory, ledger }),
     return: createReturnService({ ledger }),
     search: createSearchService(),
+    merch: createMerchService({ logger }),
     ledger,
   };
 }
