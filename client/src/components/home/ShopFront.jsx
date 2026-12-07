@@ -67,7 +67,7 @@ export function ShopFront({ doors = [], line }) {
                   {/* What is behind the glass: lit niches, one product each,
                       so the closed door already promises something. Three at
                       phone width, five at desktop. */}
-                  <div className="front-niches absolute inset-x-[7%] bottom-[12px] flex items-end justify-center gap-[5px] max-[560px]:bottom-[9px]">
+                  <div className="front-niches absolute inset-x-[9%] bottom-[16%] flex items-end justify-center gap-[6px]">
                     {doors.slice(0, 5).map((entry, index) => (
                       <div
                         key={`${entry.store.slug}-niche-${index}`}
