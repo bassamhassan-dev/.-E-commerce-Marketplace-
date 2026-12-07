@@ -1,0 +1,400 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, Eye, EyeOff, Loader2 } from 'lucide-react';
+
+import { useAuth } from '../../context/AuthContext';
+import { ApiError, request } from '../../lib/api';
+import { navigate } from '../../lib/router';
+import { cn } from '../../lib/utils';
+import { BrandLockup } from '../BrandMark';
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
+/** The server's codes, said the way a person would say them. */
+const MESSAGES = {
+  INVALID_CREDENTIALS: 'الإيميل أو كلمة السر مش صح.',
+  EMAIL_ALREADY_REGISTERED: 'الإيميل ده معمول له حساب بالفعل. سجّل دخولك بدل ما تعمل حساب جديد.',
+  EMAIL_NOT_VERIFIED: 'لازم تأكّد إيميلك الأول. شوف الإيميل اللي وصلك.',
+  GOOGLE_TOKEN_INVALID: 'الدخول بجوجل مش نافع المرة دي. جرّب تاني.',
+  GOOGLE_EMAIL_NOT_VERIFIED: 'إيميل حساب جوجل ده مش متأكّد.',
+  GOOGLE_ACCOUNT_TAKEN: 'الإيميل ده مربوط بحساب جوجل تاني.',
+  NETWORK: 'مش قادرين نوصل بالسيرفر. اتأكد من الاتصال وجرّب تاني.',
+  TIMEOUT: 'السيرفر اتأخر في الرد. جرّب تاني.',
+};
+
+function messageFor(error) {
+  if (error instanceof ApiError) {
+    if (MESSAGES[error.code]) return MESSAGES[error.code];
+    if (error.status === 503 || error.code === 'GOOGLE_SIGN_IN_DISABLED') {
+      return 'الدخول بجوجل لسه مش متفعّل. استخدم إيميلك وكلمة السر.';
+    }
+    if (error.status === 429) return 'محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.';
+    if (error.status === 422 && error.details && error.details.length) return error.details[0].message;
+    return error.message;
+  }
+  return 'حصلت مشكلة مش متوقعة. جرّب تاني.';
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validate(mode, form) {
+  if (mode === 'register' && form.name.trim().length < 2) return 'اكتب اسمك (حرفين على الأقل).';
+  if (!EMAIL.test(form.email.trim())) return 'اكتب إيميل صحيح.';
+  if (mode === 'forgot') return null;
+  if (form.password.length < 8) return 'كلمة السر ٨ حروف على الأقل.';
+  if (!/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password)) return 'كلمة السر لازم فيها حرف ورقم.';
+  return null;
+}
+
+function Field({ id, label, type = 'text', value, onChange, autoComplete, hint, invalid, trailing }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          name={id}
+          type={type}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+          aria-invalid={invalid || undefined}
+          className={cn(
+            'h-[46px] w-full rounded-sm border bg-surface2 px-3.5 text-[14.5px] text-body outline-none transition-colors duration-200 placeholder:text-placeholder',
+            'focus:border-gold focus:ring-2 focus:ring-gold/25',
+            invalid ? 'border-danger' : 'border-line hover:border-line-strong',
+            trailing && 'pe-11',
+          )}
+        />
+        {trailing}
+      </div>
+      {hint ? <p className="mt-1.5 text-[11.5px] text-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * Sign in, create an account, or ask for a reset link.
+ *
+ * The session lives in AuthContext; this screen collects the three things the
+ * API asks for and says what it answers back in plain Arabic instead of handing
+ * someone a code.
+ */
+export function SignInPage({ next = '/' }) {
+  const { status, signIn, registerUser, signInWithGoogle } = useAuth();
+  const [mode, setMode] = useState('signin');
+  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [googleNote, setGoogleNote] = useState(null);
+  const firstField = useRef(null);
+
+  const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+
+  useEffect(() => {
+    if (status === 'signed-in') navigate(target, { replace: true });
+  }, [status, target]);
+
+  useEffect(() => {
+    if (firstField.current) firstField.current.focus({ preventScroll: true });
+  }, [mode]);
+
+  const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+
+  function switchMode(nextMode) {
+    setMode(nextMode);
+    setError(null);
+    setNotice(null);
+    setGoogleNote(null);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+
+    const problem = validate(mode, form);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+
+    try {
+      if (mode === 'forgot') {
+        await request('/api/v1/auth/forgot-password', {
+          method: 'POST',
+          auth: false,
+          body: { email: form.email.trim().toLowerCase() },
+        });
+        setNotice('لو الإيميل ده مسجّل عندنا، هيوصلك عليه لينك لإعادة تعيين كلمة السر.');
+        return;
+      }
+
+      if (mode === 'register') {
+        await registerUser(form.name.trim(), form.email.trim().toLowerCase(), form.password);
+      } else {
+        await signIn(form.email.trim().toLowerCase(), form.password);
+      }
+    } catch (failure) {
+      setError(messageFor(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleGoogle() {
+    setError(null);
+    setGoogleNote(null);
+
+    if (!GOOGLE_CLIENT_ID) {
+      setGoogleNote('الدخول بجوجل لسه مش متفعّل. استخدم إيميلك وكلمة السر تحت.');
+      return;
+    }
+
+    try {
+      const credential = await promptGoogle(GOOGLE_CLIENT_ID);
+      if (!credential) return;
+      setBusy(true);
+      await signInWithGoogle(credential);
+    } catch (failure) {
+      const message = messageFor(failure);
+      if (failure instanceof ApiError && (failure.status === 503 || failure.code === 'GOOGLE_SIGN_IN_DISABLED')) {
+        setGoogleNote(message);
+      } else {
+        setError(message);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const heading = mode === 'register' ? 'حساب جديد' : mode === 'forgot' ? 'نسيت كلمة السر؟' : 'تسجيل الدخول';
+  const submitLabel = mode === 'register' ? 'أنشئ الحساب' : mode === 'forgot' ? 'ابعتلي لينك' : 'دخول';
+
+  return (
+    <main className="mx-auto w-full max-w-[1080px] px-5 py-8 max-[560px]:px-3.5 max-[560px]:py-5">
+      <button
+        type="button"
+        onClick={() => navigate('/')}
+        className="mb-4 inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1 text-[12.5px] font-bold text-body transition-all duration-200 hover:-translate-y-px hover:border-line-strong"
+      >
+        <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+        رجوع
+      </button>
+
+      <div className="grid overflow-hidden rounded-lg border border-line bg-surface shadow-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
+        <aside className="hidden flex-col justify-between gap-8 bg-ink p-7 text-white md:flex">
+          <BrandLockup />
+          <div>
+            <p className="font-head text-[22px] font-extrabold leading-[1.5]">
+              سجّل دخولك، <span className="text-gold">وكمّل طلبك</span>
+            </p>
+            <ul className="mt-5 flex flex-col gap-3">
+              {[
+                'عربتك بتتحفظ على حسابك، مش على الجهاز',
+                'تتابع طلبك من التحضير لحد التسليم',
+                'عناوينك ورقم التواصل محفوظين للمرة الجاية',
+              ].map((line) => (
+                <li key={line} className="flex items-start gap-2.5 text-[13.5px] leading-relaxed text-[#D8DED6]">
+                  <span className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-gold text-ink">
+                    <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
+                  </span>
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="text-[11.5px] leading-relaxed text-[#9FB0A8]">الدفع عند الاستلام، وإرجاع خلال ١٤ يوم.</p>
+        </aside>
+
+        <section className="p-6 max-[560px]:p-4">
+          <h1 className="text-[22px] font-extrabold max-[560px]:text-[19px]">{heading}</h1>
+          <p className="mt-1.5 text-[13px] text-muted">
+            {mode === 'register'
+              ? 'إيميل وكلمة سر، وخلاص.'
+              : mode === 'forgot'
+                ? 'اكتب إيميلك وهنبعتلك لينك تعيّن بيه كلمة سر جديدة.'
+                : target !== '/'
+                  ? 'دخولك هيرجّعك للصفحة اللي كنت فيها.'
+                  : 'أهلاً بيك تاني في دكان.'}
+          </p>
+
+          {mode !== 'forgot' ? (
+            <>
+              <button
+                type="button"
+                onClick={handleGoogle}
+                disabled={busy}
+                className="mt-5 flex h-[46px] w-full items-center justify-center gap-2.5 rounded-sm border border-line bg-surface text-[14px] font-bold text-body transition-all duration-200 hover:-translate-y-px hover:border-line-strong disabled:opacity-60"
+              >
+                <GoogleMark />
+                الدخول بحساب جوجل
+              </button>
+
+              {googleNote ? (
+                <p className="mt-2 rounded-sm bg-surface2 px-3 py-2 text-[12px] leading-relaxed text-muted" role="status">
+                  {googleNote}
+                </p>
+              ) : null}
+
+              <div className="my-4 flex items-center gap-3 text-[11.5px] text-muted">
+                <span className="h-px flex-1 bg-line" aria-hidden="true" />
+                أو
+                <span className="h-px flex-1 bg-line" aria-hidden="true" />
+              </div>
+            </>
+          ) : null}
+
+          <form onSubmit={submit} noValidate className="flex flex-col gap-3.5">
+            {mode === 'register' ? (
+              <Field
+                id="name"
+                label="الاسم"
+                value={form.name}
+                onChange={set('name')}
+                autoComplete="name"
+                invalid={Boolean(error) && form.name.trim().length < 2}
+              />
+            ) : null}
+
+            <Field
+              id="email"
+              label="الإيميل"
+              type="email"
+              value={form.email}
+              onChange={set('email')}
+              autoComplete="email"
+              invalid={Boolean(error) && !EMAIL.test(form.email.trim())}
+            />
+
+            {mode !== 'forgot' ? (
+              <Field
+                id="password"
+                label="كلمة السر"
+                type={showPassword ? 'text' : 'password'}
+                value={form.password}
+                onChange={set('password')}
+                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                hint={mode === 'register' ? '٨ حروف على الأقل، وفيها حرف ورقم.' : undefined}
+                trailing={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'}
+                    className="absolute end-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted transition-colors hover:text-body"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    )}
+                  </button>
+                }
+              />
+            ) : null}
+
+            {error ? (
+              <p role="alert" className="rounded-sm bg-danger-tint px-3 py-2 text-[12.5px] font-bold leading-relaxed text-danger">
+                {error}
+              </p>
+            ) : null}
+
+            {notice ? (
+              <p role="status" className="rounded-sm bg-link-tint px-3 py-2 text-[12.5px] font-bold leading-relaxed text-link-deep">
+                {notice}
+              </p>
+            ) : null}
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="mt-1 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-pill bg-gold px-6 font-head text-[15px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {submitLabel}
+            </button>
+          </form>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]">
+            {mode === 'signin' ? (
+              <>
+                <button type="button" onClick={() => switchMode('register')} className="font-bold text-link-text hover:underline">
+                  معنديش حساب — أعمل واحد
+                </button>
+                <button type="button" onClick={() => switchMode('forgot')} className="text-muted hover:text-body hover:underline">
+                  نسيت كلمة السر؟
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => switchMode('signin')} className="font-bold text-link-text hover:underline">
+                رجوع لتسجيل الدخول
+              </button>
+            )}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+/** The Google mark, drawn rather than fetched. */
+function GoogleMark() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.5 17.7 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z" />
+      <path fill="#FBBC05" d="M10.5 28.6a14.6 14.6 0 0 1 0-9.2l-7.9-6.2a24 24 0 0 0 0 21.6l7.9-6.2z" />
+      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.5-5.9l-7.6-5.9c-2.1 1.4-4.8 2.4-7.9 2.4-6.3 0-11.6-4-13.5-9.6l-7.9 6.2C6.5 42.6 14.6 48 24 48z" />
+    </svg>
+  );
+}
+
+/**
+ * Google Identity Services, loaded on demand. Only reached when a client id is
+ * configured; without one the button explains itself instead of failing.
+ */
+function promptGoogle(clientId) {
+  return new Promise((resolve, reject) => {
+    const start = () => {
+      try {
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: (response) => resolve(response.credential || null),
+        });
+        window.google.accounts.id.prompt((notification) => {
+          if (notification.isNotDisplayed && notification.isNotDisplayed()) resolve(null);
+          if (notification.isSkippedMoment && notification.isSkippedMoment()) resolve(null);
+        });
+      } catch (error) {
+        reject(error);
+      }
+    };
+
+    if (window.google && window.google.accounts) {
+      start();
+      return;
+    }
+
+    const existing = document.querySelector('script[data-google-identity]');
+    if (existing) {
+      existing.addEventListener('load', start, { once: true });
+      existing.addEventListener('error', () => reject(new Error('google script failed')), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.dataset.googleIdentity = 'true';
+    script.addEventListener('load', start, { once: true });
+    script.addEventListener('error', () => reject(new Error('google script failed')), { once: true });
+    document.head.appendChild(script);
+  });
+}

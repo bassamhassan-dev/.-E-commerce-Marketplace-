@@ -32,6 +32,7 @@ const ROUTES = [
     },
   },
   { name: 'home', match: (path) => (path === HOME || path === '' ? {} : null) },
+  { name: 'signin', match: (path) => (path === '/signin' ? {} : null) },
 ];
 
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
@@ -44,6 +45,16 @@ export function productPath(slug) {
 
 export function currentPath() {
   return window.location.pathname || HOME;
+}
+
+/** One query parameter from the address bar, decoded, or null. */
+export function searchParam(name) {
+  return new URLSearchParams(window.location.search).get(name);
+}
+
+/** The current address, query included: what a ?next= wants to come back to. */
+export function currentUrl() {
+  return currentPath() + window.location.search;
 }
 
 /** '/product/puma-sneaker' -> {name:'product', slug}; '/' -> {name:'home'}. */

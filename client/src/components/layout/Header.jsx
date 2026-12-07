@@ -2,19 +2,23 @@ import { useEffect, useState } from 'react';
 import {
   ChevronDown,
   Heart,
+  LogOut,
   MapPin,
   Menu,
   Palette,
   Search,
   ShoppingCart,
+  User,
   Wallet,
   Zap,
 } from 'lucide-react';
 
 import { CITIES, NAV_LINKS } from '../../data/sample';
+import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
+import { currentUrl, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
 import { ThemeToggle } from './ThemeToggle';
@@ -37,6 +41,8 @@ const CATEGORY_OPTIONS = [
 export function Header({ query, onQueryChange, category, onCategoryChange, onOpenCart, onOpenBrandBook, onHome }) {
   const { count, pulseKey } = useCart();
   const { show } = useToast();
+  const { isSignedIn, user, signOut } = useAuth();
+  const firstName = user && user.name ? user.name.trim().split(/\s+/)[0] : '';
   const [city, setCity] = useState(CITIES[0]);
   const [lang, setLang] = useState('ar');
   const [scrolled, setScrolled] = useState(false);
@@ -49,6 +55,10 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  function goToSignIn() {
+    navigate('/signin?next=' + encodeURIComponent(currentUrl()));
+  }
 
   function submitSearch(event) {
     event.preventDefault();
@@ -259,13 +269,32 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
 
             <ThemeToggle />
 
-            <a
-              href="#account"
-              className="flex flex-col rounded-sm px-2.5 py-1.5 leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
-            >
-              <span className="text-[11.5px] text-[#B9C4D2]">مرحباً، سجّل الدخول</span>
-              <span className="text-[13.5px] font-bold">الحساب والقوائم</span>
-            </a>
+            {isSignedIn ? (
+              <div className="flex items-center gap-1 rounded-sm px-2.5 py-1.5 leading-tight text-white max-[1180px]:hidden">
+                <span className="flex flex-col">
+                  <span className="text-[11.5px] text-[#B9C4D2]">أهلاً بيك</span>
+                  <span className="max-w-[13ch] truncate text-[13.5px] font-bold">{firstName || 'حسابي'}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  aria-label="تسجيل الخروج"
+                  title="تسجيل الخروج"
+                  className="ms-1 grid h-7 w-7 place-items-center rounded-full text-[#B9C4D2] transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <LogOut className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={goToSignIn}
+                className="flex flex-col rounded-sm px-2.5 py-1.5 text-start leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
+              >
+                <span className="text-[11.5px] text-[#B9C4D2]">مرحباً، سجّل الدخول</span>
+                <span className="text-[13.5px] font-bold">الحساب والقوائم</span>
+              </button>
+            )}
             <a
               href="#orders"
               className="flex flex-col rounded-sm px-2.5 py-1.5 leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
@@ -273,6 +302,22 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
               <span className="text-[11.5px] text-[#B9C4D2]">الإرجاع</span>
               <span className="text-[13.5px] font-bold">والطلبات</span>
             </a>
+
+            <button
+              type="button"
+              onClick={isSignedIn ? signOut : goToSignIn}
+              aria-label={isSignedIn ? 'تسجيل الخروج' : 'تسجيل الدخول'}
+              title={isSignedIn ? 'تسجيل الخروج' : 'تسجيل الدخول'}
+              className="grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10 min-[1181px]:hidden"
+            >
+              {isSignedIn ? (
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-gold font-head text-[11.5px] font-extrabold text-ink">
+                  {(firstName || '؟').slice(0, 1)}
+                </span>
+              ) : (
+                <User className="h-[19px] w-[19px]" strokeWidth={1.8} aria-hidden="true" />
+              )}
+            </button>
 
             <button
               type="button"
