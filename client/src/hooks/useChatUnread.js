@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { loadUnreadTotal } from '../api/chat';
+import { openChatSocket } from '../api/chatSocket';
 import { useAuth } from '../context/AuthContext';
-
-const POLL_MS = 30000;
 
 /**
  * How many messages are waiting, for the header's badge.
  *
- * One number, polled slowly and on the moment the tab comes back: a badge that
- * is a few seconds late costs nothing, and the thread itself polls faster while
- * it is open.
+ * The number is read once when the badge appears, and after that the server
+ * pushes it: every message moves the other side's count, and every thread
+ * someone opens clears it. The socket carries the count in the same event that
+ * carries the message, so the badge and the thread never disagree.
+ *
+ * A dropped socket is not a lost count: reconnecting re-reads the total once,
+ * which is also what repairs a number that drifted while the tab was asleep.
  */
 export function useChatUnread() {
   const { isSignedIn } = useAuth();
@@ -32,15 +35,26 @@ export function useChatUnread() {
     }
 
     refresh();
-    const timer = window.setInterval(refresh, POLL_MS);
+
+    const socket = openChatSocket();
+    if (!socket) return undefined;
+
+    const onInbox = (payload) => {
+      if (typeof payload?.unread === 'number') setUnread(payload.unread);
+    };
+    const onConnect = () => refresh();
     const onFocus = () => refresh();
+
+    socket.on('chat:inbox', onInbox);
+    socket.on('connect', onConnect);
     window.addEventListener('focus', onFocus);
     // Reading a thread clears the count now; the badge does not wait for the
-    // next tick to agree with the screen.
+    // server's event to agree with the screen.
     window.addEventListener('dokkan:chat', refresh);
 
     return () => {
-      window.clearInterval(timer);
+      socket.off('chat:inbox', onInbox);
+      socket.off('connect', onConnect);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('dokkan:chat', refresh);
     };

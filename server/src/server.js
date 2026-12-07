@@ -7,6 +7,7 @@ import {
 } from './infrastructure/database/connection.js';
 import { createMailer } from './infrastructure/mail/index.js';
 import { createApp } from './app.js';
+import { attachChatSocket } from './modules/chat/chat.socket.js';
 import { createServices } from './services.js';
 
 async function main() {
@@ -56,14 +57,28 @@ async function main() {
     );
   });
 
+  // The chat's push channel rides on the same HTTP server, so there is one port
+  // and one origin to allow.
+  const io = attachChatSocket({
+    server,
+    config,
+    logger,
+    service: services.chat,
+    events: services.chatEvents,
+  });
+
   const shutdown = (signal) => {
     logger.info({ signal }, 'shutting down');
-    server.close(() => {
+
+    // An open socket holds the HTTP server open, so it closes first: io.close
+    // drops every connection and then closes the server underneath it.
+    io.close(() => {
       disconnectDatabase().finally(() => {
         logger.info('shutdown complete');
         process.exit(0);
       });
     });
+
     setTimeout(() => process.exit(1), 10000).unref();
   };
 

@@ -8,15 +8,30 @@ import {
   sendMessage,
   uploadChatImage,
 } from '../../api/chat';
+import { openChatSocket } from '../../api/chatSocket';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { currentUrl, messagesPath, navigate } from '../../lib/router';
 import { ChatThread } from './ChatThread';
 import { ConversationList } from './ConversationList';
 
-/** The list is read slowly; the open thread is the one that has to feel live. */
-const LIST_POLL_MS = 15000;
-const THREAD_POLL_MS = 4000;
+/**
+ * The wire message as the thread holds it.
+ *
+ * The socket carries one payload to both sides, so it says who sent it and each
+ * client decides which side of the thread that is.
+ */
+function toMessage(wire, viewerId) {
+  return {
+    id: wire.id,
+    kind: wire.kind,
+    body: wire.body ?? null,
+    image: wire.image ?? null,
+    mine: String(wire.senderId) === String(viewerId),
+    read: Boolean(wire.readAt),
+    createdAt: wire.createdAt,
+  };
+}
 
 /**
  * الرسائل: the buyer-seller chat, in the shape WhatsApp Web has.
@@ -25,11 +40,13 @@ const THREAD_POLL_MS = 4000;
  * conversation opens that conversation and the phone's back button returns to
  * the list, instead of a screen that forgets where it was.
  *
- * A message arrives without a refresh because the open thread asks for what is
- * newer than the last message on screen every few seconds. That is a poll, not
- * a socket, and it is a deliberate choice: it needs no new dependency, no
- * server-side connection to keep alive, and it keeps working behind the free
- * host's proxy.
+ * A message arrives without a refresh because the server pushes it: the socket
+ * is opened once for the app, authenticated with the same access token, and it
+ * carries the message to the open thread and the new count to the badge.
+ *
+ * Sending stays on REST, which is what makes a dropped socket harmless: a
+ * message written while the connection was down is already in the database, and
+ * the reconnect fetches everything newer than the last message on screen.
  */
 export function ChatPage({ conversationId }) {
   const { isSignedIn, status, user } = useAuth();
@@ -47,6 +64,11 @@ export function ChatPage({ conversationId }) {
   const aliveRef = useRef(true);
   const cardRef = useRef(null);
   const lastIdRef = useRef(null);
+  const conversationIdRef = useRef(conversationId);
+  const viewerId = user?.id ?? user?._id ?? null;
+  const viewerIdRef = useRef(viewerId);
+  viewerIdRef.current = viewerId;
+  conversationIdRef.current = conversationId;
 
   const refreshList = useCallback(
     () =>
@@ -118,17 +140,35 @@ export function ChatPage({ conversationId }) {
     lastIdRef.current = incoming[incoming.length - 1].id;
   }, []);
 
-  /* The list: on open, every 15 seconds, and whenever the tab comes back. */
+  /**
+   * Opening a thread is what clears its count, so the same act tells the server
+   * and lets the badge agree with the screen straight away.
+   */
+  const markSeen = useCallback(
+    (id) => {
+      if (!id) return;
+
+      markConversationRead(id)
+        .then(() => {
+          window.dispatchEvent(new Event('dokkan:chat'));
+          refreshList();
+        })
+        .catch(() => {
+          /* a failed read receipt is not worth a message on screen */
+        });
+    },
+    [refreshList],
+  );
+
+  /* The list: read on open, and pushed afterwards. */
   useEffect(() => {
     if (!isSignedIn) return undefined;
 
     refreshList();
-    const timer = window.setInterval(refreshList, LIST_POLL_MS);
     const onFocus = () => refreshList();
     window.addEventListener('focus', onFocus);
 
     return () => {
-      window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
     };
   }, [isSignedIn, refreshList]);
@@ -150,17 +190,6 @@ export function ChatPage({ conversationId }) {
     setThreadError(null);
     setHasMore(false);
 
-    const seen = () => {
-      markConversationRead(conversationId)
-        .then(() => {
-          window.dispatchEvent(new Event('dokkan:chat'));
-          refreshList();
-        })
-        .catch(() => {
-          /* a failed read receipt is not worth a message on screen */
-        });
-    };
-
     loadMessages(conversationId)
       .then(({ conversation, messages: rows, hasMore: more }) => {
         if (!alive) return;
@@ -168,7 +197,7 @@ export function ChatPage({ conversationId }) {
         setMessages(rows);
         setHasMore(Boolean(more));
         lastIdRef.current = rows.length ? rows[rows.length - 1].id : null;
-        seen();
+        markSeen(conversationId);
       })
       .catch((error) => {
         if (!alive) return;
@@ -180,27 +209,105 @@ export function ChatPage({ conversationId }) {
         );
       });
 
-    const tick = () => {
-      if (!alive || document.hidden) return;
+    return () => {
+      alive = false;
+    };
+  }, [conversationId, isSignedIn, markSeen]);
 
-      loadMessages(conversationId, lastIdRef.current ? { after: lastIdRef.current } : {})
-        .then(({ messages: fresh }) => {
-          if (!alive || !fresh.length) return;
-          append(fresh);
-          if (fresh.some((message) => !message.mine)) seen();
+  /**
+   * The open thread's room.
+   *
+   * Joining is a request, not an assumption: the server checks that this
+   * account is a participant before it puts the socket in the room. After a
+   * drop the socket reconnects, so the room is joined again on every connect.
+   */
+  useEffect(() => {
+    if (!isSignedIn || !conversationId) return undefined;
+
+    const socket = openChatSocket();
+    if (!socket) return undefined;
+
+    const join = () => socket.emit('chat:open', { conversationId });
+
+    join();
+    socket.on('connect', join);
+
+    return () => {
+      socket.off('connect', join);
+      socket.emit('chat:close', { conversationId });
+    };
+  }, [conversationId, isSignedIn]);
+
+  /**
+   * What the socket delivers, and what a reconnect has to repair.
+   *
+   * A message for the open thread is appended and read; a message for any other
+   * thread only moves the list. The other side reading the thread turns my
+   * ticks to seen. After a dropped connection the thread asks for everything
+   * newer than the last message it holds, which is the same cursor the first
+   * load uses, so nothing that happened in the gap is lost.
+   */
+  useEffect(() => {
+    if (!isSignedIn) return undefined;
+
+    const socket = openChatSocket();
+    if (!socket) return undefined;
+
+    const catchUp = () => {
+      refreshList();
+
+      const id = conversationIdRef.current;
+      if (!id) return;
+
+      loadMessages(id, lastIdRef.current ? { after: lastIdRef.current } : {})
+        .then(({ messages: rows }) => {
+          if (!rows.length) return;
+          append(rows);
+          if (rows.some((message) => !message.mine)) markSeen(id);
         })
         .catch(() => {
-          /* the next tick tries again; a dropped poll is not an error screen */
+          /* the thread is already on screen; the next connect tries again */
         });
     };
 
-    const timer = window.setInterval(tick, THREAD_POLL_MS);
+    const onMessage = (payload) => {
+      const id = payload?.conversationId;
+      if (!id || !payload.message) return;
+
+      refreshList();
+      if (id !== conversationIdRef.current) return;
+
+      const message = toMessage(payload.message, viewerIdRef.current);
+      append([message]);
+      if (!message.mine) markSeen(id);
+    };
+
+    const onRead = (payload) => {
+      if (payload?.conversationId !== conversationIdRef.current) return;
+
+      setMessages((current) =>
+        current
+          ? current.map((message) => (message.mine && !message.read ? { ...message, read: true } : message))
+          : current,
+      );
+    };
+
+    const onInbox = () => refreshList();
+
+    socket.on('chat:message', onMessage);
+    socket.on('chat:read', onRead);
+    socket.on('chat:inbox', onInbox);
+    socket.on('chat:started', onInbox);
+    socket.on('connect', catchUp);
 
     return () => {
-      alive = false;
-      window.clearInterval(timer);
+      socket.off('chat:message', onMessage);
+      socket.off('chat:read', onRead);
+      socket.off('chat:inbox', onInbox);
+      socket.off('chat:started', onInbox);
+      socket.off('connect', catchUp);
     };
-  }, [append, conversationId, isSignedIn, refreshList]);
+  }, [append, isSignedIn, markSeen, refreshList]);
 
   const openConversation = useCallback((id) => {
     navigate(messagesPath(id));

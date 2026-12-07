@@ -1,12 +1,21 @@
 import { asyncHandler } from '../../shared/utils/async-handler.js';
 import { sendSuccess } from '../../shared/utils/response.js';
-import { serializeConversation, serializeMessage } from './chat.serializer.js';
+import {
+  serializeConversation,
+  serializeMessage,
+  serializeRealtimeMessage,
+} from './chat.serializer.js';
 
 function viewerId(user) {
   return user.id ?? user._id;
 }
 
-export function createChatController(service) {
+/**
+ * `events` is the realtime bus. Every call on it is a no-op when no socket
+ * gateway is attached, so the REST answers are complete on their own and the
+ * socket only decides how fast the other side hears about them.
+ */
+export function createChatController(service, events = null) {
   return {
     list: asyncHandler(async (req, res) => {
       const { conversations, total } = await service.list({
@@ -26,6 +35,10 @@ export function createChatController(service) {
 
     start: asyncHandler(async (req, res) => {
       const conversation = await service.start({ user: req.user, input: req.body });
+      const participants = (conversation.participants ?? []).map((side) => String(side.user?._id ?? side.user));
+
+      // Both sides' lists should show the thread the moment it exists.
+      events?.started({ conversationId: conversation._id, participants });
 
       return sendSuccess(
         res,
@@ -57,10 +70,19 @@ export function createChatController(service) {
     }),
 
     send: asyncHandler(async (req, res) => {
-      const message = await service.send({
+      const { message, conversation } = await service.send({
         user: req.user,
         conversationId: req.params.id,
         input: req.body,
+      });
+
+      events?.messageSent({
+        conversationId: req.params.id,
+        message: serializeRealtimeMessage(message),
+        participants: (conversation.participants ?? []).map((side) => ({
+          user: String(side.user?._id ?? side.user),
+          unread: side.unread ?? 0,
+        })),
       });
 
       return sendSuccess(
@@ -71,12 +93,20 @@ export function createChatController(service) {
     }),
 
     read: asyncHandler(async (req, res) => {
-      const result = await service.markRead({
+      const { read, readAt } = await service.markRead({
         user: req.user,
         conversationId: req.params.id,
       });
+      const unread = await service.unreadTotal({ user: req.user });
 
-      return sendSuccess(res, result);
+      events?.read({
+        conversationId: req.params.id,
+        readerId: viewerId(req.user),
+        readAt,
+        unread,
+      });
+
+      return sendSuccess(res, { read });
     }),
 
     unreadCount: asyncHandler(async (req, res) => {
