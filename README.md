@@ -70,31 +70,156 @@ MongoDB `transactions` هي اللي بتضمن إن العملية كلها ت�
 
 ---
 
-## 3. التشغيل خطوة بخطوة
+## 3. تشغيل المشروع على جهازك
+
+الخطوات دي مكتوبة زي ما هي، وتشتغل على **ويندوز** (PowerShell أو CMD) وعلى ماك ولينكس.
+مش محتاج Docker. ومالهاش دعوة بأي واجهة: اللي هتشغله API بس.
+
+### 3.1 اللي لازم يكون متسطّب
+
+| الحاجة | النسخة | منين تجيبها |
+| --- | --- | --- |
+| Node.js | **22 LTS** أو أحدث | [nodejs.org](https://nodejs.org) — الريبو بيستخدم ES modules و`node --watch` |
+| npm | **10** أو أحدث | بييجي مع Node، مش محتاج تسطّب حاجة لوحده |
+| MongoDB | **7** شغال كـ **replica set** | إما Atlas (مجاني) أو `mongod` على جهازك — تحت اختار طريق واحد |
+| Git | أي نسخة حديثة | [git-scm.com](https://git-scm.com) |
+
+اتأكد بالمرة من الأول:
 
 ```bash
-# 1) نزّل الحزم
-npm install
+node -v   # v22.x أو أحدث
+npm -v    # 10.x أو أحدث
+```
 
-# 2) جهّز ملف الإعدادات
-cd server
-cp .env.example .env
-#    بعدين عدّل .env: على الأقل MONGODB_URI و JWT_ACCESS_SECRET
-#    توليد مفتاح عشوائي:  node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+### 3.2 قاعدة البيانات — اختار طريق واحد
 
-# 3) شغّل MongoDB كـ replica set (مرة واحدة بس لكل جهاز)
-mongod --dbpath ./data --replSet rs0
-#    وفي تيرمنال تاني، مرة واحدة:
+الـ `Checkout` بيعمل كذا كتابة في نفس اللحظة (مخزون + طلبات + شحنات)، فمحتاج **transactions**،
+والـ transactions مش شغالة على MongoDB standalone. عشان كده القاعدة لازم تكون replica set.
+
+**الطريق الأول (الأسهل، وخصوصًا على ويندوز): Atlas M0 المجاني**
+
+1. اعمل حساب على [mongodb.com/atlas](https://www.mongodb.com/cloud/atlas/register) واعمل cluster **M0** (مجاني).
+2. **Database Access** ← `Add New Database User` ← اسم مستخدم وباسورد (اتفقدهما، هتحتاجهما تحت).
+3. **Network Access** ← `Add IP Address` ← `Allow access from anywhere` (`0.0.0.0/0`) — للتطوير بس.
+4. **Clusters** ← `Connect` ← `Drivers` ← انسخ الـ connection string، وغيّر `<password>` باسمك،
+   وحدد اسم القاعدة `marketplace`:
+
+```text
+MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/marketplace?retryWrites=true&w=majority
+```
+
+مش محتاج أي إعداد تاني: أي cluster على Atlas replica set من الأول.
+
+**الطريق التاني: MongoDB على جهازك**
+
+```bash
+# ماك / لينكس — مرة واحدة: فولدر للبيانات (برّه الريبو عشان git status يفضل نضيف)
+mkdir -p ~/marketplace-data
+mongod --dbpath ~/marketplace-data --replSet rs0
+
+# ويندوز (PowerShell) — نفس الحاجة بمكان على C:
+mkdir C:\marketplace-data
+mongod --dbpath C:\marketplace-data --replSet rs0
+```
+
+سيب `mongod` شغال في التيرمنال ده.
+
+وفي تيرمنال تاني، **مرة واحدة بس** في العمر:
+
+```bash
 mongosh --eval "rs.initiate()"
+```
 
-# 4) شغّل السيرفر
+بعد كده كل مرة: `mongod --dbpath ~/marketplace-data --replSet rs0` وخلاص، والـ `MONGODB_URI` بيبقى:
+
+```text
+MONGODB_URI=mongodb://127.0.0.1:27017/marketplace?replicaSet=rs0
+```
+
+> فيه متغير اسمه `MONGODB_ALLOW_STANDALONE` بيسمح للسيرفر يشتغل على standalone. **ما تستخدمهوش**:
+> معناه إن الـ checkout ممكن يبيع آخر قطعة مرتين لو حصل خطأ في النص.
+
+### 3.3 نزّل الحزم وملف الإعدادات
+
+```bash
+git clone https://github.com/bassamhassan-dev/.-E-commerce-Marketplace-.git
+cd .-E-commerce-Marketplace-
+
+npm install            # من جذر الريبو، مش من جوه server/
+
+cd server
+cp .env.example .env   # على ويندوز:  copy .env.example .env
+```
+
+### 3.4 المتغيرات: ٣ بس لازم تملاهم
+
+افتح `server/.env` واملأ دول. الباقي كله ليه قيمة افتراضية شغالة.
+
+| المتغير | القيمة اللي تحطها | منين تجيبها |
+| --- | --- | --- |
+| `MONGODB_URI` | الـ connection string من 3.2 | Atlas، أو الـ `mongod` اللي على جهازك |
+| `JWT_ACCESS_SECRET` | سلسلة عشوائية ٣٢ حرف على الأقل | شغّل: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
+| `PAYOUT_ENCRYPTION_KEY` | ٦٤ حرف hex | شغّل: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+
+`PAYOUT_ENCRYPTION_KEY` ده اللي بيشفّر أرقام حسابات التحصيل بتاعة البائعين (AES-256-GCM)،
+والسيرفر بيرفض يشتغل من غيره. **لو غيّرته بعد ما يبقى فيه بيانات، الأرقام القديمة مش هتتقرأ.**
+
+الباقي، وده الافتراضي اللي شغال من غير ما تلمسه:
+
+| المتغير | الافتراضي | يعني إيه |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | بيئة التشغيل |
+| `PORT` | `4000` | بورت السيرفر |
+| `API_PREFIX` | `/api/v1` | بادئة كل الـ endpoints |
+| `MONGODB_ALLOW_STANDALONE` | `false` | سيبه `false` (شوف التحذير فوق) |
+| `JWT_ACCESS_TTL` | `15m` | عمر الـ access token |
+| `REFRESH_TOKEN_TTL_DAYS` | `30` | عمر الـ refresh token بالأيام |
+| `PASSWORD_RESET_TTL_MINUTES` | `30` | صلاحية رابط إعادة تعيين كلمة المرور |
+| `BCRYPT_ROUNDS` | `12` | تكلفة تشفير كلمة المرور |
+| `COOKIE_DOMAIN` | فاضي | محليًا سيبه فاضي |
+| `COOKIE_SECURE` | فاضي | فاضي = `false` في التطوير و`true` في production |
+| `CORS_ORIGINS` | `http://localhost:5173` | الدومينات المسموح لها تكلم الـ API (مفصولة بفاصلة) |
+| `CLIENT_URL` | `http://localhost:5173` | رابط الواجهة، بيتحط جوه روابط الإيميل |
+| `TRUST_PROXY` | `1` | عدد الـ proxies قبل السيرفر |
+| `RATE_LIMIT_ENABLED` | فاضي = مفعّل | بيتقفل أوتوماتيك في الاختبارات |
+| `RATE_LIMIT_WINDOW_MINUTES` | `15` | نافذة الـ rate limit |
+| `RATE_LIMIT_AUTH_MAX` | `10` | أقصى محاولات على مسارات المصادقة في النافذة |
+| `RATE_LIMIT_REFRESH_MAX` | `60` | أقصى محاولات `refresh` في النافذة |
+| `LOG_LEVEL` | `info` | `silent` لو مش عايز لوجز |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASS` | فاضية | لو فاضية، روابط تأكيد الإيميل وإعادة تعيين كلمة المرور بتتطبع في اللوج بدل ما تتبعت |
+| `MAIL_FROM` | `"Marketplace <no-reply@example.com>"` | اسم وعنوان المرسل |
+| `COMMISSION_DEFAULT_RATE_BPS` | `500` | العمولة الافتراضية = 5% (basis points، عدد صحيح) |
+
+### 3.5 املأ الداتابيز ببيانات تجريبية
+
+```bash
+# من جوه server/
+npm run seed
+```
+
+بيكتب ٣ مستخدمين ومتجر ومنتجين، وبيطبع الحسابات. آمن إنك تشغله أكتر من مرة: لو الأدمن موجود
+بيقف ويقول `Already seeded` من غير ما يغيّر حاجة.
+
+| الحساب | الإيميل | كلمة المرور | بيعمل إيه |
+| --- | --- | --- | --- |
+| أدمن | `admin@example.com` | `Admin12345` | كل حاجة: موافقة على البائعين، إدارة الطلبات، مطابقة التحصيل |
+| عميل | `customer@example.com` | `Customer12345` | تصفح، سلة، عنوان، طلب |
+| بائع | `seller@example.com` | `Seller12345` | متجر `cairo-books`، بيشحن لكل ٢٧ محافظة، عنده شركة شحن واحدة (Aramex) |
+
+### 3.6 شغّل السيرفر
+
+```bash
+# من جوه server/ (أو من جذر الريبو: npm run dev)
 npm run dev
 ```
 
-البديل الأسهل للقاعدة: أي cluster على **Atlas** (حتى الـ M0 المجاني) replica set من الأول،
-ومافيش أي إعداد إضافي.
+`node --watch` يعني أي تعديل في الكود بيعيد التشغيل لوحده. لما يشتغل هتلاقي:
 
-للتأكد إن كل حاجة تمام:
+```text
+http://localhost:4000/api/v1
+```
+
+اتأكد إنه شغال وإن القاعدة transactions شغالة:
 
 ```bash
 curl http://localhost:4000/health
@@ -113,8 +238,66 @@ curl http://localhost:4000/health
 }
 ```
 
-لو `transactions` طلعت `false`، يبقى القاعدة standalone والسيرفر كان المفروض يرفض يشتغل —
-راجع القسم اللي فوق.
+لو `transactions` طلعت `false`، القاعدة standalone — ارجع لـ 3.2.
+
+### 3.7 أول طلبات تجربها
+
+الكتالوج العام (مش محتاج تسجيل دخول):
+
+```bash
+curl http://localhost:4000/api/v1/products
+```
+
+متجر البائع اللي الـ seed عمله (فيه أسعار الشحن لكل محافظة وشركات الشحن):
+
+```bash
+curl http://localhost:4000/api/v1/stores/cairo-books
+```
+
+دخول بالعميل التجريبي، وخد الـ `accessToken` من الرد:
+
+```bash
+curl -X POST http://localhost:4000/api/v1/auth/login   -H "Content-Type: application/json"   -d "{\"email\":\"customer@example.com\",\"password\":\"Customer12345\"}"
+```
+
+وبعدين استخدم التوكن على أي مسار محمي (مثال: السلة):
+
+```bash
+curl http://localhost:4000/api/v1/cart   -H "Authorization: Bearer <accessToken>"
+```
+
+تسجيل حساب جديد بنفسك:
+
+```bash
+curl -X POST http://localhost:4000/api/v1/auth/register   -H "Content-Type: application/json"   -d "{\"name\":\"Test User\",\"email\":\"test@example.com\",\"password\":\"Test12345\"}"
+```
+
+> على PowerShell، `curl` بيتحوّل لـ `Invoke-WebRequest` والاقتباس بيتعب. استخدم `curl.exe`
+> بدل `curl`، أو جرّب من Postman / Insomnia — نفس المسارات ونفس الهيدرز.
+
+### 3.8 الاختبارات
+
+```bash
+# من جذر الريبو (أو من server/)
+npm test
+```
+
+الاختبارات مش محتاجة `.env` ومش بتلمس الداتابيز بتاعتك: بتشغّل MongoDB في الذاكرة كـ replica set
+مرة واحدة لكل run. أول مرة بس هتنزّل بايناري MongoDB (~١٠٠ ميجا)، فمحتاجة إنترنت وقتها.
+
+```bash
+npm run lint      # ESLint
+npm run format    # Prettier
+```
+
+### 3.9 تعمل أدمن جديد (اختياري)
+
+الأدمن مش بيتسجل من الـ API عن قصد. الطريقة الوحيدة:
+
+```bash
+# من جوه server/
+npm run create-admin -- --email you@example.com --password "YourPassword123" --name "Your Name"
+```
 
 ---
 
