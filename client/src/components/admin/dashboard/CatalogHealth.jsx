@@ -1,6 +1,7 @@
 import { Boxes, PackageX, Store } from 'lucide-react';
 
-import { arabicCount, formatCount, toDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, nameOf } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
 
 function Stat({ label, value, Icon, tone }) {
@@ -31,29 +32,31 @@ function Stat({ label, value, Icon, tone }) {
  * how much is not, and which products are one order away from disappearing.
  */
 export function CatalogHealth({ catalog, stores }) {
+  const t = useCopy();
+
   return (
     <Panel
-      title="الكتالوج والمتاجر"
-      hint={`${arabicCount(stores.active, { one: 'متجر شغّال', two: 'متجرين شغالين', few: 'متاجر شغالة', many: 'متجر شغّال' })} من ${formatCount(stores.total)}`}
+      title={t('bo.ad.catalog.title')}
+      hint={t('bo.ad.catalog.shops', { count: stores.active, total: formatCount(stores.total) })}
     >
       <div className="grid grid-cols-4 gap-3 max-[900px]:grid-cols-2">
-        <Stat label="منتج منشور" value={catalog.published} Icon={Boxes} />
-        <Stat label="مسودة" value={catalog.draft} Icon={Boxes} />
-        <Stat label="مخفي" value={catalog.hidden} Icon={Boxes} />
-        <Stat label="خلص مخزونه" value={catalog.outOfStock} Icon={PackageX} tone="danger" />
+        <Stat label={t('bo.ad.catalog.published')} value={catalog.published} Icon={Boxes} />
+        <Stat label={t('bo.ad.catalog.draft')} value={catalog.draft} Icon={Boxes} />
+        <Stat label={t('bo.ad.catalog.hidden')} value={catalog.hidden} Icon={Boxes} />
+        <Stat label={t('bo.ad.catalog.outOfStock')} value={catalog.outOfStock} Icon={PackageX} tone="danger" />
       </div>
 
       <div className="mt-3.5 border-t border-line pt-3">
         <p className="mb-2 flex items-center gap-1.5 font-head text-[11.5px] font-extrabold text-body">
           <PackageX className="h-[13px] w-[13px] text-danger" strokeWidth={2.2} aria-hidden="true" />
-          قرب يخلص
+          {t('bo.ad.catalog.lowTitle')}
         </p>
 
         {catalog.lowStock.length === 0 ? (
           <Empty
             Icon={Store}
-            title="كل المنتجات المنشورة ليها مخزون"
-            hint="مفيش منتج باقي فيه ٣ قطع أو أقل."
+            title={t('bo.ad.catalog.lowEmptyTitle')}
+            hint={t('bo.ad.catalog.lowEmptyHint')}
           />
         ) : (
           <ul className="flex flex-wrap gap-1.5">
@@ -63,10 +66,10 @@ export function CatalogHealth({ catalog, stores }) {
                 className="inline-flex max-w-full items-center gap-2 rounded-pill border border-line bg-surface2 px-2.5 py-1"
               >
                 <span className="truncate text-[11.5px] font-bold text-body">
-                  {product.name?.ar ?? product.name?.en ?? product.slug}
+                  {nameOf(product.name) || product.slug}
                 </span>
                 <span className="shrink-0 rounded-pill bg-danger-tint px-1.5 py-0.5 font-head text-[10px] font-extrabold text-danger">
-                  باقي {toDigits(product.stock)}
+                  {t('bo.ad.catalog.left', { n: formatCount(product.stock) })}
                 </span>
               </li>
             ))}

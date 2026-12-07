@@ -1,6 +1,7 @@
 import { Banknote, HandCoins, Scale, TriangleAlert, Wallet } from 'lucide-react';
 
-import { formatCount, formatMoney } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatMoney } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { Panel } from '../../backoffice/Panel';
 
@@ -11,43 +12,44 @@ import { Panel } from '../../backoffice/Panel';
  * "receivable" are the same number to nobody.
  */
 export function MoneyCard({ totals }) {
+  const t = useCopy();
   const rows = [
     {
       key: 'collected',
-      label: 'كاش اتحصّل في الفترة',
-      hint: `${formatCount(totals.collectedOrders)} طلب`,
+      label: t('bo.ad.money.collected'),
+      hint: t('bo.count.orders', { count: totals.collectedOrders }),
       value: totals.collected,
       Icon: Banknote,
       tone: 'gold',
     },
     {
       key: 'withCourier',
-      label: 'مع شركة الشحن للبائعين',
-      hint: 'متحصّل ولسه ماوصلش للبائع',
+      label: t('bo.ad.money.withCourier'),
+      hint: t('bo.ad.money.withCourierHint'),
       value: totals.withCourier,
       Icon: Wallet,
       tone: 'ink',
     },
     {
       key: 'disputed',
-      label: 'متنازع عليه',
-      hint: totals.disputed.amount > 0 ? 'محتاج مراجعة' : 'مفيش خلاف',
+      label: t('bo.ad.money.disputed'),
+      hint: totals.disputed.amount > 0 ? t('bo.ad.money.needsReview') : t('bo.ad.money.noDispute'),
       value: totals.disputed,
       Icon: TriangleAlert,
       tone: totals.disputed.amount > 0 ? 'danger' : 'muted',
     },
     {
       key: 'receivable',
-      label: 'عمولة مستحقة للمنصة',
-      hint: 'مديونية على البائعين، من الدفتر',
+      label: t('bo.ad.kpi.receivable'),
+      hint: t('bo.ad.kpi.receivableHint'),
       value: totals.receivable,
       Icon: HandCoins,
       tone: 'link',
     },
     {
       key: 'revenue',
-      label: 'دخل المنصة المسجّل',
-      hint: 'من قيود العمولة في الدفتر',
+      label: t('bo.ad.money.revenue'),
+      hint: t('bo.ad.money.revenueHint'),
       value: totals.revenue,
       Icon: Scale,
       tone: 'muted',
@@ -55,7 +57,7 @@ export function MoneyCard({ totals }) {
   ];
 
   return (
-    <Panel title="الفلوس" hint="من دفتر القيود نفسه، مش محسوبة تاني على الشاشة">
+    <Panel title={t('bo.ad.money.title')} hint={t('bo.ad.money.hint')}>
       <ul className="flex flex-col">
         {rows.map((row, index) => {
           const Icon = row.Icon;

@@ -1,18 +1,21 @@
 import { useAuth } from '../../context/AuthContext';
+import { useCopy } from '../../lib/copy';
 import { currentUrl, navigate } from '../../lib/router';
 import { SignInPage } from '../auth/SignInPage';
 import { Button } from '../ui/button';
 
 function NotAdmin() {
+  const t = useCopy();
+
   return (
     <div className="grid min-h-screen place-items-center bg-page px-5">
       <div className="max-w-[460px] rounded-lg border border-line bg-surface p-7 text-center shadow-2">
-        <h1 className="font-head text-[19px] font-extrabold text-body">الصفحة دي للأدمن بس</h1>
+        <h1 className="font-head text-[19px] font-extrabold text-body">{t('bo.ad.notAdminTitle')}</h1>
         <p className="mt-2 text-[13.5px] text-muted">
-          الحساب اللي داخل بيه مش حساب أدمن، فمفيش حاجة هنا تخصه. المتجر شغال عادي من غيره.
+          {t('bo.ad.notAdminBody')}
         </p>
         <Button type="button" className="mt-5" onClick={() => navigate('/')}>
-          رجوع للمتجر
+          {t('bo.ad.backToShop')}
         </Button>
       </div>
     </div>
@@ -27,12 +30,13 @@ function NotAdmin() {
  * one. Here it only saves an admin from landing on a screen of empty boxes.
  */
 export function AdminGate({ children }) {
+  const t = useCopy();
   const { status, user } = useAuth();
 
   if (status === 'loading') {
     return (
       <div className="grid min-h-screen place-items-center bg-page">
-        <p className="text-[13px] text-muted">بنحمّل الجلسة…</p>
+        <p className="text-[13px] text-muted">{t('bo.ad.loadingSession')}</p>
       </div>
     );
   }
