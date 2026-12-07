@@ -90,7 +90,7 @@ function ConversationRow({ conversation, active, onPick }) {
  * on top. The search filters what is already here instead of asking the server
  * again: the list is short by design and the words are on screen.
  */
-export function ConversationList({ conversations, activeId, onPick, loading }) {
+export function ConversationList({ conversations, activeId, onPick, loading, isSeller = false }) {
   const [query, setQuery] = useState('');
 
   const rows = useMemo(() => {
@@ -132,7 +132,9 @@ export function ConversationList({ conversations, activeId, onPick, loading }) {
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
             {query
               ? 'جرّب اسم تاني، أو امسح البحث.'
-              : 'أول ما تسأل بائع عن أي منتج، المحادثة هتلاقيها هنا.'}
+              : isSeller
+                ? 'أول ما يجيلك سؤال من عميل، المحادثة هتلاقيها هنا.'
+                : 'أول ما تسأل بائع عن أي منتج، المحادثة هتلاقيها هنا.'}
           </p>
         </div>
       ) : (

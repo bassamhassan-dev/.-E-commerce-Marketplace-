@@ -295,6 +295,7 @@ export function ChatPage({ conversationId }) {
               activeId={conversationId}
               onPick={openConversation}
               loading={conversations === null && !listError}
+              isSeller={user?.role === 'seller'}
             />
           </div>
 
