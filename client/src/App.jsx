@@ -33,6 +33,8 @@ import { BlockEditor } from './components/admin/BlockEditor';
 import { BlockScreen } from './components/admin/BlockScreen';
 import { PromoEditor } from './components/admin/PromoEditor';
 import { PromoScreen } from './components/admin/PromoScreen';
+import { OrderPage } from './components/orders/OrderPage';
+import { OrdersPage } from './components/orders/OrdersPage';
 import { ProductPage } from './components/product/ProductPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
@@ -347,6 +349,10 @@ export default function App() {
         </main>
       ) : route.name === 'signin' ? (
         <SignInPage next={searchParam('next') || '/'} />
+      ) : route.name === 'orders' ? (
+        <OrdersPage />
+      ) : route.name === 'order' ? (
+        <OrderPage orderId={route.id} onBack={() => navigate('/orders')} />
       ) : route.name === 'home' ? (
         <main>
           <TickerStrip products={strip?.products} counts={strip?.counts} />

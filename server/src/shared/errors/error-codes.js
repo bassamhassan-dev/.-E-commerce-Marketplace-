@@ -121,6 +121,18 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 409,
     message: 'This order can no longer be cancelled',
   },
+  REVIEW_NOT_ALLOWED: {
+    status: 409,
+    message: 'You can review this order after every part of it is delivered',
+  },
+  REVIEW_ALREADY_EXISTS: {
+    status: 409,
+    message: 'You already reviewed this order',
+  },
+  REVIEW_NOT_EDITABLE: {
+    status: 409,
+    message: 'This review was hidden and can no longer be edited',
+  },
   PAYMENT_AMOUNT_INVALID: {
     status: 422,
     message: 'The collected amount must match the order total',
