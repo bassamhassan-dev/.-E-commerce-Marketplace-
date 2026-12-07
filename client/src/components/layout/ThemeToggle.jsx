@@ -23,7 +23,7 @@ export function ThemeToggle() {
       aria-label={t(isDark ? 'theme.toLight' : 'theme.toDark')}
       aria-pressed={isDark}
       title={t(isDark ? 'theme.darkHint' : 'theme.lightHint')}
-      className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10"
+      className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10 max-[1023px]:min-h-[44px] max-[1023px]:px-2.5"
     >
       <span
         className={cn(

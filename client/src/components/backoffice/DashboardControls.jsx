@@ -58,7 +58,7 @@ export function UpdatedAt({ at, loading, onRefresh }) {
         disabled={loading}
         aria-label="تحديث الأرقام"
         title="تحديث الأرقام"
-        className="grid h-8 w-8 place-items-center rounded-pill border border-line bg-surface text-muted transition-colors hover:border-line-strong hover:text-body disabled:opacity-60"
+        className="grid h-11 w-11 place-items-center rounded-pill border border-line bg-surface text-muted transition-colors hover:border-line-strong hover:text-body disabled:opacity-60"
       >
         <RefreshCw
           className={cn('h-[15px] w-[15px]', loading && 'animate-spin motion-reduce:animate-none')}

@@ -209,7 +209,7 @@ export function SignInPage({ next = '/' }) {
       <button
         type="button"
         onClick={() => navigate('/')}
-        className="mb-4 inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1 text-[12.5px] font-bold text-body transition-all duration-200 hover:-translate-y-px hover:border-line-strong"
+        className="mb-4 inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1 text-[12.5px] font-bold text-body transition-all duration-200 hover:-translate-y-px hover:border-line-strong max-[900px]:min-h-[44px] max-[900px]:px-3.5"
       >
         <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
         {t('signin.back')}
@@ -322,7 +322,7 @@ export function SignInPage({ next = '/' }) {
                     type="button"
                     onClick={() => setShowPassword((value) => !value)}
                     aria-label={showPassword ? t('signin.hidePassword') : t('signin.showPassword')}
-                    className="absolute end-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted transition-colors hover:text-body"
+                    className="absolute end-1.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted transition-colors hover:text-body"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />

@@ -192,7 +192,7 @@ export function Header({
   return (
     <header
       className={cn(
-        'sticky top-0 z-60 bg-ink transition-shadow duration-300 ease-out-soft',
+        'z-60 bg-ink transition-shadow duration-300 ease-out-soft max-[900px]:static min-[901px]:sticky min-[901px]:top-0',
         scrolled && 'shadow-[0_6px_24px_rgba(15,30,27,0.28)]',
       )}
     >
@@ -223,7 +223,7 @@ export function Header({
               onClick={cityMenu.toggle}
               aria-expanded={cityMenu.open}
               aria-haspopup="true"
-              className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-white transition-colors hover:bg-white/10 max-[900px]:gap-1.5 max-[900px]:px-0.5"
+              className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:gap-1.5 max-[900px]:px-0.5"
             >
               <MapPin className="h-5 w-5 shrink-0 text-gold" strokeWidth={1.7} aria-hidden="true" />
               <span className="flex flex-col leading-tight">
@@ -273,7 +273,7 @@ export function Header({
             ref={searchFormRef}
             role="search"
             onSubmit={submitSearch}
-            className="relative flex h-11 flex-1 items-stretch rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] max-[900px]:order-4 max-[900px]:h-[42px] max-[900px]:basis-full"
+            className="relative flex h-11 flex-1 items-stretch rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] max-[900px]:order-4 max-[900px]:basis-full"
           >
             {/* The menu is a real listbox, not a native <select>: a select cannot
                 open on hover, and the panel has to live outside the field's
@@ -377,7 +377,7 @@ export function Header({
               type="button"
               onClick={toggleLang}
               aria-label={t('lang.switch')}
-              className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:px-2.5"
             >
               <span
                 className={cn(
@@ -438,7 +438,7 @@ export function Header({
               onClick={isSignedIn ? askSignOut : goToSignIn}
               aria-label={t(isSignedIn ? 'header.signOut' : 'header.signIn')}
               title={t(isSignedIn ? 'header.signOut' : 'header.signIn')}
-              className="grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10 min-[1181px]:hidden"
+              className="grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10 max-[900px]:h-11 max-[900px]:w-11 min-[1181px]:hidden"
             >
               {isSignedIn ? (
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-gold font-head text-[11.5px] font-extrabold text-ink">
@@ -455,7 +455,7 @@ export function Header({
                 onClick={() => navigate('/messages')}
                 aria-label={t(chatUnread > 0 ? 'header.messagesNew' : 'header.messages')}
                 title={t('header.messages')}
-                className="relative grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10"
+                className="relative grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10 max-[900px]:h-11 max-[900px]:w-11"
               >
                 <MessageCircle className="h-[20px] w-[20px]" strokeWidth={1.8} aria-hidden="true" />
                 {chatUnread > 0 ? (
@@ -472,7 +472,7 @@ export function Header({
               type="button"
               onClick={onOpenCart}
               aria-label={t('header.cart')}
-              className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-white transition-colors hover:bg-white/10"
+              className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px]"
             >
               <span className="relative grid place-items-center">
                 <ShoppingCart className="h-[26px] w-[26px]" strokeWidth={1.7} aria-hidden="true" />
@@ -499,7 +499,7 @@ export function Header({
         <div className="mx-auto flex min-h-[46px] w-full max-w-[1280px] items-center gap-1.5 px-5 max-[900px]:flex-wrap max-[900px]:py-1 max-[560px]:px-3.5">
           <button
             type="button"
-            className="inline-flex shrink-0 items-center gap-[7px] rounded-pill px-3 py-1.5 font-head text-sm font-extrabold text-white transition-colors hover:bg-white/10"
+            className="inline-flex shrink-0 items-center gap-[7px] rounded-pill px-3 py-1.5 font-head text-sm font-extrabold text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px]"
           >
             <Menu className="h-5 w-5 text-gold" strokeWidth={1.7} aria-hidden="true" />
             <span>{t('header.all')}</span>
@@ -509,7 +509,7 @@ export function Header({
             <li className="shrink-0">
               <a
                 href="#flash"
-                className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm font-extrabold text-gold transition-colors hover:bg-white/10 max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
+                className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm font-extrabold text-gold transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
               >
                 <Zap className="h-4 w-4 fill-gold text-gold" strokeWidth={1.7} aria-hidden="true" />
                 {t('header.deals')}
@@ -520,7 +520,7 @@ export function Header({
                 <a
                   href={link.href}
                   onClick={(event) => (link.cat ? goToCategory(event, link.cat) : undefined)}
-                  className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm text-[#E7EBF1] transition-colors hover:bg-white/10 hover:text-white max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
+                  className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm text-[#E7EBF1] transition-colors hover:bg-white/10 hover:text-white max-[900px]:min-h-[44px] max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
                 >
                   {nameOf(link.label)}
                 </a>
@@ -529,7 +529,7 @@ export function Header({
             <li className="shrink-0">
               <a
                 href="#wishlist"
-                className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm text-[#E7EBF1] transition-colors hover:bg-white/10 hover:text-white max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
+                className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm text-[#E7EBF1] transition-colors hover:bg-white/10 hover:text-white max-[900px]:min-h-[44px] max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
               >
                 <Heart className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                 {t('header.wishlist')}
@@ -553,7 +553,7 @@ export function Header({
         </div>
 
         {/* the same line, as its own row, once the header collapses */}
-        <p className="hidden items-center justify-center gap-[7px] border-t border-ink-line py-2 text-[13.5px] font-bold text-gold max-[900px]:flex">
+        <p className="hidden items-center justify-center gap-[7px] border-t border-ink-line py-2 text-[13.5px] font-bold text-gold max-[900px]:flex max-[900px]:py-1.5 max-[900px]:text-[12.5px]">
           <Wallet className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
           {notice.href ? (
             <a href={notice.href} className="hover:underline">

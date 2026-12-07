@@ -166,7 +166,7 @@ export function HeroSlider() {
         type="button"
         onClick={() => goTo(index - 1)}
         aria-label={t('hero.prev')}
-        className="absolute start-[18px] top-1/2 z-4 grid h-[46px] w-[46px] -translate-y-1/2 place-items-center rounded-full border border-white/22 bg-ink/42 text-white backdrop-blur-md transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold hover:text-ink max-[900px]:start-2 max-[900px]:h-[38px] max-[900px]:w-[38px]"
+        className="absolute start-[18px] top-1/2 z-4 grid h-[46px] w-[46px] -translate-y-1/2 place-items-center rounded-full border border-white/22 bg-ink/42 text-white backdrop-blur-md transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold hover:text-ink max-[900px]:start-2 max-[900px]:h-[44px] max-[900px]:w-[44px]"
       >
         <ChevronRight className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
       </button>
@@ -174,7 +174,7 @@ export function HeroSlider() {
         type="button"
         onClick={() => goTo(index + 1)}
         aria-label={t('hero.next')}
-        className="absolute end-[18px] top-1/2 z-4 grid h-[46px] w-[46px] -translate-y-1/2 place-items-center rounded-full border border-white/22 bg-ink/42 text-white backdrop-blur-md transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold hover:text-ink max-[900px]:end-2 max-[900px]:h-[38px] max-[900px]:w-[38px]"
+        className="absolute end-[18px] top-1/2 z-4 grid h-[46px] w-[46px] -translate-y-1/2 place-items-center rounded-full border border-white/22 bg-ink/42 text-white backdrop-blur-md transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold hover:text-ink max-[900px]:end-2 max-[900px]:h-[44px] max-[900px]:w-[44px]"
       >
         <ChevronLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
       </button>
@@ -192,7 +192,7 @@ export function HeroSlider() {
             aria-selected={slideIndex === index}
             aria-label={t('hero.slide', { n: slideIndex + 1 })}
             onClick={() => goTo(slideIndex)}
-            className="grid place-items-center p-1"
+            className="grid place-items-center p-2"
           >
             <span
               className={cn(

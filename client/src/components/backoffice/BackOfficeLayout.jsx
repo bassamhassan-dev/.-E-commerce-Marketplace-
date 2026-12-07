@@ -177,7 +177,7 @@ export function BackOfficeLayout({
                   type="button"
                   onClick={askSignOut}
                   aria-label="خروج"
-                  className="rounded-sm p-2 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                  className="grid h-11 w-11 place-items-center rounded-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <LogOut className="h-[16px] w-[16px]" strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -195,7 +195,7 @@ export function BackOfficeLayout({
                       onClick={() => go(entry.href)}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'inline-flex shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 font-head text-[12.5px] font-extrabold transition-colors',
+                        'inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 font-head text-[12.5px] font-extrabold transition-colors',
                         active
                           ? 'bg-gold text-ink'
                           : 'border border-white/15 bg-white/5 text-white/75 hover:text-white',
