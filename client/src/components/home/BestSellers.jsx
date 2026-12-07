@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { useEffect, useState } from 'react';
 
 import { loadGrid } from '../../api/catalog';
@@ -17,6 +18,7 @@ import { SectionRow } from './SectionRow';
  * "best sellers" and then shows nothing is worse than one without it.
  */
 export function BestSellers({ onOpen }) {
+  const t = useCopy();
   const [products, setProducts] = useState([]);
 
   useEffect(() => {
@@ -37,5 +39,5 @@ export function BestSellers({ onOpen }) {
 
   if (products.length < 2) return null;
 
-  return <SectionRow title="الأكثر مبيعاً" products={products} onOpen={onOpen} />;
+  return <SectionRow title={t('shelf.bestSellers')} products={products} onOpen={onOpen} />;
 }

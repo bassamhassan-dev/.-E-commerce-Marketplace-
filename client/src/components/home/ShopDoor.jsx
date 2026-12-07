@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { useEffect, useRef, useState } from 'react';
 
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -64,6 +65,7 @@ const GRAIN = [
 ];
 
 export function ShopDoor({ doors = [], line }) {
+  const t = useCopy();
   const reduced = useReducedMotion();
   /* The door stands on something the shop sells that reads as a real thing in
      the wall's light: an electronics product, not whichever row the sort
@@ -244,7 +246,7 @@ export function ShopDoor({ doors = [], line }) {
 
   return (
     <section
-      aria-label="باب دكان"
+      aria-label={t('door.label')}
       className={cn('front relative overflow-hidden', reduced && 'is-still')}
     >
       <div className="front-shell mx-auto flex w-full max-w-[1280px] flex-col items-center gap-7 px-4 py-8 max-[900px]:gap-5 max-[560px]:px-3 max-[560px]:py-6 min-[901px]:flex-row min-[901px]:items-center min-[901px]:justify-center min-[901px]:gap-16 min-[901px]:px-10">

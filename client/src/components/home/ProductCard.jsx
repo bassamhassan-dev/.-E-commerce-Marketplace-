@@ -2,7 +2,8 @@ import { Heart, Plus, ShoppingCart, Star, Zap } from 'lucide-react';
 
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
-import { discountPercent, money } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
+import { discountPercent, money, nameOf } from '../../lib/format';
 import { productPath } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { Badge } from '../ui/badge';
@@ -39,6 +40,7 @@ function Stars({ rating }) {
 export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
   const { add } = useCart();
   const { show } = useToast();
+  const t = useCopy();
   const off = discountPercent(product.price, product.old);
   const isFlash = variant === 'flash';
   const href = productPath(product.slug || product.id);
@@ -61,7 +63,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
 
   function addToCart() {
     add(product, 1);
-    show('أُضيف إلى العربة: ' + product.title);
+    show(t('card.addedToCart', { title: nameOf(product.title) }));
   }
 
   return (
@@ -99,7 +101,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
 
         {isFlash && off ? (
           <span className="pointer-events-none absolute start-2 top-2 rounded-pill bg-danger-bg px-2 py-0.5 font-head text-[10.5px] font-extrabold text-white">
-            خصم {off}%
+            {t('card.discount', { off })}
           </span>
         ) : null}
 
@@ -108,21 +110,21 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
             kind={BADGE_KIND[product.badgeKind] || 'ink'}
             className="pointer-events-none absolute start-2 top-2"
           >
-            {product.badge}
+            {nameOf(product.badge)}
           </Badge>
         ) : null}
 
         {/* A live product carries compareAtPrice, so the discount is real data. */}
         {!isFlash && !product.badge && off ? (
           <Badge kind="crimson" className="pointer-events-none absolute start-2 top-2">
-            خصم {off}%
+            {t('card.discount', { off })}
           </Badge>
         ) : null}
 
         <button
           type="button"
-          onClick={() => show('أُضيف إلى المفضلة')}
-          aria-label="أضف إلى المفضلة"
+          onClick={() => show(t('card.addedWishlist'))}
+          aria-label={t('card.addWishlist')}
           className="absolute end-2 top-2 z-10 grid h-[30px] w-[30px] place-items-center rounded-full bg-surface/92 text-muted shadow-1 transition-all duration-200 hover:scale-110 hover:text-danger"
         >
           <Heart className="h-[15px] w-[15px]" strokeWidth={1.8} aria-hidden="true" />
@@ -132,7 +134,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
           <button
             type="button"
             onClick={addToCart}
-            aria-label={'أضف ' + product.title + ' إلى العربة'}
+            aria-label={t('card.addToCartLabel', { title: nameOf(product.title) })}
             className="absolute bottom-2 end-2 z-10 grid h-[34px] w-[34px] translate-y-1.5 scale-90 place-items-center rounded-full bg-gold text-ink opacity-0 shadow-gold transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold-strong group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100"
           >
             <Plus className="h-[17px] w-[17px]" strokeWidth={2.2} aria-hidden="true" />
@@ -149,11 +151,11 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
         {isFlash ? (
           <span className="inline-flex items-center gap-1 font-head text-[10.5px] font-extrabold text-gold-deep">
             <Zap className="h-3 w-3 fill-current" strokeWidth={0} aria-hidden="true" />
-            {product.tag || 'عرض خاطف • كمية محدودة'}
+            {nameOf(product.tag) || t('card.flash')}
           </span>
         ) : (
           <span className="self-start rounded-pill bg-link-tint px-2 py-0.5 font-head text-[10.5px] font-extrabold text-link-deep">
-            {product.catLabel}
+            {nameOf(product.catLabel)}
           </span>
         )}
 
@@ -174,7 +176,9 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
           <p className="flex items-center gap-1.5 text-xs text-muted max-[560px]:text-[11px]">
             <Stars rating={product.rating} />
             <b className="font-extrabold text-body">{product.rating.toFixed(1)}</b>
-            <span>({Number(product.reviews || 0).toLocaleString('en-US')} تقييم)</span>
+            <span>
+              {t('card.reviews', { count: Number(product.reviews || 0).toLocaleString('en-US') })}
+            </span>
           </p>
         ) : null}
 
@@ -186,7 +190,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
             )}
           >
             {product.price.toLocaleString('en-US')}
-            <span className="ms-1 text-[11px] font-bold text-muted">ج.م</span>
+            <span className="ms-1 text-[11px] font-bold text-muted">{t('card.currency')}</span>
           </span>
           {off ? (
             <span className="text-xs text-muted line-through">
@@ -202,7 +206,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
             className="mt-auto inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-pill bg-gold font-head text-[13.5px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.97] max-[560px]:min-h-[36px] max-[560px]:text-[12.5px]"
           >
             <ShoppingCart className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-            أضف إلى العربة
+            {t('card.addToCart')}
           </button>
         ) : null}
       </div>

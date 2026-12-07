@@ -1,3 +1,5 @@
+import { useCopy } from '../../lib/copy';
+
 /**
  * The shelves' place, before the shelves.
  *
@@ -70,12 +72,14 @@ function TilesPlaceholder({ title }) {
 
 /** Three shelves is the page's shape: the admin's rows replace them as they land. */
 export function ShelfSkeletons() {
+  const t = useCopy();
+
   return (
-    <div role="status" aria-live="polite" aria-label="بيتحمّل">
-      <span className="sr-only">بيت حمّل</span>
-      <RowPlaceholder title="رفوف بتتحمّل" />
-      <TilesPlaceholder title="أقسام بتتحمّل" />
-      <RowPlaceholder title="رفوف بتتحمّل" />
+    <div role="status" aria-live="polite" aria-label={t('section.loading')}>
+      <span className="sr-only">{t('section.loading')}</span>
+      <RowPlaceholder title={t('section.shelvesLoading')} />
+      <TilesPlaceholder title={t('section.tilesLoading')} />
+      <RowPlaceholder title={t('section.shelvesLoading')} />
     </div>
   );
 }

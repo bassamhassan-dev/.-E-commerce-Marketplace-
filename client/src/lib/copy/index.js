@@ -1,8 +1,10 @@
 import { useCallback } from 'react';
 
 import { useLanguage } from '../../stores/language';
+import { app } from './app';
 import { footer } from './footer';
 import { header } from './header';
+import { home } from './home';
 import { shell } from './shell';
 
 /**
@@ -22,6 +24,8 @@ const COPY = {
   ...shell,
   ...header,
   ...footer,
+  ...home,
+  ...app,
 };
 
 function fill(text, values) {

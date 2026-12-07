@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 
+import { useCopy } from '../../lib/copy';
 import { cn } from '../../lib/utils';
 import { Reveal } from '../Reveal';
 
@@ -41,14 +42,15 @@ export function Section({ id, title, action, className, children }) {
 }
 
 /** "شوف الكل", one shape wherever a shelf offers it. */
-export function SeeAll({ onClick, label = 'شوف الكل' }) {
+export function SeeAll({ onClick, label }) {
+  const t = useCopy();
   return (
     <button
       type="button"
       onClick={onClick}
       className="inline-flex shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 text-[13.5px] font-bold text-link transition-colors hover:bg-link-tint"
     >
-      {label}
+      {label || t('section.seeAll')}
       <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
     </button>
   );

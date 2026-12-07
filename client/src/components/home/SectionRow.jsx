@@ -12,7 +12,7 @@ import { Section, SeeAll } from './Section';
  * This is the first of the four shapes. The others differ on purpose: a row of
  * products, then category tiles, then a grid of stores, then cards.
  */
-export function SectionRow({ title, products, seeAllLabel = 'شوف الكل', onSeeAll, onOpen }) {
+export function SectionRow({ title, products, seeAllLabel, onSeeAll, onOpen }) {
   if (!products || products.length === 0) return null;
 
   return (

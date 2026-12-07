@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { useEffect, useRef, useState } from 'react';
 
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -41,6 +42,7 @@ const CLIP_ID = 'dokkan-window-door';
  * reserved, so nothing on the page moves when the block arrives.
  */
 export function BrandWindow({ line, photos = [] }) {
+  const t = useCopy();
   const reduced = useReducedMotion();
   const ref = useRef(null);
   // idle -> running -> (paused while it is off screen) -> running ...
@@ -79,7 +81,7 @@ export function BrandWindow({ line, photos = [] }) {
   return (
     <section
       ref={ref}
-      aria-label="شباك دكان"
+      aria-label={t('window.label')}
       className={cn(
         'window relative overflow-hidden bg-ink py-8 max-[900px]:py-7 max-[560px]:py-6',
         phase !== 'idle' && 'is-in',
