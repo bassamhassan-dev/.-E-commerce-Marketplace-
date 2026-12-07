@@ -21,6 +21,7 @@
 | اتصال MongoDB عبر Mongoose + رفض التشغيل بدون replica set | ✅ |
 | `GET /health` | ✅ |
 | المستخدمين والأدوار (`customer` / `seller` / `admin`) | ✅ |
+| الدخول بجوجل (تحقق ID token + ربط الحساب) | ✅ |
 | تسجيل، دخول، خروج، `refresh` بدوران، إعادة تعيين كلمة المرور، تغييرها | ✅ |
 | `requireAuth` و`requireRole` وفحص الملكية (ownership) | ✅ |
 | Rate limiting على مسارات المصادقة | ✅ |
@@ -449,6 +450,13 @@ npm run build:client      # المخرجات في client/dist
   native وقت التثبيت (مشكلة حقيقية على Windows وعلى استضافات معينة). لو الحمل زاد بعدين،
   التبديل لـ `argon2` بيبقى في ملف واحد (`shared/utils/password.js`).
 
+### jose
+
+الـ ID token بتاع جوجل موقّع بـ RS256 على مفاتيح بتتغير. `jose` بيقرا المفاتيح من
+`googleapis.com/oauth2/v3/certs` ويعملها cache ويجددها لوحده، ويتحقق من التوقيع والـ issuer
+والـ audience والصلاحية في نداء واحد. البديلين أسوأ: تحقق توقيع مكتوب بإيدينا (سهل يتكتب غلط)،
+أو مكتبة جوجل الكاملة اللي بتسحب أكتر بكتير من اللي محتاجينه.
+
 ### express-rate-limit
 
 - حماية الـ endpoints اللي بتخمّن أسرار (تسجيل الدخول، إنشاء حساب، إعادة تعيين كلمة المرور،
@@ -565,6 +573,7 @@ npm run build:client      # المخرجات في client/dist
 | --- | --- | --- | --- |
 | POST | `/api/v1/auth/register` | لا | إنشاء حساب (`customer` أو `seller` بس) وتسجيل دخول مباشر |
 | POST | `/api/v1/auth/login` | لا | دخول، بيرجع access token ويحط refresh cookie |
+| POST | `/api/v1/auth/google` | لا | دخول بجوجل: بيتحقق من الـ ID token ويربط الحساب أو ينشئه |
 | POST | `/api/v1/auth/refresh` | لا (cookie) | توكن جديد + دوران الـ refresh token |
 | POST | `/api/v1/auth/logout` | لا (cookie) | يلغي الجلسة الحالية ويمسح الكوكي |
 | POST | `/api/v1/auth/forgot-password` | لا | يبعت رابط إعادة تعيين على الإيميل |
@@ -581,6 +590,41 @@ curl -X POST http://localhost:4000/api/v1/auth/register \
   -H 'Content-Type: application/json' \
   -d '{"name":"منى","email":"mona@example.com","password":"Passw0rd123","role":"seller"}'
 ```
+
+### الدخول بجوجل
+
+جوجل بس، مفيش مزود تاني. المتصفح بياخد **ID token** من زرار جوجل، والسيرفر بيتحقق منه بنفسه على
+مفاتيح جوجل المنشورة: التوقيع، والـ issuer، والـ audience (الـ client id بتاعنا)، والصلاحية.
+توكن اتعمل لتطبيق تاني أو انتهت صلاحيته بيترفض قبل أي حاجة.
+
+```
+POST /api/v1/auth/google   { "idToken": "..." }
+```
+
+- **مربوط بالإعداد**: من غير `GOOGLE_CLIENT_ID` الـ endpoint بترد `503 GOOGLE_SIGN_IN_DISABLED`
+  وباقي الـ API شغال زي ما هو. مفيش مسار بيتغير لما الإعداد ينزل.
+- **الحساب هو الإيميل اللي جوجل أكدته**: لو فيه حساب قديم بنفس الإيميل، بيتعمله **ربط**
+  (`googleId`) مش حساب تاني، وكلمة المرور القديمة بتفضل شغالة. ولو الإيميل مربوط بحساب جوجل
+  تاني، الرد `409 GOOGLE_ACCOUNT_TAKEN`.
+- **`email_verified` لازم true**: إيميل جوجل مش مؤكد = `401 GOOGLE_EMAIL_NOT_VERIFIED`.
+- **المربوط هو `sub` مش الإيميل**: لو الشخص غيّر إيمه عند جوجل، الحساب بيفضل هو.
+- **حساب من غير كلمة مرور**: `passwordHash` بيبقى فاضي. دخول بكلمة مرور عليه بيرد
+  `401 INVALID_CREDENTIALS` زي أي دخول غلط (مش 500)، وتغيير كلمة المرور بيرد
+  `409 PASSWORD_NOT_SET` لحد ما يحدد واحدة من رابط إعادة التعيين.
+- الحساب الجديد بيبدأ **مؤكد الإيميل** لأن جوجل أكدته، والرد بنفس شكل رد `/login`
+  (access token + refresh cookie).
+
+**المطلوب من Google Cloud Console**: OAuth client من نوع **Web application**، وتحط
+**Authorized JavaScript origins** = `http://localhost:5173` في التطوير (ودومين المتجر في
+الإنتاج). مفيش redirect URI: التوكن بييجي من الزرار، مفيش تحويل صفحات.
+
+**الإعدادات**: `GOOGLE_CLIENT_ID` (لازم لتشغيل الدخول بجوجل) و`GOOGLE_CLIENT_SECRET` (محفوظ
+للمراحل اللي هتحتاجه بعدين، ومابيتبعتش للمتصفح).
+
+**الاختبار**: التحقق نفسه متغطي بطريقتين — اختبارات على الـ endpoint بـ **verifier مزيّف**
+بيمثل جوجل (حساب جديد، ربط حساب قديم، إيميل مش مؤكد، حساب جوجل تاني على نفس الإيميل، التوكن
+المرفوض، الإعداد الناقص)، واختبارات على الـ **verifier الحقيقي** بتتأكد إنه بيرفض توكن مش موقّع
+حتى لو ادّعى الـ issuer والـ audience الصح.
 
 ### التوكنات
 

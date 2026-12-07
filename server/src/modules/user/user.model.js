@@ -10,7 +10,18 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 80 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true, select: false },
+    // An account created through Google starts without a password; one can be set
+    // later from the reset link if the person wants to sign in both ways.
+    passwordHash: {
+      type: String,
+      required: function passwordRequired() {
+        return !this.googleId;
+      },
+      select: false,
+    },
+    // Google's subject (`sub`), never the email: the subject is what stays stable
+    // when someone changes their address on Google's side.
+    googleId: { type: String, unique: true, sparse: true },
     role: {
       type: String,
       enum: ROLE_VALUES,

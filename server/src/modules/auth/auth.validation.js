@@ -29,6 +29,14 @@ export const loginSchema = z.object({
   }),
 });
 
+export const googleSignInSchema = z.object({
+  body: z.object({
+    // The ID token the Google button hands the browser. It is verified on the
+    // server; nothing else about the account comes from the client.
+    idToken: z.string().trim().min(20, 'Send the Google ID token').max(4096),
+  }),
+});
+
 export const verifyEmailSchema = z.object({
   body: z.object({ token: z.string().min(20, 'Confirmation token is invalid').max(200) }),
 });

@@ -45,6 +45,22 @@ export function createAuthController(service) {
       });
     }),
 
+    google: asyncHandler(async (req, res) => {
+      const result = await service.googleSignIn({
+        ...req.body,
+        ip: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+
+      setRefreshCookie(res, result.refreshToken, req.app.locals.config);
+
+      return sendSuccess(res, {
+        user: serializeUser(result.user),
+        accessToken: result.accessToken,
+        expiresIn: result.expiresIn,
+      });
+    }),
+
     refresh: asyncHandler(async (req, res) => {
       const result = await service.refresh({
         refreshToken: readRefreshCookie(req, req.app.locals.config),

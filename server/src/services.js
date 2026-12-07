@@ -16,14 +16,14 @@ import { createFieldEncryptor } from './shared/crypto/field-encryption.js';
  * One place where every module's service is built with its dependencies.
  * Routes receive them through createRoutes({ services }).
  */
-export function createServices({ config, logger, mailer }) {
+export function createServices({ config, logger, mailer, googleVerifier }) {
   const payoutEncryption = createFieldEncryptor({ key: config.payout.encryptionKey });
   const inventory = createInventoryService();
   const imageStorage = createImageStorage({ config, logger });
   const ledger = createLedgerService({ defaultRateBps: config.commission.defaultRateBps });
 
   return {
-    auth: createAuthService({ config, logger, mailer }),
+    auth: createAuthService({ config, logger, mailer, googleVerifier }),
     seller: createSellerService({ logger, payoutEncryption }),
     category: createCategoryService({
       logger,

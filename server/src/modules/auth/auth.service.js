@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { AppError } from '../../shared/errors/app-error.js';
 import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from '../../shared/utils/password.js';
 import { User } from '../user/user.model.js';
+import { createGoogleVerifier } from './google.service.js';
 import { Session } from './session.model.js';
 import {
   generateRefreshSecret,
@@ -60,8 +61,15 @@ function emailVerificationMessage({ link }) {
   return { text, html };
 }
 
-export function createAuthService({ config, logger, mailer }) {
+export function createAuthService({ config, logger, mailer, googleVerifier }) {
   const sessionTtlMs = config.auth.refreshTtlDays * 24 * 60 * 60 * 1000;
+
+  // Google sign-in exists only when the server has a client id. The verifier can
+  // be handed in (tests do that) so the token check is real code that runs, not a
+  // branch that gets skipped.
+  const verifyGoogleIdToken =
+    googleVerifier ??
+    (config.google.enabled ? createGoogleVerifier({ clientId: config.google.clientId }) : null);
 
   function accessTokenFor(user) {
     return {
@@ -134,6 +142,13 @@ export function createAuthService({ config, logger, mailer }) {
     if (!user) {
       // Spend the same time as a real comparison, so the response time does
       // not tell an attacker which emails have accounts.
+      await verifyPassword(password, DUMMY_PASSWORD_HASH);
+      throw new AppError('INVALID_CREDENTIALS');
+    }
+
+    if (!user.passwordHash) {
+      // A Google account has no password to compare against, and the answer has to
+      // look and take the same time as any other wrong login.
       await verifyPassword(password, DUMMY_PASSWORD_HASH);
       throw new AppError('INVALID_CREDENTIALS');
     }
@@ -213,6 +228,85 @@ export function createAuthService({ config, logger, mailer }) {
 
     // Logging out is always a success, even with nothing to revoke.
     return { loggedOut: true };
+  }
+
+  /**
+   * Signing in with Google: verify the ID token, then find or create the account
+   * by the email Google has confirmed and keep the Google subject on it. An
+   * existing password account with that email is linked, never duplicated, and
+   * the same Google account signing in twice finds the same user.
+   */
+  async function googleSignIn({ idToken, ip, userAgent }) {
+    // The switch is the client id in the environment, not the presence of a
+    // verifier: handing in a verifier must never turn the endpoint on by itself.
+    if (!config.google.enabled || !verifyGoogleIdToken) {
+      throw new AppError(
+        'GOOGLE_SIGN_IN_DISABLED',
+        'Google sign-in is not configured on this server',
+      );
+    }
+
+    const identity = await verifyGoogleIdToken(idToken);
+
+    if (!identity.emailVerified) {
+      throw new AppError(
+        'GOOGLE_EMAIL_NOT_VERIFIED',
+        'Google has not confirmed this email address',
+      );
+    }
+
+    const user = await findOrCreateGoogleUser(identity);
+
+    user.lastLoginAt = new Date();
+    await user.save();
+
+    const { refreshToken } = await startSession({ user, ip, userAgent });
+
+    return { user, refreshToken, ...accessTokenFor(user) };
+  }
+
+  async function findOrCreateGoogleUser(identity) {
+    const linked = await User.findOne({ googleId: identity.subject });
+    if (linked) return linked;
+
+    const byEmail = await User.findOne({ email: identity.email });
+
+    if (byEmail) {
+      if (byEmail.googleId && byEmail.googleId !== identity.subject) {
+        throw new AppError(
+          'GOOGLE_ACCOUNT_TAKEN',
+          'This email is already linked to a different Google account',
+        );
+      }
+
+      // The same person: Google just confirmed the address the account already
+      // uses, so the account is linked rather than copied.
+      byEmail.googleId = identity.subject;
+      byEmail.emailVerifiedAt ??= new Date();
+
+      return byEmail;
+    }
+
+    try {
+      return await User.create({
+        name: identity.name ?? identity.email.split('@')[0],
+        email: identity.email,
+        googleId: identity.subject,
+        // Google confirmed the address, so the account starts confirmed.
+        emailVerifiedAt: new Date(),
+      });
+    } catch (error) {
+      // Two first sign-ins at the same moment: the unique index picked a winner,
+      // and that account is the one to use.
+      if (error?.code === 11000) {
+        const user = await User.findOne({
+          $or: [{ googleId: identity.subject }, { email: identity.email }],
+        });
+        if (user) return user;
+      }
+
+      throw error;
+    }
   }
 
   async function sendVerificationEmail(user) {
@@ -308,6 +402,10 @@ export function createAuthService({ config, logger, mailer }) {
   async function changePassword({ user, currentPassword, newPassword, currentRefreshToken }) {
     const account = await User.findById(user._id).select('+passwordHash');
 
+    if (!account.passwordHash) {
+      throw new AppError('PASSWORD_NOT_SET');
+    }
+
     const matches = await verifyPassword(currentPassword, account.passwordHash);
     if (!matches) {
       throw new AppError('INVALID_CREDENTIALS', 'The current password is incorrect');
@@ -326,6 +424,7 @@ export function createAuthService({ config, logger, mailer }) {
   return {
     register,
     login,
+    googleSignIn,
     refresh,
     logout,
     verifyEmail,
