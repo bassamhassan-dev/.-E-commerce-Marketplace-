@@ -40,3 +40,9 @@ export const unpublishSellerProduct = (id) =>
   request(`/api/v1/seller/products/${id}/unpublish`, { method: 'POST' }).then(
     (data) => data.product,
   );
+
+export const setSellerStock = (id, variantId, quantity) =>
+  request(`/api/v1/seller/products/${id}/variants/${variantId}/stock`, {
+    method: 'POST',
+    body: { quantity },
+  }).then((data) => data.product);

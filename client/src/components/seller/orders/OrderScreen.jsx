@@ -46,6 +46,30 @@ const MOVES = {
   ],
 };
 
+/**
+ * The address as the buyer typed it. The governorate is stored as a slug, so the
+ * server sends its name too, and it is only worth printing when it says
+ * something the city did not.
+ */
+function addressLine(address) {
+  if (!address) return '';
+
+  const city = (address.city ?? '').trim();
+  const area = (nameOf(address.governorateName) || address.governorate || '').trim();
+  const sameArea = city.toLowerCase() === area.toLowerCase();
+
+  return [
+    address.street,
+    address.building ? `عمارة ${toArabicDigits(address.building)}` : null,
+    address.floor ? `دور ${toArabicDigits(address.floor)}` : null,
+    address.apartment ? `شقة ${toArabicDigits(address.apartment)}` : null,
+    city,
+    sameArea ? null : area,
+  ]
+    .filter(Boolean)
+    .join('، ');
+}
+
 const ACTOR = { seller: 'البائع', admin: 'الإدارة', customer: 'العميل', system: 'النظام' };
 
 function Move({ move, order, store, onDone }) {
@@ -262,14 +286,7 @@ export function OrderScreen({ orderId }) {
                     {order.shippingAddress?.phone ?? order.contactPhone ?? ''}
                   </p>
                   <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                    {[
-                      order.shippingAddress?.line1,
-                      order.shippingAddress?.district,
-                      order.shippingAddress?.city,
-                      order.shippingAddress?.governorate,
-                    ]
-                      .filter(Boolean)
-                      .join('، ')}
+                    {addressLine(order.shippingAddress)}
                   </p>
                 </div>
 
@@ -352,27 +369,35 @@ export function OrderScreen({ orderId }) {
             {order.timeline?.length ? (
               <Panel title="اللي حصل في الطلب" hint="بالترتيب، من أول لحظة">
                 <ul className="flex flex-col">
-                  {order.timeline.map((step, index) => (
-                    <li
-                      key={`${step.to}-${index}`}
-                      className="flex items-start gap-2.5 border-b border-line py-2 last:border-0"
-                    >
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-pill bg-gold" />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-head text-[12px] font-extrabold text-body">
-                          {orderStatus(step.to).label}
-                          <span className="text-[10.5px] font-bold text-muted">
-                            {' — '}
-                            {ACTOR[step.actorRole] ?? step.actorRole}
-                          </span>
-                        </p>
-                        {step.reason ? (
-                          <p className="mt-0.5 text-[11px] text-muted">{step.reason}</p>
-                        ) : null}
-                      </div>
-                      <p className="shrink-0 text-[10.5px] text-muted">{timeAgo(step.at)}</p>
-                    </li>
-                  ))}
+                  {order.timeline.map((step, index) => {
+                    // The first line is the customer placing the order, not a
+                    // state: the state itself is the chip at the top of the page.
+                    const placed = step.from === 'none';
+
+                    return (
+                      <li
+                        key={`${step.to}-${index}`}
+                        className="flex items-start gap-2.5 border-b border-line py-2 last:border-0"
+                      >
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-pill bg-gold" />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-head text-[12px] font-extrabold text-body">
+                            {placed ? 'العميل عمل الطلب' : orderStatus(step.to).label}
+                            {placed ? null : (
+                              <span className="text-[10.5px] font-bold text-muted">
+                                {' — '}
+                                {ACTOR[step.actorRole] ?? step.actorRole}
+                              </span>
+                            )}
+                          </p>
+                          {step.reason ? (
+                            <p className="mt-0.5 text-[11px] text-muted">{step.reason}</p>
+                          ) : null}
+                        </div>
+                        <p className="shrink-0 text-[10.5px] text-muted">{timeAgo(step.at)}</p>
+                      </li>
+                    );
+                  })}
                 </ul>
               </Panel>
             ) : null}

@@ -1,11 +1,14 @@
 import { money, sumMoney } from '../../shared/money/index.js';
 import { SELLER_ORDER_STATUS, computeParentStatus } from './order.states.js';
+import { governorateName } from '../../shared/geo/governorates.js';
 
 function serializeAddress(address) {
   return {
     recipientName: address.recipientName,
     phone: address.phone,
     governorate: address.governorate,
+    // The slug is what shipping prices are keyed by; the name is what a seller reads.
+    governorateName: governorateName(address.governorate),
     city: address.city,
     street: address.street,
     building: address.building ?? null,

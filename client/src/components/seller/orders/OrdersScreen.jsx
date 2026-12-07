@@ -2,7 +2,7 @@ import { ChevronLeft, PackageSearch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { loadSellerOrders } from '../../../api/seller';
-import { formatCount, formatMoney, nameOf, timeAgo, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatMoney, nameOf, timeAgo, toArabicDigits } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { navigate } from '../../../lib/router';
 import { orderStatus } from '../../../lib/orderStatus';
@@ -113,7 +113,9 @@ export function OrdersScreen() {
             title="طلبات متجرك"
             hint={
               orders.length
-                ? `${formatCount(orders.length)} طلب${status === 'all' ? '' : ' في الحالة دي'}`
+                ? `${arabicCount(orders.length, { one: 'طلب واحد', two: 'طلبين', few: 'طلبات', many: 'طلب' })}${
+                    status === 'all' ? '' : ' في الحالة دي'
+                  }`
                 : null
             }
           >

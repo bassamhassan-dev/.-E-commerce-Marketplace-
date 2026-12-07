@@ -4,27 +4,28 @@ import { useEffect, useState } from 'react';
 import {
   loadSellerProducts,
   publishSellerProduct,
+  setSellerStock,
   unpublishSellerProduct,
 } from '../../../api/seller';
-import { formatCount, formatMoney, nameOf, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatMoney, nameOf, toArabicDigits } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { Empty, Panel } from '../../backoffice/Panel';
 import { SellerLayout } from '../SellerLayout';
 
-/** The three states a listing can be in, and who can move it. */
+/** The three states a listing can be in, in the words the admin catalogue uses. */
 const STATUS = {
   published: { label: 'منشور', tone: 'border-link/30 bg-link-tint text-link-deep' },
   draft: { label: 'مسودة', tone: 'border-line bg-surface2 text-muted' },
-  hidden: { label: 'متشال', tone: 'border-danger/35 bg-danger-tint text-danger' },
+  hidden: { label: 'مخفي', tone: 'border-danger/35 bg-danger-tint text-danger' },
 };
 
 const FILTERS = [
   { key: 'all', label: 'الكل' },
   { key: 'published', label: 'منشور' },
   { key: 'draft', label: 'مسودة' },
-  { key: 'hidden', label: 'متشال' },
+  { key: 'hidden', label: 'مخفي' },
 ];
 
 /** Where the dashboard's own stock warning starts counting from. */
@@ -72,6 +73,68 @@ function Thumb({ product }) {
   );
 }
 
+/** Stock is the one number that stops a sale, so it is changed on the row itself. */
+function StockEditor({ product, onSaved }) {
+  const [draft, setDraft] = useState({});
+  const [saving, setSaving] = useState(null);
+  const [problem, setProblem] = useState(null);
+
+  const save = async (variant) => {
+    const value = draft[variant.id] ?? String(variant.stock ?? 0);
+    setSaving(variant.id);
+    setProblem(null);
+
+    try {
+      onSaved(await setSellerStock(product.id, variant.id, Number(value)));
+    } catch (error) {
+      setProblem(error.message || 'المخزون مش راضي يتحدّث دلوقتي.');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  return (
+    <div className="mb-3 rounded-md border border-line bg-surface2 p-2.5">
+      <p className="font-head text-[11.5px] font-extrabold text-body">المخزون</p>
+
+      <ul className="mt-1.5 flex flex-col gap-1.5">
+        {product.variants.map((variant) => (
+          <li key={variant.id} className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-[11px] text-muted" dir="ltr">
+              {variant.sku}
+            </span>
+            <input
+              type="number"
+              min="0"
+              inputMode="numeric"
+              value={draft[variant.id] ?? String(variant.stock ?? 0)}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, [variant.id]: event.target.value }))
+              }
+              aria-label={`مخزون ${variant.sku}`}
+              className="w-[74px] rounded-sm border border-line bg-surface px-2 py-1 text-center text-[12px] font-bold text-body outline-none focus:border-gold"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={saving === variant.id}
+              onClick={() => save(variant)}
+            >
+              {saving === variant.id ? 'بنحفظ…' : 'حفظ'}
+            </Button>
+          </li>
+        ))}
+      </ul>
+
+      {problem ? <p className="mt-1.5 text-[11px] text-danger">{problem}</p> : null}
+      <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
+        الرقم ده هو اللي هيتاح للعميل، وكل تعديل بيتسجل في حركة المخزون.
+      </p>
+    </div>
+  );
+}
+
 export function ProductsScreen() {
   const [status, setStatus] = useState('all');
   const [term, setTerm] = useState('');
@@ -79,6 +142,7 @@ export function ProductsScreen() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [openId, setOpenId] = useState(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -103,20 +167,22 @@ export function ProductsScreen() {
 
   const products = Array.isArray(data) ? data : (data?.items ?? []);
 
+  const replace = (next) =>
+    setData((current) => {
+      const list = Array.isArray(current) ? current : (current?.items ?? []);
+      return list.map((item) => (item.id === next.id ? next : item));
+    });
+
   const toggle = async (product) => {
     setBusyId(product.id);
     setError(null);
 
     try {
-      const next =
+      replace(
         product.status === 'published'
           ? await unpublishSellerProduct(product.id)
-          : await publishSellerProduct(product.id);
-
-      setData((current) => {
-        const list = Array.isArray(current) ? current : (current?.items ?? []);
-        return list.map((item) => (item.id === next.id ? next : item));
-      });
+          : await publishSellerProduct(product.id),
+      );
     } catch (problem) {
       setError(problem);
     } finally {
@@ -187,7 +253,12 @@ export function ProductsScreen() {
             title="منتجات متجرك"
             hint={
               products.length
-                ? `${formatCount(products.length)} منتج${status === 'all' && !query ? '' : ' في النتيجة دي'}`
+                ? `${arabicCount(products.length, {
+                    one: 'منتج واحد',
+                    two: 'منتجين',
+                    few: 'منتجات',
+                    many: 'منتج',
+                  })}${status === 'all' && !query ? '' : ' في النتيجة دي'}`
                 : null
             }
           >
@@ -205,59 +276,72 @@ export function ProductsScreen() {
                   const low = stock <= LOW;
 
                   return (
-                    <li
-                      key={product.id}
-                      className="flex items-center gap-3 border-b border-line py-3 last:border-0"
-                    >
-                      <Thumb product={product} />
+                    <li key={product.id} className="border-b border-line last:border-0">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3">
+                        <Thumb product={product} />
 
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-head text-[13px] font-extrabold text-body">
-                          {nameOf(product.name)}
-                        </p>
-                        <p className="mt-0.5 truncate text-[11px] text-muted">
-                          {formatCount(product.variants.length)} خيار
-                          <span className="text-line-strong"> · </span>
-                          <PriceLine price={product.price} />
-                        </p>
-                      </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-head text-[13px] font-extrabold text-body">
+                            {nameOf(product.name)}
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] text-muted">
+                            {arabicCount(product.variants.length, {
+                              one: 'خيار واحد',
+                              two: 'خيارين',
+                              few: 'خيارات',
+                              many: 'خيار',
+                            })}
+                            <span className="text-line-strong"> · </span>
+                            <PriceLine price={product.price} />
+                          </p>
+                        </div>
 
-                      <div className="hidden shrink-0 text-end min-[720px]:block">
-                        <p
+                        <button
+                          type="button"
+                          onClick={() => setOpenId((current) => (current === product.id ? null : product.id))}
+                          aria-expanded={openId === product.id}
+                          className="shrink-0 text-end max-[560px]:order-last max-[560px]:basis-full max-[560px]:text-start"
+                        >
+                          <p
+                            className={cn(
+                              'font-head text-[12px] font-extrabold',
+                              low ? 'text-danger' : 'text-body',
+                            )}
+                          >
+                            {toArabicDigits(stock)} في المخزن
+                          </p>
+                          <p className="mt-0.5 hidden text-[10.5px] text-muted min-[720px]:block">
+                            {low ? 'قرب يخلص · عدّل المخزون' : 'متاح للبيع · عدّل المخزون'}
+                          </p>
+                        </button>
+
+                        <span
                           className={cn(
-                            'font-head text-[12px] font-extrabold',
-                            low ? 'text-danger' : 'text-body',
+                            'hidden shrink-0 rounded-pill border px-2 py-0.5 font-head text-[10.5px] font-extrabold min-[560px]:inline-flex',
+                            meta.tone,
                           )}
                         >
-                          {toArabicDigits(stock)} في المخزن
-                        </p>
-                        <p className="mt-0.5 text-[10.5px] text-muted">
-                          {low ? 'قرب يخلص' : 'متاح للبيع'}
-                        </p>
+                          {meta.label}
+                        </span>
+
+                        {product.status === 'hidden' ? (
+                          <span className="shrink-0 text-[10.5px] text-muted">الإدارة شالته</span>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={product.status === 'published' ? 'quiet' : 'gold'}
+                            disabled={busyId === product.id}
+                            onClick={() => toggle(product)}
+                          >
+                            {product.status === 'published' ? 'إلغاء النشر' : 'نشر'}
+                          </Button>
+                        )}
                       </div>
 
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-pill border px-2 py-0.5 font-head text-[10.5px] font-extrabold',
-                          meta.tone,
-                        )}
-                      >
-                        {meta.label}
-                      </span>
-
-                      {product.status === 'hidden' ? (
-                        <span className="shrink-0 text-[10.5px] text-muted">الإدارة شالته</span>
-                      ) : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={product.status === 'published' ? 'quiet' : 'gold'}
-                          disabled={busyId === product.id}
-                          onClick={() => toggle(product)}
-                        >
-                          {product.status === 'published' ? 'إلغاء النشر' : 'نشر'}
-                        </Button>
-                      )}
+                      {openId === product.id ? (
+                        <StockEditor product={product} onSaved={replace} />
+                      ) : null}
                     </li>
                   );
                 })}
