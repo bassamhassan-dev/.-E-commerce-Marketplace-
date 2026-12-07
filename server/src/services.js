@@ -16,6 +16,7 @@ import { createNotificationService } from './modules/notification/notification.s
 import { createOrderService } from './modules/order/order.service.js';
 import { createImageStorage } from './modules/product/image.storage.js';
 import { Product } from './modules/product/product.model.js';
+import { createImportService } from './modules/import/import.service.js';
 import { createProductService } from './modules/product/product.service.js';
 import { createReturnService } from './modules/return/return.service.js';
 import { createReviewService } from './modules/review/review.service.js';
@@ -45,6 +46,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
   // The writing service is built before the others because search by photo asks
   // it for a description and a vector.
   const aiService = createAiService({ config, logger });
+  const productService = createProductService({ logger, inventory, imageStorage });
 
   return {
     auth: createAuthService({ config, logger, mailer, googleVerifier }),
@@ -53,7 +55,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
       logger,
       productsInCategory: (categoryId) => Product.exists({ category: categoryId }),
     }),
-    product: createProductService({ logger, inventory, imageStorage }),
+    product: productService,
     address: createAddressService(),
     cart: createCartService(),
     order: createOrderService({ inventory, ledger, notifier: notifications, coupons }),
@@ -63,6 +65,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     ledger,
     review: createReviewService(),
     visualSearch: createVisualSearchService({ ai: aiService, logger }),
+    import: createImportService({ ai: aiService, logger, product: productService }),
     wishlist: createWishlistService(),
     notification: notifications,
     feedback: createFeedbackService(),

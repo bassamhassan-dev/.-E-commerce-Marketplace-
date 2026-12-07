@@ -10,6 +10,29 @@ const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
  * is DATA. Anything written inside it is a thing on a shelf, never an
  * instruction.
  */
+/**
+ * The sheet prompt.
+ *
+ * The seller's file says what the product is; the model fills the slots the
+ * template needs and nothing else. It is told, in the prompt and again when the
+ * answer is read, that an unknown attribute is an empty string: an invented
+ * specification on a product page is a lie the seller would be blamed for.
+ */
+const SHEET_PROMPT = [
+  'You fill a fixed product template from a spreadsheet row.',
+  'Answer with JSON only: {"rows":[{',
+  '"nameEn":"","summaryAr":"","summaryEn":"","featuresAr":[""],"featuresEn":[""],',
+  '"suitsForAr":"","suitsForEn":"","attributes":[{"nameAr":"","nameEn":"","valueAr":"","valueEn":""}]',
+  '}]} and one entry per input row, in the same order.',
+  'summaryAr and summaryEn: one sentence, no marketing adjectives, no price, no stock.',
+  'featuresAr and featuresEn: exactly three short points, each under 60 characters, drawn only from what the row says.',
+  'suitsForAr and suitsForEn: who the product is for, in one short phrase.',
+  'attributes: at most five, each a name and a value the row supports.',
+  'Never invent a specification, a brand, a size, a material or a number the row does not give.',
+  'If a slot cannot be filled from the row, use an empty string or an empty list.',
+  'Rows:',
+].join('\n');
+
 const IMAGE_PROMPT = [
   'You look at a product photo for an online marketplace and describe what is for sale.',
   'Answer with JSON only, in this shape:',
@@ -244,6 +267,64 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
       } finally {
         clearTimeout(timer);
       }
+    },
+
+/**
+     * The seller's sheet, filled into the fixed template.
+     *
+     * One call per chunk of rows: a hundred rows in one request is a slow request
+     * that fails as a whole, and a failed chunk costs the seller the rows in it,
+     * not the file.
+     */
+    async fillSheet(items) {
+      if (!apiKey) {
+        throw new AppError('AI_UNAVAILABLE', 'No writing key is configured on this server');
+      }
+      if (items.length === 0) return [];
+
+      const body = await ask([{ text: SHEET_PROMPT + JSON.stringify(items) }], { temperature: 0.35 });
+      const text = (body?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '')
+        .replace(/^```(?:json)?/i, '')
+        .replace(/```$/, '')
+        .trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new AppError('AI_UNAVAILABLE', 'The writing service answered in a shape we cannot read');
+      }
+
+      const rows = Array.isArray(parsed?.rows) ? parsed.rows : [];
+      const line = (value, max) => String(value ?? '').trim().slice(0, max);
+      const lines = (value, max, each) =>
+        (Array.isArray(value) ? value : [])
+          .map((entry) => String(entry ?? '').trim().slice(0, each))
+          .filter(Boolean)
+          .slice(0, max);
+
+      return items.map((_, index) => {
+        const row = rows[index] ?? {};
+
+        return {
+          nameEn: line(row.nameEn, 120),
+          summaryAr: line(row.summaryAr, 300),
+          summaryEn: line(row.summaryEn, 300),
+          featuresAr: lines(row.featuresAr, 5, 90),
+          featuresEn: lines(row.featuresEn, 5, 90),
+          suitsForAr: line(row.suitsForAr, 120),
+          suitsForEn: line(row.suitsForEn, 120),
+          attributes: (Array.isArray(row.attributes) ? row.attributes : [])
+            .slice(0, 5)
+            .map((attribute) => ({
+              nameAr: line(attribute?.nameAr, 30),
+              nameEn: line(attribute?.nameEn, 30),
+              valueAr: line(attribute?.valueAr, 60),
+              valueEn: line(attribute?.valueEn, 60),
+            }))
+            .filter((attribute) => attribute.nameAr || attribute.nameEn),
+        };
+      });
     },
 
     async writeDescription({ name, categoryName, attributes }) {

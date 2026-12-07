@@ -31,6 +31,7 @@ import { createOrderRouter } from './modules/order/order.routes.js';
 import { createSellerOrderRouter } from './modules/order/order.seller.routes.js';
 import { createProductAdminRouter } from './modules/product/product.admin.routes.js';
 import { createProductPublicRouter } from './modules/product/product.public.routes.js';
+import { createImportRouter } from './modules/import/import.routes.js';
 import { createProductRouter } from './modules/product/product.routes.js';
 import { createAdminReturnRouter } from './modules/return/return.admin.routes.js';
 import { createAdminReviewRouter } from './modules/review/review.admin.routes.js';
@@ -200,6 +201,12 @@ export function createRouteTable({ config, rateLimiters, services }) {
       path: '/seller/products',
       tag: 'Seller',
       router: createProductRouter({ service: services.product }),
+    },
+    {
+      // The seller's own catalog, handed over as a sheet instead of typed in.
+      path: '/seller/import',
+      tag: 'Seller',
+      router: createImportRouter({ service: services.import, rateLimiters }),
     },
     {
       path: '/seller/orders',

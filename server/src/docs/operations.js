@@ -370,6 +370,17 @@ export const OPERATIONS = {
     returns: 'the created product, with its first variant.',
     status: 201,
   },
+  'POST /seller/import/preview': {
+    summary: 'Read a product sheet and fill it',
+    description:
+      'Takes an Excel or CSV sheet, fills every row into the fixed product template and says what each row still needs. Creates nothing.',
+    returns: 'the rows with their suggested description, category and attributes, and the counts still missing a photo, a price or a category.',
+  },
+  'POST /seller/import/commit': {
+    summary: 'Create the rows the seller kept',
+    description: 'Every product is created as a draft; publishing stays a separate action on each one.',
+    returns: 'the products created, and the rows that failed with their reason.',
+  },
   'GET /seller/products/low-stock': {
     summary: 'Variants at or below a stock threshold',
     returns: 'the variants under the threshold, with the total.',
