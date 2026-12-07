@@ -448,7 +448,6 @@ export function createOrderService({ inventory, ledger, notifier }) {
                 to: SELLER_ORDER_STATUS.PENDING,
                 actor: customer,
                 actorRole: 'customer',
-                reason: 'Order placed',
               },
             ],
             { session },

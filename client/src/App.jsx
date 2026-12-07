@@ -304,7 +304,7 @@ export default function App() {
   /* A seller's address is the shop's own panel, with none of the storefront
      around it either. */
   if (route.name.startsWith('seller')) {
-    return <SellerSurface />;
+    return <SellerSurface route={route} />;
   }
 
   return (

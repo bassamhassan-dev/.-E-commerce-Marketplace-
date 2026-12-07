@@ -1,4 +1,4 @@
-import { LayoutDashboard } from 'lucide-react';
+import { LayoutDashboard, Package, ReceiptText } from 'lucide-react';
 
 /**
  * The seller's rail.
@@ -20,6 +20,24 @@ export const SELLER_NAV = [
         Icon: LayoutDashboard,
         title: 'لوحة التحكم',
         subtitle: 'متجرك في شاشة واحدة: اللي بيحصل النهارده، واللي مستني منك.',
+      },
+      {
+        key: 'orders',
+        route: 'seller-orders',
+        href: '/seller/orders',
+        label: 'الطلبات',
+        Icon: ReceiptText,
+        title: 'الطلبات',
+        subtitle: 'طلبات متجرك بحالتها، ومن هنا تقبلها وتشحنها وتسلّمها.',
+      },
+      {
+        key: 'products',
+        route: 'seller-products',
+        href: '/seller/products',
+        label: 'المنتجات',
+        Icon: Package,
+        title: 'المنتجات',
+        subtitle: 'كل منتجات متجرك وحالة كل واحد فيها، والنشر بإيدك.',
       },
     ],
   },

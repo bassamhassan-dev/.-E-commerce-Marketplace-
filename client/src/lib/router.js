@@ -47,6 +47,21 @@ const ROUTES = [
       path === '/admin' || path === '/admin/' || path === '/admin/dashboard' ? {} : null,
   },
   {
+    name: 'seller-order',
+    match: (path) => {
+      const found = /^\/seller\/orders\/([^/]+)\/?$/.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  {
+    name: 'seller-products',
+    match: (path) => (path === '/seller/products' || path === '/seller/products/' ? {} : null),
+  },
+  {
+    name: 'seller-orders',
+    match: (path) => (path === '/seller/orders' || path === '/seller/orders/' ? {} : null),
+  },
+  {
     name: 'seller-dashboard',
     match: (path) =>
       path === '/seller' || path === '/seller/' || path === '/seller/dashboard' ? {} : null,
