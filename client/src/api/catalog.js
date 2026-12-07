@@ -26,6 +26,14 @@ async function getJSON(path, signal) {
   return payload.data;
 }
 
+/** The same request, keeping `meta`: the paging numbers live there, not in data. */
+async function getJSONWithMeta(path, signal) {
+  const response = await fetch(BASE + path, { signal, headers: { Accept: 'application/json' } });
+  if (!response.ok) throw new Error('HTTP ' + response.status + ' — ' + path);
+  const payload = await response.json();
+  return { data: payload.data, meta: payload.meta || {} };
+}
+
 /**
  * The seed names one category `home-kitchen`, while the design's chip is `home`.
  * Normalising here keeps the chip row working whichever slug the server uses.
@@ -105,11 +113,17 @@ function toCard(product, categories) {
  * shows what the server says belongs there, including products an unfiltered
  * first page would never have contained.
  */
-export async function loadGrid({ category, store, q } = {}) {
+export const PAGE_SIZE = 24;
+
+export async function loadGrid({ category, store, q, page = 1, sort } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const params = new URLSearchParams({ limit: '24', sort: 'newest' });
+    const params = new URLSearchParams({
+      limit: String(PAGE_SIZE),
+      page: String(page),
+      sort: sort || 'newest',
+    });
     if (category && category !== 'all') params.set('category', serverSlug(category));
     if (store) params.set('store', store);
     // The search is the server's: it folds the Arabic letter forms, so a typed
@@ -118,10 +132,15 @@ export async function loadGrid({ category, store, q } = {}) {
     // the rows already loaded.
     if (q && q.trim()) params.set('q', q.trim());
 
-    const [products, tree] = await Promise.all([
-      getJSON('/api/v1/products?' + params.toString(), controller.signal),
+    const [payload, tree] = await Promise.all([
+      getJSONWithMeta('/api/v1/products?' + params.toString(), controller.signal),
       getJSON('/api/v1/categories', controller.signal).catch(() => []),
     ]);
+
+    // `data` is the page, `meta` says how many there are in all: the count line
+    // and the "more" control are built from the server's own numbers.
+    const products = Array.isArray(payload.data) ? payload.data : payload.data && payload.data.items;
+    const meta = payload.meta || {};
 
     if (!Array.isArray(products)) throw new Error('unexpected payload من /api/v1/products');
 
@@ -140,6 +159,10 @@ export async function loadGrid({ category, store, q } = {}) {
       source: 'api',
       items: products.map((product) => toCard(product, categories)),
       chips,
+      total: Number.isFinite(meta.total) ? meta.total : products.length,
+      page: Number.isFinite(meta.page) ? meta.page : page,
+      pages: Number.isFinite(meta.pages) ? meta.pages : 1,
+      storeName: products.length && products[0].store ? products[0].store.name : null,
       error: null,
     };
   } catch (error) {
@@ -147,6 +170,10 @@ export async function loadGrid({ category, store, q } = {}) {
       source: 'sample',
       items: SAMPLE_GRID,
       chips: [],
+      total: SAMPLE_GRID.length,
+      page: 1,
+      pages: 1,
+      storeName: null,
       error: error.name === 'AbortError' ? 'انتهت مهلة الاتصال بالـ API' : error.message,
     };
   } finally {
@@ -280,4 +307,29 @@ export async function loadProduct(slug) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Pages 1..upTo, in order, as one list.
+ *
+ * The grid holds the pages the customer asked for, and a reload or a shared
+ * link that names page 3 has to arrive with pages one to three already there:
+ * otherwise the count line says "72 of 186" over twenty-four cards. Eight pages
+ * is the most this catalogue has, so the loop is short and bounded.
+ */
+export async function loadGridUpTo({ upTo = 1, ...filters } = {}) {
+  const wanted = Math.max(1, Math.min(8, upTo));
+  let first = null;
+  const items = [];
+
+  for (let page = 1; page <= wanted; page += 1) {
+    const result = await loadGrid({ ...filters, page });
+    if (page === 1) first = result;
+    items.push(...result.items);
+    if (result.source !== 'api' || page >= (result.pages || 1)) {
+      return { ...(first || result), items, page };
+    }
+  }
+
+  return { ...first, items, page: wanted };
 }

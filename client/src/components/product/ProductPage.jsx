@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Check,
   Heart,
-  Loader2,
   Minus,
   Plus,
   RotateCcw,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import { loadGrid, loadProduct } from '../../api/catalog';
+import { ProductPageSkeleton } from '../ui/skeleton';
 import { BRAND } from '../../brand';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
@@ -149,14 +149,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
   }
 
   if (state.loading) {
-    return (
-      <main className="mx-auto flex min-h-[52vh] w-full max-w-[1280px] items-center justify-center px-5">
-        <p className="flex items-center gap-2 text-sm text-muted">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          بنجيب المنتج…
-        </p>
-      </main>
-    );
+    return <ProductPageSkeleton />;
   }
 
   if (!product) {
