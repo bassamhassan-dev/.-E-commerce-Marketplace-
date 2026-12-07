@@ -52,6 +52,49 @@ export function searchParam(name) {
   return new URLSearchParams(window.location.search).get(name);
 }
 
+/**
+ * The query string, as the page state the grid reads.
+ *
+ * Paging lives in the address bar on purpose: a reload, a back button and a
+ * link pasted into a chat all have to land on the same set of products, not
+ * snap back to page one.
+ */
+export function readQuery() {
+  return new URLSearchParams(window.location.search);
+}
+
+function queryUrl(params) {
+  const next = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '' || value === 'all') continue;
+    if (key === 'page' && Number(value) <= 1) continue;
+    next.set(key, String(value));
+  }
+  const search = next.toString();
+  return currentPath() + (search ? '?' + search : '') + window.location.hash;
+}
+
+/** Rewrite the address without adding a history entry: a filter changing. */
+export function writeQuery(params) {
+  const url = queryUrl(params);
+  window.history.replaceState(
+    { ...(window.history.state || {}), scrollY: window.scrollY },
+    '',
+    url,
+  );
+}
+
+/** A new history entry: the reader asked for more, and back undoes that. */
+export function pushQuery(params) {
+  window.history.replaceState(
+    { ...(window.history.state || {}), scrollY: window.scrollY },
+    '',
+    currentUrl(),
+  );
+  window.history.pushState({ scrollY: window.scrollY, from: currentUrl() }, '', queryUrl(params));
+  window.dispatchEvent(new Event('dokkan:search'));
+}
+
 /** The current address, query included: what a ?next= wants to come back to. */
 export function currentUrl() {
   return currentPath() + window.location.search;

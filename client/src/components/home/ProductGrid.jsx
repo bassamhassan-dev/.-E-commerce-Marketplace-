@@ -1,7 +1,8 @@
-import { Loader2, RotateCcw, SearchX } from 'lucide-react';
+import { ChevronDown, RotateCcw, SearchX } from 'lucide-react';
 
 import { CATEGORY_LABELS } from '../../data/sample';
 import { cn } from '../../lib/utils';
+import { ChipsSkeleton, ProductGridSkeleton } from '../ui/skeleton';
 import { ProductCard } from './ProductCard';
 
 /* Used only when the API is unreachable and the grid is showing sample data;
@@ -32,6 +33,11 @@ export function ProductGrid({
   onClearStore,
   onClearSearch,
   onOpen,
+  total = 0,
+  page = 1,
+  pages = 1,
+  loadingMore = false,
+  onMore,
 }) {
   const filters =
     chips && chips.length
@@ -127,35 +133,36 @@ export function ProductGrid({
           </button>
         ) : null}
 
-        <div
-          role="tablist"
-          aria-label="تصفية حسب القسم"
-          className="no-scrollbar -mx-1 flex w-full flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1"
-        >
-          {filters.map((filter) => (
-            <button
-              key={filter.value}
-              type="button"
-              role="tab"
-              aria-selected={category === filter.value}
-              onClick={() => onCategoryChange(filter.value)}
-              className={cn(
-                'shrink-0 rounded-pill border border-line bg-chip px-3 py-[7px] text-[13px] font-bold text-muted transition-all duration-200 ease-out-soft hover:-translate-y-px hover:border-line-strong hover:text-body max-[560px]:px-2.5 max-[560px]:text-[12.5px]',
-                category === filter.value &&
-                  'border-chip-on bg-chip-on text-chip-on-text hover:border-chip-on hover:text-chip-on-text',
-              )}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
+        {loading && !(chips && chips.length) ? (
+          <ChipsSkeleton />
+        ) : (
+          <div
+            role="tablist"
+            aria-label="تصفية حسب القسم"
+            className="no-scrollbar -mx-1 flex w-full flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1"
+          >
+            {filters.map((filter) => (
+              <button
+                key={filter.value}
+                type="button"
+                role="tab"
+                aria-selected={category === filter.value}
+                onClick={() => onCategoryChange(filter.value)}
+                className={cn(
+                  'shrink-0 rounded-pill border border-line bg-chip px-3 py-[7px] text-[13px] font-bold text-muted transition-all duration-200 ease-out-soft hover:-translate-y-px hover:border-line-strong hover:text-body max-[560px]:px-2.5 max-[560px]:text-[12.5px]',
+                  category === filter.value &&
+                    'border-chip-on bg-chip-on text-chip-on-text hover:border-chip-on hover:text-chip-on-text',
+                )}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {loading ? (
-        <p className="flex items-center justify-center gap-2 py-16 text-sm text-muted">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          بنجيب المنتجات…
-        </p>
+        <ProductGridSkeleton count={10} />
       ) : visible.length ? (
         <ul className="grid grid-cols-5 gap-3.5 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3 max-[560px]:gap-2.5">
           {visible.map((product, index) => (
@@ -200,6 +207,31 @@ export function ProductGrid({
           </div>
         </div>
       )}
+
+      {/* The end of the list is never a mystery: what is on screen, out of how
+          many there are for the filter that is actually applied. */}
+      {!loading && visible.length && source === 'api' ? (
+        <div className="mt-6 flex flex-col items-center gap-3">
+          <p className="text-[13px] text-muted" role="status" aria-live="polite">
+            {visible.length < total
+              ? `بتشوف ${visible.length} من ${total} منتج`
+              : `دي كل المنتجات — ${total} منتج`}
+          </p>
+          {visible.length < total ? (
+            <button
+              type="button"
+              onClick={onMore}
+              disabled={loadingMore || page >= pages}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-pill border-[1.5px] border-gold px-7 font-head text-[14px] font-extrabold text-gold-strong transition-all duration-200 ease-out-soft hover:-translate-y-px hover:bg-gold hover:text-ink disabled:cursor-wait disabled:opacity-70 max-[560px]:w-full"
+            >
+              {loadingMore ? 'بنجيب المزيد…' : 'شوف المزيد'}
+              {loadingMore ? null : (
+                <ChevronDown className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              )}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

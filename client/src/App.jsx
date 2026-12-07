@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { BRAND } from './brand';
-import { loadGrid } from './api/catalog';
+import { loadGridUpTo } from './api/catalog';
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
 import { CategoryCards } from './components/home/CategoryCards';
@@ -22,8 +22,11 @@ import {
   matchRoute,
   navigate,
   productPath,
+  pushQuery,
+  readQuery,
   searchParam,
   useRoute,
+  writeQuery,
 } from './lib/router';
 
 function NotFound() {
@@ -49,17 +52,26 @@ function NotFound() {
 export default function App() {
   const path = useRoute();
   const route = matchRoute(path);
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('all');
+  /* The filters and the page come from the address bar, so a reload, a back
+     button or a shared link lands on the same set of products. */
+  const [query, setQuery] = useState(() => readQuery().get('q') || '');
+  const [category, setCategory] = useState(() => readQuery().get('category') || 'all');
+  const [page, setPage] = useState(() => Number(readQuery().get('page')) || 1);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
   const [grid, setGrid] = useState({
     items: [],
     chips: [],
     source: null,
     error: null,
+    total: 0,
+    pages: 1,
     loading: true,
+    loadingMore: false,
   });
-  const [storeFilter, setStoreFilter] = useState(null);
+  const [storeFilter, setStoreFilter] = useState(() => {
+    const slug = readQuery().get('store');
+    return slug ? { slug, name: null } : null;
+  });
   const { open: openCart } = useCart();
   const { message } = useToast();
 
@@ -72,17 +84,30 @@ export default function App() {
      asks once the word has settled, not once per letter. */
   useEffect(() => {
     let alive = true;
-    setGrid((current) => ({ ...current, loading: true }));
+    setGrid((current) => ({
+      ...current,
+      loading: page === 1,
+      loadingMore: page > 1,
+      items: page === 1 ? [] : current.items,
+    }));
 
     const timer = setTimeout(
       () => {
-        loadGrid({
+        loadGridUpTo({
           category,
           store: storeFilter ? storeFilter.slug : undefined,
           q: query,
+          upTo: page,
         }).then((result) => {
           if (!alive) return;
-          setGrid({ ...result, loading: false });
+          setGrid({ ...result, loading: false, loadingMore: false });
+          // The store filter can arrive from a link as a slug alone; the first
+          // page of its products carries the name the chip shows.
+          if (storeFilter && !storeFilter.name && result.storeName) {
+            setStoreFilter((current) =>
+              current ? { ...current, name: result.storeName } : current,
+            );
+          }
         });
       },
       query ? 300 : 0,
@@ -92,7 +117,37 @@ export default function App() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [category, storeFilter, query]);
+  }, [category, storeFilter, query, page]);
+
+  /* Keep the address bar in step with what is on screen. */
+  useEffect(() => {
+    writeQuery({ q: query, category, store: storeFilter ? storeFilter.slug : null, page });
+  }, [query, category, storeFilter, page]);
+
+  /* A back or forward move puts the filters and the page back the way they
+     were, rather than leaving the grid on the set the reader just left. */
+  useEffect(() => {
+    const sync = () => {
+      const params = readQuery();
+      setQuery(params.get('q') || '');
+      setCategory(params.get('category') || 'all');
+      setPage(Number(params.get('page')) || 1);
+      const slug = params.get('store');
+      setStoreFilter((current) =>
+        slug ? { slug, name: current && current.slug === slug ? current.name : null } : null,
+      );
+    };
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+
+  /* "شوف المزيد" is a real step the reader asked for, so it earns a history
+     entry: back takes them to the shorter list they were reading. */
+  const loadMore = useCallback(() => {
+    const next = page + 1;
+    pushQuery({ q: query, category, store: storeFilter ? storeFilter.slug : null, page: next });
+    setPage(next);
+  }, [page, query, category, storeFilter]);
 
   const openProduct = useCallback((productSlug) => {
     navigate(productPath(productSlug));
@@ -103,6 +158,7 @@ export default function App() {
   const pickCategory = useCallback((next) => {
     setCategory(next);
     setStoreFilter(null);
+    setPage(1);
     if (matchRoute(currentPath()).name !== 'home') {
       navigate('/#grid');
       return;
@@ -115,6 +171,7 @@ export default function App() {
      query applied; replace, so the browser history is not one entry per key. */
   const changeQuery = useCallback((value) => {
     setQuery(value);
+    setPage(1);
     if (matchRoute(currentPath()).name !== 'home') navigate('/', { replace: true });
   }, []);
 
@@ -124,13 +181,17 @@ export default function App() {
         query={query}
         onQueryChange={changeQuery}
         category={category}
-        onCategoryChange={setCategory}
+        onCategoryChange={(next) => {
+          setCategory(next);
+          setPage(1);
+        }}
         onOpenCart={openCart}
         onOpenBrandBook={() => setBrandBookOpen(true)}
         onHome={() => navigate('/')}
         onPickStore={(next) => {
           setStoreFilter(next);
           setCategory('all');
+          setPage(1);
           const section = document.getElementById('grid');
           if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }}
@@ -156,7 +217,10 @@ export default function App() {
             items={grid.items}
             chips={grid.chips}
             store={storeFilter}
-            onClearStore={() => setStoreFilter(null)}
+            onClearStore={() => {
+              setStoreFilter(null);
+              setPage(1);
+            }}
             source={grid.source}
             error={grid.error}
             loading={grid.loading}
@@ -167,7 +231,13 @@ export default function App() {
               setQuery('');
               setCategory('all');
               setStoreFilter(null);
+              setPage(1);
             }}
+            total={grid.total}
+            page={page}
+            pages={grid.pages}
+            loadingMore={grid.loadingMore}
+            onMore={loadMore}
             onOpen={openProduct}
           />
           <TrustStrip />
