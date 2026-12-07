@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 
@@ -11,11 +12,12 @@ const RATINGS = [1, 2, 3, 4, 5];
 const MAX_COMMENT = 1000;
 
 function Stars({ value, onChange, size = 'md' }) {
+  const t = useCopy();
   const className = size === 'sm' ? 'h-[15px] w-[15px]' : 'h-6 w-6';
 
   if (!onChange) {
     return (
-      <span className="inline-flex gap-0.5" aria-label={`${value} من ٥ نجوم`}>
+      <span className="inline-flex gap-0.5" aria-label={t('review.starsAria', { value })}>
         {RATINGS.map((star) => (
           <Star
             key={star}
@@ -32,14 +34,14 @@ function Stars({ value, onChange, size = 'md' }) {
   }
 
   return (
-    <div role="radiogroup" aria-label="تقييم الطلب" className="inline-flex gap-1">
+    <div role="radiogroup" aria-label={t('review.group')} className="inline-flex gap-1">
       {RATINGS.map((star) => (
         <button
           key={star}
           type="button"
           role="radio"
           aria-checked={value === star}
-          aria-label={`${star} من ٥`}
+          aria-label={t('review.starAria', { star })}
           onClick={() => onChange(star)}
           className="rounded-xs p-0.5 transition-transform duration-150 hover:scale-110"
         >
@@ -66,6 +68,7 @@ function Stars({ value, onChange, size = 'md' }) {
  * rating of the delivery date, not of what was bought.
  */
 export function ReviewBlock({ order, onSaved }) {
+  const t = useCopy();
   const { show } = useToast();
   const [editing, setEditing] = useState(false);
   const [rating, setRating] = useState(order.review?.rating ?? 5);
@@ -95,11 +98,11 @@ export function ReviewBlock({ order, onSaved }) {
       if (order.review) await updateReview(order.review.id, body);
       else await createReview({ orderId: order.id, ...body });
 
-      show(order.review ? 'اتحدّث تقييمك' : 'شكرًا لتقييمك');
+      show(order.review ? t('review.updated') : t('review.thanks'));
       setEditing(false);
       onSaved();
     } catch (failure) {
-      setError(failure.message || 'ما قدرناش نحفظ التقييم، جرّب تاني.');
+      setError(failure.message || t('review.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -112,11 +115,11 @@ export function ReviewBlock({ order, onSaved }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="review-title" className="font-head text-[16px] font-extrabold">
-          تقييمك للطلب
+          {t('review.title')}
         </h2>
         {order.review && !editing ? (
           <Button variant="quiet" size="sm" onClick={() => setEditing(true)}>
-            عدّل التقييم
+            {t('review.edit')}
           </Button>
         ) : null}
       </div>
@@ -127,7 +130,7 @@ export function ReviewBlock({ order, onSaved }) {
             <Stars value={order.review.rating} />
             <span className="text-[12.5px] text-muted">
               {formatDate(order.review.createdAt)}
-              {order.review.editedAt ? ' — اتعدّل' : ''}
+              {order.review.editedAt ? t('review.edited') : ''}
             </span>
           </div>
           {order.review.comment ? (
@@ -135,11 +138,11 @@ export function ReviewBlock({ order, onSaved }) {
               {order.review.comment}
             </p>
           ) : (
-            <p className="mt-2 text-[13px] text-muted">قيّمت بالنجوم من غير تعليق.</p>
+            <p className="mt-2 text-[13px] text-muted">{t('review.starsOnly')}</p>
           )}
           {order.review.status === 'hidden' ? (
             <p className="mt-2 rounded-sm bg-surface2 px-3 py-2 text-[12.5px] text-muted">
-              التقييم ده متشال من العرض العام، وباقي عندك زي ما هو.
+              {t('review.hidden')}
             </p>
           ) : null}
         </div>
@@ -147,18 +150,18 @@ export function ReviewBlock({ order, onSaved }) {
         <form className="mt-3" onSubmit={submit}>
           <div className="flex flex-wrap items-center gap-3">
             <Stars value={rating} onChange={setRating} />
-            <span className="text-[13px] font-bold text-muted">{rating} من ٥</span>
+            <span className="text-[13px] font-bold text-muted">{t('review.outOf5', { rating })}</span>
           </div>
 
           <label htmlFor="review-comment" className="mt-3 block text-[13px] font-bold text-muted">
-            اكتب رأيك (اختياري)
+            {t('review.commentLabel')}
           </label>
           <textarea
             id="review-comment"
             value={comment}
             onChange={(event) => setComment(event.target.value.slice(0, MAX_COMMENT))}
             rows={4}
-            placeholder="إيه اللي عجبك؟ وإيه اللي كان ممكن يبقى أحسن؟"
+            placeholder={t('review.commentPlaceholder')}
             className="mt-1.5 w-full resize-y rounded-sm border border-line bg-surface2 px-3 py-2.5 text-[14px] leading-[1.8] text-body outline-none transition-colors placeholder:text-placeholder focus:border-line-strong"
           />
           <div className="mt-1 flex items-center justify-between text-[11.5px] text-muted">
@@ -169,7 +172,7 @@ export function ReviewBlock({ order, onSaved }) {
                 onClick={() => setEditing(false)}
                 className="font-bold text-link-text hover:underline"
               >
-                إلغاء
+                {t('review.cancel')}
               </button>
             ) : null}
           </div>
@@ -181,7 +184,7 @@ export function ReviewBlock({ order, onSaved }) {
           ) : null}
 
           <Button type="submit" className="mt-3" disabled={saving}>
-            {saving ? 'بنحفظ…' : order.review ? 'احفظ التعديل' : 'ابعت التقييم'}
+            {saving ? t('review.saving') : order.review ? t('review.saveEdit') : t('review.send')}
           </Button>
         </form>
       ) : (
