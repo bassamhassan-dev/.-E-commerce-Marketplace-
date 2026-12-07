@@ -20,7 +20,11 @@ export function TrustStrip() {
             delay={index}
             className="flex items-center gap-3 rounded-md border border-line bg-surface p-3.5 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:shadow-1 max-[760px]:gap-2.5 max-[760px]:p-3"
           >
-            <Icon className="h-[26px] w-[26px] shrink-0 text-link-text" strokeWidth={1.6} aria-hidden="true" />
+            <Icon
+              className="h-[26px] w-[26px] shrink-0 text-link-text"
+              strokeWidth={1.6}
+              aria-hidden="true"
+            />
             <div className="flex flex-col leading-[1.4]">
               <strong className="font-head text-sm">{item.title}</strong>
               <span className="text-xs text-muted">{item.text}</span>

@@ -36,31 +36,31 @@
   /* ---- semantic roles, LIGHT (the paper theme) ----
      Each one is one of the five, a mix of two of them, or the white/dark
      surface the five sit on. `[data-theme='dark']` re-derives the same list. */
-  --color-page: #f7f3ea;        /* page background             (paper) */
-  --color-surface: #ffffff;     /* cards, sheets, dialogs      (white) */
-  --color-surface2: #fbf8f1;    /* recessed areas inside them  (paper) */
-  --color-line: #e3dccd;        /* hairlines and card borders  (paper) */
+  --color-page: #f7f3ea; /* page background             (paper) */
+  --color-surface: #ffffff; /* cards, sheets, dialogs      (white) */
+  --color-surface2: #fbf8f1; /* recessed areas inside them  (paper) */
+  --color-line: #e3dccd; /* hairlines and card borders  (paper) */
   --color-line-strong: #d3c9b5; /* borders that must be seen   (paper) */
-  --color-body: #16211e;        /* body copy                   (ink)   */
-  --color-muted: #5f665e;       /* secondary copy              (ink)   */
+  --color-body: #16211e; /* body copy                   (ink)   */
+  --color-muted: #5f665e; /* secondary copy              (ink)   */
   --color-placeholder: #6b756d; /* input placeholders, 4.8:1 on white */
-  --color-ink-soft: #24423c;    /* raised ink, on dark only    (ink2)  */
-  --color-ink-line: #2c4a44;    /* hairlines on ink            (ink2)  */
+  --color-ink-soft: #24423c; /* raised ink, on dark only    (ink2)  */
+  --color-ink-line: #2c4a44; /* hairlines on ink            (ink2)  */
   --color-gold-strong: #f5bc55; /* gold hover                  (gold)  */
-  --color-gold-deep: #8a5a12;   /* small gold text on paper    (gold)  */
-  --color-gold-tint: #fbf0da;   /* gold wash                   (gold)  */
-  --color-link-text: #17614b;   /* links and secondary actions (link)  */
-  --color-link-deep: #114a39;   /* link text on a link wash    (link)  */
-  --color-link-tint: #e3efe9;   /* link wash                   (link)  */
-  --color-danger: #b23a2e;      /* discount and alert text     (red)   */
-  --color-danger-bg: #b23a2e;   /* solid discount badge        (red)   */
+  --color-gold-deep: #8a5a12; /* small gold text on paper    (gold)  */
+  --color-gold-tint: #fbf0da; /* gold wash                   (gold)  */
+  --color-link-text: #17614b; /* links and secondary actions (link)  */
+  --color-link-deep: #114a39; /* link text on a link wash    (link)  */
+  --color-link-tint: #e3efe9; /* link wash                   (link)  */
+  --color-danger: #b23a2e; /* discount and alert text     (red)   */
+  --color-danger-bg: #b23a2e; /* solid discount badge        (red)   */
   --color-danger-tint: #f7e7e1; /* danger wash                 (red)   */
-  --color-chip: #ffffff;        /* filter chip, resting        (white) */
-  --color-chip-on: #0f1e1b;     /* filter chip, selected       (ink)   */
-  --color-chip-on-text: #eaa634;/* filter chip, selected text  (gold)  */
+  --color-chip: #ffffff; /* filter chip, resting        (white) */
+  --color-chip-on: #0f1e1b; /* filter chip, selected       (ink)   */
+  --color-chip-on-text: #eaa634; /* filter chip, selected text  (gold)  */
   --color-hover-solid: #0f1e1b; /* solid hover fill            (ink)   */
   --color-hover-solid-text: #eaa634; /* text on that fill      (gold)  */
-  --color-toast-bg: #0f1e1b;    /* the toast                   (ink)   */
+  --color-toast-bg: #0f1e1b; /* the toast                   (ink)   */
   --color-toast-ring: rgb(15 30 27 / 0); /* invisible on paper */
 
   /* ---- type ---- */

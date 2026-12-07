@@ -85,18 +85,34 @@ export function AuthProvider({ children }) {
   }, [apply, forget]);
 
   const signIn = useCallback(
-    async (email, password) => apply(await request('/api/v1/auth/login', { method: 'POST', auth: false, body: { email, password } })),
+    async (email, password) =>
+      apply(
+        await request('/api/v1/auth/login', {
+          method: 'POST',
+          auth: false,
+          body: { email, password },
+        }),
+      ),
     [apply],
   );
 
   const registerUser = useCallback(
     async (name, email, password) =>
-      apply(await request('/api/v1/auth/register', { method: 'POST', auth: false, body: { name, email, password } })),
+      apply(
+        await request('/api/v1/auth/register', {
+          method: 'POST',
+          auth: false,
+          body: { name, email, password },
+        }),
+      ),
     [apply],
   );
 
   const signInWithGoogle = useCallback(
-    async (idToken) => apply(await request('/api/v1/auth/google', { method: 'POST', auth: false, body: { idToken } })),
+    async (idToken) =>
+      apply(
+        await request('/api/v1/auth/google', { method: 'POST', auth: false, body: { idToken } }),
+      ),
     [apply],
   );
 
@@ -110,7 +126,15 @@ export function AuthProvider({ children }) {
   }, [forget]);
 
   const value = useMemo(
-    () => ({ user, status, isSignedIn: status === 'signed-in', signIn, registerUser, signInWithGoogle, signOut }),
+    () => ({
+      user,
+      status,
+      isSignedIn: status === 'signed-in',
+      signIn,
+      registerUser,
+      signInWithGoogle,
+      signOut,
+    }),
     [user, status, signIn, registerUser, signInWithGoogle, signOut],
   );
 

@@ -9,7 +9,10 @@
  * cookie scoped to /api/v1/auth, so a refresh is a plain POST with
  * `credentials: 'include'` and the browser does the rest.
  */
-export const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/+$/, '');
+export const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(
+  /\/+$/,
+  '',
+);
 
 const TIMEOUT_MS = 8000;
 
@@ -38,7 +41,10 @@ export function getAccessToken() {
  * own code and message on failure. Errors are never swallowed here: the caller
  * decides what a 401 or a 422 means for the screen it owns.
  */
-export async function request(path, { method = 'GET', body, auth = true, signal, timeout = TIMEOUT_MS } = {}) {
+export async function request(
+  path,
+  { method = 'GET', body, auth = true, signal, timeout = TIMEOUT_MS } = {},
+) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   const abort = () => controller.abort();

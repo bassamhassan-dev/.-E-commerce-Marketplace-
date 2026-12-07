@@ -27,7 +27,10 @@ export const SUGGESTIONS_ENDPOINT = '/api/v1/search/suggestions?q=';
 const KIND = { product: 'منتج', category: 'قسم', store: 'متجر' };
 
 export async function fetchSuggestions(query, { signal } = {}) {
-  const data = await request(SUGGESTIONS_ENDPOINT + encodeURIComponent(query), { auth: false, signal });
+  const data = await request(SUGGESTIONS_ENDPOINT + encodeURIComponent(query), {
+    auth: false,
+    signal,
+  });
   const rows = (data && data.suggestions) || [];
   return { items: rows.map(toSuggestion).filter(Boolean), ready: true };
 }

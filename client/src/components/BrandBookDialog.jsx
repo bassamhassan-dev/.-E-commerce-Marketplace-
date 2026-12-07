@@ -34,7 +34,10 @@ export function BrandBookDialog({ open, onOpenChange }) {
     <Dialog open={open} onOpenChange={onOpenChange} labelledBy="brandbook-title">
       <header className="flex items-start justify-between gap-4 border-b border-line px-[22px] pb-4 pt-5">
         <div>
-          <p className="font-latin text-[11px] font-semibold uppercase tracking-[0.14em] text-link-text" dir="ltr">
+          <p
+            className="font-latin text-[11px] font-semibold uppercase tracking-[0.14em] text-link-text"
+            dir="ltr"
+          >
             Brand Kit
           </p>
           <DialogTitle id="brandbook-title" className="text-[21px] font-extrabold">
@@ -52,8 +55,8 @@ export function BrandBookDialog({ open, onOpenChange }) {
             {BRAND.name}
           </div>
           <p className="mt-2 text-[12.5px] leading-[1.7] text-muted">
-            العلامة هي حرف الدال مرسومة بخط واحد متصل بالذهبي، وفتحتها تُقرأ كمدخل متجر. حرف لا أيقونة، ولا قوس
-            ابتسامة في الهوية كلها.
+            العلامة هي حرف الدال مرسومة بخط واحد متصل بالذهبي، وفتحتها تُقرأ كمدخل متجر. حرف لا
+            أيقونة، ولا قوس ابتسامة في الهوية كلها.
           </p>
         </section>
 
@@ -61,7 +64,10 @@ export function BrandBookDialog({ open, onOpenChange }) {
           <h3 className="mb-2.5 text-sm font-extrabold text-muted">الألوان</h3>
           <ul className="grid grid-cols-5 gap-2 max-[560px]:grid-cols-2">
             {TOKENS.map(({ token, name }) => (
-              <li key={token} className="flex flex-col gap-1.5 rounded-sm border border-line p-2.5 text-xs">
+              <li
+                key={token}
+                className="flex flex-col gap-1.5 rounded-sm border border-line p-2.5 text-xs"
+              >
                 <span
                   className="block h-[34px] rounded-xs shadow-[inset_0_0_0_1px_rgba(15,30,27,0.08)]"
                   style={{ background: 'var(' + token + ')' }}
@@ -74,9 +80,9 @@ export function BrandBookDialog({ open, onOpenChange }) {
             ))}
           </ul>
           <p className="mt-2 text-[12.5px] leading-[1.7] text-muted">
-            الذهبي يحمل نصاً بلون الحبر دائماً (تباين ٨٫٢:١). الأخضر الخام (٢٫٣:١ على الحبر) لا يُستخدم كنص على
-            سطح داكن أبداً؛ في الوضع الداكن يُشتق منه لون أفتح بنفس الدرجة، ويظل الأخضر الخام كما هو في الهوية.
-            الوضعان مشتقّان من نفس الخمسة، وكل القيم معرّفة في كتلة واحدة أعلى
+            الذهبي يحمل نصاً بلون الحبر دائماً (تباين ٨٫٢:١). الأخضر الخام (٢٫٣:١ على الحبر) لا يُستخدم
+            كنص على سطح داكن أبداً؛ في الوضع الداكن يُشتق منه لون أفتح بنفس الدرجة، ويظل الأخضر الخام
+            كما هو في الهوية. الوضعان مشتقّان من نفس الخمسة، وكل القيم معرّفة في كتلة واحدة أعلى
             <code className="font-latin">index.css</code>.
           </p>
         </section>
@@ -85,14 +91,16 @@ export function BrandBookDialog({ open, onOpenChange }) {
           <h3 className="mb-2.5 text-sm font-extrabold text-muted">الخطوط</h3>
           <p className="font-head text-lg font-extrabold">Cairo 800 — العناوين</p>
           <p className="font-body text-base">Cairo 400 / 600 — النصوص وأسماء المنتجات</p>
-          <p className="font-latin text-[15px] tracking-[0.02em]">Archivo — الأرقام اللاتينية والكلمات الإنجليزية</p>
+          <p className="font-latin text-[15px] tracking-[0.02em]">
+            Archivo — الأرقام اللاتينية والكلمات الإنجليزية
+          </p>
         </section>
 
         <section>
           <h3 className="mb-2.5 text-sm font-extrabold text-muted">الحركة</h3>
           <p className="text-[12.5px] leading-[1.7] text-muted">
-            ظهور متدرّج عند التمرير، تكبير بطيء للصور عند التحويم، نبضة على عدّاد العربة عند الإضافة. كل الحركة تُلغى
-            تلقائياً عند تفعيل «تقليل الحركة».
+            ظهور متدرّج عند التمرير، تكبير بطيء للصور عند التحويم، نبضة على عدّاد العربة عند الإضافة.
+            كل الحركة تُلغى تلقائياً عند تفعيل «تقليل الحركة».
           </p>
         </section>
       </div>

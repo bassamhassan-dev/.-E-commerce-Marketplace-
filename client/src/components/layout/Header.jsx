@@ -40,7 +40,16 @@ const CATEGORY_OPTIONS = [
  * as the page moves. Everything collapses at 900px into: brand · delivery ·
  * actions on one row, search on its own row, nav scrolling sideways.
  */
-export function Header({ query, onQueryChange, category, onCategoryChange, onOpenCart, onOpenBrandBook, onHome, onPickStore }) {
+export function Header({
+  query,
+  onQueryChange,
+  category,
+  onCategoryChange,
+  onOpenCart,
+  onOpenBrandBook,
+  onHome,
+  onPickStore,
+}) {
   const { count, pulseKey } = useCart();
   const { show } = useToast();
   const { isSignedIn, user, signOut } = useAuth();
@@ -310,7 +319,9 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
               aria-autocomplete="list"
               aria-expanded={suggestionsOpen}
               aria-controls="search-suggestions"
-              aria-activedescendant={activeIndex >= 0 ? 'search-suggestion-' + activeIndex : undefined}
+              aria-activedescendant={
+                activeIndex >= 0 ? 'search-suggestion-' + activeIndex : undefined
+              }
               className="min-w-0 flex-1 border-0 bg-transparent px-3.5 text-[15px] text-body outline-none placeholder:text-placeholder max-[560px]:px-2.5 max-[560px]:text-[13.5px]"
             />
             <button
@@ -334,7 +345,10 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
             />
           </form>
 
-          <nav aria-label="حسابك" className="flex shrink-0 items-center gap-1 max-[900px]:order-3 max-[900px]:ms-auto">
+          <nav
+            aria-label="حسابك"
+            className="flex shrink-0 items-center gap-1 max-[900px]:order-3 max-[900px]:ms-auto"
+          >
             <button
               type="button"
               onClick={onOpenBrandBook}
@@ -358,7 +372,9 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
               >
                 {lang === 'en' ? 'EN' : 'AR'}
               </span>
-              <span className="font-bold max-[1180px]:hidden">{lang === 'en' ? 'English' : 'عربي'}</span>
+              <span className="font-bold max-[1180px]:hidden">
+                {lang === 'en' ? 'English' : 'عربي'}
+              </span>
             </button>
 
             <ThemeToggle />
@@ -367,7 +383,9 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
               <div className="flex items-center gap-1 rounded-sm px-2.5 py-1.5 leading-tight text-white max-[1180px]:hidden">
                 <span className="flex flex-col">
                   <span className="text-[11.5px] text-[#B9C4D2]">أهلاً بيك</span>
-                  <span className="max-w-[13ch] truncate text-[13.5px] font-bold">{firstName || 'حسابي'}</span>
+                  <span className="max-w-[13ch] truncate text-[13.5px] font-bold">
+                    {firstName || 'حسابي'}
+                  </span>
                 </span>
                 <button
                   type="button"

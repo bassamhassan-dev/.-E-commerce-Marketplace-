@@ -163,6 +163,9 @@ export async function loadGrid({ category, store, q } = {}) {
  */
 function toDetail(product, categories) {
   const category = categories.get(product.categoryId);
+  // The chip on a product page points at the root the product hangs under, the
+  // same level the grid filters on, so the two agree.
+  const root = category ? rootOf(category, categories) : null;
   const variants = (product.variants || []).map((variant) => ({
     id: variant.id,
     sku: variant.sku,

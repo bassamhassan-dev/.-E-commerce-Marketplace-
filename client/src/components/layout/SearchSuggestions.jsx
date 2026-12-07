@@ -43,7 +43,17 @@ export function useSuggestionKeys({ open, count, activeIndex, setActiveIndex, on
   };
 }
 
-export function SearchSuggestions({ id, open, items, ready, loading, activeIndex, onPick, onHover, listLabel }) {
+export function SearchSuggestions({
+  id,
+  open,
+  items,
+  ready,
+  loading,
+  activeIndex,
+  onPick,
+  onHover,
+  listLabel,
+}) {
   if (!open) return null;
 
   const empty = ready && !loading && items.length === 0;
@@ -58,7 +68,11 @@ export function SearchSuggestions({ id, open, items, ready, loading, activeIndex
           مفيش نتائج للكلمة دي. جرّب كلمة أقصر أو اسم قسم.
         </p>
       ) : (
-        <ul role="listbox" aria-label={listLabel} className="max-h-[min(60vh,380px)] divide-y divide-line overflow-y-auto">
+        <ul
+          role="listbox"
+          aria-label={listLabel}
+          className="max-h-[min(60vh,380px)] divide-y divide-line overflow-y-auto"
+        >
           {items.map((item, index) => (
             <li key={item.id}>
               <button
@@ -74,8 +88,12 @@ export function SearchSuggestions({ id, open, items, ready, loading, activeIndex
                 )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="clamp-1 block text-[13.5px] font-bold text-body">{item.title}</span>
-                  {item.sub ? <span className="block truncate text-[11.5px] text-muted">{item.sub}</span> : null}
+                  <span className="clamp-1 block text-[13.5px] font-bold text-body">
+                    {item.title}
+                  </span>
+                  {item.sub ? (
+                    <span className="block truncate text-[11.5px] text-muted">{item.sub}</span>
+                  ) : null}
                 </span>
               </button>
             </li>

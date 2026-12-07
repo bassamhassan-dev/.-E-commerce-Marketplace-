@@ -51,7 +51,9 @@ export function CartDrawer() {
                     >
                       <Minus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                     </button>
-                    <span className="min-w-[22px] text-center text-[13px] font-extrabold">{line.qty}</span>
+                    <span className="min-w-[22px] text-center text-[13px] font-extrabold">
+                      {line.qty}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setQty(line.id, line.qty + 1)}
@@ -71,14 +73,20 @@ export function CartDrawer() {
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                   </button>
-                  <span className="font-head text-sm font-extrabold">{money(line.price * line.qty)}</span>
+                  <span className="font-head text-sm font-extrabold">
+                    {money(line.price * line.qty)}
+                  </span>
                 </div>
               </li>
             ))}
           </ul>
         ) : (
           <div className="flex flex-col items-center gap-2 px-5 py-[60px] text-center text-muted">
-            <ShoppingCart className="h-[46px] w-[46px] text-line-strong" strokeWidth={1.4} aria-hidden="true" />
+            <ShoppingCart
+              className="h-[46px] w-[46px] text-line-strong"
+              strokeWidth={1.4}
+              aria-hidden="true"
+            />
             <p className="font-head text-base font-extrabold text-body">عربتك فاضية لسه.</p>
             <span className="text-[13px]">ابدأ من العروض الخاطفة أو من مختاراتنا.</span>
             <Button

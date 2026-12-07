@@ -26,10 +26,6 @@ export function readChoice() {
   }
 }
 
-function systemTheme() {
-  return window.matchMedia(MEDIA).matches ? 'dark' : 'light';
-}
-
 /** Writes the theme onto <html> and keeps the browser chrome in step. */
 export function applyTheme(theme) {
   const root = document.documentElement;

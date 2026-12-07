@@ -28,7 +28,8 @@ function messageFor(error) {
       return 'الدخول بجوجل لسه مش متفعّل. استخدم إيميلك وكلمة السر.';
     }
     if (error.status === 429) return 'محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.';
-    if (error.status === 422 && error.details && error.details.length) return error.details[0].message;
+    if (error.status === 422 && error.details && error.details.length)
+      return error.details[0].message;
     return error.message;
   }
   return 'حصلت مشكلة مش متوقعة. جرّب تاني.';
@@ -41,14 +42,28 @@ function validate(mode, form) {
   if (!EMAIL.test(form.email.trim())) return 'اكتب إيميل صحيح.';
   if (mode === 'forgot') return null;
   if (form.password.length < 8) return 'كلمة السر ٨ حروف على الأقل.';
-  if (!/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password)) return 'كلمة السر لازم فيها حرف ورقم.';
+  if (!/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password))
+    return 'كلمة السر لازم فيها حرف ورقم.';
   return null;
 }
 
-function Field({ id, label, type = 'text', value, onChange, autoComplete, hint, invalid, trailing }) {
+function Field({
+  id,
+  label,
+  type = 'text',
+  value,
+  onChange,
+  autoComplete,
+  hint,
+  invalid,
+  trailing,
+}) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
+      <label
+        htmlFor={id}
+        className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted"
+      >
         {label}
       </label>
       <div className="relative">
@@ -164,7 +179,10 @@ export function SignInPage({ next = '/' }) {
       await signInWithGoogle(credential);
     } catch (failure) {
       const message = messageFor(failure);
-      if (failure instanceof ApiError && (failure.status === 503 || failure.code === 'GOOGLE_SIGN_IN_DISABLED')) {
+      if (
+        failure instanceof ApiError &&
+        (failure.status === 503 || failure.code === 'GOOGLE_SIGN_IN_DISABLED')
+      ) {
         setGoogleNote(message);
       } else {
         setError(message);
@@ -174,8 +192,10 @@ export function SignInPage({ next = '/' }) {
     }
   }
 
-  const heading = mode === 'register' ? 'حساب جديد' : mode === 'forgot' ? 'نسيت كلمة السر؟' : 'تسجيل الدخول';
-  const submitLabel = mode === 'register' ? 'أنشئ الحساب' : mode === 'forgot' ? 'ابعتلي لينك' : 'دخول';
+  const heading =
+    mode === 'register' ? 'حساب جديد' : mode === 'forgot' ? 'نسيت كلمة السر؟' : 'تسجيل الدخول';
+  const submitLabel =
+    mode === 'register' ? 'أنشئ الحساب' : mode === 'forgot' ? 'ابعتلي لينك' : 'دخول';
 
   return (
     <main className="mx-auto w-full max-w-[1080px] px-5 py-8 max-[560px]:px-3.5 max-[560px]:py-5">
@@ -201,7 +221,10 @@ export function SignInPage({ next = '/' }) {
                 'تتابع طلبك من التحضير لحد التسليم',
                 'عناوينك ورقم التواصل محفوظين للمرة الجاية',
               ].map((line) => (
-                <li key={line} className="flex items-start gap-2.5 text-[13.5px] leading-relaxed text-[#D8DED6]">
+                <li
+                  key={line}
+                  className="flex items-start gap-2.5 text-[13.5px] leading-relaxed text-[#D8DED6]"
+                >
                   <span className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-gold text-ink">
                     <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
                   </span>
@@ -210,7 +233,9 @@ export function SignInPage({ next = '/' }) {
               ))}
             </ul>
           </div>
-          <p className="text-[11.5px] leading-relaxed text-[#9FB0A8]">الدفع عند الاستلام، وإرجاع خلال ١٤ يوم.</p>
+          <p className="text-[11.5px] leading-relaxed text-[#9FB0A8]">
+            الدفع عند الاستلام، وإرجاع خلال ١٤ يوم.
+          </p>
         </aside>
 
         <section className="p-6 max-[560px]:p-4">
@@ -238,7 +263,10 @@ export function SignInPage({ next = '/' }) {
               </button>
 
               {googleNote ? (
-                <p className="mt-2 rounded-sm bg-surface2 px-3 py-2 text-[12px] leading-relaxed text-muted" role="status">
+                <p
+                  className="mt-2 rounded-sm bg-surface2 px-3 py-2 text-[12px] leading-relaxed text-muted"
+                  role="status"
+                >
                   {googleNote}
                 </p>
               ) : null}
@@ -300,13 +328,19 @@ export function SignInPage({ next = '/' }) {
             ) : null}
 
             {error ? (
-              <p role="alert" className="rounded-sm bg-danger-tint px-3 py-2 text-[12.5px] font-bold leading-relaxed text-danger">
+              <p
+                role="alert"
+                className="rounded-sm bg-danger-tint px-3 py-2 text-[12.5px] font-bold leading-relaxed text-danger"
+              >
                 {error}
               </p>
             ) : null}
 
             {notice ? (
-              <p role="status" className="rounded-sm bg-link-tint px-3 py-2 text-[12.5px] font-bold leading-relaxed text-link-deep">
+              <p
+                role="status"
+                className="rounded-sm bg-link-tint px-3 py-2 text-[12.5px] font-bold leading-relaxed text-link-deep"
+              >
                 {notice}
               </p>
             ) : null}
@@ -324,15 +358,27 @@ export function SignInPage({ next = '/' }) {
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]">
             {mode === 'signin' ? (
               <>
-                <button type="button" onClick={() => switchMode('register')} className="font-bold text-link-text hover:underline">
+                <button
+                  type="button"
+                  onClick={() => switchMode('register')}
+                  className="font-bold text-link-text hover:underline"
+                >
                   معنديش حساب — أعمل واحد
                 </button>
-                <button type="button" onClick={() => switchMode('forgot')} className="text-muted hover:text-body hover:underline">
+                <button
+                  type="button"
+                  onClick={() => switchMode('forgot')}
+                  className="text-muted hover:text-body hover:underline"
+                >
                   نسيت كلمة السر؟
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => switchMode('signin')} className="font-bold text-link-text hover:underline">
+              <button
+                type="button"
+                onClick={() => switchMode('signin')}
+                className="font-bold text-link-text hover:underline"
+              >
                 رجوع لتسجيل الدخول
               </button>
             )}
@@ -347,10 +393,22 @@ export function SignInPage({ next = '/' }) {
 function GoogleMark() {
   return (
     <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.5 17.7 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z" />
-      <path fill="#FBBC05" d="M10.5 28.6a14.6 14.6 0 0 1 0-9.2l-7.9-6.2a24 24 0 0 0 0 21.6l7.9-6.2z" />
-      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.5-5.9l-7.6-5.9c-2.1 1.4-4.8 2.4-7.9 2.4-6.3 0-11.6-4-13.5-9.6l-7.9 6.2C6.5 42.6 14.6 48 24 48z" />
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.5 17.7 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.5 28.6a14.6 14.6 0 0 1 0-9.2l-7.9-6.2a24 24 0 0 0 0 21.6l7.9-6.2z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.5 0 11.9-2.1 15.5-5.9l-7.6-5.9c-2.1 1.4-4.8 2.4-7.9 2.4-6.3 0-11.6-4-13.5-9.6l-7.9 6.2C6.5 42.6 14.6 48 24 48z"
+      />
     </svg>
   );
 }
@@ -384,7 +442,9 @@ function promptGoogle(clientId) {
     const existing = document.querySelector('script[data-google-identity]');
     if (existing) {
       existing.addEventListener('load', start, { once: true });
-      existing.addEventListener('error', () => reject(new Error('google script failed')), { once: true });
+      existing.addEventListener('error', () => reject(new Error('google script failed')), {
+        once: true,
+      });
       return;
     }
 
@@ -394,7 +454,9 @@ function promptGoogle(clientId) {
     script.defer = true;
     script.dataset.googleIdentity = 'true';
     script.addEventListener('load', start, { once: true });
-    script.addEventListener('error', () => reject(new Error('google script failed')), { once: true });
+    script.addEventListener('error', () => reject(new Error('google script failed')), {
+      once: true,
+    });
     document.head.appendChild(script);
   });
 }

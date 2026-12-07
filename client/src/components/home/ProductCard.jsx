@@ -16,7 +16,10 @@ function Stars({ rating }) {
       {[0, 1, 2, 3, 4].map((index) => (
         <Star
           key={index}
-          className={cn('h-[13px] w-[13px]', index < filled ? 'fill-gold text-gold' : 'fill-line-strong text-line-strong')}
+          className={cn(
+            'h-[13px] w-[13px]',
+            index < filled ? 'fill-gold text-gold' : 'fill-line-strong text-line-strong',
+          )}
           strokeWidth={0}
         />
       ))}
@@ -42,7 +45,15 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
   /* A plain link, so middle-click and "open in new tab" still work; the click
      handler only takes over the ordinary left click. */
   function open(event) {
-    if (!onOpen || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    if (
+      !onOpen ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0
+    )
+      return;
     event.preventDefault();
     onOpen(product.slug || product.id);
   }
@@ -56,7 +67,9 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
     <article
       className={cn(
         'group relative flex h-full flex-col overflow-hidden rounded-md border border-line bg-surface transition-all duration-300 ease-out-soft',
-        isFlash ? 'hover:-translate-y-1 hover:shadow-2' : 'hover:-translate-y-[5px] hover:shadow-2 hover:border-line-strong',
+        isFlash
+          ? 'hover:-translate-y-1 hover:shadow-2'
+          : 'hover:-translate-y-[5px] hover:shadow-2 hover:border-line-strong',
         !isFlash && 'card-pop',
       )}
       style={!isFlash ? { animationDelay: Math.min(index, 8) * 35 + 'ms' } : undefined}
@@ -75,7 +88,13 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
         {/* The click target over the photo. The title below is the link the
             keyboard and a screen reader use, so this one stays out of the tab
             order and out of the accessibility tree. */}
-        <a href={href} onClick={open} tabIndex={-1} aria-hidden="true" className="absolute inset-0 z-[1]" />
+        <a
+          href={href}
+          onClick={open}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="absolute inset-0 z-[1]"
+        />
 
         {isFlash && off ? (
           <span className="pointer-events-none absolute start-2 top-2 rounded-pill bg-danger-bg px-2 py-0.5 font-head text-[10.5px] font-extrabold text-white">
@@ -84,7 +103,10 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
         ) : null}
 
         {!isFlash && product.badge ? (
-          <Badge kind={BADGE_KIND[product.badgeKind] || 'ink'} className="pointer-events-none absolute start-2 top-2">
+          <Badge
+            kind={BADGE_KIND[product.badgeKind] || 'ink'}
+            className="pointer-events-none absolute start-2 top-2"
+          >
             {product.badge}
           </Badge>
         ) : null}
@@ -117,7 +139,12 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
         ) : null}
       </div>
 
-      <div className={cn('flex flex-1 flex-col', isFlash ? 'gap-1.5 px-[11px] pb-3 pt-2.5' : 'gap-1.5 px-3 pb-3 pt-2.5')}>
+      <div
+        className={cn(
+          'flex flex-1 flex-col',
+          isFlash ? 'gap-1.5 px-[11px] pb-3 pt-2.5' : 'gap-1.5 px-3 pb-3 pt-2.5',
+        )}
+      >
         {isFlash ? (
           <span className="inline-flex items-center gap-1 font-head text-[10.5px] font-extrabold text-gold-deep">
             <Zap className="h-3 w-3 fill-current" strokeWidth={0} aria-hidden="true" />
@@ -132,7 +159,9 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
         <h3
           className={cn(
             'clamp-2 font-bold leading-[1.45] text-body transition-colors group-hover:text-link-text',
-            isFlash ? 'min-h-[2.9em] text-[13px]' : 'min-h-[2.9em] text-sm max-[560px]:text-[12.5px]',
+            isFlash
+              ? 'min-h-[2.9em] text-[13px]'
+              : 'min-h-[2.9em] text-sm max-[560px]:text-[12.5px]',
           )}
         >
           <a href={href} onClick={open}>
@@ -149,7 +178,12 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
         ) : null}
 
         <div className={cn('flex flex-wrap items-baseline gap-[7px]', isFlash && 'mt-auto')}>
-          <span className={cn('font-head font-extrabold text-body', isFlash ? 'text-[15px]' : 'text-[15px] max-[560px]:text-[13.5px]')}>
+          <span
+            className={cn(
+              'font-head font-extrabold text-body',
+              isFlash ? 'text-[15px]' : 'text-[15px] max-[560px]:text-[13.5px]',
+            )}
+          >
             {product.price.toLocaleString('en-US')}
             <span className="ms-1 text-[11px] font-bold text-muted">ج.م</span>
           </span>

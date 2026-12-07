@@ -34,7 +34,12 @@ export function Reveal({ as: Tag = 'div', delay = 0, className, children, ...res
   }, [reduced, seen]);
 
   return (
-    <Tag ref={ref} className={cn('reveal', seen && 'is-in', className)} style={{ '--i': delay }} {...rest}>
+    <Tag
+      ref={ref}
+      className={cn('reveal', seen && 'is-in', className)}
+      style={{ '--i': delay }}
+      {...rest}
+    >
       {children}
     </Tag>
   );

@@ -86,7 +86,11 @@ export function HeroSlider() {
               <div className="relative z-2 mx-auto flex h-full w-full max-w-[1280px] items-center justify-between gap-10 px-5 py-[34px] max-[900px]:gap-4 max-[900px]:py-[22px] max-[900px]:pb-[58px] max-[560px]:flex-col max-[560px]:justify-center max-[560px]:gap-0 max-[560px]:pb-14 max-[560px]:pt-6">
                 <div className="slide-copy order-1 max-w-[600px] text-start max-[900px]:min-w-0 max-[900px]:flex-1 max-[900px]:max-w-[560px] max-[900px]:ps-[46px] max-[560px]:px-[22px] max-[560px]:text-center">
                   <span className="inline-flex items-center gap-[7px] rounded-pill border border-gold/45 bg-gold/15 px-3.5 py-1.5 text-[13px] font-bold text-gold backdrop-blur-sm">
-                    <Icon className="h-[15px] w-[15px] fill-current" strokeWidth={1.6} aria-hidden="true" />
+                    <Icon
+                      className="h-[15px] w-[15px] fill-current"
+                      strokeWidth={1.6}
+                      aria-hidden="true"
+                    />
                     {slide.badge.text}
                   </span>
 
@@ -105,7 +109,11 @@ export function HeroSlider() {
                     <Button asChild>
                       <a href={slide.cta.href}>
                         {slide.cta.label}
-                        <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
+                        <ChevronLeft
+                          className="h-[18px] w-[18px]"
+                          strokeWidth={1.9}
+                          aria-hidden="true"
+                        />
                       </a>
                     </Button>
                     <Button asChild variant="ghost" className="max-[560px]:hidden">

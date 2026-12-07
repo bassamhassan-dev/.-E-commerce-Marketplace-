@@ -21,12 +21,19 @@ export function FlashDeals({ onOpen }) {
   }
 
   return (
-    <section id="flash" aria-labelledby="flash-title" className="mx-auto mt-6 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
+    <section
+      id="flash"
+      aria-labelledby="flash-title"
+      className="mx-auto mt-6 w-full max-w-[1280px] px-5 max-[560px]:px-3.5"
+    >
       <div className="rounded-lg border border-line bg-surface p-[18px] pb-[22px] shadow-2 max-[760px]:p-3.5 max-[760px]:pb-[18px]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3.5 max-[760px]:gap-2.5">
           <div className="flex items-center gap-2.5">
             <span className="h-[26px] w-1 rounded-[3px] bg-gold" aria-hidden="true" />
-            <h2 id="flash-title" className="flex items-center gap-2 text-[19px] font-extrabold max-[760px]:text-[17px]">
+            <h2
+              id="flash-title"
+              className="flex items-center gap-2 text-[19px] font-extrabold max-[760px]:text-[17px]"
+            >
               <Zap className="h-5 w-5 fill-gold text-gold" strokeWidth={0} aria-hidden="true" />
               عروض اليوم الخاطفة
             </h2>

@@ -24,7 +24,8 @@ export function BrandMark({ className, title }) {
 
 /** Mark + wordmark: دكان, with DOKKAN set in Archivo underneath. */
 export function BrandLockup({ size = 'md', tone = 'light' }) {
-  const markSize = size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-[34px] w-[34px]' : 'h-[30px] w-[30px]';
+  const markSize =
+    size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-[34px] w-[34px]' : 'h-[30px] w-[30px]';
   const nameSize = size === 'sm' ? 'text-[17px]' : size === 'lg' ? 'text-[19px]' : 'text-[18px]';
 
   return (

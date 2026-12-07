@@ -85,7 +85,10 @@ export function CategoryCards({ onPick, onOpenBrandBook }) {
           <span className="grid h-[34px] w-[34px] place-items-center rounded-[10px] bg-gold/16 text-gold">
             <Layers className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
           </span>
-          <span className="font-latin text-[10.5px] font-semibold tracking-[0.3px] text-gold" dir="ltr">
+          <span
+            className="font-latin text-[10.5px] font-semibold tracking-[0.3px] text-gold"
+            dir="ltr"
+          >
             UI/UX &amp; Brand Kit
           </span>
         </div>

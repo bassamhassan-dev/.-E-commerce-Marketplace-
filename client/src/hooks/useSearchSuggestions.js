@@ -20,7 +20,13 @@ const MIN_CHARS = 2;
 const MAX_CHARS = 60;
 
 export function useSearchSuggestions(query) {
-  const [state, setState] = useState({ items: [], ready: false, loading: false, open: false, for: '' });
+  const [state, setState] = useState({
+    items: [],
+    ready: false,
+    loading: false,
+    open: false,
+    for: '',
+  });
 
   useEffect(() => {
     const text = query.trim();
@@ -38,7 +44,13 @@ export function useSearchSuggestions(query) {
       try {
         const result = await fetchSuggestions(text, { signal: controller.signal });
         if (!alive) return;
-        setState({ items: result.items, ready: result.ready, loading: false, open: result.ready, for: text });
+        setState({
+          items: result.items,
+          ready: result.ready,
+          loading: false,
+          open: result.ready,
+          for: text,
+        });
       } catch (error) {
         if (!alive || error.name === 'AbortError') return;
         setState({ items: [], ready: false, loading: false, open: false, for: text });

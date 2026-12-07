@@ -14,7 +14,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         gold: 'bg-gold text-ink shadow-gold hover:-translate-y-0.5 hover:bg-gold-strong',
-        ghost: 'border-[1.5px] border-white/45 bg-white/[0.07] text-white backdrop-blur-sm hover:-translate-y-0.5 hover:border-white hover:bg-white/15',
+        ghost:
+          'border-[1.5px] border-white/45 bg-white/[0.07] text-white backdrop-blur-sm hover:-translate-y-0.5 hover:border-white hover:bg-white/15',
         outline: 'border border-line-strong bg-surface text-body hover:bg-surface2',
         dark: 'bg-ink text-gold hover:bg-ink-soft',
         quiet: 'bg-surface2 text-body hover:bg-line/60',

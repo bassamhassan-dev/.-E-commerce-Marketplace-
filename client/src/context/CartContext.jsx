@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 const STORAGE_KEY = 'dokkan-cart-v1';
 const MAX_QTY = 9;
@@ -95,4 +103,3 @@ export function useCart() {
   if (!context) throw new Error('useCart must be used inside <CartProvider>');
   return context;
 }
-

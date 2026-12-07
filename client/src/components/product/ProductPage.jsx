@@ -33,7 +33,10 @@ function Stars({ rating }) {
       {[0, 1, 2, 3, 4].map((index) => (
         <Star
           key={index}
-          className={cn('h-[13px] w-[13px]', index < filled ? 'fill-gold text-gold' : 'fill-line-strong text-line-strong')}
+          className={cn(
+            'h-[13px] w-[13px]',
+            index < filled ? 'fill-gold text-gold' : 'fill-line-strong text-line-strong',
+          )}
           strokeWidth={0}
         />
       ))}
@@ -103,7 +106,9 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
   const product = state.product;
 
   useEffect(() => {
-    document.title = product ? product.title + ' — ' + BRAND.name : BRAND.name + ' — تسوّق كل ما تحتاجه';
+    document.title = product
+      ? product.title + ' — ' + BRAND.name
+      : BRAND.name + ' — تسوّق كل ما تحتاجه';
   }, [product]);
 
   const variants = product && product.variants ? product.variants : [];
@@ -192,11 +197,22 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             رجوع
           </button>
           <span className="mx-1 h-3 w-px bg-line" aria-hidden="true" />
-          <a href="/" onClick={(event) => { event.preventDefault(); onHome(); }} className="hover:text-link-text">
+          <a
+            href="/"
+            onClick={(event) => {
+              event.preventDefault();
+              onHome();
+            }}
+            className="hover:text-link-text"
+          >
             الرئيسية
           </a>
           <span aria-hidden="true">/</span>
-          <button type="button" onClick={() => onPickCategory(product.cat)} className="hover:text-link-text">
+          <button
+            type="button"
+            onClick={() => onPickCategory(product.cat)}
+            className="hover:text-link-text"
+          >
             {product.catLabel}
           </button>
           <span aria-hidden="true">/</span>
@@ -235,7 +251,9 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
                       aria-pressed={index === activeImage}
                       className={cn(
                         'h-16 w-16 overflow-hidden rounded-sm border-2 bg-surface2 transition-all duration-200',
-                        index === activeImage ? 'border-gold' : 'border-line hover:border-line-strong',
+                        index === activeImage
+                          ? 'border-gold'
+                          : 'border-line hover:border-line-strong',
                       )}
                     >
                       <img src={src} alt="" className="h-full w-full object-cover" />
@@ -284,10 +302,15 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
           ) : null}
 
           <div className="flex flex-wrap items-baseline gap-2.5">
-            <Money value={price} className="font-head text-[30px] font-extrabold text-body max-[560px]:text-[26px]" />
+            <Money
+              value={price}
+              className="font-head text-[30px] font-extrabold text-body max-[560px]:text-[26px]"
+            />
             {off ? (
               <>
-                <span className="text-[15px] text-muted line-through">{Number(old).toLocaleString('en-US')}</span>
+                <span className="text-[15px] text-muted line-through">
+                  {Number(old).toLocaleString('en-US')}
+                </span>
                 <Badge kind="crimson">وفّر {off}%</Badge>
               </>
             ) : null}
@@ -299,12 +322,17 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               available ? 'text-link-text' : 'text-danger',
             )}
           >
-            <span className={cn('h-2 w-2 rounded-full', available ? 'bg-link-text' : 'bg-danger')} aria-hidden="true" />
+            <span
+              className={cn('h-2 w-2 rounded-full', available ? 'bg-link-text' : 'bg-danger')}
+              aria-hidden="true"
+            />
             {available ? 'متوفر — جاهز للشحن' : 'نفدت الكمية'}
           </p>
 
           {product.description ? (
-            <p className="max-w-[62ch] text-[14px] leading-[1.85] text-muted">{product.description}</p>
+            <p className="max-w-[62ch] text-[14px] leading-[1.85] text-muted">
+              {product.description}
+            </p>
           ) : null}
 
           {selectable.length > 1 ? (
@@ -327,7 +355,9 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
                         !variant.inStock && 'line-through opacity-60',
                       )}
                     >
-                      {selected && selected.id === variant.id ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                      {selected && selected.id === variant.id ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : null}
                       {variant.label || variant.sku}
                     </button>
                   </li>
@@ -337,7 +367,11 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
           ) : null}
 
           <div className="flex flex-wrap items-stretch gap-2.5">
-            <div role="group" aria-label="الكمية" className="flex items-center rounded-pill border border-line bg-surface2 p-1">
+            <div
+              role="group"
+              aria-label="الكمية"
+              className="flex items-center rounded-pill border border-line bg-surface2 p-1"
+            >
               <button
                 type="button"
                 onClick={() => setQty((value) => Math.max(1, value - 1))}
@@ -346,7 +380,10 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               >
                 <Minus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
               </button>
-              <span aria-live="polite" className="w-8 text-center font-head text-[15px] font-extrabold tabular-nums">
+              <span
+                aria-live="polite"
+                className="w-8 text-center font-head text-[15px] font-extrabold tabular-nums"
+              >
                 {qty}
               </span>
               <button
@@ -396,7 +433,11 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             {PROMISES.map((promise) => (
               <li key={promise.title} className="rounded-md border border-line bg-surface p-3">
                 <span className="mb-1.5 flex items-center gap-1.5 font-head text-[12.5px] font-extrabold text-body">
-                  <promise.icon className="h-4 w-4 text-gold-deep" strokeWidth={1.8} aria-hidden="true" />
+                  <promise.icon
+                    className="h-4 w-4 text-gold-deep"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
                   {promise.title}
                 </span>
                 <span className="text-[11.5px] leading-relaxed text-muted">{promise.note}</span>
@@ -411,7 +452,10 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
           aria-labelledby="similar-title"
           className="mx-auto mt-10 w-full max-w-[1280px] px-5 max-[560px]:px-3.5"
         >
-          <h2 id="similar-title" className="mb-3.5 text-[20px] font-extrabold max-[760px]:text-[18px]">
+          <h2
+            id="similar-title"
+            className="mb-3.5 text-[20px] font-extrabold max-[760px]:text-[18px]"
+          >
             منتجات مشابهة
           </h2>
           <ul className="grid grid-cols-5 gap-3.5 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3 max-[560px]:gap-2.5">

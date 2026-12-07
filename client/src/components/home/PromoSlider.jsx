@@ -23,11 +23,36 @@ import { Reveal } from '../Reveal';
    they must look the same in both themes. A token like bg-paper flips to the
    dark palette at night and would put ink text on a dark band. */
 const TONES = {
-  ink: { panel: 'bg-[#0F1E1B]', body: 'text-white', sub: 'text-[#C9D2DE]', kicker: 'text-[#EAA634]' },
-  ink2: { panel: 'bg-[#1F3733]', body: 'text-white', sub: 'text-[#CBD6D2]', kicker: 'text-[#EAA634]' },
-  gold: { panel: 'bg-[#EAA634]', body: 'text-[#0F1E1B]', sub: 'text-[#2C3A35]', kicker: 'text-[#1F3733]' },
-  paper: { panel: 'bg-[#F7F3EA]', body: 'text-[#0F1E1B]', sub: 'text-[#33423C]', kicker: 'text-[#17614B]' },
-  link: { panel: 'bg-[#17614B]', body: 'text-white', sub: 'text-[#DCEBE5]', kicker: 'text-[#F2CE8C]' },
+  ink: {
+    panel: 'bg-[#0F1E1B]',
+    body: 'text-white',
+    sub: 'text-[#C9D2DE]',
+    kicker: 'text-[#EAA634]',
+  },
+  ink2: {
+    panel: 'bg-[#1F3733]',
+    body: 'text-white',
+    sub: 'text-[#CBD6D2]',
+    kicker: 'text-[#EAA634]',
+  },
+  gold: {
+    panel: 'bg-[#EAA634]',
+    body: 'text-[#0F1E1B]',
+    sub: 'text-[#2C3A35]',
+    kicker: 'text-[#1F3733]',
+  },
+  paper: {
+    panel: 'bg-[#F7F3EA]',
+    body: 'text-[#0F1E1B]',
+    sub: 'text-[#33423C]',
+    kicker: 'text-[#17614B]',
+  },
+  link: {
+    panel: 'bg-[#17614B]',
+    body: 'text-white',
+    sub: 'text-[#DCEBE5]',
+    kicker: 'text-[#F2CE8C]',
+  },
 };
 
 function PromoCard({ card, onPick }) {
@@ -54,15 +79,24 @@ function PromoCard({ card, onPick }) {
         />
       </span>
       <span className={cn('flex flex-col gap-1.5 p-4 max-[560px]:p-3.5', tone.panel)}>
-        <small className={cn('text-[11.5px] font-extrabold tracking-[0.04em]', tone.kicker)}>{card.kicker}</small>
-        <strong className={cn('font-head text-[21px] font-extrabold leading-[1.22] max-[900px]:text-[19px]', tone.body)}>
+        <small className={cn('text-[11.5px] font-extrabold tracking-[0.04em]', tone.kicker)}>
+          {card.kicker}
+        </small>
+        <strong
+          className={cn(
+            'font-head text-[21px] font-extrabold leading-[1.22] max-[900px]:text-[19px]',
+            tone.body,
+          )}
+        >
           {card.title}
         </strong>
         <span className={cn('text-[12.5px] leading-relaxed', tone.sub)}>{card.sub}</span>
         {card.offer ? (
           <span className="mt-1 flex items-baseline justify-between gap-2 rounded-sm bg-[#F7F3EA] px-2.5 py-1.5">
             <small className="text-[11px] font-bold text-[#4A5A54]">{card.offer.label}</small>
-            <strong className="font-head text-[14px] font-extrabold text-[#0F1E1B]">{card.offer.value}</strong>
+            <strong className="font-head text-[14px] font-extrabold text-[#0F1E1B]">
+              {card.offer.value}
+            </strong>
           </span>
         ) : null}
       </span>
@@ -77,22 +111,25 @@ export function PromoSlider({ onPick }) {
 
   const behaviour = reduced ? 'auto' : 'smooth';
 
-  const step = useCallback((direction) => {
-    const rail = railRef.current;
-    if (!rail) return;
-    const card = rail.querySelector('[data-card]');
-    const cardWidth = card ? card.offsetWidth + 16 : rail.clientWidth * 0.8;
-    const rtl = getComputedStyle(rail).direction === 'rtl';
-    const max = rail.scrollWidth - rail.clientWidth;
-    const position = Math.abs(rail.scrollLeft);
-    const atEnd = position >= max - 8;
+  const step = useCallback(
+    (direction) => {
+      const rail = railRef.current;
+      if (!rail) return;
+      const card = rail.querySelector('[data-card]');
+      const cardWidth = card ? card.offsetWidth + 16 : rail.clientWidth * 0.8;
+      const rtl = getComputedStyle(rail).direction === 'rtl';
+      const max = rail.scrollWidth - rail.clientWidth;
+      const position = Math.abs(rail.scrollLeft);
+      const atEnd = position >= max - 8;
 
-    if (atEnd) {
-      rail.scrollTo({ left: 0, behavior: behaviour });
-      return;
-    }
-    rail.scrollBy({ left: (rtl ? -1 : 1) * cardWidth * direction, behavior: behaviour });
-  }, [behaviour]);
+      if (atEnd) {
+        rail.scrollTo({ left: 0, behavior: behaviour });
+        return;
+      }
+      rail.scrollBy({ left: (rtl ? -1 : 1) * cardWidth * direction, behavior: behaviour });
+    },
+    [behaviour],
+  );
 
   function onPointerDown(event) {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -114,7 +151,8 @@ export function PromoSlider({ onPick }) {
 
   function onPointerUp(event) {
     const rail = railRef.current;
-    if (drag.current.active && rail.hasPointerCapture(event.pointerId)) rail.releasePointerCapture(event.pointerId);
+    if (drag.current.active && rail.hasPointerCapture(event.pointerId))
+      rail.releasePointerCapture(event.pointerId);
     drag.current.active = false;
   }
 
@@ -144,16 +182,24 @@ export function PromoSlider({ onPick }) {
       rail.scrollTo({ left: 0, behavior: behaviour });
     } else if (event.key === 'End') {
       event.preventDefault();
-      rail.scrollTo({ left: rtl ? -(rail.scrollWidth) : rail.scrollWidth, behavior: behaviour });
+      rail.scrollTo({ left: rtl ? -rail.scrollWidth : rail.scrollWidth, behavior: behaviour });
     }
   }
 
   return (
-    <section aria-labelledby="promo-title" className="mx-auto w-full max-w-[1280px] px-5 py-9 max-[560px]:px-3.5">
+    <section
+      aria-labelledby="promo-title"
+      className="mx-auto w-full max-w-[1280px] px-5 py-9 max-[560px]:px-3.5"
+    >
       <Reveal className="mb-4 flex items-end justify-between gap-4">
         <div>
-          <small className="text-[11.5px] font-extrabold tracking-[0.05em] text-link-text">عروض واختيارات</small>
-          <h2 id="promo-title" className="mt-1 font-head text-[23px] font-extrabold text-body max-[560px]:text-[20px]">
+          <small className="text-[11.5px] font-extrabold tracking-[0.05em] text-link-text">
+            عروض واختيارات
+          </small>
+          <h2
+            id="promo-title"
+            className="mt-1 font-head text-[23px] font-extrabold text-body max-[560px]:text-[20px]"
+          >
             حاجات تستاهل تشوفها
           </h2>
         </div>
@@ -198,7 +244,11 @@ export function PromoSlider({ onPick }) {
           aria-label="كروت أكتر"
           className="absolute end-0 top-[38%] z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-gold text-ink shadow-3 transition-all duration-200 ease-out-soft hover:bg-gold-strong hover:shadow-gold active:scale-95 max-[560px]:h-9 max-[560px]:w-9"
         >
-          <ChevronLeft className="h-5 w-5 max-[560px]:h-4 max-[560px]:w-4" strokeWidth={2.4} aria-hidden="true" />
+          <ChevronLeft
+            className="h-5 w-5 max-[560px]:h-4 max-[560px]:w-4"
+            strokeWidth={2.4}
+            aria-hidden="true"
+          />
         </button>
       </div>
     </section>
