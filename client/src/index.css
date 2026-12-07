@@ -595,3 +595,68 @@
     transition: none !important;
   }
 }
+
+/* الباب: the shop door.
+   Every moving part is a transform or an opacity, driven from one rAF loop in
+   the component. The leaves slide apart on the frame's own --open value, and
+   the light behind them comes up with it, so the doorway is never a hole. */
+.portal-frame {
+  will-change: transform, opacity;
+}
+
+.portal-glow {
+  background: radial-gradient(
+    closest-side,
+    rgba(234, 170, 52, 0.4),
+    rgba(234, 170, 52, 0.12) 58%,
+    rgba(234, 170, 52, 0) 80%
+  );
+  will-change: transform, opacity;
+}
+
+.portal-leaf {
+  will-change: transform;
+}
+
+.portal-leaf--start {
+  transform: translateX(calc(-100% * var(--open, 0)));
+}
+
+.portal-leaf--end {
+  transform: translateX(calc(100% * var(--open, 0)));
+}
+
+.portal-goods {
+  will-change: transform, opacity;
+}
+
+.portal-sign {
+  background: linear-gradient(180deg, rgba(234, 170, 52, 0.16), rgba(234, 170, 52, 0));
+}
+
+.portal-hero {
+  will-change: transform, opacity;
+  z-index: 5;
+}
+
+.portal-step {
+  will-change: transform, opacity;
+  z-index: 4;
+}
+
+.portal-lockup {
+  will-change: transform, opacity;
+  z-index: 6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-frame,
+  .portal-glow,
+  .portal-leaf,
+  .portal-goods,
+  .portal-hero,
+  .portal-step,
+  .portal-lockup {
+    transition: none !important;
+  }
+}
