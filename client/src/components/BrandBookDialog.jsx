@@ -1,7 +1,7 @@
 import { useCopy } from '../lib/copy';
 import { useEffect, useState } from 'react';
 
-import { BRAND } from '../brand';
+import { brandName } from '../brand';
 import { BrandMark } from './BrandMark';
 import { Dialog, DialogCloseButton, DialogTitle } from './ui/dialog';
 
@@ -43,7 +43,7 @@ export function BrandBookDialog({ open, onOpenChange }) {
             Brand Kit
           </p>
           <DialogTitle id="brandbook-title" className="text-[21px] font-extrabold">
-            {t('brand.title', { brand: BRAND.name })}
+            {t('brand.title', { brand: brandName() })}
           </DialogTitle>
         </div>
         <DialogCloseButton aria-label={t('brand.close')} />
@@ -54,7 +54,7 @@ export function BrandBookDialog({ open, onOpenChange }) {
           <h3 className="mb-2.5 text-sm font-extrabold text-muted">{t('brand.logoTitle')}</h3>
           <div className="flex items-center gap-2.5 rounded-md bg-[linear-gradient(165deg,var(--color-ink2),var(--color-ink))] p-[18px] font-head text-xl font-extrabold text-white">
             <BrandMark className="h-[30px] w-[30px]" />
-            {BRAND.name}
+            {brandName()}
           </div>
           <p className="mt-2 text-[12.5px] leading-[1.7] text-muted">
             {t('brand.logoBody')}</p>

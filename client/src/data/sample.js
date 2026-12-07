@@ -401,10 +401,6 @@ export const FOOTER_COLUMNS = [
   },
 ];
 
-export const PAY_METHODS = [
-  'VISA',
-  'Mastercard',
-  { ar: 'ميزة', en: 'Meeza' },
-  'Apple Pay',
-  { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
-];
+/* The shop takes cash on delivery only, so the footer says only that. A card
+   mark under the columns would promise a way to pay that does not exist. */
+export const PAY_METHODS = [{ ar: 'الدفع عند الاستلام', en: 'Cash on delivery' }];

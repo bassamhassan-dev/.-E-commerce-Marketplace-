@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowUp, MessageSquareHeart } from 'lucide-react';
 
-import { BRAND } from '../../brand';
+import { brandName } from '../../brand';
 import { useCopy } from '../../lib/copy';
 import { nameOf } from '../../lib/format';
 import { useSiteSettings } from '../../lib/site-settings';
@@ -10,7 +10,7 @@ import { BrandMark } from '../BrandMark';
 import { FeedbackDialog } from '../feedback/FeedbackDialog';
 
 function label(text) {
-  return text.replace('{brand}', BRAND.name);
+  return text.replace('{brand}', brandName());
 }
 
 /** Footer: back-to-top bar, four columns + brand block, then the legal strip. */
@@ -35,7 +35,7 @@ export function Footer() {
         <div className="mx-auto grid w-full max-w-[1280px] grid-cols-[1.4fr_repeat(4,1fr)] gap-7 px-5 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-5 max-[560px]:grid-cols-1 max-[560px]:px-3.5">
           <div className="flex flex-col gap-2 max-[1180px]:col-span-full">
             <BrandMark className="h-[34px] w-[34px]" />
-            <p className="font-head text-[19px] font-extrabold text-white">{BRAND.name}</p>
+            <p className="font-head text-[19px] font-extrabold text-white">{brandName()}</p>
             <p className="max-w-[230px] text-[12.5px] leading-[1.7] text-[#98A5B6]">
               {nameOf(site.footer.about) || t('footer.about')}
             </p>
@@ -75,7 +75,7 @@ export function Footer() {
       <div className="border-t border-ink-soft bg-ink py-4">
         <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-4 px-5 max-[560px]:justify-center max-[560px]:text-center max-[560px]:px-3.5">
           <p className="text-[12.5px] text-[#8E9BAB]">
-            {t('footer.rights', { year: new Date().getFullYear(), brand: BRAND.name })}
+            {t('footer.rights', { year: new Date().getFullYear(), brand: brandName() })}
           </p>
           <ul aria-label={t('footer.payLabel')} className="flex flex-wrap gap-2">
             {site.footer.payMethods.map((method) => (

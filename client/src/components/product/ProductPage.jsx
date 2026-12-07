@@ -18,7 +18,7 @@ import {
 import { loadGrid, loadProduct } from '../../api/catalog';
 import { startConversation } from '../../api/chat';
 import { ProductPageSkeleton } from '../ui/skeleton';
-import { BRAND } from '../../brand';
+import { brandName } from '../../brand';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
@@ -119,8 +119,8 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
 
   useEffect(() => {
     document.title = product
-      ? (nameOf(product.name) || product.title) + ' — ' + BRAND.name
-      : BRAND.name + ' — ' + t('app.title');
+      ? (nameOf(product.name) || product.title) + ' — ' + brandName()
+      : brandName() + ' — ' + t('app.title');
   }, [product, t]);
 
   const variants = product && product.variants ? product.variants : [];
