@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 
 import { startConversation } from '../../../api/chat';
 import { loadSellerOrder, loadSellerStore, transitionSellerOrder } from '../../../api/seller';
-import { formatMoney, nameOf, timeAgo, toDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, formatMoney, nameOf, timeAgo } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { messagesPath, navigate } from '../../../lib/router';
 import { orderStatus, paymentStatus } from '../../../lib/orderStatus';
@@ -30,20 +31,20 @@ const CHIP = {
  */
 const MOVES = {
   pending: [
-    { to: 'confirmed', label: 'اقبل الطلب', tone: 'primary' },
-    { to: 'cancelled', label: 'إلغاء الطلب', tone: 'quiet', needs: 'reason' },
+    { to: 'confirmed', label: 'bo.move.accept', tone: 'primary' },
+    { to: 'cancelled', label: 'bo.move.cancel', tone: 'quiet', needs: 'reason' },
   ],
   confirmed: [
-    { to: 'processing', label: 'ابدأ التجهيز', tone: 'primary' },
-    { to: 'cancelled', label: 'إلغاء الطلب', tone: 'quiet', needs: 'reason' },
+    { to: 'processing', label: 'bo.move.start', tone: 'primary' },
+    { to: 'cancelled', label: 'bo.move.cancel', tone: 'quiet', needs: 'reason' },
   ],
   processing: [
-    { to: 'shipped', label: 'سجّل الشحن', tone: 'primary', needs: 'shipping' },
-    { to: 'cancelled', label: 'إلغاء الطلب', tone: 'quiet', needs: 'reason' },
+    { to: 'shipped', label: 'bo.move.ship', tone: 'primary', needs: 'shipping' },
+    { to: 'cancelled', label: 'bo.move.cancel', tone: 'quiet', needs: 'reason' },
   ],
   shipped: [
-    { to: 'delivered', label: 'اتسلّم والكاش اتحصّل', tone: 'primary', needs: 'collected' },
-    { to: 'delivery_failed', label: 'التوصيل فشل', tone: 'quiet', needs: 'reason' },
+    { to: 'delivered', label: 'bo.move.delivered', tone: 'primary', needs: 'collected' },
+    { to: 'delivery_failed', label: 'bo.move.failed', tone: 'quiet', needs: 'reason' },
   ],
 };
 
@@ -52,7 +53,7 @@ const MOVES = {
  * server sends its name too, and it is only worth printing when it says
  * something the city did not.
  */
-function addressLine(address) {
+function addressLine(address, t) {
   if (!address) return '';
 
   const city = (address.city ?? '').trim();
@@ -61,19 +62,25 @@ function addressLine(address) {
 
   return [
     address.street,
-    address.building ? `عمارة ${toDigits(address.building)}` : null,
-    address.floor ? `دور ${toDigits(address.floor)}` : null,
-    address.apartment ? `شقة ${toDigits(address.apartment)}` : null,
+    address.building ? t('bo.addr.building', { n: formatCount(address.building) }) : null,
+    address.floor ? t('bo.addr.floor', { n: formatCount(address.floor) }) : null,
+    address.apartment ? t('bo.addr.apartment', { n: formatCount(address.apartment) }) : null,
     city,
     sameArea ? null : area,
   ]
     .filter(Boolean)
-    .join('، ');
+    .join(t('bo.listSep'));
 }
 
-const ACTOR = { seller: 'البائع', admin: 'الإدارة', customer: 'العميل', system: 'النظام' };
+const ACTOR = {
+  seller: 'bo.actor.seller',
+  admin: 'bo.actor.admin',
+  customer: 'bo.actor.customer',
+  system: 'bo.actor.system',
+};
 
 function Move({ move, order, store, onDone }) {
+  const t = useCopy();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
@@ -99,7 +106,7 @@ function Move({ move, order, store, onDone }) {
       onDone(next);
       setOpen(false);
     } catch (error) {
-      setProblem(error.message || 'مش عارفين ننفّذ الحركة دي دلوقتي.');
+      setProblem(error.message || t('bo.order.moveFailed'));
     } finally {
       setBusy(false);
     }
@@ -113,7 +120,7 @@ function Move({ move, order, store, onDone }) {
         disabled={busy}
         onClick={send}
       >
-        {busy ? 'بننفّذ…' : move.label}
+        {busy ? t('bo.order.working') : t(move.label)}
       </Button>
     );
   }
@@ -125,18 +132,18 @@ function Move({ move, order, store, onDone }) {
         variant={move.tone === 'primary' ? 'gold' : 'outline'}
         onClick={() => setOpen(true)}
       >
-        {move.label}
+        {t(move.label)}
       </Button>
     );
   }
 
   return (
     <div className="w-full rounded-md border border-line bg-surface2 p-3">
-      <p className="font-head text-[12.5px] font-extrabold text-body">{move.label}</p>
+      <p className="font-head text-[12.5px] font-extrabold text-body">{t(move.label)}</p>
 
       {move.needs === 'reason' ? (
         <label className="mt-2 block">
-          <span className="text-[11px] text-muted">السبب (اختياري، بيتسجل مع الحركة)</span>
+          <span className="text-[11px] text-muted">{t('bo.order.reason')}</span>
           <input
             value={reason}
             onChange={(event) => setReason(event.target.value)}
@@ -149,7 +156,7 @@ function Move({ move, order, store, onDone }) {
       {move.needs === 'shipping' ? (
         <div className="mt-2 flex flex-col gap-2">
           <label className="block">
-            <span className="text-[11px] text-muted">شركة الشحن</span>
+            <span className="text-[11px] text-muted">{t('bo.order.courier')}</span>
             <select
               value={company}
               onChange={(event) => setCompany(event.target.value)}
@@ -163,7 +170,7 @@ function Move({ move, order, store, onDone }) {
             </select>
           </label>
           <label className="block">
-            <span className="text-[11px] text-muted">رقم التتبع</span>
+            <span className="text-[11px] text-muted">{t('bo.order.tracking')}</span>
             <input
               value={tracking}
               onChange={(event) => setTracking(event.target.value)}
@@ -178,7 +185,7 @@ function Move({ move, order, store, onDone }) {
       {move.needs === 'collected' ? (
         <label className="mt-2 block">
           <span className="text-[11px] text-muted">
-            المبلغ اللي اتحصّل من العميل، بالجنيه (الإجمالي {formatMoney(order.total)})
+            {t('bo.order.collectedHint', { total: formatMoney(order.total) })}
           </span>
           <input
             value={collected}
@@ -194,10 +201,10 @@ function Move({ move, order, store, onDone }) {
 
       <div className="mt-2.5 flex items-center gap-2">
         <Button type="button" onClick={send} disabled={busy}>
-          {busy ? 'بننفّذ…' : 'تأكيد'}
+          {busy ? t('bo.order.working') : t('bo.order.confirm')}
         </Button>
         <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={busy}>
-          إلغاء
+          {t('bo.order.cancelButton')}
         </Button>
       </div>
     </div>
@@ -205,6 +212,7 @@ function Move({ move, order, store, onDone }) {
 }
 
 export function OrderScreen({ orderId }) {
+  const t = useCopy();
   const [order, setOrder] = useState(null);
   const [chatProblem, setChatProblem] = useState(null);
   const [store, setStore] = useState(null);
@@ -244,15 +252,19 @@ export function OrderScreen({ orderId }) {
       const conversation = await startConversation({ userId: order.customer.id });
       navigate(messagesPath(conversation.id));
     } catch (problem) {
-      setChatProblem(problem?.message || 'مش قادرين نفتح المحادثة دلوقتي');
+      setChatProblem(problem?.message || t('bo.order.chatFailed'));
     }
   }
 
   return (
     <SellerLayout
       current="orders"
-      title={order ? `طلب ${order.parentOrder?.number ?? order.number}` : 'تفاصيل الطلب'}
-      subtitle="كل حاجة عن الطلب: العميل، والحساب، والخطوة اللي بعدها."
+      title={
+        order
+          ? t('bo.order.titleNumber', { number: order.parentOrder?.number ?? order.number })
+          : t('bo.order.title')
+      }
+      subtitle={t('bo.order.subtitle')}
     >
       <div className="flex flex-col gap-3">
         <button
@@ -261,12 +273,12 @@ export function OrderScreen({ orderId }) {
           className="inline-flex w-fit items-center gap-1.5 rounded-sm px-1 py-1 font-head text-[12px] font-extrabold text-muted transition-colors hover:text-body"
         >
           <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
-          كل الطلبات
+          {t('bo.order.all')}
         </button>
 
         {error ? (
-          <Panel title="الطلب مش راضي ييجي">
-            <p className="text-[13px] text-muted">جرّب ترجع للطلبات وتفتحه تاني.</p>
+          <Panel title={t('bo.order.loadFailed')}>
+            <p className="text-[13px] text-muted">{t('bo.order.loadFailedHint')}</p>
           </Panel>
         ) : !order ? (
           <Skeleton className="h-[320px] w-full rounded-md" />
@@ -274,7 +286,7 @@ export function OrderScreen({ orderId }) {
           <>
             <Panel
               title={order.parentOrder?.number ?? order.number}
-              hint={`اتعمل ${timeAgo(order.createdAt)}`}
+              hint={t('bo.order.placedAt', { when: timeAgo(order.createdAt) })}
               action={
                 <div className="flex items-center gap-2">
                   <span
@@ -293,9 +305,11 @@ export function OrderScreen({ orderId }) {
             >
               <div className="grid gap-3 max-[900px]:grid-cols-1 [grid-template-columns:1.2fr_1fr]">
                 <div>
-                  <p className="font-head text-[12px] font-extrabold text-body">العميل</p>
+                  <p className="font-head text-[12px] font-extrabold text-body">
+                    {t('bo.order.customer')}
+                  </p>
                   <p className="mt-1 text-[12.5px] text-body">
-                    {nameOf(order.shippingAddress?.recipientName) || 'عميل'}
+                    {nameOf(order.shippingAddress?.recipientName) || t('bo.dash.customer')}
                   </p>
                   {order.customer?.id ? (
                     <button
@@ -304,7 +318,7 @@ export function OrderScreen({ orderId }) {
                       className="mt-1.5 inline-flex items-center gap-1.5 rounded-pill border border-line px-2.5 py-1 text-[11.5px] font-extrabold text-body transition-colors hover:border-line-strong hover:bg-surface2"
                     >
                       <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
-                      كلّم العميل
+                      {t('bo.order.message')}
                     </button>
                   ) : null}
                   {chatProblem ? (
@@ -314,30 +328,36 @@ export function OrderScreen({ orderId }) {
                     {order.shippingAddress?.phone ?? order.contactPhone ?? ''}
                   </p>
                   <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                    {addressLine(order.shippingAddress)}
+                    {addressLine(order.shippingAddress, t)}
                   </p>
                 </div>
 
                 <div className="rounded-md border border-line bg-surface2 p-3">
-                  <p className="font-head text-[12px] font-extrabold text-body">الحساب</p>
+                  <p className="font-head text-[12px] font-extrabold text-body">
+                    {t('bo.order.totals')}
+                  </p>
                   <dl className="mt-1.5 flex flex-col gap-1 text-[12px]">
                     <div className="flex items-center justify-between gap-2">
-                      <dt className="text-muted">المنتجات</dt>
+                      <dt className="text-muted">{t('bo.order.items')}</dt>
                       <dd className="font-bold text-body">{formatMoney(order.subtotal)}</dd>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <dt className="text-muted">الشحن</dt>
+                      <dt className="text-muted">{t('bo.order.shipping')}</dt>
                       <dd className="font-bold text-body">{formatMoney(order.shippingFee)}</dd>
                     </div>
                     <div className="mt-1 flex items-center justify-between gap-2 border-t border-line pt-1.5">
-                      <dt className="font-head text-[12px] font-extrabold text-body">الإجمالي</dt>
+                      <dt className="font-head text-[12px] font-extrabold text-body">
+                        {t('bo.order.total')}
+                      </dt>
                       <dd className="font-head text-[13px] font-extrabold text-body">
                         {formatMoney(order.total)}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <dt className="text-muted">
-                        عمولة المنصة ({toDigits((order.commissionRateBps ?? 0) / 100)}%)
+                        {t('bo.order.commission', {
+                          pct: formatCount((order.commissionRateBps ?? 0) / 100),
+                        })}
                       </dt>
                       <dd className="font-bold text-body">{formatMoney(order.commissionAmount)}</dd>
                     </div>
@@ -356,7 +376,7 @@ export function OrderScreen({ orderId }) {
                         {nameOf(item.name)}
                       </p>
                       <p className="mt-0.5 text-[10.5px] text-muted" dir="ltr">
-                        {item.sku} — {toDigits(item.quantity)} × {formatMoney(item.unitPrice)}
+                        {item.sku} — {formatCount(item.quantity)} × {formatMoney(item.unitPrice)}
                       </p>
                     </div>
                     <p className="shrink-0 font-head text-[12px] font-extrabold text-body">
@@ -369,7 +389,7 @@ export function OrderScreen({ orderId }) {
 
             {moves.length > 0 ? (
               <Panel
-                title="الخطوة اللي بعدها"
+                title={t('bo.order.next')}
                 hint={meta.hint}
                 action={<Truck className="h-4 w-4 text-muted" strokeWidth={2} aria-hidden="true" />}
               >
@@ -386,16 +406,16 @@ export function OrderScreen({ orderId }) {
                 </div>
               </Panel>
             ) : (
-              <Panel title="الخطوة اللي بعدها" hint={meta.hint}>
+              <Panel title={t('bo.order.next')} hint={meta.hint}>
                 <p className="flex items-center gap-2 text-[12.5px] text-muted">
                   <CircleCheck className="h-4 w-4 text-link-deep" strokeWidth={2.2} aria-hidden="true" />
-                  مفيش حركة مطلوبة منك على الطلب ده.
+                  {t('bo.order.nothingToDo')}
                 </p>
               </Panel>
             )}
 
             {order.timeline?.length ? (
-              <Panel title="اللي حصل في الطلب" hint="بالترتيب، من أول لحظة">
+              <Panel title={t('bo.order.history')} hint={t('bo.order.historyHint')}>
                 <ul className="flex flex-col">
                   {order.timeline.map((step, index) => {
                     // The first line is the customer placing the order, not a
@@ -410,11 +430,11 @@ export function OrderScreen({ orderId }) {
                         <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-pill bg-gold" />
                         <div className="min-w-0 flex-1">
                           <p className="font-head text-[12px] font-extrabold text-body">
-                            {placed ? 'العميل عمل الطلب' : orderStatus(step.to).label}
+                            {placed ? t('bo.order.placed') : orderStatus(step.to).label}
                             {placed ? null : (
                               <span className="text-[10.5px] font-bold text-muted">
                                 {' — '}
-                                {ACTOR[step.actorRole] ?? step.actorRole}
+                                {ACTOR[step.actorRole] ? t(ACTOR[step.actorRole]) : step.actorRole}
                               </span>
                             )}
                           </p>
