@@ -33,6 +33,7 @@ export function ProductGrid({
   onClearStore,
   onClearSearch,
   onOpen,
+  sort = null,
   total = 0,
   page = 1,
   pages = 1,
@@ -73,8 +74,10 @@ export function ProductGrid({
       ? `منتجات متجر ${store.name}`
       : category !== 'all'
         ? categoryLabel || 'منتجات القسم'
-        : 'مختارات لك';
-  const showSourceBadge = !needle && !store && category === 'all';
+        : sort === 'newest'
+          ? 'وصل حديثاً'
+          : 'مختارات لك';
+  const showSourceBadge = !needle && !store && category === 'all' && !sort;
 
   /* What to say when there is nothing to show. The word comes back to the
      customer, so they can see what was searched and change it. */

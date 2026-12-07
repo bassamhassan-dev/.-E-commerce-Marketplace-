@@ -113,6 +113,58 @@ function toCard(product, categories) {
  * shows what the server says belongs there, including products an unfiltered
  * first page would never have contained.
  */
+/** One product from an admin shelf -> the shape a product card renders. */
+function shelfProductToCard(product) {
+  return {
+    id: product.id,
+    slug: product.slug || product.id,
+    title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
+    cat: 'all',
+    catLabel: (product.store && product.store.name) || 'متجر',
+    store: product.store ? product.store.name : null,
+    img:
+      product.image && product.image.url ? product.image.url : '/img/p-headphones.jpg',
+    price: piastresToPounds(product.price && product.price.amount),
+    old: product.compareAtPrice ? piastresToPounds(product.compareAtPrice.amount) : null,
+    rating: null,
+    reviews: null,
+    badge: product.inStock === false ? 'نفدت الكمية' : null,
+    badgeKind: 'ink',
+    live: true,
+  };
+}
+
+/**
+ * The homepage shelves, as the admin wrote them.
+ *
+ * `GET /api/v1/merch` resolves each shelf's rule against the live catalogue and
+ * drops the ones that came back too thin, so the client paints exactly what the
+ * server says is there. A shelf carries its own title, its own products and the
+ * key that names its shape; nothing about it is fixed in a component.
+ */
+export async function loadSections() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const sections = await getJSON('/api/v1/merch', controller.signal);
+    if (!Array.isArray(sections)) return [];
+    return sections
+      .map((section) => ({
+        id: section.id,
+        key: section.key,
+        title: (section.title && (section.title.ar || section.title.en)) || 'مختارات',
+        products: (section.products || []).map(shelfProductToCard),
+      }))
+      .filter((section) => section.products.length > 1);
+  } catch {
+    // A shelf is decoration on top of the catalogue: if it does not load, the
+    // grid below is still the page.
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const PAGE_SIZE = 24;
 
 export async function loadGrid({ category, store, q, page = 1, sort } = {}) {
