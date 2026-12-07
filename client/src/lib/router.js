@@ -78,6 +78,17 @@ const ROUTES = [
     match: (path) => (path === '/seller/products' || path === '/seller/products/' ? {} : null),
   },
   {
+    name: 'admin-order',
+    match: (path) => {
+      const found = /^\/admin\/orders\/([^/]+)\/?$/.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  {
+    name: 'admin-orders',
+    match: (path) => (path === '/admin/orders' || path === '/admin/orders/' ? {} : null),
+  },
+  {
     name: 'seller-settings',
     match: (path) => (path === '/seller/settings' || path === '/seller/settings/' ? {} : null),
   },

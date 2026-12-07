@@ -94,6 +94,9 @@ export const trackingEventSchema = z.object({
 export const adminListOrdersSchema = z.object({
   query: z.object({
     status: z.enum(SELLER_ORDER_STATUS_VALUES).optional(),
+    // One shop at a time: the admin's desk asks "what is stuck at this store",
+    // and that is the question a status filter alone cannot answer.
+    store: objectId.optional(),
     paymentStatus: z
       .enum([
         'not_collected',

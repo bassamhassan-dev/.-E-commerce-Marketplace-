@@ -109,3 +109,19 @@ export const getSiteSettings = () =>
 
 export const saveSiteSettings = (blocks) =>
   request('/api/v1/admin/settings', { method: 'PUT', body: blocks }).then((data) => data.settings);
+
+/* The order desk: one row per seller order, because that is the unit that moves. */
+export const listAdminOrders = (params = {}) => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, value);
+  }
+  const query = search.toString();
+
+  return request(`/api/v1/admin/orders${query ? `?${query}` : ''}`);
+};
+
+export const loadAdminOrder = (id) =>
+  request(`/api/v1/admin/orders/${id}`).then((data) => data.order);
+
+export const listAdminStores = () => request('/api/v1/admin/stores?limit=100');

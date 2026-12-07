@@ -1107,10 +1107,11 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
     return { ...detail, order };
   }
 
-  async function listForAdmin({ status, paymentStatus, page, limit }) {
+  async function listForAdmin({ status, paymentStatus, store, page, limit }) {
     const query = {};
     if (status) query.status = status;
     if (paymentStatus) query.paymentStatus = paymentStatus;
+    if (store) query.store = store;
 
     const [sellerOrders, total] = await Promise.all([
       SellerOrder.find(query)

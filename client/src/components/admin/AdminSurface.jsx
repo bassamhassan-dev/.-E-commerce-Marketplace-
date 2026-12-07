@@ -1,3 +1,5 @@
+import { AdminOrderScreen } from './orders/AdminOrderScreen';
+import { AdminOrdersScreen } from './orders/AdminOrdersScreen';
 import { AdminGate } from './AdminGate';
 import { BrandWindowPanel } from './BrandWindowPanel';
 import { BlockEditor } from './BlockEditor';
@@ -19,7 +21,11 @@ import { SiteSettingsScreen } from './SiteSettingsScreen';
 export function AdminSurface({ route }) {
   return (
     <AdminGate>
-      {route.name === 'admin-settings' ? (
+      {route.name === 'admin-orders' ? (
+        <AdminOrdersScreen />
+      ) : route.name === 'admin-order' ? (
+        <AdminOrderScreen orderId={route.id} />
+      ) : route.name === 'admin-settings' ? (
         <SiteSettingsScreen />
       ) : route.name === 'admin-window' ? (
         <BrandWindowPanel />
