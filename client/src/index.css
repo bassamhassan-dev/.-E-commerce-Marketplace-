@@ -914,4 +914,12 @@ html[data-theme='light'] .front-board-text {
     max-height: calc(100% - 56px);
     max-width: 420px;
   }
+
+  /* The copy stands for the whole loop, so the closed frame is already a
+     composed group: the door on one side, the mark and the line on the other. */
+  .front-copy > div,
+  .front-copy .front-line {
+    opacity: 1;
+    transform: none;
+  }
 }
