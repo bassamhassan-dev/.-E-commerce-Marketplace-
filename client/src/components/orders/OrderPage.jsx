@@ -15,6 +15,7 @@ import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { ReviewBlock } from './ReviewBlock';
 import { StatusTrail } from './StatusTrail';
+import { imageUrl } from '../../lib/image';
 
 const TRACKING_LABEL = {
   picked_up: 'شركة الشحن استلمت الشحنة',
@@ -63,7 +64,7 @@ function SellerCard({ seller }) {
         {seller.items.map((item, index) => (
           <li key={`${item.sku}-${index}`} className="flex items-center gap-3 px-4 py-3">
             <img
-              src={item.image || '/img/p-headphones.jpg'}
+              src={imageUrl(item.image, 'thumb') || '/img/p-headphones.jpg'}
               alt=""
               width={56}
               height={56}

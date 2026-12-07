@@ -2,6 +2,7 @@ import { Package } from 'lucide-react';
 
 import { formatCount, formatMoney, nameOf, toArabicDigits } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
+import { imageUrl } from '../../../lib/image';
 
 /** What actually moved, by unit: a shop restocks what leaves, not what earns. */
 export function TopProductsCard({ rows, rangeDays }) {
@@ -22,7 +23,7 @@ export function TopProductsCard({ rows, rangeDays }) {
             <li key={row.sku} className="flex items-center gap-2.5">
               {row.image ? (
                 <img
-                  src={row.image}
+                  src={imageUrl(row.image, 'thumb')}
                   alt=""
                   className="h-9 w-9 shrink-0 rounded-sm border border-line object-cover"
                   loading="lazy"

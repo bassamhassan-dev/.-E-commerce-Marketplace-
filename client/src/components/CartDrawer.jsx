@@ -6,6 +6,7 @@ import { navigate } from '../lib/router';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
 import { Sheet, SheetCloseButton, SheetTitle } from './ui/sheet';
+import { imageUrl } from '../lib/image';
 
 /**
  * The cart drawer.
@@ -77,7 +78,7 @@ export function CartDrawer() {
                   )}
                 >
                   <img
-                    src={line.image}
+                    src={imageUrl(line.image, 'thumb')}
                     alt=""
                     width={64}
                     height={64}
