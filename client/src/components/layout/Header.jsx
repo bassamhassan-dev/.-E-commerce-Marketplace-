@@ -104,6 +104,10 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
       return;
     }
 
+    /* The typed text would otherwise stay in the box and filter the grid to
+       nothing the moment a category or a store is picked. */
+    onQueryChange('');
+
     if (item.type === 'product') {
       navigate('/product/' + encodeURIComponent(item.slug));
       return;
