@@ -1,3 +1,5 @@
+import { useCopy } from '../../../lib/copy';
+
 /**
  * What went wrong, in the panel that caused it.
  *
@@ -5,6 +7,8 @@
  * when there are details they are the reason it failed, so they are shown.
  */
 export function Problem({ error }) {
+  const t = useCopy();
+
   if (!error) return null;
 
   const details = error.details ?? [];
@@ -12,7 +16,7 @@ export function Problem({ error }) {
   return (
     <div className="rounded-sm border border-danger/35 bg-danger-tint px-3 py-2">
       <p className="text-[12px] font-bold leading-relaxed text-danger">
-        {error.message || 'حصلت مشكلة، جرّب تاني.'}
+        {error.message || t('bo.err.generic')}
       </p>
       {details.length ? (
         <ul className="mt-1 flex list-disc flex-col gap-0.5 ps-4">
