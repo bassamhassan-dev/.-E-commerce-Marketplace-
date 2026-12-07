@@ -32,6 +32,7 @@ export function createLedgerAdminRouter({ service }) {
     controller.recordCommissionPayment,
   );
 
+  router.get('/dues', controller.dues);
   router.get('/ledger/summary', controller.summary);
   router.get('/ledger', validate(listLedgerSchema), controller.list);
   router.post('/ledger/:id/reverse', validate(reverseEntrySchema), controller.reverse);

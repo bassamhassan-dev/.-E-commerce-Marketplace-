@@ -7,6 +7,7 @@ import { CodRemittance, REMITTANCE_STATUS } from './cod-remittance.model.js';
 import { CommissionPayment } from './commission-payment.model.js';
 import { CommissionRate } from './commission-rate.model.js';
 import { LEDGER_ACCOUNT, LEDGER_ENTRY_TYPE } from './ledger.accounts.js';
+import { buildDues } from './ledger.dues.js';
 import { LedgerEntry } from './ledger-entry.model.js';
 import { assertBalanced, balanceOf, commissionFor } from './ledger.rules.js';
 
@@ -535,6 +536,100 @@ export function createLedgerService({ defaultRateBps }) {
     return reversal;
   }
 
+  /**
+   * How much of the collection on each seller order has been mirrored back, so
+   * dues are not overstated.
+   *
+   * Only reversals of the collection count. A reversal is read by the entry it
+   * undid: a commission handed back is not money the buyer got back, and taking
+   * it off here would understate what the courier still holds.
+   */
+  async function refundedByOrder(sellerOrderIds) {
+    if (sellerOrderIds.length === 0) return new Map();
+
+    const reversals = await LedgerEntry.find({
+      sellerOrder: { $in: sellerOrderIds },
+      type: LEDGER_ENTRY_TYPE.REVERSAL,
+    })
+      .select('sellerOrder amount reversalOf')
+      .lean();
+
+    if (reversals.length === 0) return new Map();
+
+    const collections = await LedgerEntry.find({
+      _id: { $in: reversals.map((reversal) => reversal.reversalOf) },
+      type: LEDGER_ENTRY_TYPE.COD_COLLECTION,
+    })
+      .select('_id')
+      .lean();
+
+    const collectionIds = new Set(collections.map((entry) => String(entry._id)));
+    const totals = new Map();
+
+    for (const reversal of reversals) {
+      if (!collectionIds.has(String(reversal.reversalOf))) continue;
+
+      const key = String(reversal.sellerOrder);
+      totals.set(key, (totals.get(key) ?? 0) + reversal.amount);
+    }
+
+    return totals;
+  }
+
+  const DUES_STATUSES = [
+    PAYMENT_STATUS.COLLECTED,
+    PAYMENT_STATUS.REMITTED,
+    PAYMENT_STATUS.DISPUTED,
+  ];
+
+  /** What the courier chain still owes this seller, order by order and aged. */
+  async function duesFor({ seller }) {
+    const orders = await SellerOrder.find({ seller, paymentStatus: { $in: DUES_STATUSES } })
+      .select('number paymentStatus collectedAt collectedAmount')
+      .lean();
+
+    return buildDues({ orders, refunded: await refundedByOrder(orders.map((order) => order._id)) });
+  }
+
+  /** The same dues, per seller, for the admin who has to chase the couriers. */
+  async function duesBySeller() {
+    const orders = await SellerOrder.find({ paymentStatus: { $in: DUES_STATUSES } })
+      .select('seller number paymentStatus collectedAt collectedAmount')
+      .populate('seller', 'name email')
+      .lean();
+
+    const refunded = await refundedByOrder(orders.map((order) => order._id));
+    const bySeller = new Map();
+
+    for (const order of orders) {
+      const key = String(order.seller?._id ?? order.seller);
+
+      if (!bySeller.has(key)) bySeller.set(key, { seller: order.seller, orders: [] });
+      bySeller.get(key).orders.push(order);
+    }
+
+    const sellers = [...bySeller.entries()]
+      .map(([id, group]) => {
+        const dues = buildDues({ orders: group.orders, refunded });
+
+        return {
+          seller: {
+            id,
+            name: group.seller?.name ?? null,
+            email: group.seller?.email ?? null,
+          },
+          owedToSeller: dues.owedToSeller,
+          withCourier: dues.withCourier,
+          disputed: dues.disputed,
+          claimedBySeller: dues.claimedBySeller,
+          oldestAgeDays: dues.oldest?.ageDays ?? null,
+        };
+      })
+      .sort((left, right) => right.owedToSeller.amount - left.owedToSeller.amount);
+
+    return { sellers, totals: buildDues({ orders, refunded }) };
+  }
+
   async function list({ seller, type, page = 1, limit = 20 }) {
     const query = {};
     if (seller) query.seller = seller;
@@ -599,6 +694,8 @@ export function createLedgerService({ defaultRateBps }) {
     receivableFor,
     reverse,
     postRefundReversal,
+    duesFor,
+    duesBySeller,
     list,
     summary,
     sellerStatement,

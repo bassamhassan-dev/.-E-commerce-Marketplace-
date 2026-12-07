@@ -4,6 +4,7 @@ import { recordAuditEntry } from '../audit/audit-log.service.js';
 import {
   serializeCommissionPayment,
   serializeCommissionRate,
+  serializeDuesBySeller,
   serializeEntry,
   serializeRemittance,
 } from './ledger.serializer.js';
@@ -79,6 +80,13 @@ export function createLedgerAdminController(service) {
       });
 
       return sendSuccess(res, { entries: entries.map(serializeEntry) }, { meta });
+    }),
+
+    /** Every seller's outstanding cash with the couriers, largest and oldest first. */
+    dues: asyncHandler(async (req, res) => {
+      const dues = await service.duesBySeller();
+
+      return sendSuccess(res, { dues: serializeDuesBySeller(dues) });
     }),
 
     summary: asyncHandler(async (_req, res) => {

@@ -13,6 +13,7 @@ export function createLedgerSellerRouter({ service }) {
   router.use(requireAuth, requireRole(ROLES.SELLER));
 
   router.get('/ledger', controller.statement);
+  router.get('/dues', controller.dues);
   router.post(
     '/orders/:id/remittance',
     validate(recordRemittanceSchema),
