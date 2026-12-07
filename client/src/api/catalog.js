@@ -105,13 +105,18 @@ function toCard(product, categories) {
  * shows what the server says belongs there, including products an unfiltered
  * first page would never have contained.
  */
-export async function loadGrid({ category, store } = {}) {
+export async function loadGrid({ category, store, q } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const params = new URLSearchParams({ limit: '24', sort: 'newest' });
     if (category && category !== 'all') params.set('category', serverSlug(category));
     if (store) params.set('store', store);
+    // The search is the server's: it folds the Arabic letter forms, so a typed
+    // "كيبل" finds "كيبل USB-C" even when the word is spelled differently, and
+    // it looks past the first page. Sieving in the browser only ever searched
+    // the rows already loaded.
+    if (q && q.trim()) params.set('q', q.trim());
 
     const [products, tree] = await Promise.all([
       getJSON('/api/v1/products?' + params.toString(), controller.signal),
