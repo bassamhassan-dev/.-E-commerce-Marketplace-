@@ -1,6 +1,6 @@
 import { Boxes, PackageX, Store } from 'lucide-react';
 
-import { formatCount, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatCount, toArabicDigits } from '../../../lib/format';
 import { Empty, Panel } from './Panel';
 
 function Stat({ label, value, Icon, tone }) {
@@ -34,7 +34,7 @@ export function CatalogHealth({ catalog, stores }) {
   return (
     <Panel
       title="الكتالوج والمتاجر"
-      hint={`${formatCount(stores.active)} متجر شغّال من ${formatCount(stores.total)}`}
+      hint={`${arabicCount(stores.active, { one: 'متجر شغّال', two: 'متجرين شغالين', few: 'متاجر شغالة', many: 'متجر شغّال' })} من ${formatCount(stores.total)}`}
     >
       <div className="grid grid-cols-4 gap-3 max-[900px]:grid-cols-2">
         <Stat label="منتج منشور" value={catalog.published} Icon={Boxes} />
@@ -53,7 +53,7 @@ export function CatalogHealth({ catalog, stores }) {
           <Empty
             Icon={Store}
             title="كل المنتجات المنشورة ليها مخزون"
-            hint="مفيش منتج باقي فيه تلات قطع أو أقل."
+            hint="مفيش منتج باقي فيه ٣ قطع أو أقل."
           />
         ) : (
           <ul className="flex flex-wrap gap-1.5">

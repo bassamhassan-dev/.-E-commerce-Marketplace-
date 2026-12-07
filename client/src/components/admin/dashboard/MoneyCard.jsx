@@ -38,8 +38,8 @@ export function MoneyCard({ totals }) {
     },
     {
       key: 'receivable',
-      label: 'عمولة مستحقة على البائعين',
-      hint: 'مديونية المنصة عند البائعين',
+      label: 'عمولة مستحقة للمنصة',
+      hint: 'مديونية على البائعين، من الدفتر',
       value: totals.receivable,
       Icon: HandCoins,
       tone: 'link',

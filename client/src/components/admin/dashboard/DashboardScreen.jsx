@@ -134,7 +134,7 @@ export function DashboardScreen() {
           <KpiCard
             label={`مبيعات آخر ${toArabicDigits(days)} يوم`}
             value={formatMoney(data.totals.value, { compact: true })}
-            hint={`من ${formatCount(data.totals.orders)} طلب`}
+            hint={`من ${formatCount(data.totals.pricedOrders)} طلب`}
             Icon={TrendingUp}
             tone="link"
           />

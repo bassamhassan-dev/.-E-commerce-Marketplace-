@@ -14,11 +14,11 @@ function pointsFor(values) {
   const max = Math.max(...values, 1);
   const step = values.length > 1 ? plotWidth / (values.length - 1) : 0;
 
-  // Oldest on the right, newest on the left: the chart reads with the page,
-  // not against it, so a reader in Arabic meets today first.
+  // Oldest on the left, newest on the right, which is where a reader in
+  // Arabic starts: the last day of the period is the first thing met.
   return values.map((value, index) => ({
     value,
-    x: WIDTH - PAD.end - index * step,
+    x: PAD.start + index * step,
     y: PAD.top + plotHeight - (value / max) * plotHeight,
   }));
 }
@@ -69,8 +69,8 @@ export function TrendChart({ series, rangeDays }) {
 
   return (
     <Panel
-      title="آخر الفترة يوم بيوم"
-      hint={`آخر ${toArabicDigits(rangeDays)} يوم، الأحدث على الشمال`}
+      title="الحركة يوم بيوم"
+      hint={`آخر ${toArabicDigits(rangeDays)} يوم، الأحدث على اليمين`}
       action={
         <div
           role="group"
@@ -176,7 +176,7 @@ export function TrendChart({ series, rangeDays }) {
         ))}
 
         <text
-          x={WIDTH - PAD.end}
+          x={PAD.start}
           y={HEIGHT - 6}
           textAnchor="start"
           fontSize="10.5"
@@ -186,9 +186,9 @@ export function TrendChart({ series, rangeDays }) {
           {shortDay(series[0].date)}
         </text>
         <text
-          x={PAD.start}
+          x={WIDTH - PAD.end}
           y={HEIGHT - 6}
-          textAnchor="start"
+          textAnchor="end"
           fontSize="10.5"
           fontWeight="700"
           fill="var(--color-muted)"

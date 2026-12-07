@@ -119,4 +119,30 @@ describe('the admin dashboard', () => {
 
     await dashboard(app, admin.accessToken, '?days=3').expect(422);
   });
+  it('keeps the sales caption counting the same orders as the money', async () => {
+    const { app, mailer } = buildTestApp();
+    const store = await sellerWithProduct(app, mailer, { price: 100_000, stock: 5 });
+    const admin = await createAdmin(app);
+
+    const first = await readyCustomer(app, store);
+    const placed = await checkout(app, first.accessToken, {
+      addressId: first.addressId,
+    }).expect(201);
+    const second = await readyCustomer(app, store);
+    await checkout(app, second.accessToken, { addressId: second.addressId }).expect(201);
+
+    await transition(app, store.seller.accessToken, placed.body.data.order.sellers[0].id, {
+      to: 'cancelled',
+      reason: 'العميل غيّر رأيه',
+    }).expect(200);
+
+    const body = (await dashboard(app, admin.accessToken).expect(200)).body.data.dashboard;
+
+    // Two orders came in, one of them was cancelled: the count under the money
+    // has to be the one order the money is made of, or the two do not add up.
+    expect(body.totals.orders).toBe(2);
+    expect(body.totals.pricedOrders).toBe(1);
+    expect(body.totals.value).toMatchObject({ amount: 105_000, currency: 'EGP' });
+  });
+
 });

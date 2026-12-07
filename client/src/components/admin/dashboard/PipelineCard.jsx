@@ -1,4 +1,4 @@
-import { formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
 import { ORDER_FLOW, ORDER_OFF_FLOW, orderStatus } from '../../../lib/orderStatus';
 import { cn } from '../../../lib/utils';
 import { Empty, Panel } from './Panel';
@@ -36,7 +36,12 @@ export function PipelineCard({ pipeline, live, stalePending }) {
       title="الطلبات فين دلوقتي"
       hint={
         hasOrders
-          ? `${formatCount(live)} طلب لسه محتاج حركة`
+          ? arabicCount(live, {
+              one: 'طلب لسه محتاج حركة',
+              two: 'طلبين لسه محتاجين حركة',
+              few: 'طلبات لسه محتاجين حركة',
+              many: 'طلب لسه محتاج حركة',
+            })
           : 'مفيش طلبات مسجلة لسه'
       }
     >
@@ -97,7 +102,12 @@ export function PipelineCard({ pipeline, live, stalePending }) {
 
       {stalePending > 0 ? (
         <p className="mt-3 rounded-sm bg-gold-tint px-2.5 py-2 text-[11.5px] font-bold leading-relaxed text-gold-deep">
-          {formatCount(stalePending)} طلب مستني تأكيد أكتر من {toArabicDigits(24)} ساعة.
+          {arabicCount(stalePending, {
+            one: 'طلب مستني تأكيد',
+            two: 'طلبين مستنيين تأكيد',
+            few: 'طلبات مستنيين تأكيد',
+            many: 'طلب مستني تأكيد',
+          })} أكتر من {toArabicDigits(24)} ساعة.
         </p>
       ) : null}
     </Panel>

@@ -50,6 +50,7 @@ function fillDays(rows, { from, days }) {
     series.push({
       date,
       orders: row?.orders ?? 0,
+      priced: row?.priced ?? 0,
       value: row?.value ?? 0,
       commission: row?.commission ?? 0,
     });
@@ -107,6 +108,10 @@ export function createDashboardAdminService({ ledger }) {
           $group: {
             _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'UTC' } },
             orders: { $sum: 1 },
+            // The orders whose money is in `value`. A cancelled order still
+            // came in, but nothing of it was sold, and a count that included
+            // it would not explain the figure printed next to it.
+            priced: { $sum: { $cond: [{ $eq: ['$status', SELLER_ORDER_STATUS.CANCELLED] }, 0, 1] } },
             value: {
               $sum: { $cond: [{ $eq: ['$status', SELLER_ORDER_STATUS.CANCELLED] }, 0, '$total'] },
             },
@@ -127,7 +132,7 @@ export function createDashboardAdminService({ ledger }) {
       // ordered: the two are different questions, and mixing them hides a
       // courier who is late passing the money on.
       SellerOrder.aggregate([
-        { $match: { collectedAt: { $gte: from } } },
+        { $match: { collectedAt: { $gte: from }, collectedAmount: { $gt: 0 } } },
         { $group: { _id: null, orders: { $sum: 1 }, amount: { $sum: '$collectedAmount' } } },
       ]),
       Store.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
@@ -252,6 +257,7 @@ export function createDashboardAdminService({ ledger }) {
       today: { orders: today.orders, value: today.value },
       totals: {
         orders: trend.reduce((sum, day) => sum + day.orders, 0),
+        pricedOrders: trend.reduce((sum, day) => sum + day.priced, 0),
         value: trend.reduce((sum, day) => sum + day.value, 0),
         commission: trend.reduce((sum, day) => sum + day.commission, 0),
         collected: cashRows[0]?.amount ?? 0,
