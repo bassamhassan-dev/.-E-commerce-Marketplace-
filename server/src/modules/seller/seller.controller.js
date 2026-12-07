@@ -3,18 +3,33 @@ import { sendSuccess } from '../../shared/utils/response.js';
 import { serializeApplication, serializeStore } from './seller.serializer.js';
 
 export function createSellerController(service) {
+  // Only the admin routes may read the payout account number in full; every
+  // seller-facing response carries the masked form.
+  const sellerPayoutView = (profile) => ({
+    accountNumber: service.readPayoutAccountNumber(profile),
+  });
+
+  const adminPayoutView = (profile) => ({
+    revealAccountNumber: true,
+    accountNumber: service.readPayoutAccountNumber(profile),
+  });
+
   return {
     submitApplication: asyncHandler(async (req, res) => {
       const profile = await service.submitApplication({ user: req.user, data: req.body });
 
-      return sendSuccess(res, { application: serializeApplication(profile) }, { status: 201 });
+      return sendSuccess(
+        res,
+        { application: serializeApplication(profile, sellerPayoutView(profile)) },
+        { status: 201 },
+      );
     }),
 
     getMyApplication: asyncHandler(async (req, res) => {
       const { profile, store } = await service.getMyApplication({ user: req.user });
 
       return sendSuccess(res, {
-        application: serializeApplication(profile),
+        application: serializeApplication(profile, sellerPayoutView(profile)),
         store: serializeStore(store),
       });
     }),
@@ -22,7 +37,9 @@ export function createSellerController(service) {
     updateApplication: asyncHandler(async (req, res) => {
       const profile = await service.updateApplication({ user: req.user, data: req.body });
 
-      return sendSuccess(res, { application: serializeApplication(profile) });
+      return sendSuccess(res, {
+        application: serializeApplication(profile, sellerPayoutView(profile)),
+      });
     }),
 
     getStore: asyncHandler(async (req, res) => {
@@ -52,13 +69,19 @@ export function createSellerController(service) {
     listApplications: asyncHandler(async (req, res) => {
       const { items, meta } = await service.listApplications(req.query);
 
-      return sendSuccess(res, items.map(serializeApplication), { meta });
+      return sendSuccess(
+        res,
+        items.map((item) => serializeApplication(item, adminPayoutView(item))),
+        { meta },
+      );
     }),
 
     getApplication: asyncHandler(async (req, res) => {
       const profile = await service.getApplication({ applicationId: req.params.id });
 
-      return sendSuccess(res, { application: serializeApplication(profile) });
+      return sendSuccess(res, {
+        application: serializeApplication(profile, adminPayoutView(profile)),
+      });
     }),
 
     approveApplication: asyncHandler(async (req, res) => {
@@ -68,7 +91,7 @@ export function createSellerController(service) {
       });
 
       return sendSuccess(res, {
-        application: serializeApplication(profile),
+        application: serializeApplication(profile, adminPayoutView(profile)),
         store: serializeStore(store),
       });
     }),
@@ -80,7 +103,9 @@ export function createSellerController(service) {
         reason: req.body.reason,
       });
 
-      return sendSuccess(res, { application: serializeApplication(profile) });
+      return sendSuccess(res, {
+        application: serializeApplication(profile, adminPayoutView(profile)),
+      });
     }),
 
     requestInformation: asyncHandler(async (req, res) => {
@@ -90,7 +115,9 @@ export function createSellerController(service) {
         message: req.body.message,
       });
 
-      return sendSuccess(res, { application: serializeApplication(profile) });
+      return sendSuccess(res, {
+        application: serializeApplication(profile, adminPayoutView(profile)),
+      });
     }),
 
     listStores: asyncHandler(async (req, res) => {

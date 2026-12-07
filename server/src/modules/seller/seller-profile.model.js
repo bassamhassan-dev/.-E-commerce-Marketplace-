@@ -6,7 +6,9 @@ const payoutSchema = new mongoose.Schema(
   {
     type: { type: String, enum: ['wallet', 'bank'], required: true },
     accountName: { type: String, required: true, trim: true, maxlength: 80 },
-    accountNumber: { type: String, required: true, trim: true, maxlength: 34 },
+    // Holds the encrypted envelope (v1.<iv>.<tag>.<ciphertext>), never the
+    // number itself, so the length here is the envelope's, not the account's.
+    accountNumber: { type: String, required: true, trim: true, maxlength: 512 },
   },
   { _id: false },
 );

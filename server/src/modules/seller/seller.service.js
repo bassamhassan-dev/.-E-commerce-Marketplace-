@@ -27,7 +27,32 @@ function slugify(name) {
   return base.length >= 3 ? base : `store-${randomBytes(3).toString('hex')}`;
 }
 
-export function createSellerService({ logger }) {
+export function createSellerService({ logger, payoutEncryption }) {
+  /** The account number is encrypted before it ever reaches the database. */
+  function encryptPayoutMethod(payout) {
+    return { ...payout, accountNumber: payoutEncryption.encrypt(payout.accountNumber) };
+  }
+
+  /**
+   * The decrypted number, for the serializer to decide what may leave the API.
+   * A value that cannot be read (key rotated, tampered, or written before
+   * encryption existed) comes back as null and is logged, never as ciphertext.
+   */
+  function readPayoutAccountNumber(profile) {
+    const stored = profile?.payoutMethod?.accountNumber;
+    if (!stored) return null;
+
+    try {
+      return payoutEncryption.decrypt(stored);
+    } catch (error) {
+      logger.error(
+        { err: error, sellerProfileId: profile?._id ? String(profile._id) : null },
+        'the payout account number could not be decrypted',
+      );
+      return null;
+    }
+  }
+
   async function uniqueSlug(name) {
     const base = slugify(name);
 
@@ -57,7 +82,7 @@ export function createSellerService({ logger }) {
       storeSlug: await uniqueSlug(data.storeName),
       storeDescription: data.storeDescription,
       phone: data.phone,
-      payoutMethod: data.payoutMethod,
+      payoutMethod: encryptPayoutMethod(data.payoutMethod),
       termsAcceptedAt: new Date(),
       status: APPLICATION_STATUS.PENDING,
       submittedAt: new Date(),
@@ -90,7 +115,9 @@ export function createSellerService({ logger }) {
     if (data.storeName !== undefined) profile.storeName = data.storeName;
     if (data.storeDescription !== undefined) profile.storeDescription = data.storeDescription;
     if (data.phone !== undefined) profile.phone = data.phone;
-    if (data.payoutMethod !== undefined) profile.payoutMethod = data.payoutMethod;
+    if (data.payoutMethod !== undefined) {
+      profile.payoutMethod = encryptPayoutMethod(data.payoutMethod);
+    }
 
     if (resubmitting) {
       assertTransition(
@@ -398,6 +425,7 @@ export function createSellerService({ logger }) {
   }
 
   return {
+    readPayoutAccountNumber,
     submitApplication,
     getMyApplication,
     updateApplication,

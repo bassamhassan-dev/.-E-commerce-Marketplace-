@@ -1,10 +1,33 @@
+import { maskSecret } from '../../shared/utils/mask.js';
+
+/**
+ * The payout account number is encrypted at rest, so the caller hands the
+ * serializer the decrypted value and says whether this response may carry it.
+ * Only the admin route does. Everyone else gets `accountNumber: null` plus the
+ * masked form, so a screen that reads the field cannot show the real number by
+ * accident.
+ */
+function serializePayoutMethod(
+  payoutMethod,
+  { revealAccountNumber = false, accountNumber = null } = {},
+) {
+  if (!payoutMethod) return null;
+
+  return {
+    type: payoutMethod.type,
+    accountName: payoutMethod.accountName,
+    accountNumber: revealAccountNumber ? accountNumber : null,
+    accountNumberMasked: maskSecret(accountNumber),
+  };
+}
+
 function idOf(value) {
   if (value == null) return null;
   if (typeof value === 'object' && (value._id ?? value.id)) return String(value._id ?? value.id);
   return String(value);
 }
 
-export function serializeApplication(profile) {
+export function serializeApplication(profile, options = {}) {
   if (!profile) return null;
 
   const seller =
@@ -25,13 +48,7 @@ export function serializeApplication(profile) {
     storeSlug: profile.storeSlug,
     storeDescription: profile.storeDescription,
     phone: profile.phone,
-    payoutMethod: profile.payoutMethod
-      ? {
-          type: profile.payoutMethod.type,
-          accountName: profile.payoutMethod.accountName,
-          accountNumber: profile.payoutMethod.accountNumber,
-        }
-      : null,
+    payoutMethod: serializePayoutMethod(profile.payoutMethod, options),
     termsAcceptedAt: profile.termsAcceptedAt,
     submittedAt: profile.submittedAt,
     reviewedAt: profile.reviewedAt ?? null,

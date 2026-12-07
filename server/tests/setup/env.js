@@ -5,3 +5,5 @@ process.env.BCRYPT_ROUNDS ??= '4';
 process.env.LOG_LEVEL ??= 'silent';
 process.env.CLIENT_URL ??= 'http://localhost:5173';
 process.env.RATE_LIMIT_ENABLED ??= 'false';
+process.env.PAYOUT_ENCRYPTION_KEY ??=
+  '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';

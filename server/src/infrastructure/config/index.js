@@ -2,6 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
 
+import { parseEncryptionKey } from '../../shared/crypto/field-encryption.js';
+
 /**
  * Configuration is read once, validated at boot, and frozen.
  * If anything is missing or malformed the process refuses to start,
@@ -49,6 +51,20 @@ const envSchema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(30),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
+
+  // Required on purpose: without a key the payout account number would have to
+  // be stored as plain text, so the server refuses to start instead.
+  PAYOUT_ENCRYPTION_KEY: z
+    .string()
+    .min(1, 'PAYOUT_ENCRYPTION_KEY is required')
+    .refine((value) => {
+      try {
+        parseEncryptionKey(value);
+        return true;
+      } catch {
+        return false;
+      }
+    }, 'PAYOUT_ENCRYPTION_KEY must decode to 32 bytes (64 hex characters, or base64)'),
 
   COOKIE_DOMAIN: optionalString,
   COOKIE_SECURE: optionalBool,
@@ -110,6 +126,10 @@ function toConfig(values) {
         secure: values.COOKIE_SECURE ?? isProduction,
         domain: values.COOKIE_DOMAIN,
       },
+    },
+
+    payout: {
+      encryptionKey: values.PAYOUT_ENCRYPTION_KEY,
     },
 
     cors: {

@@ -4,6 +4,7 @@ import { ConfigError, loadConfig } from '../../src/infrastructure/config/index.j
 const minimalEnv = {
   MONGODB_URI: 'mongodb://127.0.0.1:27017/marketplace',
   JWT_ACCESS_SECRET: 'a'.repeat(40),
+  PAYOUT_ENCRYPTION_KEY: '0123456789abcdef'.repeat(4),
 };
 
 describe('config', () => {
@@ -18,6 +19,21 @@ describe('config', () => {
     expect(error).toBeInstanceOf(ConfigError);
     expect(error.issues.join('\n')).toContain('MONGODB_URI');
     expect(error.issues.join('\n')).toContain('JWT_ACCESS_SECRET');
+    expect(error.issues.join('\n')).toContain('PAYOUT_ENCRYPTION_KEY');
+  });
+
+  it('refuses to start without a payout encryption key', () => {
+    const withoutKey = { ...minimalEnv };
+    delete withoutKey.PAYOUT_ENCRYPTION_KEY;
+
+    expect(() => loadConfig(withoutKey)).toThrow(ConfigError);
+    expect(() => loadConfig({ ...minimalEnv, PAYOUT_ENCRYPTION_KEY: '' })).toThrow(ConfigError);
+  });
+
+  it('refuses a payout encryption key that is not 32 bytes', () => {
+    expect(() => loadConfig({ ...minimalEnv, PAYOUT_ENCRYPTION_KEY: '0123456789abcdef' })).toThrow(
+      ConfigError,
+    );
   });
 
   it('rejects an access-token secret that is too short', () => {

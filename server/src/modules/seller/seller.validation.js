@@ -12,7 +12,14 @@ const phone = z
 const payoutMethod = z.object({
   type: z.enum(['wallet', 'bank']),
   accountName: z.string().trim().min(2).max(80),
-  accountNumber: z.string().trim().min(6).max(34),
+  // Digits, letters and separators only: an IBAN is alphanumeric, but a masked
+  // value coming back from a screen ("••••5678") must never be saved as one.
+  accountNumber: z
+    .string()
+    .trim()
+    .min(6)
+    .max(34)
+    .regex(/^[A-Za-z0-9 -]+$/, 'Enter the account number as digits or letters, no symbols'),
 });
 
 const storeName = z.string().trim().min(3, 'Store name must be at least 3 characters').max(60);
