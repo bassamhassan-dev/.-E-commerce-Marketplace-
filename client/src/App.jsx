@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { BRAND } from './brand';
-import { loadBrandWindow, loadGridUpTo, loadPromos, loadSections } from './api/catalog';
+import { loadBrandWindow, loadGridUpTo, loadPromos, loadSections, loadStrip } from './api/catalog';
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
 import { BrandWindow } from './components/home/BrandWindow';
@@ -13,6 +13,7 @@ import { SectionRow } from './components/home/SectionRow';
 import { StoreCards } from './components/home/StoreCards';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
+import { TickerStrip } from './components/layout/TickerStrip';
 import { Header } from './components/layout/Header';
 import { SignInPage } from './components/auth/SignInPage';
 import { AdminGate } from './components/admin/AdminGate';
@@ -70,6 +71,7 @@ export default function App() {
   const [sections, setSections] = useState([]);
   const [brandWindow, setBrandWindow] = useState(null);
   const [promos, setPromos] = useState(null);
+  const [strip, setStrip] = useState(null);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
   const [grid, setGrid] = useState({
     items: [],
@@ -109,6 +111,9 @@ export default function App() {
     });
     loadPromos().then((next) => {
       if (alive && next) setPromos(next);
+    });
+    loadStrip().then((next) => {
+      if (alive) setStrip(next);
     });
     return () => {
       alive = false;
@@ -309,6 +314,7 @@ export default function App() {
         <SignInPage next={searchParam('next') || '/'} />
       ) : route.name === 'home' ? (
         <main>
+          {strip ? <TickerStrip products={strip.products} counts={strip.counts} /> : null}
           <HeroSlider />
           {/* The shelves, in the admin's own order, each drawn in the shape its
               kind asks for. Nothing here decides what a shelf is or where it

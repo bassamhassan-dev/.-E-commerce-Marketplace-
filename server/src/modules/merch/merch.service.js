@@ -670,6 +670,29 @@ export function createMerchService({ logger, imageStorage }) {
     };
   }
 
+  /**
+   * The strip: what is newest in the catalogue, and how much of it there is.
+   *
+   * Every number here is counted at request time, and nothing in it is an
+   * event: no "someone just bought", no visitors, no stock warnings. It is a
+   * sign on the wall, not a live feed, so it can only say things that stay true
+   * while the catalogue says them.
+   */
+  async function strip({ limit = 8 } = {}) {
+    const filter = await publicProductFilter();
+
+    const [products, productCount, storeCount] = await Promise.all([
+      Product.find(filter)
+        .sort({ publishedAt: -1, createdAt: -1 })
+        .limit(clamp(limit, 4, 12))
+        .select('slug name images'),
+      Product.countDocuments(filter),
+      Store.countDocuments({ status: STORE_STATUS.ACTIVE }),
+    ]);
+
+    return { products, counts: { products: productCount, stores: storeCount } };
+  }
+
   /** The admin's side of it: the switch and the line, and nothing else. */
   async function saveBrandWindow({ admin, data }) {
     const update = {};
@@ -698,6 +721,7 @@ export function createMerchService({ logger, imageStorage }) {
     sections,
     brandWindow,
     saveBrandWindow,
+    strip,
     listPromos,
     createPromo,
     updatePromo,
