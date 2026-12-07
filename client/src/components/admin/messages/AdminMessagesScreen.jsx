@@ -7,29 +7,30 @@ import {
   updateAdminMessage,
   updateAdminReview,
 } from '../../../api/admin';
-import { timeAgo } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, timeAgo } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { AdminLayout } from '../AdminLayout';
 
 const TABS = [
-  { key: 'messages', label: 'الرسائل', hint: 'كل اللي الناس كتبته للموقع' },
-  { key: 'suggestions', label: 'الاقتراحات', hint: 'الاقتراحات لوحدها' },
-  { key: 'reviews', label: 'التقييمات', hint: 'تقييمات الطلبات، وإخفاء اللي مالوش لازمة' },
+  { key: 'messages', label: 'bo.ad.msg.tabMessages', hint: 'bo.ad.msg.tabMessagesHint' },
+  { key: 'suggestions', label: 'bo.ad.msg.tabSuggestions', hint: 'bo.ad.msg.tabSuggestionsHint' },
+  { key: 'reviews', label: 'bo.ad.msg.tabReviews', hint: 'bo.ad.msg.tabReviewsHint' },
 ];
 
 const TYPE_LABEL = {
-  suggestion: 'اقتراح',
-  complaint: 'شكوى',
-  bug: 'مشكلة',
-  other: 'كلام تاني',
+  suggestion: 'bo.ad.msg.typeSuggestion',
+  complaint: 'bo.ad.msg.typeComplaint',
+  bug: 'bo.ad.msg.typeBug',
+  other: 'bo.ad.msg.typeOther',
 };
 
 const MESSAGE_STATUS = {
-  new: 'جديد',
-  read: 'اتقرا',
-  resolved: 'اتحل',
+  new: 'bo.ad.msg.statusNew',
+  read: 'bo.ad.msg.statusRead',
+  resolved: 'bo.ad.msg.statusResolved',
 };
 
 /**
@@ -41,6 +42,7 @@ const MESSAGE_STATUS = {
  * reason attached, never a delete, so the desk can put it back.
  */
 export function AdminMessagesScreen() {
+  const t = useCopy();
   const [tab, setTab] = useState('messages');
   const [messages, setMessages] = useState([]);
   const [reviews, setReviews] = useState([]);
@@ -109,11 +111,11 @@ export function AdminMessagesScreen() {
   return (
     <AdminLayout
       current="messages"
-      title="الرسائل والتقييمات"
-      subtitle="كل اللي الناس بتقوله للموقع، في مكان واحد: الرسائل والاقتراحات وتقييمات الطلبات."
+      title={t('bo.ad.msg.title')}
+      subtitle={t('bo.ad.msg.subtitle')}
       action={
         <Button type="button" size="sm" variant="outline" onClick={load}>
-          تحديث
+          {t('bo.ad.msg.refresh')}
         </Button>
       }
     >
@@ -126,14 +128,14 @@ export function AdminMessagesScreen() {
             variant={row.key === tab ? 'default' : 'outline'}
             onClick={() => setTab(row.key)}
           >
-            {row.label}
+            {t(row.label)}
           </Button>
         ))}
       </div>
 
       {error ? (
         <Panel>
-          <Empty Icon={Inbox} title="مش راضية تيجي" hint={error.message || 'جرّب تحديث تاني.'} />
+          <Empty Icon={Inbox} title={t('bo.ad.msg.loadError')} hint={error.message || t('bo.ad.msg.loadErrorHint')} />
         </Panel>
       ) : loading ? (
         <div className="grid gap-3">
@@ -152,20 +154,22 @@ export function AdminMessagesScreen() {
             setReason('');
           }}
           onModerate={moderate}
-          hint={active?.hint}
+          hint={active ? t(active.hint) : null}
         />
       ) : (
-        <MessagesPanel rows={messages} busy={busy} onStatus={setMessageStatus} hint={active?.hint} />
+        <MessagesPanel rows={messages} busy={busy} onStatus={setMessageStatus} hint={active ? t(active.hint) : null} />
       )}
     </AdminLayout>
   );
 }
 
 function MessagesPanel({ rows, busy, onStatus, hint }) {
+  const t = useCopy();
+
   return (
-    <Panel title="الرسائل" hint={hint}>
+    <Panel title={t('bo.ad.msg.tabMessages')} hint={hint}>
       {rows.length === 0 ? (
-        <Empty Icon={Inbox} title="مفيش رسائل" hint="لسه محدش كتب حاجة للموقع." />
+        <Empty Icon={Inbox} title={t('bo.ad.msg.emptyTitle')} hint={t('bo.ad.msg.emptyHint')} />
       ) : (
         <div className="grid gap-2">
           {rows.map((row) => (
@@ -173,14 +177,14 @@ function MessagesPanel({ rows, busy, onStatus, hint }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-link-tint px-2 py-0.5 text-[11px] font-bold text-gold-deep">
-                    {TYPE_LABEL[row.type] ?? row.type}
+                    {TYPE_LABEL[row.type] ? t(TYPE_LABEL[row.type]) : row.type}
                   </span>
                   <span className="text-[12.5px] font-bold text-body">{row.name || row.email}</span>
                   {row.name ? <span className="text-[11.5px] text-muted">{row.email}</span> : null}
                   <span className="text-[11.5px] text-muted">{timeAgo(row.createdAt)}</span>
                 </div>
                 <span className="text-[11.5px] text-muted">
-                  {MESSAGE_STATUS[row.status] ?? row.status}
+                  {MESSAGE_STATUS[row.status] ? t(MESSAGE_STATUS[row.status]) : row.status}
                 </span>
               </div>
 
@@ -198,7 +202,7 @@ function MessagesPanel({ rows, busy, onStatus, hint }) {
                   disabled={busy === row.id || row.status !== 'new'}
                   onClick={() => onStatus(row, 'read')}
                 >
-                  اتقرا
+                  {t('bo.ad.msg.markRead')}
                 </Button>
                 <Button
                   type="button"
@@ -206,7 +210,7 @@ function MessagesPanel({ rows, busy, onStatus, hint }) {
                   disabled={busy === row.id || row.status === 'resolved'}
                   onClick={() => onStatus(row, 'resolved')}
                 >
-                  اتحل
+                  {t('bo.ad.msg.markResolved')}
                 </Button>
               </div>
             </article>
@@ -218,17 +222,19 @@ function MessagesPanel({ rows, busy, onStatus, hint }) {
 }
 
 function ReviewsPanel({ rows, busy, reason, reasonFor, onReason, onOpenReason, onModerate, hint }) {
+  const t = useCopy();
+
   return (
-    <Panel title="التقييمات" hint={hint}>
+    <Panel title={t('bo.ad.msg.tabReviews')} hint={hint}>
       {rows.length === 0 ? (
-        <Empty Icon={Star} title="مفيش تقييمات" hint="لسه محدش قيّم طلب." />
+        <Empty Icon={Star} title={t('bo.ad.msg.reviewsEmptyTitle')} hint={t('bo.ad.msg.reviewsEmptyHint')} />
       ) : (
         <div className="grid gap-2">
           {rows.map((row) => (
             <article key={row.id} className="rounded-sm border border-line bg-surface2 px-3 py-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex items-center gap-0.5" aria-label={`${row.rating} من ٥`}>
+                  <span className="flex items-center gap-0.5" aria-label={t('bo.ad.msg.ratingAria', { n: formatCount(row.rating) })}>
                     {Array.from({ length: row.rating }, (_, index) => (
                       <Star
                         key={index}
@@ -238,23 +244,25 @@ function ReviewsPanel({ rows, busy, reason, reasonFor, onReason, onOpenReason, o
                       />
                     ))}
                   </span>
-                  <span className="text-[12.5px] font-bold text-body">{row.author || 'عميل دكان'}</span>
+                  <span className="text-[12.5px] font-bold text-body">{row.author || t('bo.ad.msg.customer')}</span>
                   <span className="font-latin text-[11.5px] text-muted">{row.orderNumber}</span>
                   <span className="text-[11.5px] text-muted">{timeAgo(row.createdAt)}</span>
                 </div>
                 <span className="text-[11.5px] text-muted">
-                  {row.status === 'hidden' ? 'مخفي' : 'ظاهر'}
+                  {row.status === 'hidden' ? t('bo.ad.msg.hidden') : t('bo.ad.msg.visible')}
                 </span>
               </div>
 
               {row.comment ? (
                 <p className="mt-2 text-[13px] leading-relaxed text-body">{row.comment}</p>
               ) : (
-                <p className="mt-2 text-[12.5px] text-muted">تقييم من غير كلام.</p>
+                <p className="mt-2 text-[12.5px] text-muted">{t('bo.ad.msg.noWords')}</p>
               )}
 
               <p className="mt-1 text-[11.5px] text-muted">
-                {[row.storeNames?.join('، '), row.products?.join('، ')].filter(Boolean).join(' · ') ||
+                {[row.storeNames?.join(t('bo.ad.msg.join')), row.products?.join(t('bo.ad.msg.join'))]
+                  .filter(Boolean)
+                  .join(' · ') ||
                   '—'}
               </p>
 
@@ -262,7 +270,7 @@ function ReviewsPanel({ rows, busy, reason, reasonFor, onReason, onOpenReason, o
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {row.hiddenReason ? (
                     <span className="text-[11.5px] text-muted">
-                      اتخفي لأن: {row.hiddenReason}
+                      {t('bo.ad.msg.hiddenBecause', { reason: row.hiddenReason })}
                     </span>
                   ) : null}
                   <Button
@@ -271,14 +279,14 @@ function ReviewsPanel({ rows, busy, reason, reasonFor, onReason, onOpenReason, o
                     disabled={busy === row.id}
                     onClick={() => onModerate(row, 'published')}
                   >
-                    رجّعه
+                    {t('bo.ad.msg.restore')}
                   </Button>
                 </div>
               ) : reasonFor === row.id ? (
                 <div className="mt-2 grid gap-2">
                   <input
                     className="w-full rounded-sm border border-line bg-surface px-3 py-2 text-[13px] text-body"
-                    placeholder="اكتب سبب الإخفاء"
+                    placeholder={t('bo.ad.msg.reasonPlaceholder')}
                     value={reason}
                     onChange={(event) => onReason(event.target.value)}
                   />
@@ -289,17 +297,17 @@ function ReviewsPanel({ rows, busy, reason, reasonFor, onReason, onOpenReason, o
                       disabled={busy === row.id || reason.trim().length < 3}
                       onClick={() => onModerate(row, 'hidden')}
                     >
-                      احفظ الإخفاء
+                      {t('bo.ad.msg.saveHide')}
                     </Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => onOpenReason('')}>
-                      إلغاء
+                      {t('bo.ad.msg.cancel')}
                     </Button>
                   </div>
                 </div>
               ) : (
                 <div className="mt-2">
                   <Button type="button" size="sm" variant="outline" onClick={() => onOpenReason(row.id)}>
-                    اخفِ التقييم
+                    {t('bo.ad.msg.hideReview')}
                   </Button>
                 </div>
               )}
