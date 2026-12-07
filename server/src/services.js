@@ -2,16 +2,19 @@ import { createAddressService } from './modules/address/address.service.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createCartService } from './modules/cart/cart.service.js';
 import { createCategoryService } from './modules/category/category.service.js';
+import { createFeedbackService } from './modules/feedback/feedback.service.js';
 import { createDashboardAdminService } from './modules/dashboard/dashboard.admin.service.js';
 import { createDashboardSellerService } from './modules/dashboard/dashboard.seller.service.js';
 import { createInventoryService } from './modules/inventory/inventory.service.js';
 import { createLedgerService } from './modules/ledger/ledger.service.js';
 import { createMerchService } from './modules/merch/merch.service.js';
+import { createNotificationService } from './modules/notification/notification.service.js';
 import { createOrderService } from './modules/order/order.service.js';
 import { createImageStorage } from './modules/product/image.storage.js';
 import { Product } from './modules/product/product.model.js';
 import { createProductService } from './modules/product/product.service.js';
 import { createReturnService } from './modules/return/return.service.js';
+import { createReviewService } from './modules/review/review.service.js';
 import { createSearchService } from './modules/search/search.service.js';
 import { createSellerService } from './modules/seller/seller.service.js';
 import { createFieldEncryptor } from './shared/crypto/field-encryption.js';
@@ -25,6 +28,10 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
   const inventory = createInventoryService();
   const imageStorage = createImageStorage({ config, logger });
   const ledger = createLedgerService({ defaultRateBps: config.commission.defaultRateBps });
+  // The notifier is built before the order service because the order is what
+  // writes a notification: the row is created in the same transaction as the
+  // status it describes, and the email is sent after it commits.
+  const notifications = createNotificationService({ logger, mailer });
   const seller = createSellerService({ logger, payoutEncryption, ledger });
 
   return {
@@ -37,11 +44,14 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     product: createProductService({ logger, inventory, imageStorage }),
     address: createAddressService(),
     cart: createCartService(),
-    order: createOrderService({ inventory, ledger }),
+    order: createOrderService({ inventory, ledger, notifier: notifications }),
     return: createReturnService({ ledger }),
     search: createSearchService(),
     merch: createMerchService({ logger, imageStorage }),
     ledger,
+    review: createReviewService(),
+    notification: notifications,
+    feedback: createFeedbackService(),
     // The dashboards read across every module, so they are wired here with the
     // services they ask rather than reaching for models on their own.
     dashboardAdmin: createDashboardAdminService({ ledger }),

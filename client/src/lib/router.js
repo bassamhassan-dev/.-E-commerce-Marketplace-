@@ -24,6 +24,7 @@ import { useEffect, useState } from 'react';
 export const HOME = '/';
 
 const ADMIN_PROMOS = /^\/admin\/promos(?:\/([^/]+))?\/?$/;
+const ORDER_DETAIL = /^\/orders\/([^/]+)\/?$/;
 const ADMIN_BLOCKS = /^\/admin\/merch\/blocks(?:\/([^/]+))?\/?$/;
 
 /** /admin/promos, /admin/promos/new, /admin/promos/<id>: the same three shapes twice. */
@@ -46,6 +47,14 @@ const ROUTES = [
       path === '/admin' || path === '/admin/' || path === '/admin/dashboard' ? {} : null,
   },
   {
+    name: 'order',
+    match: (path) => {
+      const found = ORDER_DETAIL.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  { name: 'orders', match: (path) => (path === '/orders' || path === '/orders/' ? {} : null) },
+  {
     name: 'product',
     match: (path) => {
       const found = /^\/product\/([^/]+)\/?$/.exec(path);
@@ -61,6 +70,14 @@ const ROUTES = [
 
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
+}
+
+export function ordersPath() {
+  return '/orders';
+}
+
+export function orderPath(id) {
+  return '/orders/' + encodeURIComponent(String(id));
 }
 
 export function productPath(slug) {

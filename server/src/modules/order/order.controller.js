@@ -1,6 +1,8 @@
 import { AppError } from '../../shared/errors/app-error.js';
 import { asyncHandler } from '../../shared/utils/async-handler.js';
 import { sendSuccess } from '../../shared/utils/response.js';
+import { serializeOwnReview } from '../review/review.serializer.js';
+import { SELLER_ORDER_STATUS } from './order.states.js';
 import {
   serializeOrder,
   serializeOrderSummary,
@@ -28,11 +30,28 @@ function idempotencyKeyFrom(req) {
   return key;
 }
 
-export function withTimeline(detail) {
-  return { ...serializeOrder(detail), timeline: serializeTimeline(detail.transitions) };
+/**
+ * The order with its timeline, and - when the review service is asked - the
+ * buyer's review of it.
+ *
+ * `review` is left undefined by callers that have no business seeing it (the
+ * seller's and the admin's order screens), so their payload does not grow a
+ * field they do not use.
+ */
+export function withTimeline(detail, review) {
+  const payload = { ...serializeOrder(detail), timeline: serializeTimeline(detail.transitions) };
+
+  if (review === undefined) return payload;
+
+  return {
+    ...payload,
+    review: serializeOwnReview(review),
+    // One review per order, and only after every part of it has arrived.
+    reviewable: payload.status === SELLER_ORDER_STATUS.DELIVERED && !review,
+  };
 }
 
-export function createOrderController(service) {
+export function createOrderController(service, reviews) {
   return {
     checkout: asyncHandler(async (req, res) => {
       const { order, replayed } = await service.checkout({
@@ -62,13 +81,31 @@ export function createOrderController(service) {
         limit: req.query.limit,
       });
 
-      return sendSuccess(res, { orders: orders.map(serializeOrderSummary) }, { meta });
+      const reviewMap = await reviews.forOrders({
+        customer: req.user,
+        orderIds: orders.map((row) => row.order._id),
+      });
+
+      return sendSuccess(
+        res,
+        {
+          orders: orders.map((row) => ({
+            ...serializeOrderSummary(row),
+            reviewed: reviewMap.has(String(row.order._id)),
+          })),
+        },
+        { meta },
+      );
     }),
 
     get: asyncHandler(async (req, res) => {
       const detail = await service.getMine({ user: req.user, orderId: req.params.id });
+      const review = await reviews.forOrder({
+        customer: req.user,
+        orderId: detail.order._id,
+      });
 
-      return sendSuccess(res, { order: withTimeline(detail) });
+      return sendSuccess(res, { order: withTimeline(detail, review) });
     }),
 
     cancel: asyncHandler(async (req, res) => {
@@ -77,8 +114,12 @@ export function createOrderController(service) {
         orderId: req.params.id,
         reason: req.body.reason,
       });
+      const review = await reviews.forOrder({
+        customer: req.user,
+        orderId: detail.order._id,
+      });
 
-      return sendSuccess(res, { order: withTimeline(detail) });
+      return sendSuccess(res, { order: withTimeline(detail, review) });
     }),
   };
 }
