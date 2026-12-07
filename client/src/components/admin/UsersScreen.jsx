@@ -34,10 +34,19 @@ const MESSAGES = {
   SELF_TARGET_FORBIDDEN: 'مش مسموح تعمل ده على حسابك إنت',
   LAST_ADMIN: 'ده آخر مشرف في السوق، لازم يفضل مشرف',
   USER_HAS_OPEN_ORDERS: 'الحساب ده لسه عليه طلبات مفتوحة، أوقفه بدل ما تمسحه',
-  ACCOUNT_DELETED: 'الحساب ده متمسوح خلاص',
+  ACCOUNT_DELETED: 'الحساب ده اتمسح خلاص',
 };
 
 const messageFor = (problem) => MESSAGES[problem?.code] ?? adminMessage(problem);
+
+/** Arabic counts three to ten with a plural, and eleven up with the singular. */
+function accountsText(count) {
+  if (count === 1) return 'حساب واحد في آخر تحميل.';
+  if (count === 2) return 'حسابان في آخر تحميل.';
+  if (count >= 3 && count <= 10) return `${toArabicDigits(count)} حسابات في آخر تحميل.`;
+
+  return `${toArabicDigits(count)} حسابًا في آخر تحميل.`;
+}
 
 const STATUS_BADGE = {
   active: { kind: 'tint', label: 'نشط' },
@@ -59,6 +68,8 @@ export function UsersScreen() {
   const [status, setStatus] = useState('all');
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(null);
+  const [suspending, setSuspending] = useState(null);
+  const [reason, setReason] = useState('');
   const toast = useToast();
 
   const load = useCallback(() => {
@@ -81,6 +92,12 @@ export function UsersScreen() {
     return row.name.toLowerCase().includes(term) || row.email.toLowerCase().includes(term);
   });
 
+  function askSuspend(row) {
+    setConfirming(null);
+    setSuspending(row.id);
+    setReason('');
+  }
+
   async function act(work, done) {
     setBusy(true);
     try {
@@ -92,6 +109,8 @@ export function UsersScreen() {
     } finally {
       setBusy(false);
       setConfirming(null);
+      setSuspending(null);
+      setReason('');
     }
   }
 
@@ -99,7 +118,7 @@ export function UsersScreen() {
     <AdminLayout
       current="users"
       title="الحسابات"
-      subtitle="كل حساب في السوق: دوره وحالته. الإيقاف بيتمسح بيه دخوله ومتجره، والمسح بيسيب الطلبات زي ما هي."
+      subtitle="كل حساب في السوق: دوره وحالته. الإيقاف بيمنعه من الدخول ومتجره بيقف، والمسح بيسيب الطلبات زي ما هي."
     >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="w-full max-w-[320px]">
@@ -129,6 +148,40 @@ export function UsersScreen() {
         </div>
       ) : null}
 
+      {suspending ? (
+        <section className="mb-3 rounded-md border border-line bg-surface2 p-3.5">
+          <p className="font-head text-[13px] font-extrabold text-body">
+            إيقاف {rows.find((row) => row.id === suspending)?.name}
+          </p>
+          <p className="mt-1 text-[11.5px] text-muted">
+            هيتمنع من الدخول، ومتجره هيقف لحد ما ترجّعه. السبب اختياري وبيظهر في القائمة.
+          </p>
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <Field
+              id="reason"
+              className="min-w-[220px] flex-1"
+              label="سبب الإيقاف"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="اختياري"
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={busy}
+              onClick={() =>
+                act(() => suspendUser(suspending, reason.trim() || undefined), 'الحساب اتوقف')
+              }
+            >
+              تأكيد الإيقاف
+            </Button>
+            <Button type="button" variant="quiet" size="sm" onClick={() => setSuspending(null)}>
+              إلغاء
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
       {visible.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {visible.map((row) => {
@@ -141,7 +194,7 @@ export function UsersScreen() {
               >
                 <div className="min-w-[170px] flex-1">
                   <p className="font-head text-[13.5px] font-extrabold text-body">{row.name}</p>
-                  <p className="mt-0.5 text-[11.5px] text-muted" dir="ltr">
+                  <p className="mt-0.5 break-all text-[11.5px] text-muted" dir="ltr">
                     {row.email}
                   </p>
                   {row.suspensionReason ? (
@@ -189,7 +242,7 @@ export function UsersScreen() {
                       variant="outline"
                       size="sm"
                       disabled={busy}
-                      onClick={() => act(() => suspendUser(row.id), 'الحساب اتوقف')}
+                      onClick={() => askSuspend(row)}
                     >
                       إيقاف
                     </Button>
@@ -233,9 +286,7 @@ export function UsersScreen() {
       ) : null}
 
       {rows !== null ? (
-        <p className="mt-3 text-[11.5px] text-muted">
-          {toArabicDigits(rows.length)} حساب في آخر تحميل.
-        </p>
+        <p className="mt-3 text-[11.5px] text-muted">{accountsText(rows.length)}</p>
       ) : null}
     </AdminLayout>
   );

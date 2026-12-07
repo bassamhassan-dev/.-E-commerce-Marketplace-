@@ -44,10 +44,28 @@ function dayText(value) {
   );
 }
 
+/** An amount and its currency are one word to the eye, so they never split. */
+const kept = (text) => text.replace(/ /g, '\u00A0');
+
 function valueText(coupon) {
   return coupon.type === 'percentage'
     ? `${toArabicDigits(coupon.value)}٪`
-    : moneyFromMinor(coupon.value);
+    : kept(moneyFromMinor(coupon.value));
+}
+
+/**
+ * What the code is doing right now. The switch and the window are two different
+ * facts, and an admin should not have to read dates to see that a coupon is
+ * finished or has not opened yet.
+ */
+function stateOf(coupon) {
+  if (!coupon.active) return { label: 'موقوف', kind: 'muted' };
+
+  const now = Date.now();
+  if (now > new Date(coupon.expiresAt).getTime()) return { label: 'منتهي', kind: 'muted' };
+  if (now < new Date(coupon.startsAt).getTime()) return { label: 'لسه ما بدأش', kind: 'gold' };
+
+  return { label: 'مفعّل', kind: 'tint' };
 }
 
 function formFrom(coupon) {
@@ -297,13 +315,15 @@ export function CouponScreen() {
                   {row.code}
                 </p>
                 <p className="mt-0.5 text-[11.5px] text-muted">
-                  {row.type === 'percentage' ? 'خصم نسبة' : 'خصم مبلغ'} · {valueText(row)}
-                  {row.minOrderTotal?.amount ? ` · أقل طلب ${moneyFromMinor(row.minOrderTotal)}` : ''}
+                  {`خصم ${valueText(row)}`}
+                  {row.minOrderTotal?.amount
+                    ? ` · ${kept(`أقل طلب ${moneyFromMinor(row.minOrderTotal)}`)}`
+                    : ''}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Badge kind={row.active ? 'tint' : 'muted'}>{row.active ? 'مفعّل' : 'موقوف'}</Badge>
+                <Badge kind={stateOf(row).kind}>{stateOf(row).label}</Badge>
                 <Badge kind="muted">
                   استُخدم {toArabicDigits(row.usedCount)}
                   {row.usageLimit === null ? '' : ` من ${toArabicDigits(row.usageLimit)}`}
