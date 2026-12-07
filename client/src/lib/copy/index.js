@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 
 import { useLanguage } from '../../stores/language';
 import { app } from './app';
+import { backoffice } from './backoffice';
 import { cart } from './cart';
 import { chat } from './chat';
 import { dialogs } from './dialogs';
@@ -31,6 +32,7 @@ import { shell } from './shell';
  */
 const COPY = {
   ...shell,
+  ...backoffice,
   ...sellerImport,
   ...header,
   ...footer,
