@@ -458,6 +458,19 @@ export const OPERATIONS = {
     status: 201,
   },
 
+  'GET /wishlist': {
+    summary: 'What this account wants but has not bought',
+    returns: 'the products on the list, read through the catalogue.',
+  },
+  'POST /wishlist/{productId}': {
+    summary: 'Put a product on the wishlist',
+    returns: 'the list after the change.',
+  },
+  'DELETE /wishlist/{productId}': {
+    summary: 'Take a product off the wishlist',
+    returns: 'the list after the change.',
+  },
+
   // --------------------------------------------------------------- Admin
   'GET /admin/returns': {
     summary: 'Every return request, for the escalation desk',

@@ -19,6 +19,7 @@ import { Product } from './modules/product/product.model.js';
 import { createProductService } from './modules/product/product.service.js';
 import { createReturnService } from './modules/return/return.service.js';
 import { createReviewService } from './modules/review/review.service.js';
+import { createWishlistService } from './modules/wishlist/wishlist.service.js';
 import { createSearchService } from './modules/search/search.service.js';
 import { createSellerService } from './modules/seller/seller.service.js';
 import { createSiteSettingsService } from './modules/settings/site-settings.service.js';
@@ -57,6 +58,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     merch: createMerchService({ logger, imageStorage }),
     ledger,
     review: createReviewService(),
+    wishlist: createWishlistService(),
     notification: notifications,
     feedback: createFeedbackService(),
     ai: createAiService({ config, logger }),

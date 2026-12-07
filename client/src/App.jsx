@@ -11,6 +11,7 @@ import {
   loadStrip,
 } from './api/catalog';
 import { BrandBookDialog } from './components/BrandBookDialog';
+import { WishlistPage } from './components/wishlist/WishlistPage';
 import { CartDrawer } from './components/CartDrawer';
 import { BestSellers } from './components/home/BestSellers';
 import { BrandWindow } from './components/home/BrandWindow';
@@ -313,7 +314,9 @@ export default function App() {
         }}
       />
 
-      {route.name === 'product' ? (
+      {route.name === 'wishlist' ? (
+        <WishlistPage />
+      ) : route.name === 'product' ? (
         <ProductPage
           slug={route.slug}
           onOpen={openProduct}

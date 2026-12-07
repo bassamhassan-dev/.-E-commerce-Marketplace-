@@ -528,14 +528,11 @@ export function Header({
             ))}
             <li className="shrink-0">
               <a
-                href="#wishlist"
+                href="/wishlist"
                 className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm text-[#E7EBF1] transition-colors hover:bg-white/10 hover:text-white max-[900px]:min-h-[44px] max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
               >
                 <Heart className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                 {t('header.wishlist')}
-                <span className="grid h-[19px] min-w-[19px] place-items-center rounded-pill bg-gold px-1 font-head text-[11px] font-extrabold text-ink">
-                  2
-                </span>
               </a>
             </li>
           </ul>
