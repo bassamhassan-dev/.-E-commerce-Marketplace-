@@ -44,6 +44,16 @@ const beat = (progress, start, end) => ease(clamp01((progress - start) / (end - 
 const isDesk = () =>
   typeof window !== 'undefined' && window.matchMedia('(min-width: 901px)').matches;
 
+const ELECTRONICS = new Set([
+  'electronics',
+  'mobiles',
+  'laptops',
+  'headphones',
+  'cameras',
+  'cables-chargers',
+  'appliances',
+]);
+
 const GRAIN = [
   'M6 10 C 26 34, 18 62, 32 88 S 26 132, 40 156',
   'M24 6 C 44 32, 34 66, 48 96 S 42 140, 56 164',
@@ -54,9 +64,15 @@ const GRAIN = [
 
 export function ShopDoor({ doors = [], line }) {
   const reduced = useReducedMotion();
-  const door = doors[Math.floor(doors.length / 2)];
+  /* The door stands on something the shop sells that reads as a real thing in
+     the wall's light: an electronics product, not whichever row the sort
+     returned first. The niches behind it are the rest of the street, so the
+     arch and the shelves never show the same product twice. */
+  const heroDoor = doors.find((entry) => ELECTRONICS.has(entry.product.category)) ||
+    doors[Math.floor(doors.length / 2)];
+  const door = heroDoor;
   const heroProduct = door ? door.product : null;
-  const niches = doors.slice(0, 5);
+  const niches = doors.filter((entry) => entry !== heroDoor).slice(0, 5);
   const ready = Boolean(heroProduct && line);
 
   const stageRef = useRef(null);

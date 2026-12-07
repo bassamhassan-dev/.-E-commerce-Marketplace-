@@ -12,6 +12,7 @@ import {
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
 import { BrandWindow } from './components/home/BrandWindow';
+import { ShelfSkeletons } from './components/home/ShelfSkeletons';
 import { ShopDoor } from './components/home/ShopDoor';
 
 /* The line under the mark: the shop's door, then the customer's. */
@@ -79,7 +80,9 @@ export default function App() {
   /* A sort is a filter like any other: it lives in the address bar, so the
      "see all" on a shelf lands on a real page and a reload keeps it. */
   const [sort, setSort] = useState(() => readQuery().get('sort') || null);
-  const [sections, setSections] = useState([]);
+  /* null is "not answered yet": the shelves' place is held by a skeleton until
+     the merchandising read lands, so the page never shows a silent gap. */
+  const [sections, setSections] = useState(null);
   const [brandWindow, setBrandWindow] = useState(null);
   /* الشارع takes the same slot as الشباك, and until it has been seen and
      approved it only appears when it is asked for by address. */
@@ -339,7 +342,8 @@ export default function App() {
           {/* The shelves, in the admin's own order, each drawn in the shape its
               kind asks for. Nothing here decides what a shelf is or where it
               sits: that is the row's own order field. */}
-          {sections.map((section) =>
+          {sections === null ? <ShelfSkeletons /> : null}
+          {(sections || []).map((section) =>
             section.kind === 'categories' ? (
               <CategoryTiles
                 key={section.id}

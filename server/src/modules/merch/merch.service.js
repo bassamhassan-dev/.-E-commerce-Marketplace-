@@ -714,18 +714,30 @@ export function createMerchService({ logger, imageStorage }) {
     for (const store of stores) {
       const product = await Product.findOne({ ...filter, store: store._id })
         .sort({ publishedAt: -1, createdAt: -1 })
-        .select('slug name images');
+        .select('slug name images category');
 
       if (!product) continue;
 
       const image = (product.images || [])[0];
       if (!image || !image.url) continue;
 
+      /* The category's root, so the door knows what kind of thing it stands on
+         without the client having to hold the tree. */
+      const leaf = product.category
+        ? await Category.findById(product.category).select('slug ancestors').lean()
+        : null;
+      const rootId = leaf && leaf.ancestors && leaf.ancestors.length ? leaf.ancestors[0] : null;
+      const root = rootId ? await Category.findById(rootId).select('slug').lean() : leaf;
+
       doors.push({
         store: { slug: store.slug, name: store.name },
         product: {
           slug: product.slug,
           name: product.name,
+          /* What the thing is, so the door can stand on something the shop
+             actually sells rather than whichever row the sort happened to
+             return first. */
+          category: (root && root.slug) || (leaf && leaf.slug) || null,
           image: { url: image.url, alt: image.alt || (product.name && product.name.ar) || '' },
         },
       });
