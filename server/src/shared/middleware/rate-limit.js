@@ -37,7 +37,7 @@ function createLimiter({ windowMs, limit, name, enabled, keyGenerator }) {
  * person can make.
  */
 export function createRateLimiters(config) {
-  const { windowMs, apiMax, authMax, authIpMax, refreshMax, feedbackMax, enabled } = config.rateLimit;
+  const { windowMs, apiMax, authMax, authIpMax, refreshMax, feedbackMax, aiMax, enabled } = config.rateLimit;
 
   return {
     // The ceiling for the whole API. A person browsing the shop stays far under
@@ -50,5 +50,13 @@ export function createRateLimiters(config) {
     authIp: createLimiter({ windowMs, limit: authIpMax, name: 'auth-ip', enabled }),
     refresh: createLimiter({ windowMs, limit: refreshMax, name: 'refresh', enabled }),
     feedback: createLimiter({ windowMs, limit: feedbackMax, name: 'feedback', enabled }),
+    // The writing service costs money per call, so it is counted per account.
+    ai: createLimiter({
+      windowMs,
+      limit: aiMax,
+      name: 'ai',
+      enabled,
+      keyGenerator: (req) => `user:${req.user?.id ?? ipKeyGenerator(req.ip)}`,
+    }),
   };
 }
