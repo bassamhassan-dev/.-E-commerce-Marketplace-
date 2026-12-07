@@ -210,6 +210,33 @@ export async function loadStrip() {
   }
 }
 
+
+/**
+ * الشارع: the shops of the street and the product that stands in each doorway.
+ *
+ * One entry per shop, from the server. Nothing is repeated to fill the street,
+ * and nothing is invented for a shop that has no product to show.
+ */
+export async function loadStreet() {
+  try {
+    const rows = await withRetry(async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      try {
+        return await getJSON('/api/v1/merch/street', controller.signal);
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+    if (!Array.isArray(rows)) return [];
+    return rows.filter(
+      (row) => row && row.store && row.store.name && row.product && row.product.image,
+    );
+  } catch {
+    return [];
+  }
+}
+
 export async function loadPromos(placement = 'rail') {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);

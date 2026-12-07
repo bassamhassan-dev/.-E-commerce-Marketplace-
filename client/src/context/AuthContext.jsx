@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { ApiError, request, setAccessToken } from '../lib/api';
-import { clearStoredSession, readStoredSession, storeSession } from '../lib/session';
+import { clearStoredSession, mayHaveSession, readStoredSession, storeSession } from '../lib/session';
 
 const AuthContext = createContext(null);
 
@@ -30,6 +30,11 @@ function bootSession() {
         if (!(error instanceof ApiError) || error.status !== 401) throw error;
       }
     }
+
+    // Nothing to renew on a first visit from a signed-out visitor: no stored
+    // session and no marker that one ever existed. Asking anyway is what put a
+    // 401 in the console of every anonymous page load.
+    if (!stored && !mayHaveSession()) return null;
 
     return request('/api/v1/auth/refresh', { method: 'POST', auth: false });
   })();
@@ -73,7 +78,11 @@ export function AuthProvider({ children }) {
 
     bootSession()
       .then((result) => {
-        if (alive) apply(result);
+        // A null result is "there is nothing to restore", not a failure: the
+        // visitor is anonymous and no request was made.
+        if (!alive) return;
+        if (result) apply(result);
+        else setStatus('anonymous');
       })
       .catch(() => {
         if (alive) forget();
