@@ -3,8 +3,9 @@
 منصة زي أمازون: كل بائع مستقل، له منتجاته وطلباته ولوحة تحكمه، والعميل بيشتري من أكتر من بائع
 في `Checkout` واحد. السوق: **مصر**. اللغات: **عربي وإنجليزي**. الدفع: **Cash on Delivery**.
 
-> **حالة المشروع:** الـ backend بس دلوقتي.
-> مفيش أي كود واجهة في الريبو عن قصد — هوية التصميم هتتحدد أول حاجة، وبعدين الواجهة تتبني عليها.
+> **حالة المشروع:** الـ backend شغال لآخر Phase 1، وفيه واجهة متجر في `client/`
+> (React + Vite + Tailwind + shadcn/ui). الواجهة دلوقتي صفحة رئيسية واحدة بتقرأ الكتالوج العام
+> من الـ API؛ السلة والدفع ولوحة البائع لسه في الـ API بس.
 
 ---
 
@@ -73,7 +74,7 @@ MongoDB `transactions` هي اللي بتضمن إن العملية كلها ت�
 ## 3. تشغيل المشروع على جهازك
 
 الخطوات دي مكتوبة زي ما هي، وتشتغل على **ويندوز** (PowerShell أو CMD) وعلى ماك ولينكس.
-مش محتاج Docker. ومالهاش دعوة بأي واجهة: اللي هتشغله API بس.
+مش محتاج Docker. الخطوات من 3.1 لـ 3.9 بتشغّل الـ API بس، والواجهة ليها خطوة واحدة زيادة في 3.10.
 
 ### 3.1 اللي لازم يكون متسطّب
 
@@ -145,7 +146,7 @@ MONGODB_URI=mongodb://127.0.0.1:27017/marketplace?replicaSet=rs0
 git clone https://github.com/bassamhassan-dev/.-E-commerce-Marketplace-.git
 cd .-E-commerce-Marketplace-
 
-npm install            # من جذر الريبو، مش من جوه server/
+npm install            # من جذر الريبو، مش من جوه server/ — بيسطّب server و client مع بعض
 
 cd server
 cp .env.example .env   # على ويندوز:  copy .env.example .env
@@ -379,7 +380,10 @@ npm run build:client      # المخرجات في client/dist
         ├── unit/
         └── integration/
 
-client/                       # واجهة المتجر (React + Vite + Tailwind + shadcn/ui)
+└── client/                   # واجهة المتجر (React + Vite + Tailwind + shadcn/ui)
+    ├── .env.example          # VITE_API_URL
+    ├── public/               # الخطوط (Cairo + Archivo) وصور المنتجات
+    └── src/                  # الصفحة الرئيسية، الكروت، السلة، قراءة الكتالوج
 ```
 
 **القاعدة:** كل feature في `src/modules/<feature>/` ومعه `*.routes.js` و`*.controller.js`
