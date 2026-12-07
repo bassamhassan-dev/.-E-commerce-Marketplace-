@@ -142,7 +142,7 @@ describe('seller order search', () => {
 
   it('keeps the search to the seller who owns the store', async () => {
     const { app, mailer } = buildTestApp();
-    const store = await sellerWithProduct(app, mailer, { price: 100_000, stock: 5 });
+    await sellerWithProduct(app, mailer, { price: 100_000, stock: 5 });
     const buyer = await customer(app);
 
     await search(app, buyer.accessToken, '?q=MP').expect(403);
