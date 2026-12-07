@@ -1,5 +1,46 @@
 import { money } from '../../shared/money/index.js';
 
+/** The admin period report, with every amount as money and not a bare number. */
+export function serializeReconciliation(report) {
+  const bucket = (row) => ({ count: row.count, amount: money(row.amount) });
+
+  return {
+    from: report.from,
+    to: report.to,
+    ledger: {
+      entries: report.ledger.entries,
+      byType: report.ledger.byType.map((row) => ({
+        type: row.type,
+        count: row.count,
+        amount: money(row.amount),
+      })),
+      accounts: report.ledger.accounts.map((row) => ({
+        account: row.account,
+        debits: money(row.debits),
+        credits: money(row.credits),
+        balance: money(row.balance),
+      })),
+      totals: {
+        debits: money(report.ledger.totals.debits),
+        credits: money(report.ledger.totals.credits),
+        balanced: report.ledger.totals.balanced,
+      },
+      returned: {
+        toBuyers: bucket(report.ledger.returned.toBuyers),
+        commission: bucket(report.ledger.returned.commission),
+      },
+    },
+    orders: {
+      placed: report.orders.placed,
+      byStatus: report.orders.byStatus,
+      collected: {
+        orders: report.orders.collected.orders,
+        amount: money(report.orders.collected.amount),
+      },
+    },
+  };
+}
+
 export function serializeEntry(entry) {
   return {
     id: String(entry._id),

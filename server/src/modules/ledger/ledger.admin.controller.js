@@ -6,6 +6,7 @@ import {
   serializeCommissionRate,
   serializeDuesBySeller,
   serializeEntry,
+  serializeReconciliation,
   serializeRemittance,
 } from './ledger.serializer.js';
 
@@ -26,6 +27,16 @@ function audit(req, { action, resourceType, resourceId, metadata }) {
 
 export function createLedgerAdminController(service) {
   return {
+    /** The period report: what the ledger did between two days, and what the orders did. */
+    reconciliation: asyncHandler(async (req, res) => {
+      const report = await service.reconciliation({
+        from: req.query.from,
+        to: req.query.to,
+      });
+
+      return sendSuccess(res, { reconciliation: serializeReconciliation(report) });
+    }),
+
     setRate: asyncHandler(async (req, res) => {
       const rate = await service.setCommissionRate({
         sellerId: req.body.sellerId,

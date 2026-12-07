@@ -672,6 +672,117 @@ export function createLedgerService({ defaultRateBps }) {
     return { accounts: rows, totalDebits, totalCredits, balanced: totalDebits === totalCredits };
   }
 
+  /**
+   * The admin's books for one period: what moved through the ledger between the
+   * two days, and what the orders did in the same window. Read-only, computed
+   * from the entries themselves so it can never disagree with them.
+   *
+   * The days are UTC days and both ends are inclusive: `to=2026-12-07` means
+   * through the end of that day, not up to its first second.
+   */
+  async function reconciliation({ from, to }) {
+    const start = new Date(`${from}T00:00:00.000Z`);
+    const end = new Date(`${to}T23:59:59.999Z`);
+
+    const entries = await LedgerEntry.find({ occurredAt: { $gte: start, $lte: end } })
+      .select('type amount lines reversalOf')
+      .lean();
+
+    // A reversal is read by what it undid: money given back to a buyer is a
+    // different line from commission the platform handed back.
+    const reversedIds = entries
+      .filter((entry) => entry.reversalOf)
+      .map((entry) => entry.reversalOf);
+    const reversedTypes = new Map();
+
+    if (reversedIds.length > 0) {
+      const originals = await LedgerEntry.find({ _id: { $in: reversedIds } })
+        .select('type')
+        .lean();
+
+      for (const original of originals) reversedTypes.set(String(original._id), original.type);
+    }
+
+    const byType = new Map();
+    const accounts = new Map(
+      Object.values(LEDGER_ACCOUNT).map((account) => [account, { account, debits: 0, credits: 0 }]),
+    );
+
+    for (const entry of entries) {
+      const row = byType.get(entry.type) ?? { type: entry.type, count: 0, amount: 0 };
+      row.count += 1;
+      row.amount += entry.amount;
+      byType.set(entry.type, row);
+
+      for (const line of entry.lines) {
+        const account = accounts.get(line.account);
+        account.debits += line.debit ?? 0;
+        account.credits += line.credit ?? 0;
+      }
+    }
+
+    const accountRows = [...accounts.values()].map((row) => ({
+      ...row,
+      balance: row.debits - row.credits,
+    }));
+
+    const totals = accountRows.reduce(
+      (sum, row) => ({ debits: sum.debits + row.debits, credits: sum.credits + row.credits }),
+      { debits: 0, credits: 0 },
+    );
+
+    function returnedFor(type) {
+      const matching = entries.filter(
+        (entry) =>
+          entry.type === LEDGER_ENTRY_TYPE.REVERSAL &&
+          reversedTypes.get(String(entry.reversalOf)) === type,
+      );
+
+      return {
+        count: matching.length,
+        amount: matching.reduce((sum, entry) => sum + entry.amount, 0),
+      };
+    }
+
+    const orders = await SellerOrder.find({ createdAt: { $gte: start, $lte: end } })
+      .select('status')
+      .lean();
+
+    const statuses = new Map();
+    for (const order of orders) {
+      statuses.set(order.status, (statuses.get(order.status) ?? 0) + 1);
+    }
+
+    const collected = await SellerOrder.find({ collectedAt: { $gte: start, $lte: end } })
+      .select('collectedAmount')
+      .lean();
+
+    return {
+      from,
+      to,
+      ledger: {
+        entries: entries.length,
+        byType: [...byType.values()].sort((left, right) => left.type.localeCompare(right.type)),
+        accounts: accountRows,
+        totals: { ...totals, balanced: totals.debits === totals.credits },
+        returned: {
+          toBuyers: returnedFor(LEDGER_ENTRY_TYPE.COD_COLLECTION),
+          commission: returnedFor(LEDGER_ENTRY_TYPE.COMMISSION),
+        },
+      },
+      orders: {
+        placed: orders.length,
+        byStatus: [...statuses.entries()]
+          .map(([status, count]) => ({ status, count }))
+          .sort((left, right) => left.status.localeCompare(right.status)),
+        collected: {
+          orders: collected.length,
+          amount: collected.reduce((sum, order) => sum + (order.collectedAmount ?? 0), 0),
+        },
+      },
+    };
+  }
+
   async function sellerStatement({ seller }) {
     const [entries, rate, receivable] = await Promise.all([
       LedgerEntry.find({ seller }).sort({ createdAt: -1 }).limit(100),
@@ -698,6 +809,7 @@ export function createLedgerService({ defaultRateBps }) {
     duesBySeller,
     list,
     summary,
+    reconciliation,
     sellerStatement,
   };
 }
