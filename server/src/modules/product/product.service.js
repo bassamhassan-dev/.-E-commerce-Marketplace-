@@ -17,6 +17,9 @@ import {
   SELLER_PRODUCT_TRANSITIONS,
 } from './product.states.js';
 
+/** A variant at or below this many units is on the restock list by default. */
+export const LOW_STOCK_THRESHOLD = 5;
+
 const SORT_SPECS = {
   newest: { createdAt: -1 },
   price_asc: { priceFrom: 1, createdAt: -1 },
@@ -328,6 +331,39 @@ export function createProductService({ logger, inventory, imageStorage }) {
 
   // ----------------------------------------------------------------- images
 
+  /**
+   * The restock list: live variants at or below the threshold, lowest first. Only
+   * published products, because a draft is not selling yet and its stock is not
+   * something the seller can run out of.
+   */
+  async function lowStock({ store, threshold = LOW_STOCK_THRESHOLD, limit = 50 }) {
+    const products = await Product.find({
+      store: store._id,
+      status: PRODUCT_STATUS.PUBLISHED,
+    }).select('name slug variants');
+
+    const rows = [];
+    for (const product of products) {
+      for (const variant of product.variants) {
+        if (!variant.isActive || variant.stock > threshold) continue;
+
+        rows.push({
+          productId: String(product._id),
+          name: product.name,
+          slug: product.slug,
+          variantId: String(variant._id),
+          sku: variant.sku,
+          stock: variant.stock,
+          price: variant.price,
+        });
+      }
+    }
+
+    rows.sort((left, right) => left.stock - right.stock || left.sku.localeCompare(right.sku));
+
+    return { rows: rows.slice(0, limit), threshold, total: rows.length };
+  }
+
   async function createImageSignature({ store, productId }) {
     const product = await findMine({ store, productId });
     assertEditable(product);
@@ -546,6 +582,7 @@ export function createProductService({ logger, inventory, imageStorage }) {
     removeVariant,
     setStock,
     listMovements,
+    lowStock,
     createImageSignature,
     addImage,
     removeImage,

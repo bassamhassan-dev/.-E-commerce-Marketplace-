@@ -24,7 +24,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
 
   return {
     auth: createAuthService({ config, logger, mailer, googleVerifier }),
-    seller: createSellerService({ logger, payoutEncryption }),
+    seller: createSellerService({ logger, payoutEncryption, ledger }),
     category: createCategoryService({
       logger,
       productsInCategory: (categoryId) => Product.exists({ category: categoryId }),

@@ -1,6 +1,6 @@
 import { asyncHandler } from '../../shared/utils/async-handler.js';
 import { sendSuccess } from '../../shared/utils/response.js';
-import { serializeApplication, serializeStore } from './seller.serializer.js';
+import { serializeApplication, serializeOverview, serializeStore } from './seller.serializer.js';
 
 export function createSellerController(service) {
   // Only the admin routes may read the payout account number in full; every
@@ -15,6 +15,12 @@ export function createSellerController(service) {
   });
 
   return {
+    overview: asyncHandler(async (req, res) => {
+      const overview = await service.overview({ user: req.user, store: req.store });
+
+      return sendSuccess(res, { overview: serializeOverview(overview) });
+    }),
+
     submitApplication: asyncHandler(async (req, res) => {
       const profile = await service.submitApplication({ user: req.user, data: req.body });
 

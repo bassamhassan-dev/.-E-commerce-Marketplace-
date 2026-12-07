@@ -11,6 +11,7 @@ import {
   createProductSchema,
   listMineSchema,
   listMovementsSchema,
+  lowStockSchema,
   productIdSchema,
   removeImageSchema,
   setStockSchema,
@@ -29,6 +30,8 @@ export function createProductRouter({ service }) {
   router.get('/', validate(listMineSchema), controller.listMine);
   router.post('/', validate(createProductSchema), controller.create);
 
+  // Before /:id on purpose: Express matches in order, and "low-stock" is not an id.
+  router.get('/low-stock', validate(lowStockSchema), controller.lowStock);
   router.get('/:id', validate(productIdSchema), controller.getMine);
   router.patch('/:id', validate(updateProductSchema), controller.update);
   router.post('/:id/publish', validate(productIdSchema), controller.publish);
