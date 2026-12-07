@@ -8,6 +8,7 @@ import { CategoryCards } from './components/home/CategoryCards';
 import { FlashDeals } from './components/home/FlashDeals';
 import { HeroSlider } from './components/home/HeroSlider';
 import { ProductGrid } from './components/home/ProductGrid';
+import { PromoSlider } from './components/home/PromoSlider';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
 import { Header } from './components/layout/Header';
@@ -109,6 +110,7 @@ export default function App() {
         <main>
           <HeroSlider />
           <CategoryCards onPick={pickCategory} onOpenBrandBook={() => setBrandBookOpen(true)} />
+          <PromoSlider onPick={pickCategory} />
           <FlashDeals onOpen={openProduct} />
           <ProductGrid
             items={grid.items}
