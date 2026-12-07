@@ -556,4 +556,67 @@ export const backoffice = {
   'bo.prod.removedByAdmin': { ar: 'الإدارة شالته', en: 'Removed by the admin' },
   'bo.prod.unpublish': { ar: 'إلغاء النشر', en: 'Unpublish' },
   'bo.prod.publish': { ar: 'نشر', en: 'Publish' },
+
+  'bo.ed.details': { ar: 'بيانات المنتج', en: 'Product details' },
+  'bo.ed.detailsHint': {
+    ar: 'الاسم والوصف والفئة. الاسم اللي العميل بيشوفه في المتجر.',
+    en: 'The name, the description and the category. The name is what the customer sees in the shop.',
+  },
+  'bo.ed.nameAr': { ar: 'الاسم بالعربي', en: 'Name in Arabic' },
+  'bo.ed.namePlaceholder': { ar: 'سماعة بلوتوث', en: 'Bluetooth headphones' },
+  'bo.ed.nameEn': { ar: 'الاسم بالإنجليزي (اختياري)', en: 'Name in English (optional)' },
+  'bo.ed.writing': { ar: 'بيكتب…', en: 'Writing…' },
+  'bo.ed.writeWithAi': { ar: 'اكتب الوصف بالذكاء الاصطناعي', en: 'Write the description with AI' },
+  'bo.ed.writeHint': {
+    ar: 'بيكتب عربي وإنجليزي من الاسم والفئة، وتقدر تعدّل بعدها.',
+    en: 'It writes Arabic and English from the name and the category, and you can edit it afterwards.',
+  },
+  'bo.ed.writeFailed': {
+    ar: 'مقدرناش نكتب الوصف دلوقتي، اكتبه بنفسك.',
+    en: 'We could not write the description right now, write it yourself.',
+  },
+  'bo.ed.descAr': { ar: 'الوصف بالعربي', en: 'Description in Arabic' },
+  'bo.ed.descPlaceholder': {
+    ar: 'اكتب اللي العميل محتاج يعرفه: الخامة، المقاسات، الضمان...',
+    en: 'Write what the customer needs to know: material, sizes, warranty...',
+  },
+  'bo.ed.descEn': { ar: 'الوصف بالإنجليزي (اختياري)', en: 'Description in English (optional)' },
+  'bo.ed.category': { ar: 'الفئة', en: 'Category' },
+  'bo.ed.categoryHint': {
+    ar: 'الفئة اللي المنتج هيظهر تحتها في المتجر.',
+    en: 'The category the product shows under in the shop.',
+  },
+  'bo.ed.pickCategory': { ar: 'اختار الفئة', en: 'Choose the category' },
+  'bo.ed.saveDetails': { ar: 'حفظ البيانات', en: 'Save the details' },
+  'bo.ed.saved': { ar: 'اتحفظ', en: 'Saved' },
+  'bo.ed.images': { ar: 'الصور', en: 'Photos' },
+  'bo.ed.imagesHint': {
+    ar: 'أول صورة هي اللي بتظهر في المتجر. {count} من {max}.',
+    en: 'The first photo is the one shown in the shop. {count} of {max}.',
+  },
+  'bo.ed.removeImage': { ar: 'شيل الصورة', en: 'Remove the photo' },
+  'bo.ed.uploading': { ar: 'بنرفع…', en: 'Uploading…' },
+  'bo.ed.addImage': { ar: 'زوّد صورة', en: 'Add a photo' },
+  'bo.ed.imagesNote': {
+    ar: 'صورة مربعة أو رأسية، وأقل من ٨ ميجا. الصور بتترفع على Cloudinary والمنتج بيحتفظ برابطها بس.',
+    en: 'A square or upright photo, under 8 MB. Photos are uploaded to Cloudinary and the product keeps only their link.',
+  },
+  'bo.ed.uploadOff': {
+    ar: 'رفع الصور مش متفعّل على السيرفر دلوقتي. الإعدادات الناقصة:',
+    en: 'Photo upload is not switched on in this server yet. The missing settings:',
+  },
+  'bo.ed.maxImages': {
+    ar: 'المنتج بيقبل {count} بالكتير.',
+    en: 'A product takes {count} at most.',
+  },
+  'bo.ed.uploadFailed': { ar: 'معرفناش نرفع الصورة، جرّب تاني.', en: 'We could not upload the photo, try again.' },
+  'bo.ed.notImage': { ar: 'الملف لازم يكون صورة.', en: 'The file has to be a photo.' },
+  'bo.ed.tooBig': { ar: 'أكبر حجم للصورة ٨ ميجا.', en: 'The largest photo size is 8 MB.' },
+  'bo.ed.cloudinaryFailed': { ar: 'الرفع على Cloudinary فشل، جرّب صورة تانية.', en: 'The upload to Cloudinary failed, try another photo.' },
+
+  'bo.count.photos': {
+    ar: { one: 'صورة واحدة', two: 'صورتين', few: 'صور', many: 'صورة' },
+    en: '{count} photos',
+    enOne: '{count} photo',
+  },
 };

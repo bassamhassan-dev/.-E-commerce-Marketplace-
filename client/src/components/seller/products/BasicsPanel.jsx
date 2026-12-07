@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { updateSellerProduct, writeProductDescription } from '../../../api/seller';
+import { useCopy } from '../../../lib/copy';
 import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
 import { Area, Field, Picker } from './fields';
@@ -15,6 +16,7 @@ export function categoryOptions(nodes, depth = 0) {
 }
 
 export function BasicsPanel({ product, categories, onSaved }) {
+  const t = useCopy();
   const [name, setName] = useState(product.name.ar ?? '');
   const [nameEn, setNameEn] = useState(product.name.en ?? '');
   const [description, setDescription] = useState(product.description.ar ?? '');
@@ -88,24 +90,24 @@ export function BasicsPanel({ product, categories, onSaved }) {
 
   return (
     <Panel
-      title="بيانات المنتج"
-      hint="الاسم والوصف والفئة. الاسم اللي العميل بيشوفه في المتجر."
+      title={t('bo.ed.details')}
+      hint={t('bo.ed.detailsHint')}
     >
       <form onSubmit={save} className="flex flex-col gap-3">
         <div className="grid gap-3 min-[720px]:grid-cols-2">
           <Field
             id="name-ar"
-            label="الاسم بالعربي"
+            label={t('bo.ed.nameAr')}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="سماعة بلوتوث"
+            placeholder={t('bo.ed.namePlaceholder')}
             required
             minLength={2}
             maxLength={120}
           />
           <Field
             id="name-en"
-            label="الاسم بالإنجليزي (اختياري)"
+            label={t('bo.ed.nameEn')}
             value={nameEn}
             onChange={(event) => setNameEn(event.target.value)}
             placeholder="Bluetooth headphones"
@@ -116,25 +118,25 @@ export function BasicsPanel({ product, categories, onSaved }) {
         <div className="rounded-sm border border-line bg-surface2 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="sm" disabled={!canWrite} onClick={write}>
-              {writing ? 'بيكتب…' : 'اكتب الوصف بالذكاء الاصطناعي'}
+              {writing ? t('bo.ed.writing') : t('bo.ed.writeWithAi')}
             </Button>
             <p className="text-[11.5px] text-muted">
-              بيكتب عربي وإنجليزي من الاسم والفئة، وتقدر تعدّل بعدها.
+              {t('bo.ed.writeHint')}
             </p>
           </div>
           {writeProblem ? (
             <p className="mt-2 text-[11.5px] font-bold text-danger">
-              مقدرناش نكتب الوصف دلوقتي، اكتبه بنفسك.
+              {t('bo.ed.writeFailed')}
             </p>
           ) : null}
         </div>
 
         <Area
           id="description-ar"
-          label="الوصف بالعربي"
+          label={t('bo.ed.descAr')}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          placeholder="اكتب اللي العميل محتاج يعرفه: الخامة، المقاسات، الضمان..."
+          placeholder={t('bo.ed.descPlaceholder')}
           required
           minLength={2}
           maxLength={5000}
@@ -142,7 +144,7 @@ export function BasicsPanel({ product, categories, onSaved }) {
 
         <Area
           id="description-en"
-          label="الوصف بالإنجليزي (اختياري)"
+          label={t('bo.ed.descEn')}
           value={descriptionEn}
           onChange={(event) => setDescriptionEn(event.target.value)}
           rows={3}
@@ -151,12 +153,12 @@ export function BasicsPanel({ product, categories, onSaved }) {
 
         <Picker
           id="category"
-          label="الفئة"
+          label={t('bo.ed.category')}
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}
-          hint="الفئة اللي المنتج هيظهر تحتها في المتجر."
+          hint={t('bo.ed.categoryHint')}
         >
-          <option value="">اختار الفئة</option>
+          <option value="">{t('bo.ed.pickCategory')}</option>
           {options.map((option) => (
             <option key={option.id} value={option.id}>
               {option.label}
@@ -168,9 +170,11 @@ export function BasicsPanel({ product, categories, onSaved }) {
 
         <div className="flex items-center gap-2">
           <Button type="submit" size="sm" disabled={busy}>
-            {busy ? 'بنحفظ…' : 'حفظ البيانات'}
+            {busy ? t('bo.set.saving') : t('bo.ed.saveDetails')}
           </Button>
-          {saved ? <p className="text-[11.5px] font-bold text-link-deep">اتحفظ</p> : null}
+          {saved ? (
+            <p className="text-[11.5px] font-bold text-link-deep">{t('bo.ed.saved')}</p>
+          ) : null}
         </div>
       </form>
     </Panel>
