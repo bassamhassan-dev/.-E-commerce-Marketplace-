@@ -1149,4 +1149,16 @@ export const backoffice = {
   'bo.ad.pl.switchOff': { ar: 'اقفل الكارت', en: 'Switch the card off' },
   'bo.ad.pl.switchOn': { ar: 'شغّل الكارت', en: 'Switch the card on' },
   'bo.ad.pl.edit': { ar: 'تعديل', en: 'Edit' },
+
+  'bo.ad.img.label': { ar: 'الصورة', en: 'Picture' },
+  'bo.ad.img.uploadRejected': { ar: 'الرفع على Cloudinary اترفض', en: 'The upload to Cloudinary was refused' },
+  'bo.ad.img.change': { ar: 'تغيير الصورة', en: 'Change the picture' },
+  'bo.ad.img.choose': { ar: 'اختار صورة', en: 'Choose a picture' },
+  'bo.ad.img.removeTitle': { ar: 'تشيل الصورة؟', en: 'Remove the picture?' },
+  'bo.ad.img.removeBody': { ar: 'الصورة هتتشال من المنتج، ومش هينفع ترجعها.', en: 'The picture comes off the product, and you cannot bring it back.' },
+  'bo.ad.img.removeConfirm': { ar: 'شيل الصورة', en: 'Remove the picture' },
+  'bo.ad.img.remove': { ar: 'شيلها', en: 'Remove it' },
+  'bo.ad.img.alt': { ar: 'وصف الصورة (alt)', en: 'Picture description (alt)' },
+  'bo.ad.img.altPlaceholder': { ar: 'مثال: مطبخ حديث بإضاءة دافئة', en: 'For example: a modern kitchen in warm light' },
+  'bo.ad.img.hint': { ar: 'الصورة بتترفع على Cloudinary والسيرفر بيحفظ رابطها بس. الأفضل 1200×675 بكسل.', en: 'The picture uploads to Cloudinary and the server keeps only its link. Best at 1200×675 pixels.' },
 };
