@@ -38,7 +38,21 @@ export function createApp({
 
   app.use(requestId);
   app.use(createHttpLogger(logger));
-  app.use(helmet());
+  // The API answers with JSON and nothing else, so its own policy is the
+  // narrowest one there is: no scripts, no styles, no frames, no forms.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          'default-src': ["'none'"],
+          'base-uri': ["'none'"],
+          'form-action': ["'none'"],
+          'frame-ancestors': ["'none'"],
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin: config.cors.origins,

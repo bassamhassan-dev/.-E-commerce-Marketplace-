@@ -1,12 +1,27 @@
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { AppError } from '../errors/app-error.js';
 
-function createLimiter({ windowMs, limit, name, enabled }) {
+/**
+ * Who is guessing: the account being tried, not the wire it comes from.
+ *
+ * An office, a university or one mobile carrier puts everybody behind a single
+ * public address, so counting by address locks out the people sitting beside
+ * the person guessing. The email in the body is the account; anything without
+ * one falls back to the address.
+ */
+function accountKey(req) {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+
+  return email ? `account:${email}` : `ip:${ipKeyGenerator(req.ip)}`;
+}
+
+function createLimiter({ windowMs, limit, name, enabled, keyGenerator }) {
   return rateLimit({
     windowMs,
     limit,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    ...(keyGenerator ? { keyGenerator } : {}),
     // A CORS preflight is the browser asking, not the person; it never counts.
     skip: (req) => !enabled || req.method === 'OPTIONS',
     handler: (_req, _res, next) => {
@@ -22,14 +37,17 @@ function createLimiter({ windowMs, limit, name, enabled }) {
  * person can make.
  */
 export function createRateLimiters(config) {
-  const { windowMs, apiMax, authMax, refreshMax, feedbackMax, enabled } = config.rateLimit;
+  const { windowMs, apiMax, authMax, authIpMax, refreshMax, feedbackMax, enabled } = config.rateLimit;
 
   return {
     // The ceiling for the whole API. A person browsing the shop stays far under
     // it; a scraper walks into it in under a minute. The per-route limiters
     // below are tighter, so a password guesser is stopped by auth, not by this.
     api: createLimiter({ windowMs, limit: apiMax, name: 'api', enabled }),
-    auth: createLimiter({ windowMs, limit: authMax, name: 'auth', enabled }),
+    // Ten guesses per account, and a much wider per-address ceiling under it so
+    // one address spraying many accounts is still stopped.
+    auth: createLimiter({ windowMs, limit: authMax, name: 'auth', enabled, keyGenerator: accountKey }),
+    authIp: createLimiter({ windowMs, limit: authIpMax, name: 'auth-ip', enabled }),
     refresh: createLimiter({ windowMs, limit: refreshMax, name: 'refresh', enabled }),
     feedback: createLimiter({ windowMs, limit: feedbackMax, name: 'feedback', enabled }),
   };
