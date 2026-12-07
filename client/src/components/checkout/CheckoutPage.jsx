@@ -459,7 +459,7 @@ export function CheckoutPage() {
                     <option value="">{t('checkout.field.chooseGovernorate')}</option>
                     {governorates.map((row) => (
                       <option key={row.code} value={row.code}>
-                        {row.name.ar || row.name.en}
+                        {nameOf(row.name)}
                       </option>
                     ))}
                   </select>
