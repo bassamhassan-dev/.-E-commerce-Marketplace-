@@ -1,4 +1,5 @@
 import { cn } from '../../lib/utils';
+import { useCopy } from '../../lib/copy';
 
 /**
  * The day the admin picked, said in words. The browser decides how a date input
@@ -87,8 +88,10 @@ export function Section({ title, description, children }) {
 
 /** One of a small set of choices, as a row of pills. */
 export function Chips({ value, onChange, options, label }) {
+  const t = useCopy();
+
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={label ? t(label) : undefined} className="flex flex-wrap gap-2">
       {options.map((option) => (
         <button
           key={option.value}
@@ -102,7 +105,7 @@ export function Chips({ value, onChange, options, label }) {
               : 'border border-line bg-chip text-body hover:border-line-strong',
           )}
         >
-          {option.label}
+          {t(option.label)}
         </button>
       ))}
     </div>
