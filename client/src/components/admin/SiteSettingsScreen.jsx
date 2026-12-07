@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 import { getSiteSettings, saveSiteSettings } from '../../api/admin';
 import { FOOTER_COLUMNS, HERO_SLIDES, NAV_LINKS, PAY_METHODS, TRUST_ITEMS } from '../../data/sample';
+import { useCopy } from '../../lib/copy';
 import { adminMessage } from '../../lib/adminError';
 import { FOOTER_ABOUT, HOME_SECTIONS } from '../../lib/site-settings';
 import { Panel } from '../backoffice/Panel';
@@ -63,19 +64,21 @@ function seed(stored) {
   };
 }
 
-const HREF_HINT = 'لينك يبدأ بـ # لجزء في الصفحة، أو / لصفحة في الموقع، أو https:// لموقع برة.';
+const HREF_HINT = 'bo.ad.site.hrefHint';
 
 /** One row of the editor: the fields, then the controls that move or drop it. */
 function RowTools({ busy, onUp, onDown, onRemove, canUp, canDown, removeLabel }) {
+  const t = useCopy();
+
   return (
     <div className="flex items-center gap-1.5">
       <Button type="button" variant="quiet" size="sm" disabled={busy || !canUp} onClick={onUp}>
         <ArrowUp className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
-        فوق
+        {t('bo.ad.site.up')}
       </Button>
       <Button type="button" variant="quiet" size="sm" disabled={busy || !canDown} onClick={onDown}>
         <ArrowDown className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
-        تحت
+        {t('bo.ad.site.down')}
       </Button>
       <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={onRemove}>
         <Trash2 className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
@@ -94,6 +97,7 @@ function RowTools({ busy, onUp, onDown, onRemove, canUp, canDown, removeLabel })
  * was typed somewhere else.
  */
 export function SiteSettingsScreen() {
+  const t = useCopy();
   const [form, setForm] = useState(null);
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(null);
@@ -133,7 +137,7 @@ export function SiteSettingsScreen() {
   if (problem && !form) {
     return (
       <AdminLayout>
-        <Panel title="محتوى الموقع" hint="الكلام واللينكات والبانرات وأقسام الصفحة.">
+        <Panel title={t('bo.ad.site.title')} hint={t('bo.ad.site.hint')}>
           <p className="text-[13px] font-bold text-danger">{adminMessage(problem)}</p>
         </Panel>
       </AdminLayout>
@@ -143,15 +147,15 @@ export function SiteSettingsScreen() {
   if (!form) {
     return (
       <AdminLayout>
-        <Panel title="محتوى الموقع" hint="الكلام واللينكات والبانرات وأقسام الصفحة.">
-          <p className="text-[13px] text-muted">بنحمّل الإعدادات…</p>
+        <Panel title={t('bo.ad.site.title')} hint={t('bo.ad.site.hint')}>
+          <p className="text-[13px] text-muted">{t('bo.ad.site.loading')}</p>
         </Panel>
       </AdminLayout>
     );
   }
 
   const savedLine = (block) =>
-    saved === block ? <p className="text-[11.5px] font-bold text-link-deep">اتحفظ</p> : null;
+    saved === block ? <p className="text-[11.5px] font-bold text-link-deep">{t('bo.ad.site.saved')}</p> : null;
 
   const errorLine = problem ? (
     <p className="mt-2 text-[11.5px] font-bold text-danger">{adminMessage(problem)}</p>
@@ -161,26 +165,26 @@ export function SiteSettingsScreen() {
     <AdminLayout>
       <div className="flex flex-col gap-4">
         <Panel
-          title="كلام الموقع"
-          hint="الجمل اللي العميل بيقراها في الهيدر والفوتر. سيب خانة فاضية وهيترجع نص دكان الأصلي."
+          title={t('bo.ad.site.copyTitle')}
+          hint={t('bo.ad.site.copyHint')}
         >
           <div className="grid gap-3">
             <Field
               id="announcement-text"
-              label="نص الشريط اللي فوق"
+              label={t('bo.ad.site.ticker')}
               value={form.announcement.text}
               maxLength={160}
               onChange={(event) =>
                 patch({ announcement: { ...form.announcement, text: event.target.value } })
               }
-              placeholder="توصيل مجاني فوق ٥٠٠ ج.م"
+              placeholder={t('bo.ad.site.tickerPlaceholder')}
             />
             <Field
               id="announcement-href"
-              label="لينك الشريط (اختياري)"
+              label={t('bo.ad.site.tickerLink')}
               value={form.announcement.href}
               maxLength={300}
-              hint={HREF_HINT}
+              hint={t(HREF_HINT)}
               onChange={(event) =>
                 patch({ announcement: { ...form.announcement, href: event.target.value } })
               }
@@ -189,26 +193,26 @@ export function SiteSettingsScreen() {
             <div className="flex items-center gap-2">
               <Toggle
                 checked={form.announcement.isActive}
-                label="الشريط ظاهر"
+                label={t('bo.ad.site.tickerVisible')}
                 onChange={() =>
                   patch({
                     announcement: { ...form.announcement, isActive: !form.announcement.isActive },
                   })
                 }
               />
-              <span className="text-[12.5px] font-bold text-body">الشريط ظاهر</span>
+              <span className="text-[12.5px] font-bold text-body">{t('bo.ad.site.tickerVisible')}</span>
             </div>
             <Field
               id="promise-ar"
-              label="جملة المتجر تحت الهيدر"
+              label={t('bo.ad.site.tagline')}
               value={form.promise.ar}
               maxLength={160}
               onChange={(event) => patch({ promise: { ar: event.target.value } })}
-              placeholder="كل حاجة من محلات مصر"
+              placeholder={t('bo.ad.site.taglinePlaceholder')}
             />
             <Field
               id="footer-about"
-              label="كلام الفوتر"
+              label={t('bo.ad.site.footer')}
               value={form.footer.about}
               maxLength={240}
               onChange={(event) =>
@@ -217,7 +221,7 @@ export function SiteSettingsScreen() {
             />
             <Field
               id="footer-note"
-              label="سطر تحت الفوتر (اختياري)"
+              label={t('bo.ad.site.footerLine')}
               value={form.footer.note ?? ''}
               maxLength={240}
               onChange={(event) => patch({ footer: { ...form.footer, note: event.target.value } })}
@@ -241,14 +245,14 @@ export function SiteSettingsScreen() {
                 })
               }
             >
-              {busy === 'copy' ? 'بنحفظ…' : 'حفظ الكلام'}
+              {busy === 'copy' ? t('bo.ad.site.saving') : t('bo.ad.site.saveCopy')}
             </Button>
             {savedLine('copy')}
           </div>
           {errorLine}
         </Panel>
 
-        <Panel title="روابط القائمة" hint="اللينكات اللي في شريط الأقسام تحت الهيدر، بترتيبها.">
+        <Panel title={t('bo.ad.site.linksTitle')} hint={t('bo.ad.site.linksHint')}>
           <div className="flex flex-col gap-3">
             {form.nav.map((link, index) => (
               <div
@@ -258,7 +262,7 @@ export function SiteSettingsScreen() {
                 <div className="grid gap-2 min-[900px]:grid-cols-3">
                   <Field
                     id={`nav-label-${index}`}
-                    label="الاسم"
+                    label={t('bo.ad.site.name')}
                     value={link.label}
                     maxLength={40}
                     onChange={(event) => {
@@ -269,7 +273,7 @@ export function SiteSettingsScreen() {
                   />
                   <Field
                     id={`nav-href-${index}`}
-                    label="اللينك"
+                    label={t('bo.ad.site.link')}
                     value={link.href}
                     maxLength={300}
                     onChange={(event) => {
@@ -280,10 +284,10 @@ export function SiteSettingsScreen() {
                   />
                   <Field
                     id={`nav-cat-${index}`}
-                    label="الفئة (اختياري)"
+                    label={t('bo.ad.site.category')}
                     value={link.cat ?? ''}
                     maxLength={40}
-                    hint="لو اللينك بيفتح فئة، اكتب اسمها هنا."
+                    hint={t('bo.ad.site.categoryHint')}
                     onChange={(event) => {
                       const nav = [...form.nav];
                       nav[index] = { ...link, cat: event.target.value || undefined };
@@ -295,7 +299,7 @@ export function SiteSettingsScreen() {
                   <div className="flex items-center gap-2">
                     <Toggle
                       checked={link.isActive !== false}
-                      label={link.isActive !== false ? 'الرابط ظاهر' : 'الرابط مخفي'}
+                      label={link.isActive !== false ? t('bo.ad.site.linkShown') : t('bo.ad.site.linkHidden')}
                       onChange={() => {
                         const nav = [...form.nav];
                         nav[index] = { ...link, isActive: link.isActive === false };
@@ -303,14 +307,14 @@ export function SiteSettingsScreen() {
                       }}
                     />
                     <span className="text-[12px] text-muted">
-                      {link.isActive !== false ? 'ظاهر' : 'مخفي'}
+                      {link.isActive !== false ? t('bo.ad.site.shown') : t('bo.ad.site.hidden')}
                     </span>
                   </div>
                   <RowTools
                     busy={busy === 'nav'}
                     canUp={index > 0}
                     canDown={index < form.nav.length - 1}
-                    removeLabel="مسح"
+                    removeLabel={t('bo.ad.site.remove')}
                     onUp={() => patch({ nav: move(form.nav, index, -1) })}
                     onDown={() => patch({ nav: move(form.nav, index, 1) })}
                     onRemove={() => patch({ nav: form.nav.filter((_, i) => i !== index) })}
@@ -331,7 +335,7 @@ export function SiteSettingsScreen() {
               }
             >
               <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
-              أضف رابط
+              {t('bo.ad.site.addLink')}
             </Button>
             <Button
               type="button"
@@ -339,14 +343,14 @@ export function SiteSettingsScreen() {
               disabled={busy === 'nav'}
               onClick={() => commit('nav', { nav: form.nav })}
             >
-              {busy === 'nav' ? 'بنحفظ…' : 'حفظ الروابط'}
+              {busy === 'nav' ? t('bo.ad.site.saving') : t('bo.ad.site.saveLinks')}
             </Button>
             {savedLine('nav')}
           </div>
           {errorLine}
         </Panel>
 
-        <Panel title="البانرات" hint="البانرات اللي بتتقلب في أول الصفحة الرئيسية، بترتيبها.">
+        <Panel title={t('bo.ad.site.bannersTitle')} hint={t('bo.ad.site.bannersHint')}>
           <div className="flex flex-col gap-3">
             {form.banners.map((banner, index) => (
               <div
@@ -356,10 +360,10 @@ export function SiteSettingsScreen() {
                 <div className="grid gap-2 min-[900px]:grid-cols-2">
                   <Field
                     id={`banner-key-${index}`}
-                    label="اسم البانر"
+                    label={t('bo.ad.site.bannerName')}
                     value={banner.key}
                     maxLength={60}
-                    hint="حروف إنجليزي صغيرة وأرقام وشرطات."
+                    hint={t('bo.ad.site.bannerNameHint')}
                     onChange={(event) => {
                       const banners = [...form.banners];
                       banners[index] = { ...banner, key: event.target.value };
@@ -368,7 +372,7 @@ export function SiteSettingsScreen() {
                   />
                   <Field
                     id={`banner-bg-${index}`}
-                    label="الصورة"
+                    label={t('bo.ad.site.image')}
                     value={banner.bg}
                     maxLength={500}
                     onChange={(event) => {
@@ -379,7 +383,7 @@ export function SiteSettingsScreen() {
                   />
                   <Field
                     id={`banner-title-${index}`}
-                    label="العنوان"
+                    label={t('bo.ad.site.bannerTitle')}
                     value={banner.titleFirst ?? ''}
                     maxLength={80}
                     onChange={(event) => {
@@ -390,7 +394,7 @@ export function SiteSettingsScreen() {
                   />
                   <Field
                     id={`banner-sub-${index}`}
-                    label="الوصف"
+                    label={t('bo.ad.site.bannerSub')}
                     value={banner.sub ?? ''}
                     maxLength={400}
                     onChange={(event) => {
@@ -401,7 +405,7 @@ export function SiteSettingsScreen() {
                   />
                   <Field
                     id={`banner-cta-${index}`}
-                    label="نص الزرار"
+                    label={t('bo.ad.site.buttonText')}
                     value={banner.ctaLabel ?? ''}
                     maxLength={60}
                     onChange={(event) => {
@@ -412,10 +416,10 @@ export function SiteSettingsScreen() {
                   />
                   <Field
                     id={`banner-href-${index}`}
-                    label="لينك الزرار"
+                    label={t('bo.ad.site.buttonLink')}
                     value={banner.ctaHref ?? ''}
                     maxLength={300}
-                    hint={HREF_HINT}
+                    hint={t(HREF_HINT)}
                     onChange={(event) => {
                       const banners = [...form.banners];
                       banners[index] = { ...banner, ctaHref: event.target.value };
@@ -427,7 +431,7 @@ export function SiteSettingsScreen() {
                   <div className="flex items-center gap-2">
                     <Toggle
                       checked={banner.isActive !== false}
-                      label={banner.isActive !== false ? 'البانر ظاهر' : 'البانر مخفي'}
+                      label={banner.isActive !== false ? t('bo.ad.site.bannerShown') : t('bo.ad.site.bannerHidden')}
                       onChange={() => {
                         const banners = [...form.banners];
                         banners[index] = { ...banner, isActive: banner.isActive === false };
@@ -435,14 +439,14 @@ export function SiteSettingsScreen() {
                       }}
                     />
                     <span className="text-[12px] text-muted">
-                      {banner.isActive !== false ? 'ظاهر' : 'مخفي'}
+                      {banner.isActive !== false ? t('bo.ad.site.shown') : t('bo.ad.site.hidden')}
                     </span>
                   </div>
                   <RowTools
                     busy={busy === 'banners'}
                     canUp={index > 0}
                     canDown={index < form.banners.length - 1}
-                    removeLabel="مسح"
+                    removeLabel={t('bo.ad.site.remove')}
                     onUp={() => patch({ banners: move(form.banners, index, -1) })}
                     onDown={() => patch({ banners: move(form.banners, index, 1) })}
                     onRemove={() => patch({ banners: form.banners.filter((_, i) => i !== index) })}
@@ -467,7 +471,7 @@ export function SiteSettingsScreen() {
                       bg: '/img/hero-fashion.jpg',
                       titleFirst: '',
                       sub: '',
-                      ctaLabel: 'اكتشف',
+                      ctaLabel: t('bo.ad.site.ctaDefault'),
                       ctaHref: '#grid',
                       isActive: true,
                     },
@@ -476,7 +480,7 @@ export function SiteSettingsScreen() {
               }
             >
               <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
-              أضف بانر
+              {t('bo.ad.site.addBanner')}
             </Button>
             <Button
               type="button"
@@ -484,14 +488,14 @@ export function SiteSettingsScreen() {
               disabled={busy === 'banners'}
               onClick={() => commit('banners', { banners: form.banners })}
             >
-              {busy === 'banners' ? 'بنحفظ…' : 'حفظ البانرات'}
+              {busy === 'banners' ? t('bo.ad.site.saving') : t('bo.ad.site.saveBanners')}
             </Button>
             {savedLine('banners')}
           </div>
           {errorLine}
         </Panel>
 
-        <Panel title="أقسام الصفحة الرئيسية" hint="ترتيب أقسام الصفحة، وإظهارها أو إخفاؤها.">
+        <Panel title={t('bo.ad.site.sectionsTitle')} hint={t('bo.ad.site.sectionsHint')}>
           <div className="flex flex-col gap-2">
             {form.sections.map((section, index) => {
               const known = HOME_SECTIONS.find((entry) => entry.key === section.key);
@@ -504,7 +508,9 @@ export function SiteSettingsScreen() {
                   <div className="flex items-center gap-2">
                     <Toggle
                       checked={section.isVisible !== false}
-                      label={`إظهار ${known?.label ?? section.key}`}
+                      label={t('bo.ad.site.showSection', {
+                        name: known ? t(known.label) : section.key,
+                      })}
                       onChange={() => {
                         const sections = [...form.sections];
                         sections[index] = {
@@ -522,7 +528,7 @@ export function SiteSettingsScreen() {
                     busy={busy === 'sections'}
                     canUp={index > 0}
                     canDown={index < form.sections.length - 1}
-                    removeLabel="مسح"
+                    removeLabel={t('bo.ad.site.remove')}
                     onUp={() => patch({ sections: move(form.sections, index, -1) })}
                     onDown={() => patch({ sections: move(form.sections, index, 1) })}
                     onRemove={() =>
@@ -549,7 +555,7 @@ export function SiteSettingsScreen() {
                 })
               }
             >
-              {busy === 'sections' ? 'بنحفظ…' : 'حفظ الترتيب'}
+              {busy === 'sections' ? t('bo.ad.site.saving') : t('bo.ad.site.saveOrder')}
             </Button>
             {savedLine('sections')}
           </div>

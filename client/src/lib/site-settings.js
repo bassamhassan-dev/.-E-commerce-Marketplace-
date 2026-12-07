@@ -35,14 +35,14 @@ export const DEFAULT_SITE_SETTINGS = Object.freeze({
 
 /** The homepage's fixed blocks, in the order the page draws them today. */
 export const HOME_SECTIONS = Object.freeze([
-  { key: 'ticker', label: 'الشريط العلوي' },
-  { key: 'hero', label: 'البانر الكبير' },
-  { key: 'shelves', label: 'الرفوف' },
-  { key: 'bestSellers', label: 'الأكثر مبيعاً' },
-  { key: 'window', label: 'شباك دكان' },
-  { key: 'promos', label: 'العروض' },
-  { key: 'grid', label: 'شبكة المنتجات' },
-  { key: 'trust', label: 'سطر الطمأنة' },
+  { key: 'ticker', label: 'bo.ad.sec.ticker' },
+  { key: 'hero', label: 'bo.ad.sec.hero' },
+  { key: 'shelves', label: 'bo.ad.sec.shelves' },
+  { key: 'bestSellers', label: 'bo.ad.sec.bestSellers' },
+  { key: 'window', label: 'bo.ad.sec.window' },
+  { key: 'promos', label: 'bo.ad.sec.promos' },
+  { key: 'grid', label: 'bo.ad.sec.grid' },
+  { key: 'trust', label: 'bo.ad.sec.trust' },
 ]);
 
 const asList = (value, fallback) => (Array.isArray(value) && value.length > 0 ? value : fallback);

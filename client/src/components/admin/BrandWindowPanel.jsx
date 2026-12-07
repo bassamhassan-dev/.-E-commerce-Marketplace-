@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { useCallback, useEffect, useState } from 'react';
 
 import { loadBrandWindow, saveBrandWindow } from '../../api/admin';
@@ -17,6 +18,7 @@ import { Field, Toggle } from './fields';
  * pin a photo of a product that has since been taken down.
  */
 export function BrandWindowPanel() {
+  const t = useCopy();
   const [row, setRow] = useState(null);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState(null);
@@ -58,36 +60,34 @@ export function BrandWindowPanel() {
     <section className="rounded-md border border-line bg-surface p-5 shadow-1">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-[220px] flex-1">
-          <h2 className="font-head text-[14.5px] font-extrabold text-body">الشباك</h2>
+          <h2 className="font-head text-[14.5px] font-extrabold text-body">{t('bo.ad.win.title')}</h2>
           <p className="mt-1 text-[12px] leading-[1.7] text-muted">
-            بلوك ثابت في الصفحة الرئيسية، مش رف: مكانه بين الأرفف ومش بيتحرك بالترتيب. القوس
-            الذهبي بيترسم، والصور اللي بتمر وراه هي أحدث منتجات المتجر نفسه، بتتجاب من الكتالوج
-            كل مرة، فمفيش صورة هنا تتثبت على منتج اتشال.
+            {t('bo.ad.win.body')}
           </p>
         </div>
 
         {row ? (
           <div className="flex items-center gap-2.5">
             <span className="text-[12px] font-bold text-muted">
-              {row.isActive ? 'ظاهر على المتجر' : 'مقفول'}
+              {row.isActive ? t('bo.ad.win.shown') : t('bo.ad.win.off')}
             </span>
             <Toggle
               checked={row.isActive}
               disabled={busy}
-              label={row.isActive ? 'اقفل الشباك' : 'شغّل الشباك'}
+              label={row.isActive ? t('bo.ad.win.switchOff') : t('bo.ad.win.switchOn')}
               onChange={async () => {
                 if (row.isActive) {
                   const ok = await confirm({
-                    title: 'تقفل الشباك؟',
-                    body: 'الشباك هيختفي من المتجر على طول. تقدر تشغّله تاني في أي وقت.',
-                    confirmLabel: 'اقفل الشباك',
+                    title: t('bo.ad.win.closeTitle'),
+                    body: t('bo.ad.win.closeBody'),
+                    confirmLabel: t('bo.ad.win.closeConfirm'),
                     countdown: 3,
                   });
                   if (!ok) return;
                 }
                 save(
                   { isActive: !row.isActive },
-                  row.isActive ? 'الشباك اتقفل، ومش هيظهر على المتجر' : 'الشباك اتشغّل',
+                  row.isActive ? t('bo.ad.win.offToast') : t('bo.ad.win.onToast'),
                 );
               }}
             />
@@ -102,27 +102,27 @@ export function BrandWindowPanel() {
       ) : null}
 
       {row === null && !error ? (
-        <p className="mt-4 text-[12.5px] text-muted">بنحمّل الشباك…</p>
+        <p className="mt-4 text-[12.5px] text-muted">{t('bo.ad.win.loading')}</p>
       ) : null}
 
       {row !== null ? (
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <Field
             id="brand-window-line"
-            label="الجملة اللي بتظهر تحت القوس"
+            label={t('bo.ad.win.line')}
             className="min-w-[260px] flex-1"
             value={draft}
             maxLength={90}
             onChange={(event) => setDraft(event.target.value)}
-            hint="جملة واحدة. مفيش سطر تاني عن الشحن، لأن الشحن مش بيظهر قبل تأكيد الطلب."
+            hint={t('bo.ad.win.lineHint')}
           />
           <Button
             type="button"
             size="sm"
             disabled={busy || !changed}
-            onClick={() => save({ line: { ar: draft.trim() } }, 'الجملة اتحدّثت')}
+            onClick={() => save({ line: { ar: draft.trim() } }, t('bo.ad.win.savedToast'))}
           >
-            احفظ الجملة
+            {t('bo.ad.win.saveLine')}
           </Button>
         </div>
       ) : null}
