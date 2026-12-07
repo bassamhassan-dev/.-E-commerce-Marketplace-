@@ -94,7 +94,7 @@ export const loadCategoryTree = () =>
 
 /** Admin product list, used only to put names beside the ids a shelf holds. */
 export const loadAdminProducts = () =>
-  request('/api/v1/admin/products?limit=100').then((data) => data.products ?? []);
+  request('/api/v1/admin/products?limit=50').then((data) => data.products ?? []);
 
 /* الشباك is not a shelf: it has no order and no rule, only a switch and a line. */
 export const loadBrandWindow = () =>

@@ -69,7 +69,7 @@ export function UsersScreen() {
   const queryClient = useQueryClient();
   const { data, error: loadProblem, isPending } = useQuery({
     queryKey: ['admin-users'],
-    queryFn: listUsers,
+    queryFn: () => listUsers(),
   });
   const rows = isPending ? null : data || [];
   const error = loadProblem ? adminMessage(loadProblem) : null;
