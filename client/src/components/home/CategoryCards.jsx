@@ -59,7 +59,7 @@ function CategoryLink({ label, cat, onPick }) {
 }
 
 const cardClass =
-  'flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-2 transition-all duration-300 ease-out-soft hover:-translate-y-1 hover:shadow-3';
+  'flex flex-col gap-2.5 rounded-lg border border-line bg-surface p-3.5 shadow-2 transition-all duration-300 ease-out-soft hover:-translate-y-1 hover:shadow-3';
 
 /** The four category cards that overlap the hero, including the dark brand card. */
 export function CategoryCards({ onPick, onOpenBrandBook }) {
@@ -67,7 +67,7 @@ export function CategoryCards({ onPick, onOpenBrandBook }) {
     <section
       id="cats"
       aria-label="تسوّق حسب القسم"
-      className="relative z-5 mx-auto -mt-[34px] grid w-full max-w-[1280px] grid-cols-4 gap-4 px-5 pb-2 max-[1024px]:grid-cols-2 max-[900px]:mt-5 max-[560px]:grid-cols-1 max-[560px]:gap-3 max-[560px]:px-3.5"
+      className="relative z-5 mx-auto mt-10 grid w-full max-w-[1280px] grid-cols-4 gap-3 px-5 pb-2 max-[1024px]:grid-cols-2 max-[900px]:mt-7 max-[560px]:grid-cols-1 max-[560px]:gap-2.5 max-[560px]:px-3.5"
     >
       <Reveal
         as="article"
@@ -116,7 +116,7 @@ export function CategoryCards({ onPick, onOpenBrandBook }) {
           <h2 className="text-base font-extrabold">الأزياء والموضة</h2>
           <span className="font-head text-[11.5px] font-extrabold text-gold-deep">الأكثر طلباً</span>
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <Tile img="/img/cat-f1.jpg" label="أحذية" cat="fashion" onPick={onPick} />
           <Tile img="/img/cat-f2.jpg" label="حقائب" cat="fashion" onPick={onPick} />
           <Tile img="/img/cat-f3.jpg" label="ساعات" cat="fashion" onPick={onPick} />
@@ -130,7 +130,7 @@ export function CategoryCards({ onPick, onOpenBrandBook }) {
           <h2 className="text-base font-extrabold">إلكترونيات</h2>
           <span className="font-head text-[11.5px] font-extrabold text-link">جديد</span>
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <Tile img="/img/cat-e1b.jpg" label="سماعات" cat="electronics" onPick={onPick} />
           <Tile img="/img/cat-e2.jpg" label="لابتوب" cat="electronics" onPick={onPick} />
           <Tile img="/img/cat-e3.jpg" label="سماعات أذن" cat="electronics" onPick={onPick} />

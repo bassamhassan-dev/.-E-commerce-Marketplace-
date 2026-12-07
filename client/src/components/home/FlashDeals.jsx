@@ -21,7 +21,7 @@ export function FlashDeals() {
   }
 
   return (
-    <section id="flash" aria-labelledby="flash-title" className="mx-auto mt-8 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
+    <section id="flash" aria-labelledby="flash-title" className="mx-auto mt-6 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
       <div className="rounded-lg border border-line bg-surface p-[18px] pb-[22px] shadow-2 max-[760px]:p-3.5 max-[760px]:pb-[18px]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3.5 max-[760px]:gap-2.5">
           <div className="flex items-center gap-2.5">
@@ -65,12 +65,12 @@ export function FlashDeals() {
         <ul
           ref={track}
           aria-label="منتجات العروض الخاطفة"
-          className="no-scrollbar flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-1.5"
+          className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5"
         >
           {SAMPLE_FLASH.map((product) => (
             <li
               key={product.id}
-              className="w-[calc((100%-70px)/6)] shrink-0 snap-start max-[1024px]:w-[calc((100%-42px)/4)] max-[760px]:w-[44%]"
+              className="w-[calc((100%-60px)/6)] shrink-0 snap-start max-[1024px]:w-[calc((100%-36px)/4)] max-[760px]:w-[44%]"
             >
               <ProductCard product={product} variant="flash" />
             </li>

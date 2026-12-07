@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ChevronDown,
   Heart,
@@ -13,9 +13,19 @@ import {
 
 import { CITIES, NAV_LINKS } from '../../data/sample';
 import { useCart } from '../../context/CartContext';
+import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
+
+/** The categories in the search bar's menu, in the order the shop lists them. */
+const CATEGORY_OPTIONS = [
+  { value: 'all', label: 'الكل' },
+  { value: 'electronics', label: 'إلكترونيات' },
+  { value: 'fashion', label: 'أزياء' },
+  { value: 'home', label: 'المنزل والمطبخ' },
+  { value: 'gaming', label: 'ألعاب الفيديو' },
+];
 
 /**
  * Two-tier header: the dark ink bar (brand, delivery, search, actions) over the
@@ -27,10 +37,10 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
   const { count, pulseKey } = useCart();
   const { show } = useToast();
   const [city, setCity] = useState(CITIES[0]);
-  const [cityOpen, setCityOpen] = useState(false);
   const [lang, setLang] = useState('ar');
   const [scrolled, setScrolled] = useState(false);
-  const cityRef = useRef(null);
+  const cityMenu = useHoverMenu();
+  const catMenu = useHoverMenu();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -38,22 +48,6 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-
-  useEffect(() => {
-    if (!cityOpen) return undefined;
-    const onDown = (event) => {
-      if (cityRef.current && !cityRef.current.contains(event.target)) setCityOpen(false);
-    };
-    const onKey = (event) => {
-      if (event.key === 'Escape') setCityOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [cityOpen]);
 
   function submitSearch(event) {
     event.preventDefault();
@@ -63,7 +57,7 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
 
   function pickCity(next) {
     setCity(next);
-    setCityOpen(false);
+    cityMenu.closeNow();
     show('التوصيل إلى ' + next);
   }
 
@@ -98,11 +92,16 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
             <BrandLockup />
           </a>
 
-          <div ref={cityRef} className="relative shrink-0 max-[900px]:order-2">
+          <div
+            ref={cityMenu.wrapperRef}
+            className="relative shrink-0 max-[900px]:order-2"
+            {...cityMenu.handlers}
+          >
             <button
               type="button"
-              onClick={() => setCityOpen((open) => !open)}
-              aria-expanded={cityOpen}
+              onClick={cityMenu.toggle}
+              aria-expanded={cityMenu.open}
+              aria-haspopup="true"
               className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-white transition-colors hover:bg-white/10 max-[900px]:gap-1.5 max-[900px]:px-0.5"
             >
               <MapPin className="h-5 w-5 shrink-0 text-gold" strokeWidth={1.7} aria-hidden="true" />
@@ -110,11 +109,18 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
                 <span className="text-[11.5px] text-[#B9C4D2] max-[900px]:hidden">التوصيل إلى</span>
                 <span className="text-[13.5px] font-bold max-[560px]:text-xs">{city}</span>
               </span>
-              <ChevronDown className="h-4 w-4 text-[#93A1B4] max-[900px]:hidden" strokeWidth={1.7} aria-hidden="true" />
+              <ChevronDown
+                className={cn(
+                  'h-4 w-4 text-[#93A1B4] transition-transform duration-200 ease-out-soft max-[900px]:hidden',
+                  cityMenu.open && 'rotate-180',
+                )}
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
             </button>
 
-            {cityOpen ? (
-              <div className="absolute start-[150px] top-[62px] z-70 w-[236px] rounded-md bg-surface p-2.5 shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)] max-[900px]:start-0 max-[900px]:top-[46px]">
+            {cityMenu.open ? (
+              <div className="menu-panel absolute start-[150px] top-[62px] z-70 w-[236px] rounded-md bg-surface p-2.5 shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)] max-[900px]:start-0 max-[900px]:top-[46px]">
                 <p className="px-2 pb-2 pt-1 text-xs font-bold text-muted">اختر مدينة التوصيل</p>
                 <ul role="listbox" aria-label="مدينة التوصيل" className="flex flex-col">
                   {CITIES.map((option) => (
@@ -141,28 +147,65 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
           <form
             role="search"
             onSubmit={submitSearch}
-            className="flex h-11 flex-1 items-stretch overflow-hidden rounded-sm bg-white transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] max-[900px]:order-4 max-[900px]:h-[42px] max-[900px]:basis-full"
+            className="flex h-11 flex-1 items-stretch rounded-sm bg-white transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] max-[900px]:order-4 max-[900px]:h-[42px] max-[900px]:basis-full"
           >
-            <label className="relative flex items-center bg-surface2">
-              <span className="sr-only">الفئة</span>
-              <select
-                value={category}
-                onChange={(event) => onCategoryChange(event.target.value)}
-                aria-label="الفئة"
-                className="h-full appearance-none border-0 bg-transparent pe-3 ps-[30px] text-[13.5px] font-bold text-body max-[560px]:ps-6 max-[560px]:text-xs"
+            {/* The menu is a real listbox, not a native <select>: a select cannot
+                open on hover, and the panel has to live outside the field's
+                rounded corners without being clipped by them. */}
+            <div
+              ref={catMenu.wrapperRef}
+              className="relative flex items-center rounded-s-sm bg-surface2"
+              {...catMenu.handlers}
+            >
+              <span className="sr-only" id="category-label">
+                الفئة
+              </span>
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={catMenu.open}
+                aria-labelledby="category-label"
+                onClick={catMenu.toggle}
+                className="h-full pe-3 ps-[30px] text-[13.5px] font-bold text-body max-[560px]:ps-6 max-[560px]:text-xs"
               >
-                <option value="all">الكل</option>
-                <option value="electronics">إلكترونيات</option>
-                <option value="fashion">أزياء</option>
-                <option value="home">المنزل والمطبخ</option>
-                <option value="gaming">ألعاب الفيديو</option>
-              </select>
+                {CATEGORY_OPTIONS.find((option) => option.value === category)?.label || 'الكل'}
+              </button>
               <ChevronDown
-                className="pointer-events-none absolute start-2.5 h-4 w-4 text-muted"
+                className={cn(
+                  'pointer-events-none absolute start-2.5 h-4 w-4 text-muted transition-transform duration-200 ease-out-soft',
+                  catMenu.open && 'rotate-180',
+                )}
                 strokeWidth={1.7}
                 aria-hidden="true"
               />
-            </label>
+              {catMenu.open ? (
+                <ul
+                  role="listbox"
+                  aria-labelledby="category-label"
+                  className="menu-panel absolute start-0 top-[calc(100%+10px)] z-70 w-[214px] rounded-md bg-surface p-2 shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)]"
+                >
+                  {CATEGORY_OPTIONS.map((option) => (
+                    <li key={option.value}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={option.value === category}
+                        onClick={() => {
+                          onCategoryChange(option.value);
+                          catMenu.closeNow();
+                        }}
+                        className={cn(
+                          'w-full rounded-xs px-2.5 py-2 text-start text-sm transition-colors hover:bg-surface2',
+                          option.value === category && 'bg-link-tint font-bold text-link',
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
             <input
               type="search"
               value={query}
@@ -174,7 +217,7 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
             <button
               type="submit"
               aria-label="بحث"
-              className="grid w-[54px] place-items-center bg-gold text-ink transition-colors hover:bg-gold-strong max-[560px]:w-[46px]"
+              className="grid w-[54px] place-items-center rounded-e-sm bg-gold text-ink transition-colors hover:bg-gold-strong max-[560px]:w-[46px]"
             >
               <Search className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
             </button>
