@@ -374,4 +374,8 @@
   .dialog-content {
     animation-duration: 1ms !important;
   }
+  /* header menus: no pop, no slide — they simply appear */
+  .menu-panel {
+    animation: none !important;
+  }
 }

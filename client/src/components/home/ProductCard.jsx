@@ -102,7 +102,7 @@ export function ProductCard({ product, variant = 'grid', index = 0 }) {
         ) : null}
       </div>
 
-      <div className={cn('flex flex-1 flex-col', isFlash ? 'gap-1.5 px-[11px] pb-3 pt-2.5' : 'gap-[7px] px-3 pb-3.5 pt-3')}>
+      <div className={cn('flex flex-1 flex-col', isFlash ? 'gap-1.5 px-[11px] pb-3 pt-2.5' : 'gap-1.5 px-3 pb-3 pt-2.5')}>
         {isFlash ? (
           <span className="inline-flex items-center gap-1 font-head text-[10.5px] font-extrabold text-gold-deep">
             <Zap className="h-3 w-3 fill-current" strokeWidth={0} aria-hidden="true" />
@@ -147,7 +147,7 @@ export function ProductCard({ product, variant = 'grid', index = 0 }) {
           <button
             type="button"
             onClick={addToCart}
-            className="mt-auto inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-pill bg-gold font-head text-[13.5px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.97] max-[560px]:min-h-[36px] max-[560px]:text-[12.5px]"
+            className="mt-auto inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-pill bg-gold font-head text-[13.5px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.97] max-[560px]:min-h-[36px] max-[560px]:text-[12.5px]"
           >
             <ShoppingCart className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
             أضف إلى العربة

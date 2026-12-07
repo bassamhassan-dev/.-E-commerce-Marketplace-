@@ -30,8 +30,8 @@ export function ProductGrid({ items, source, error, loading, query, category, on
   });
 
   return (
-    <section id="grid" aria-labelledby="grid-title" className="mx-auto mt-10 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+    <section id="grid" aria-labelledby="grid-title" className="mx-auto mt-8 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3.5">
         <div className="flex flex-wrap items-baseline gap-3">
           <h2 id="grid-title" className="text-[22px] font-extrabold max-[760px]:text-[19px]">
             مختارات لك
@@ -79,7 +79,7 @@ export function ProductGrid({ items, source, error, loading, query, category, on
           بنجيب المنتجات…
         </p>
       ) : visible.length ? (
-        <ul className="grid grid-cols-4 gap-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3 max-[560px]:gap-2.5">
+        <ul className="grid grid-cols-5 gap-3.5 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3 max-[560px]:gap-2.5">
           {visible.map((product, index) => (
             <li key={category + '|' + needle + '|' + product.id}>
               <ProductCard product={product} index={index} />
