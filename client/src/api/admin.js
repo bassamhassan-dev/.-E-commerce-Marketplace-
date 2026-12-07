@@ -1,0 +1,62 @@
+import { request } from '../lib/api';
+
+/**
+ * The admin's side of the API, one function per route.
+ *
+ * Every call here is behind requireRole(ADMIN) on the server; a 403 from any of
+ * them means the session is not an admin's, and the screen says so instead of
+ * pretending the list is empty.
+ */
+export const listPromos = () => request('/api/v1/admin/promos').then((data) => data.promos);
+
+export const createPromo = (body) =>
+  request('/api/v1/admin/promos', { method: 'POST', body }).then((data) => data.promo);
+
+export const updatePromo = (id, body) =>
+  request(`/api/v1/admin/promos/${id}`, { method: 'PATCH', body }).then((data) => data.promo);
+
+export const setPromoActive = (id, isActive) =>
+  request(`/api/v1/admin/promos/${id}/active`, { method: 'POST', body: { isActive } }).then(
+    (data) => data.promo,
+  );
+
+export const reorderPromos = (ids) =>
+  request('/api/v1/admin/promos/reorder', { method: 'POST', body: { ids } }).then(
+    (data) => data.promos,
+  );
+
+/** A signed direct upload for a card photo: the bytes never touch our server. */
+export const promoImageSignature = () =>
+  request('/api/v1/admin/promos/images/signature', { method: 'POST' }).then((data) => data.upload);
+
+export const listBlocks = () => request('/api/v1/admin/merch/blocks').then((data) => data.blocks);
+
+export const createBlock = (body) =>
+  request('/api/v1/admin/merch/blocks', { method: 'POST', body }).then((data) => data.block);
+
+export const updateBlock = (id, body) =>
+  request(`/api/v1/admin/merch/blocks/${id}`, { method: 'PATCH', body }).then((data) => data.block);
+
+export const setBlockActive = (id, isActive) =>
+  request(`/api/v1/admin/merch/blocks/${id}/active`, { method: 'POST', body: { isActive } }).then(
+    (data) => data.block,
+  );
+
+export const reorderBlocks = (ids) =>
+  request('/api/v1/admin/merch/blocks/reorder', { method: 'POST', body: { ids } }).then(
+    (data) => data.blocks,
+  );
+
+/** The same answer the list gives, asked for a shelf that is not saved yet. */
+export const previewBlock = (body) =>
+  request('/api/v1/admin/merch/blocks/preview', { method: 'POST', body }).then(
+    (data) => data.resolution,
+  );
+
+/** The category tree, for the shelf rule's picker. Public, so no session needed. */
+export const loadCategoryTree = () =>
+  request('/api/v1/categories', { auth: false }).then((data) => data ?? []);
+
+/** Admin product list, used only to put names beside the ids a shelf holds. */
+export const loadAdminProducts = () =>
+  request('/api/v1/admin/products?limit=100').then((data) => data.products ?? []);
