@@ -2,7 +2,8 @@ import { ChevronLeft, PackageSearch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { loadSellerOrders } from '../../../api/seller';
-import { arabicCount, formatMoney, nameOf, timeAgo, toDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatMoney, nameOf, timeAgo } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { navigate } from '../../../lib/router';
 import { orderStatus } from '../../../lib/orderStatus';
@@ -22,16 +23,17 @@ const CHIP = {
 
 /** The filters a shop owner actually uses: what needs me, then the rest. */
 const FILTERS = [
-  { key: 'all', label: 'الكل' },
-  { key: 'pending', label: 'مستني تأكيد' },
-  { key: 'confirmed', label: 'اتأكد' },
-  { key: 'processing', label: 'بيتجهّز' },
-  { key: 'shipped', label: 'في الطريق' },
-  { key: 'delivered', label: 'اتسلّم' },
-  { key: 'cancelled', label: 'اتلغى' },
+  { key: 'all' },
+  { key: 'pending' },
+  { key: 'confirmed' },
+  { key: 'processing' },
+  { key: 'shipped' },
+  { key: 'delivered' },
+  { key: 'cancelled' },
 ];
 
 export function OrdersScreen() {
+  const t = useCopy();
   const [status, setStatus] = useState('all');
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -72,7 +74,7 @@ export function OrdersScreen() {
           onClick={() => setAttempt((value) => value + 1)}
           disabled={loading}
         >
-          تحديث
+          {t('bo.orders.refresh')}
         </Button>
       }
     >
@@ -91,15 +93,15 @@ export function OrdersScreen() {
                   : 'border-line bg-surface text-muted hover:text-body',
               )}
             >
-              {filter.label}
+              {filter.key === 'all' ? t('bo.filter.all') : orderStatus(filter.key).label}
             </button>
           ))}
         </div>
 
         {error ? (
-          <Panel title="الطلبات مش راضية تيجي">
+          <Panel title={t('bo.orders.loadFailed')}>
             <p className="text-[13px] leading-relaxed text-muted">
-              جرّب تحديث الصفحة. لو المشكلة فضلت، الإدارة تقدر تشوفها من عندها.
+              {t('bo.orders.loadFailedHint')}
             </p>
           </Panel>
         ) : loading && !data ? (
@@ -110,20 +112,22 @@ export function OrdersScreen() {
           </div>
         ) : (
           <Panel
-            title="طلبات متجرك"
+            title={t('bo.orders.title')}
             hint={
               orders.length
-                ? `${arabicCount(orders.length, { one: 'طلب واحد', two: 'طلبين', few: 'طلبات', many: 'طلب' })}${
-                    status === 'all' ? '' : ' في الحالة دي'
-                  }`
+                ? status === 'all'
+                  ? t('bo.count.orders', { count: orders.length })
+                  : t('bo.orders.countFiltered', {
+                      count: t('bo.count.orders', { count: orders.length }),
+                    })
                 : null
             }
           >
             {orders.length === 0 ? (
               <Empty
                 Icon={PackageSearch}
-                title="مفيش طلبات هنا"
-                hint="لو الفلتر ضيّق، جرّب الكل. أول طلب يتم في متجرك هيظهر هنا."
+                title={t('bo.orders.empty')}
+                hint={t('bo.orders.emptyHint')}
               />
             ) : (
               <ul className="flex flex-col">
@@ -142,8 +146,9 @@ export function OrdersScreen() {
                             {order.order?.number ?? order.number}
                           </p>
                           <p className="mt-0.5 truncate text-[11px] text-muted">
-                            {nameOf(order.shippingAddress?.recipientName) || 'عميل'} —{' '}
-                            {toDigits(order.itemCount)} قطعة — {timeAgo(order.createdAt)}
+                            {nameOf(order.shippingAddress?.recipientName) || t('bo.dash.customer')} —{' '}
+                            {t('bo.dash.pieces', { count: order.itemCount })} —{' '}
+                            {timeAgo(order.createdAt)}
                           </p>
                         </div>
                         <span
