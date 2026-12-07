@@ -396,13 +396,14 @@ export function Header({
                 <span className="text-[13.5px] font-bold">الحساب والقوائم</span>
               </button>
             )}
-            <a
-              href="#orders"
+            <button
+              type="button"
+              onClick={() => navigate('/orders')}
               className="flex flex-col rounded-sm px-2.5 py-1.5 leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
             >
-              <span className="text-[11.5px] text-[#B9C4D2]">الإرجاع</span>
-              <span className="text-[13.5px] font-bold">والطلبات</span>
-            </a>
+              <span className="text-[11.5px] text-[#B9C4D2]">حسابي</span>
+              <span className="text-[13.5px] font-bold">طلباتي</span>
+            </button>
 
             <button
               type="button"

@@ -45,6 +45,15 @@ const ROUTES = [
     match: (path) => (path === '/admin' || path === '/admin/' ? {} : null),
   },
   {
+    name: 'order',
+    match: (path) => {
+      const found = /^\/orders\/([^/]+)\/?$/.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  { name: 'orders', match: (path) => (/^\/orders\/?$/.test(path) ? {} : null) },
+  { name: 'checkout', match: (path) => (/^\/checkout\/?$/.test(path) ? {} : null) },
+  {
     name: 'product',
     match: (path) => {
       const found = /^\/product\/([^/]+)\/?$/.exec(path);

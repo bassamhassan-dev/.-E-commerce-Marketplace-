@@ -34,6 +34,9 @@ import { BlockScreen } from './components/admin/BlockScreen';
 import { PromoEditor } from './components/admin/PromoEditor';
 import { PromoScreen } from './components/admin/PromoScreen';
 import { ProductPage } from './components/product/ProductPage';
+import { CheckoutPage } from './components/checkout/CheckoutPage';
+import { OrdersPage } from './components/orders/OrdersPage';
+import { OrderPage } from './components/orders/OrderPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
 import {
@@ -330,12 +333,18 @@ export default function App() {
           onHome={() => navigate('/')}
           onPickCategory={pickCategory}
         />
+      ) : route.name === 'checkout' ? (
+        <CheckoutPage />
+      ) : route.name === 'orders' ? (
+        <OrdersPage />
+      ) : route.name === 'order' ? (
+        <OrderPage orderId={route.id} />
       ) : route.name === 'brand-book' ? (
         <main className="mx-auto w-full max-w-[720px] px-5 py-16">
           <h1 className="text-[24px] font-extrabold">دليل هوية {BRAND.name}</h1>
           <p className="mt-3 text-[14.5px] leading-[1.8] text-muted">
-            صفحة للمشاركة فقط: الألوان والخطوط والمكوّنات في مكان واحد. المتسوّق لا يراها في
-            المتجر، وتفتح من عنوانها ده.
+            صفحة للمشاركة فقط: الألوان والخطوط والمكوّنات في مكان واحد. المتسوّق لا يراها في المتجر،
+            وتفتح من عنوانها ده.
           </p>
           <button
             type="button"

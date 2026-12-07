@@ -906,7 +906,9 @@ export function createOrderService({ inventory, ledger }) {
         to: SELLER_ORDER_STATUS.CANCELLED,
         actor: user,
         role: 'customer',
-        reason: reason ?? 'Cancelled by the customer',
+        // No invented sentence here: the buyer's screen says who cancelled in
+        // its own words, and a reason the person typed is the only text stored.
+        reason: reason ?? null,
       });
     }
 
