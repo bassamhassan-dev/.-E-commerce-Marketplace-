@@ -61,3 +61,54 @@ export function serializeCommissionPayment(payment) {
     createdAt: payment.createdAt,
   };
 }
+
+/** Money always travels with its currency, and an age travels next to an amount. */
+function serializeBucket(bucket) {
+  return { amount: money(bucket.amount), orders: bucket.orders };
+}
+
+export function serializeDues(dues) {
+  return {
+    withCourier: serializeBucket(dues.withCourier),
+    disputed: serializeBucket(dues.disputed),
+    claimedBySeller: serializeBucket(dues.claimedBySeller),
+    owedToSeller: serializeBucket(dues.owedToSeller),
+    aging: dues.aging.map((bucket) => ({
+      bucket: bucket.bucket,
+      amount: money(bucket.amount),
+      orders: bucket.orders,
+    })),
+    oldest: dues.oldest
+      ? {
+          sellerOrderId: dues.oldest.sellerOrderId,
+          number: dues.oldest.number,
+          paymentStatus: dues.oldest.paymentStatus,
+          collectedAt: dues.oldest.collectedAt,
+          ageDays: dues.oldest.ageDays,
+          amount: money(dues.oldest.amount),
+        }
+      : null,
+    orders: dues.orders.map((order) => ({
+      sellerOrderId: order.sellerOrderId,
+      number: order.number,
+      paymentStatus: order.paymentStatus,
+      collectedAt: order.collectedAt,
+      ageDays: order.ageDays,
+      amount: money(order.amount),
+    })),
+  };
+}
+
+export function serializeDuesBySeller({ sellers, totals }) {
+  return {
+    sellers: sellers.map((row) => ({
+      seller: row.seller,
+      owedToSeller: serializeBucket(row.owedToSeller),
+      withCourier: serializeBucket(row.withCourier),
+      disputed: serializeBucket(row.disputed),
+      claimedBySeller: serializeBucket(row.claimedBySeller),
+      oldestAgeDays: row.oldestAgeDays,
+    })),
+    totals: serializeDues(totals),
+  };
+}

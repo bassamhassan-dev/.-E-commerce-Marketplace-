@@ -7,6 +7,7 @@ import { CodRemittance, REMITTANCE_STATUS } from './cod-remittance.model.js';
 import { CommissionPayment } from './commission-payment.model.js';
 import { CommissionRate } from './commission-rate.model.js';
 import { LEDGER_ACCOUNT, LEDGER_ENTRY_TYPE } from './ledger.accounts.js';
+import { buildDues } from './ledger.dues.js';
 import { LedgerEntry } from './ledger-entry.model.js';
 import { assertBalanced, balanceOf, commissionFor } from './ledger.rules.js';
 
@@ -405,6 +406,79 @@ export function createLedgerService({ defaultRateBps }) {
     });
   }
 
+  /** How much was refunded per seller order, so dues are not overstated. */
+  async function refundedByOrder(sellerOrderIds) {
+    if (sellerOrderIds.length === 0) return new Map();
+
+    const rows = await LedgerEntry.aggregate([
+      {
+        $match: {
+          sellerOrder: {
+            $in: sellerOrderIds.map((id) => new mongoose.Types.ObjectId(String(id))),
+          },
+          type: LEDGER_ENTRY_TYPE.REVERSAL,
+        },
+      },
+      { $group: { _id: '$sellerOrder', total: { $sum: '$amount' } } },
+    ]);
+
+    return new Map(rows.map((row) => [String(row._id), row.total]));
+  }
+
+  const DUES_STATUSES = [
+    PAYMENT_STATUS.COLLECTED,
+    PAYMENT_STATUS.REMITTED,
+    PAYMENT_STATUS.DISPUTED,
+  ];
+
+  /** What the courier chain still owes this seller, order by order and aged. */
+  async function duesFor({ seller }) {
+    const orders = await SellerOrder.find({ seller, paymentStatus: { $in: DUES_STATUSES } })
+      .select('number paymentStatus collectedAt collectedAmount')
+      .lean();
+
+    return buildDues({ orders, refunded: await refundedByOrder(orders.map((order) => order._id)) });
+  }
+
+  /** The same dues, per seller, for the admin who has to chase the couriers. */
+  async function duesBySeller() {
+    const orders = await SellerOrder.find({ paymentStatus: { $in: DUES_STATUSES } })
+      .select('seller number paymentStatus collectedAt collectedAmount')
+      .populate('seller', 'name email')
+      .lean();
+
+    const refunded = await refundedByOrder(orders.map((order) => order._id));
+    const bySeller = new Map();
+
+    for (const order of orders) {
+      const key = String(order.seller?._id ?? order.seller);
+
+      if (!bySeller.has(key)) bySeller.set(key, { seller: order.seller, orders: [] });
+      bySeller.get(key).orders.push(order);
+    }
+
+    const sellers = [...bySeller.entries()]
+      .map(([id, group]) => {
+        const dues = buildDues({ orders: group.orders, refunded });
+
+        return {
+          seller: {
+            id,
+            name: group.seller?.name ?? null,
+            email: group.seller?.email ?? null,
+          },
+          owedToSeller: dues.owedToSeller,
+          withCourier: dues.withCourier,
+          disputed: dues.disputed,
+          claimedBySeller: dues.claimedBySeller,
+          oldestAgeDays: dues.oldest?.ageDays ?? null,
+        };
+      })
+      .sort((left, right) => right.owedToSeller.amount - left.owedToSeller.amount);
+
+    return { sellers, totals: buildDues({ orders, refunded }) };
+  }
+
   async function list({ seller, type, page = 1, limit = 20 }) {
     const query = {};
     if (seller) query.seller = seller;
@@ -468,6 +542,8 @@ export function createLedgerService({ defaultRateBps }) {
     recordCommissionPayment,
     receivableFor,
     reverse,
+    duesFor,
+    duesBySeller,
     list,
     summary,
     sellerStatement,
