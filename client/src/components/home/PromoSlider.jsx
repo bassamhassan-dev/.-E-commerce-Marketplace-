@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { PROMO_CARDS } from '../../data/promos';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { cn } from '../../lib/utils';
-import { Reveal } from '../Reveal';
+import { Section } from './Section';
 
 /**
  * The promo rail: one row of tall cards that moves sideways.
@@ -66,7 +66,7 @@ function PromoCard({ card, onPick }) {
         event.preventDefault();
         onPick(card.category);
       }}
-      className="group/card flex h-full w-[268px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-line bg-surface max-[900px]:w-[232px] max-[560px]:w-[76vw]"
+      className="group/card flex h-full w-[268px] shrink-0 snap-start flex-col overflow-hidden rounded-md border border-line bg-surface shadow-1 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:border-line-strong hover:shadow-2 max-[900px]:w-[232px] max-[560px]:w-[76vw]"
     >
       <span className="relative block min-h-0 flex-1 overflow-hidden bg-surface2">
         <img
@@ -187,24 +187,7 @@ export function PromoSlider({ cards = PROMO_CARDS, onPick }) {
   }
 
   return (
-    <section
-      aria-labelledby="promo-title"
-      className="mx-auto w-full max-w-[1280px] px-5 py-9 max-[560px]:px-3.5"
-    >
-      <Reveal className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <small className="text-[11.5px] font-extrabold tracking-[0.05em] text-link-text">
-            عروض واختيارات
-          </small>
-          <h2
-            id="promo-title"
-            className="mt-1 font-head text-[23px] font-extrabold text-body max-[560px]:text-[20px]"
-          >
-            حاجات تستاهل تشوفها
-          </h2>
-        </div>
-      </Reveal>
-
+    <Section id="promo" title="حاجات تستاهل تشوفها">
       <div className="relative">
         <ul
           ref={railRef}
@@ -218,7 +201,7 @@ export function PromoSlider({ cards = PROMO_CARDS, onPick }) {
           onClickCapture={onClickCapture}
           onKeyDown={onKeyDown}
           className={cn(
-            'flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-1 outline-none',
+            'flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 outline-none',
             'cursor-grab active:cursor-grabbing',
             '[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
             'focus-visible:ring-2 focus-visible:ring-gold/60 focus-visible:ring-offset-2 focus-visible:ring-offset-paper',
@@ -251,6 +234,6 @@ export function PromoSlider({ cards = PROMO_CARDS, onPick }) {
           />
         </button>
       </div>
-    </section>
+    </Section>
   );
 }

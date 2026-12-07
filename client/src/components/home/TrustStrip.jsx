@@ -12,7 +12,7 @@ export function TrustStrip() {
   return (
     <section
       aria-label="لماذا تتسوّق معنا"
-      className="mx-auto mt-8 grid w-full max-w-[1280px] grid-cols-4 gap-3 px-5 max-[1024px]:grid-cols-2 max-[760px]:gap-2.5 max-[560px]:grid-cols-1 max-[560px]:px-3.5"
+      className="mx-auto mt-7 grid w-full max-w-[1280px] grid-cols-4 gap-3 px-5 max-[1024px]:grid-cols-2 max-[760px]:gap-2.5 max-[560px]:grid-cols-1 max-[560px]:px-3.5"
     >
       {site.trust.map((item, index) => {
         const Icon = ICONS[item.icon] || Check;
@@ -20,7 +20,7 @@ export function TrustStrip() {
           <Reveal
             key={item.title}
             delay={index}
-            className="flex items-center gap-3 rounded-md border border-line bg-surface p-3.5 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:shadow-1 max-[760px]:gap-2.5 max-[760px]:p-3"
+            className="flex items-center gap-3 rounded-md border border-line bg-surface p-3.5 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:border-line-strong hover:shadow-2 max-[760px]:gap-2.5 max-[760px]:p-3"
           >
             <Icon
               className="h-[26px] w-[26px] shrink-0 text-link-text"

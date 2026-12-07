@@ -1,6 +1,5 @@
-import { ArrowLeft } from 'lucide-react';
-
 import { toArabicDigits } from '../../lib/format';
+import { Section, SeeAll } from './Section';
 
 /**
  * Shape two: tiles, not a row of products.
@@ -14,25 +13,7 @@ export function CategoryTiles({ title, categories, seeAllLabel = 'شوف الك�
   if (!categories || categories.length === 0) return null;
 
   return (
-    <section className="mx-auto mt-7 w-full max-w-[1280px] scroll-mt-[112px] px-5 max-[900px]:scroll-mt-[150px] max-[560px]:px-3.5">
-      <div className="mb-3.5 flex items-end justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="h-[24px] w-1 rounded-[3px] bg-gold" aria-hidden="true" />
-          <h2 className="text-[21px] font-extrabold max-[760px]:text-[18px]">{title}</h2>
-        </div>
-
-        {onSeeAll ? (
-          <button
-            type="button"
-            onClick={onSeeAll}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 text-[13.5px] font-bold text-link transition-colors hover:bg-link-tint"
-          >
-            {seeAllLabel}
-            <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          </button>
-        ) : null}
-      </div>
-
+    <Section title={title} action={onSeeAll ? <SeeAll onClick={onSeeAll} label={seeAllLabel} /> : null}>
       <ul
         aria-label={title}
         className="grid grid-cols-4 gap-3 max-[1024px]:grid-cols-3 max-[760px]:grid-cols-2"
@@ -76,6 +57,6 @@ export function CategoryTiles({ title, categories, seeAllLabel = 'شوف الك�
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }

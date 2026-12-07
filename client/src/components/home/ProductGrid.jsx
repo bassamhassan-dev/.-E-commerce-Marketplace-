@@ -2,6 +2,7 @@ import { ChevronDown, RotateCcw, SearchX } from 'lucide-react';
 
 import { CATEGORY_LABELS } from '../../data/sample';
 import { cn } from '../../lib/utils';
+import { Section } from './Section';
 import { SectionNotice } from './SectionNotice';
 import { ChipsSkeleton, ProductGridSkeleton } from '../ui/skeleton';
 import { ProductCard } from './ProductCard';
@@ -98,23 +99,15 @@ export function ProductGrid({
       : 'جرّب قسم تاني، أو ارجع بعد شوية.';
 
   return (
-    <section
+    <Section
       id="grid"
-      aria-labelledby="grid-title"
-      className="mx-auto mt-8 w-full max-w-[1280px] scroll-mt-[112px] px-5 max-[900px]:scroll-mt-[150px] max-[560px]:px-3.5"
-    >
-      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3.5">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h2 id="grid-title" className="text-[22px] font-extrabold max-[760px]:text-[19px]">
-            {heading}
-          </h2>
-        </div>
-
-        {store ? (
+      title={heading}
+      action={
+        store ? (
           <button
             type="button"
             onClick={onClearStore}
-            className="inline-flex items-center gap-1.5 rounded-pill border border-gold bg-gold/15 px-3 py-[7px] text-[13px] font-bold text-body transition-colors hover:bg-gold/25"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-pill border border-gold bg-gold/15 px-3 py-[7px] text-[13px] font-bold text-body transition-colors hover:bg-gold/25"
           >
             بتشوف منتجات {store.name}
             <span aria-hidden="true" className="text-[15px] leading-none">
@@ -122,8 +115,10 @@ export function ProductGrid({
             </span>
             <span className="sr-only">إلغاء تصفية المتجر</span>
           </button>
-        ) : null}
-
+        ) : null
+      }
+    >
+      <div className="-mt-1 mb-3.5 flex flex-wrap items-center justify-between gap-3">
         {loading && !(chips && chips.length) ? (
           <ChipsSkeleton />
         ) : (
@@ -162,7 +157,7 @@ export function ProductGrid({
           onRetry={onRetry}
         />
       ) : visible.length ? (
-        <ul className="grid grid-cols-5 gap-3.5 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3 max-[560px]:gap-2.5">
+        <ul className="grid grid-cols-5 gap-3 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[560px]:gap-2.5">
           {visible.map((product, index) => (
             <li key={category + '|' + needle + '|' + product.id}>
               <ProductCard product={product} index={index} onOpen={onOpen} />
@@ -230,6 +225,6 @@ export function ProductGrid({
           ) : null}
         </div>
       ) : null}
-    </section>
+    </Section>
   );
 }
