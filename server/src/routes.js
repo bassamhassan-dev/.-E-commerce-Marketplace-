@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { createAiRouter } from './modules/ai/ai.routes.js';
 import { createAddressRouter } from './modules/address/address.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createCartRouter } from './modules/cart/cart.routes.js';
@@ -61,6 +62,9 @@ export function createRoutes({ rateLimiters, services }) {
   router.use('/reviews', createReviewRouter({ service: services.review }));
   router.use('/notifications', createNotificationRouter({ service: services.notification }));
   router.use('/feedback', createFeedbackRouter({ service: services.feedback, rateLimiters }));
+
+  // The writing service: seller and admin, its own account budget.
+  router.use('/ai', createAiRouter({ service: services.ai, rateLimiters }));
 
   router.use('/returns', createReturnRouter({ service: services.return }));
   router.use('/seller/returns', createSellerReturnRouter({ service: services.return }));

@@ -88,10 +88,14 @@ const envSchema = z.object({
   RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).max(100000).default(10),
   RATE_LIMIT_AUTH_IP_MAX: z.coerce.number().int().min(1).max(1000000).default(120),
   RATE_LIMIT_REFRESH_MAX: z.coerce.number().int().min(1).max(100000).default(60),
+  RATE_LIMIT_AI_MAX: z.coerce.number().int().min(1).max(100000).default(20),
   RATE_LIMIT_FEEDBACK_MAX: z.coerce.number().int().min(1).max(100000).default(10),
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
+  GEMINI_API_KEY: z.string().trim().optional(),
+  AI_MODEL: z.string().trim().default('gemini-2.5-flash'),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,
   CLOUDINARY_API_SECRET: optionalString,
@@ -172,7 +176,16 @@ function toConfig(values) {
       authMax: values.RATE_LIMIT_AUTH_MAX,
       authIpMax: values.RATE_LIMIT_AUTH_IP_MAX,
       refreshMax: values.RATE_LIMIT_REFRESH_MAX,
+      aiMax: values.RATE_LIMIT_AI_MAX,
       feedbackMax: values.RATE_LIMIT_FEEDBACK_MAX,
+    },
+
+    // The writing service. Without a key the route answers AI_UNAVAILABLE and
+    // the seller types their own description; nothing else depends on it.
+    ai: {
+      apiKey: values.GEMINI_API_KEY || null,
+      model: values.AI_MODEL,
+      timeoutMs: values.AI_TIMEOUT_MS,
     },
 
     cloudinary:

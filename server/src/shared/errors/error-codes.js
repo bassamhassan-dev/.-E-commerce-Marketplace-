@@ -97,6 +97,10 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 503,
     message: 'Image uploads are not configured on this server yet',
   },
+  AI_UNAVAILABLE: {
+    status: 503,
+    message: 'The writing service is not available right now, write the description yourself',
+  },
   IMAGE_LIMIT_REACHED: { status: 409, message: 'This product already has the maximum images' },
   STOCK_CONFLICT: { status: 409, message: 'The stock changed meanwhile, try again' },
   CART_EMPTY: { status: 409, message: 'Your cart is empty' },
