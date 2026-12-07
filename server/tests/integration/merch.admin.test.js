@@ -508,3 +508,69 @@ describe('an empty category is not the same as a bad rule', () => {
     expect(missing.body.data.block.resolution).toMatchObject({ reason: 'unknown_scope' });
   });
 });
+
+describe('a shelf of categories', () => {
+  it('counts tiles, not products, and refuses to render a one-tile row', async () => {
+    const { app, admin, category } = await shopWithProducts(2);
+    const empty = await createCategory(app, admin.accessToken, {
+      name: { ar: 'حدائق', en: 'Garden' },
+    });
+
+    const created = await as(app, admin.accessToken, 'post', '/api/v1/admin/merch/blocks', {
+      key: 'shop-by-category',
+      title: { ar: 'تسوّق حسب القسم' },
+      kind: 'categories',
+      source: 'query',
+      categorySlugs: [category.slug, empty.slug],
+    }).expect(201);
+
+    // The empty category never becomes a tile: it would open an empty grid.
+    expect(created.body.data.block.kind).toBe('categories');
+    expect(created.body.data.block.resolution).toMatchObject({
+      categories: 1,
+      products: 0,
+      minimum: 2,
+      renders: false,
+      reason: 'too_few_products',
+    });
+
+    const storefront = await request(app).get('/api/v1/merch').expect(200);
+    expect(storefront.body.data).toEqual([]);
+  });
+
+  it('borrows the newest photo published in a category, and takes the admin one when set', async () => {
+    const { app, admin, seller, category } = await shopWithProducts(2);
+    const second = await createCategory(app, admin.accessToken, {
+      name: { ar: 'أزياء', en: 'Fashion' },
+    });
+    await publishedProduct(app, seller, second.id);
+
+    await as(app, admin.accessToken, 'post', '/api/v1/admin/merch/blocks', {
+      key: 'shop-by-category',
+      title: { ar: 'تسوّق حسب القسم' },
+      kind: 'categories',
+      source: 'query',
+      categorySlugs: [category.slug, second.slug],
+    }).expect(201);
+
+    const storefront = await request(app).get('/api/v1/merch').expect(200);
+    const section = storefront.body.data[0];
+
+    expect(section.kind).toBe('categories');
+    expect(section.products).toEqual([]);
+    expect(section.categories.map((tile) => tile.slug)).toEqual([category.slug, second.slug]);
+    expect(section.categories[0].productCount).toBe(2);
+    // The photo is a published product's own image, never a placeholder.
+    expect(section.categories[0].image.url).toMatch(/^https:\/\//);
+
+    const list = await as(app, admin.accessToken, 'get', '/api/v1/admin/merch/blocks').expect(200);
+    const row = list.body.data.blocks.find((entry) => entry.key === 'shop-by-category');
+
+    await as(app, admin.accessToken, 'patch', `/api/v1/admin/merch/blocks/${row.id}`, {
+      categoryImages: [{ slug: category.slug, url: 'https://example.com/tile.jpg' }],
+    }).expect(200);
+
+    const after = await request(app).get('/api/v1/merch').expect(200);
+    expect(after.body.data[0].categories[0].image.url).toBe('https://example.com/tile.jpg');
+  });
+});

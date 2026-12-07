@@ -7,6 +7,19 @@ export const DEAL_SOURCE_VALUES = Object.freeze(Object.values(DEAL_SOURCE));
 
 export const DEAL_SORT_VALUES = Object.freeze(['newest', 'price_asc', 'price_desc']);
 
+/**
+ * What a shelf is made of. A shelf of products is the catalogue's own rows; a
+ * shelf of categories is the tiles that lead into it; a shelf of stores is the
+ * shops behind it. They share one row, one order and one on/off switch, because
+ * they are the same thing to the admin: a shelf on the homepage.
+ */
+export const DEAL_KIND = Object.freeze({
+  PRODUCTS: 'products',
+  CATEGORIES: 'categories',
+  STORES: 'stores',
+});
+export const DEAL_KIND_VALUES = Object.freeze(Object.values(DEAL_KIND));
+
 /** A block is a shelf: a small label, a set of products, and a card beside them. */
 export const MIN_PRODUCTS_PER_BLOCK = 2;
 export const MAX_PRODUCTS_PER_BLOCK = 12;
@@ -46,6 +59,7 @@ const dealBlockSchema = new mongoose.Schema(
     endsAt: { type: Date, default: null },
     // The small label above the shelf, e.g. "عروض المنزل والمطبخ".
     title: { type: localizedName({ maxlength: 60 }), required: true },
+    kind: { type: String, enum: DEAL_KIND_VALUES, default: DEAL_KIND.PRODUCTS },
     source: { type: String, enum: DEAL_SOURCE_VALUES, required: true },
     query: { type: dealQuerySchema, default: () => ({}) },
     productIds: {
@@ -56,6 +70,20 @@ const dealBlockSchema = new mongoose.Schema(
         message: `A block holds at most ${MAX_PRODUCTS_PER_BLOCK} products`,
       },
     },
+    // A shelf of categories names its tiles, in the admin's order. A category
+    // with no photo of its own borrows the newest photo published in it.
+    categorySlugs: {
+      type: [{ type: String, trim: true, maxlength: 60 }],
+      default: [],
+      validate: {
+        validator: (slugs) => slugs.length <= MAX_PRODUCTS_PER_BLOCK,
+        message: `A shelf holds at most ${MAX_PRODUCTS_PER_BLOCK} categories`,
+      },
+    },
+    categoryImages: {
+      type: [{ slug: { type: String, trim: true }, url: { type: String, trim: true } }],
+      default: [],
+    },
     promo: { type: mongoose.Schema.Types.ObjectId, ref: 'Promo', default: null },
   },
   { timestamps: true, versionKey: false },
@@ -65,6 +93,7 @@ dealBlockSchema.index({ isActive: 1, order: 1 });
 
 dealBlockSchema.path('productIds').validate({
   validator(ids) {
+    if (this.kind !== DEAL_KIND.PRODUCTS) return true;
     if (this.source !== DEAL_SOURCE.CURATED) return true;
 
     return Array.isArray(ids) && ids.length > 0;

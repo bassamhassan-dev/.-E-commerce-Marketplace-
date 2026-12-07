@@ -22,6 +22,12 @@ import { ResolutionBadge } from './ResolutionBadge';
 
 const MAX_PRODUCTS = 12;
 
+const KINDS = [
+  { value: 'products', label: 'منتجات' },
+  { value: 'categories', label: 'أقسام' },
+  { value: 'stores', label: 'متاجر' },
+];
+
 const SOURCES = [
   { value: 'query', label: 'قاعدة' },
   { value: 'curated', label: 'منتجات مختارة' },
@@ -36,6 +42,8 @@ const SORTS = [
 const EMPTY = {
   key: '',
   title: { ar: '', en: '' },
+  kind: 'products',
+  categorySlugs: [],
   source: 'query',
   isActive: true,
   categorySlug: '',
@@ -64,6 +72,8 @@ function fromRow(row) {
   return {
     key: row.key || '',
     title: { ar: (row.title && row.title.ar) || '', en: (row.title && row.title.en) || '' },
+    kind: row.kind || 'products',
+    categorySlugs: row.categorySlugs || [],
     source: row.source || 'query',
     isActive: row.isActive !== false,
     categorySlug: query.categorySlug || '',
@@ -83,12 +93,20 @@ function bodyFrom(form) {
   const body = {
     key: form.key.trim(),
     title: localizedPair(form.title),
+    kind: form.kind,
     source: form.source,
     isActive: form.isActive,
     promoId: form.promoId || null,
     startsAt: fromLocalInput(form.startsAt),
     endsAt: fromLocalInput(form.endsAt),
   };
+
+  // A shelf of categories is the tiles themselves: no rule, no product list.
+  if (form.kind === 'categories') {
+    body.categorySlugs = form.categorySlugs;
+    body.query = {};
+    return body;
+  }
 
   if (form.source === 'curated') {
     body.productIds = form.productIds;
@@ -108,7 +126,13 @@ function bodyFrom(form) {
 
 function flattenCategories(nodes, depth = 0, into = []) {
   for (const node of nodes) {
-    into.push({ slug: node.slug, label: `${'— '.repeat(depth)}${node.name.ar}`, isActive: node.isActive });
+    into.push({
+      slug: node.slug,
+      label: `${'— '.repeat(depth)}${node.name.ar}`,
+      name: node.name.ar,
+      depth,
+      isActive: node.isActive,
+    });
     if (node.children && node.children.length) flattenCategories(node.children, depth + 1, into);
   }
 
@@ -183,7 +207,9 @@ export function BlockEditor({ blockId }) {
   const readyForPreview =
     form.key.trim().length >= 2 &&
     (form.title.ar || '').trim().length >= 2 &&
-    (form.source === 'query' || form.productIds.length > 0);
+    (form.kind === 'categories'
+      ? form.categorySlugs.length > 0
+      : form.source === 'query' || form.productIds.length > 0);
 
   useEffect(() => {
     if (!readyForPreview) {
@@ -316,6 +342,18 @@ export function BlockEditor({ blockId }) {
             />
             <div className="sm:col-span-2">
               <span className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
+                الرف فيه إيه
+              </span>
+              <Chips
+                value={form.kind}
+                onChange={(value) => update('kind', value)}
+                options={KINDS}
+                label="نوع الرف"
+              />
+            </div>
+            {form.kind === 'products' ? (
+            <div className="sm:col-span-2">
+              <span className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
                 الرف بيتبني إزاي
               </span>
               <Chips
@@ -325,9 +363,57 @@ export function BlockEditor({ blockId }) {
                 label="مصدر الرف"
               />
             </div>
+            ) : null}
           </Section>
 
-          {form.source === 'query' ? (
+          {form.kind === 'categories' ? (
+            <Section
+              title="أقسام الرف"
+              description="الترتيب اللي بتختاره هو ترتيب المربعات. قسم مفيهوش منتجات منشورة مش بيظهر."
+            >
+              <div className="sm:col-span-2">
+                <span className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
+                  المربعات، بالترتيب
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {form.categorySlugs.map((slug, index) => (
+                    <button
+                      key={slug}
+                      type="button"
+                      onClick={() =>
+                        update('categorySlugs', form.categorySlugs.filter((item) => item !== slug))
+                      }
+                      className="inline-flex min-h-[34px] items-center gap-2 rounded-pill bg-chip-on px-3 font-head text-[12.5px] font-extrabold text-chip-on-text"
+                    >
+                      <span className="tabular-nums opacity-70">{index + 1}</span>
+                      {categories.find((category) => category.slug === slug)?.name || slug}
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[12.5px] text-muted">اتدوس على قسم تاني تضيفه في آخر الرف.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {categories
+                    .filter((category) => category.depth === 0)
+                    .filter((category) => !form.categorySlugs.includes(category.slug))
+                    .map((category) => (
+                      <button
+                        key={category.slug}
+                        type="button"
+                        onClick={() =>
+                          update('categorySlugs', [...form.categorySlugs, category.slug])
+                        }
+                        className="min-h-[34px] rounded-pill border border-line bg-chip px-3 font-head text-[12.5px] font-extrabold text-body transition-colors hover:border-line-strong"
+                      >
+                        {category.name}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </Section>
+          ) : null}
+
+          {form.kind === 'products' && form.source === 'query' ? (
             <Section title="القاعدة" description="بتتحسب لحظة العرض، فأي منتج جديد مطابق بيظهر لوحده.">
               <div>
                 <label
