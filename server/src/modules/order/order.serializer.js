@@ -89,6 +89,7 @@ export function serializeSellerOrder(sellerOrder, shipment = null, tracking = []
       ? serializeAddress(sellerOrder.shippingAddress)
       : null,
     shipment: serializeShipment(shipment, tracking),
+    contactPhone: sellerOrder.contactPhone ?? null,
     cancelledBy: sellerOrder.cancelledBy ?? null,
     cancelReason: sellerOrder.cancelReason ?? null,
     collectedAmount: money(sellerOrder.collectedAmount ?? 0),
@@ -126,6 +127,8 @@ export function serializeOrder({ order, sellerOrders = [], shipments = [], track
     grandTotal: money(order.grandTotal),
     currency: order.currency,
     address: serializeAddress(order.address),
+    contactPhone: order.contactPhone ?? null,
+    customerEmail: order.customerEmail ?? null,
     note: order.note ?? null,
     sellers: sellerOrders.map((sellerOrder) => {
       const shipment = shipmentBySellerOrder.get(String(sellerOrder._id));

@@ -10,6 +10,7 @@ import { Product } from '../../src/modules/product/product.model.js';
 import { buildTestApp } from '../helpers/app.js';
 import { authHeader } from '../helpers/auth.js';
 import {
+  CONTACT_PHONE,
   addToCart,
   checkout,
   createAddress,
@@ -147,7 +148,7 @@ describe('checkout', () => {
     const response = await request(app)
       .post('/api/v1/orders')
       .set(authHeader(buyer.accessToken))
-      .send({ addressId: buyer.addressId })
+      .send({ addressId: buyer.addressId, contactPhone: CONTACT_PHONE })
       .expect(400);
 
     expect(response.body.error.code).toBe('IDEMPOTENCY_KEY_REQUIRED');

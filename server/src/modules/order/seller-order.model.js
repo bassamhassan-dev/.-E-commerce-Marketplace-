@@ -53,6 +53,9 @@ const sellerOrderSchema = new mongoose.Schema(
     },
     statusChangedAt: { type: Date, default: () => new Date() },
     shippingAddress: { type: addressSchema, required: true },
+    // Copied from the checkout so the seller ships with the number the courier
+    // calls, without reading it off the address.
+    contactPhone: { type: String, required: true, trim: true, maxlength: 20 },
     cancelledBy: { type: String, enum: ['customer', 'seller', 'admin'] },
     cancelReason: { type: String, maxlength: 300 },
     stockRestoredAt: { type: Date },

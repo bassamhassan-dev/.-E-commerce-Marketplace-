@@ -60,9 +60,10 @@ function addressSnapshot(address) {
  * request: the same address, the same note and the same lines and quantities.
  * A different cart under the same key is a mistake by the client, not a retry.
  */
-function requestFingerprint({ address, note, items }) {
+function requestFingerprint({ address, note, contactPhone, items }) {
   const canonical = JSON.stringify({
     address: addressSnapshot(address),
+    contactPhone: contactPhone ?? null,
     note: note ?? null,
     items: items
       .map((item) => ({
@@ -229,7 +230,12 @@ export function createOrderService({ inventory, ledger }) {
     if (existing) {
       if (items.length > 0) {
         const address = await resolveAddress({ user, data });
-        const requestHash = requestFingerprint({ address, note: data.note, items });
+        const requestHash = requestFingerprint({
+          address,
+          note: data.note,
+          contactPhone: data.contactPhone,
+          items,
+        });
         if (requestHash !== existing.requestHash) {
           throw new AppError(
             'IDEMPOTENCY_KEY_REUSED',
@@ -244,7 +250,12 @@ export function createOrderService({ inventory, ledger }) {
     if (items.length === 0) throw new AppError('CART_EMPTY', 'Your cart is empty');
 
     const address = await resolveAddress({ user, data });
-    const requestHash = requestFingerprint({ address, note: data.note, items });
+    const requestHash = requestFingerprint({
+      address,
+      note: data.note,
+      contactPhone: data.contactPhone,
+      items,
+    });
     const groups = await priceLines({ cart, governorate: address.governorate });
 
     const session = await mongoose.startSession();
@@ -314,6 +325,8 @@ export function createOrderService({ inventory, ledger }) {
               number,
               customer,
               address: addressSnapshot(address),
+              contactPhone: data.contactPhone,
+              customerEmail: user.email,
               note: data.note,
               itemsCount,
               subtotal,
@@ -374,6 +387,7 @@ export function createOrderService({ inventory, ledger }) {
                 commissionRateBps: commissionRate.rateBps,
                 commissionAmount,
                 shippingAddress: addressSnapshot(address),
+                contactPhone: data.contactPhone,
               },
             ],
             { session },
