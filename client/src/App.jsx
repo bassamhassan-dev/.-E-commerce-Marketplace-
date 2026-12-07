@@ -12,7 +12,7 @@ import {
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
 import { BrandWindow } from './components/home/BrandWindow';
-import { ShopPortal } from './components/home/ShopPortal';
+import { ShopFront } from './components/home/ShopFront';
 
 /* The line under the mark: the shop's door, then the customer's. */
 const PORTAL_LINE = 'من باب الدكان لباب بيتك';
@@ -376,7 +376,7 @@ export default function App() {
               shown what it sells, now it says what it is. Fixed here, not a shelf. */}
           {brandWindow ? (
             portalOn && street.length ? (
-              <ShopPortal doors={street} line={PORTAL_LINE} />
+              <ShopFront doors={street} line={PORTAL_LINE} />
             ) : (
               <BrandWindow line={brandWindow.line} photos={brandWindow.photos} />
             )

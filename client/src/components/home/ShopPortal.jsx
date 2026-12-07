@@ -197,11 +197,11 @@ export function ShopPortal({ doors = [], line }) {
   return (
     <section
       aria-label="باب دكان"
-      className={cn('portal relative overflow-hidden bg-ink py-8 max-[560px]:py-6', reduced && 'is-still')}
+      className={cn('portal relative overflow-hidden py-6 max-[560px]:py-5', reduced && 'is-still')}
     >
       <div
         ref={stageRef}
-        className="portal-stage relative mx-auto h-[400px] w-full max-w-[1240px] max-[900px]:h-[340px] max-[560px]:h-[280px]"
+        className="portal-stage relative mx-auto h-[380px] w-full max-w-[1240px] max-[900px]:h-[320px] max-[560px]:h-[268px]"
       >
         <div className="portal-ground absolute inset-x-0 bottom-0 h-px bg-ink-line" aria-hidden="true" />
 
@@ -216,9 +216,16 @@ export function ShopPortal({ doors = [], line }) {
         {/* The arch, with the product clipped by its opening. */}
         <div
           ref={archRef}
-          className="pointer-events-none absolute inset-0 grid place-items-center pb-[64px] max-[560px]:pb-[56px]"
+          className="pointer-events-none absolute inset-0 grid place-items-center pb-[62px] max-[560px]:pb-[52px]"
         >
-          <div className="portal-opening relative h-[300px] w-[400px] overflow-hidden rounded-t-full border-[3px] border-gold/60 bg-ink2 max-[900px]:h-[250px] max-[900px]:w-[330px] max-[560px]:h-[204px] max-[560px]:w-[262px]">
+          <div className="flex flex-col items-center gap-2">
+            {/* The shop's own name, over its own door: a door with no name is
+                just a shape. */}
+            <div className="portal-sign max-w-[420px] truncate rounded-sm px-2.5 text-center font-head text-[13px] font-extrabold leading-[1.6] text-gold max-[900px]:text-[12px] max-[560px]:max-w-[240px] max-[560px]:text-[10.5px]">
+              {door.store.name}
+            </div>
+
+            <div className="portal-opening relative h-[320px] w-[470px] overflow-hidden rounded-t-full border-[3px] border-gold/60 bg-ink2 max-[900px]:h-[248px] max-[900px]:w-[350px] max-[560px]:h-[200px] max-[560px]:w-[250px]">
             {/* The interior behind the product: a warm dark, never the stage's
                 own black, so the arch reads as an opening and not a shape. */}
             <div className="portal-interior absolute inset-0" aria-hidden="true" />
@@ -245,6 +252,7 @@ export function ShopPortal({ doors = [], line }) {
               className="absolute inset-x-0 bottom-0 h-[26px] bg-[linear-gradient(180deg,rgba(15,30,27,0)_0%,rgba(15,30,27,0.72)_58%,rgba(15,30,27,0.95)_100%)]"
               aria-hidden="true"
             />
+            </div>
           </div>
         </div>
 
@@ -254,9 +262,9 @@ export function ShopPortal({ doors = [], line }) {
           className="portal-step absolute inset-x-0 bottom-[52px] opacity-0 max-[560px]:bottom-[46px]"
           aria-hidden="true"
         >
-          <div className="mx-auto w-[420px] max-[900px]:w-[350px] max-[560px]:w-[276px]">
-            <div className="h-[9px] rounded-t-[5px] bg-[linear-gradient(180deg,#F3C463,#EAA634)] shadow-[0_-8px_22px_rgba(0,0,0,0.5)]" />
-            <div className="h-[16px] rounded-b-[4px] border-t border-gold/25 bg-[linear-gradient(180deg,#1F3733,#0B1512)] max-[560px]:h-[13px]" />
+          <div className="mx-auto w-[490px] max-[900px]:w-[366px] max-[560px]:w-[264px]">
+            <div className="portal-step-top h-[9px] rounded-t-[5px]" />
+            <div className="portal-step-front h-[16px] rounded-b-[4px] border-t border-gold/25 max-[560px]:h-[13px]" />
           </div>
         </div>
 
@@ -265,14 +273,14 @@ export function ShopPortal({ doors = [], line }) {
           className="portal-lockup absolute inset-x-0 bottom-1 flex items-center justify-center gap-2 opacity-0"
         >
           <BrandMark className="h-[26px] w-[26px]" />
-          <span className="font-head text-[18px] font-extrabold leading-none text-white">دكان</span>
+          <span className="portal-wordmark font-head text-[18px] font-extrabold leading-none">دكان</span>
         </div>
       </div>
 
       {/* The line sits under the mark, never beside it. */}
       <p
         ref={lineRef}
-        className="portal-line relative mx-auto mt-4 max-w-[560px] px-5 text-center font-head text-[24px] font-extrabold leading-[1.5] text-paper opacity-0 max-[900px]:text-[21px] max-[560px]:text-[18px]"
+        className="portal-line relative mx-auto mt-3 max-w-[560px] px-5 text-center font-head text-[24px] font-extrabold leading-[1.5] opacity-0 max-[900px]:text-[21px] max-[560px]:text-[18px]"
       >
         {line}
       </p>

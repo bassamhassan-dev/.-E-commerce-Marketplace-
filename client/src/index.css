@@ -597,19 +597,77 @@
 }
 
 /* الباب: the shop door.
+   Two themes. On ink the arch is a lit doorway in the dark; on paper it is a
+   doorway in daylight, so it gets its own values rather than an inversion:
+   a warm interior, a cream step, ink type. The gold border and the gold mark
+   carry both. */
+.portal {
+  --portal-bg: #0f1e1b;
+  --portal-wordmark: #ffffff;
+  --portal-line-text: #f7f3ea;
+  --portal-ground: rgba(234, 170, 52, 0.22);
+  --portal-interior-top: #24433d;
+  --portal-interior-bottom: #10211d;
+  --portal-step-a: #f3c463;
+  --portal-step-b: #eaa634;
+  --portal-step-front-a: #1f3733;
+  --portal-step-front-b: #0b1512;
+  --portal-step-shadow: rgba(0, 0, 0, 0.5);
+  --portal-arch-shadow: rgba(0, 0, 0, 0.55);
+  background: var(--portal-bg);
+  color: var(--portal-line-text);
+}
+
+html[data-theme='light'] .portal {
+  --portal-bg: #f7f3ea;
+  --portal-wordmark: #0f1e1b;
+  --portal-line-text: #0f1e1b;
+  --portal-ground: rgba(15, 30, 27, 0.16);
+  --portal-interior-top: #fffdf7;
+  --portal-interior-bottom: #e8dcc4;
+  --portal-step-a: #f6d28c;
+  --portal-step-b: #eaa634;
+  --portal-step-front-a: #e6dac2;
+  --portal-step-front-b: #c9b99b;
+  --portal-step-shadow: rgba(15, 30, 27, 0.22);
+  --portal-arch-shadow: rgba(15, 30, 27, 0.18);
+}
+
+.portal-wordmark {
+  color: var(--portal-wordmark);
+}
+
+.portal-line {
+  color: var(--portal-line-text);
+}
+
+.portal-ground {
+  background: var(--portal-ground);
+}
+
+.portal-step-top {
+  background: linear-gradient(180deg, var(--portal-step-a), var(--portal-step-b));
+  box-shadow: 0 -8px 22px var(--portal-step-shadow);
+}
+
+.portal-step-front {
+  background: linear-gradient(180deg, var(--portal-step-front-a), var(--portal-step-front-b));
+}
+
+/* الباب: the shop door.
    Every moving part is a transform or an opacity, driven from one rAF loop in
    the component. The leaves slide apart on the opening's own --open value. */
 .portal-opening {
   box-shadow:
-    0 0 0 1px rgba(15, 30, 27, 0.6),
-    0 30px 70px rgba(0, 0, 0, 0.55);
+    0 0 0 1px rgba(15, 30, 27, 0.12),
+    0 26px 60px var(--portal-arch-shadow);
   will-change: transform, opacity;
 }
 
 .portal-interior {
   background:
-    radial-gradient(120% 80% at 50% 100%, rgba(234, 170, 52, 0.22) 0%, rgba(234, 170, 52, 0) 60%),
-    linear-gradient(180deg, #24433D 0%, #172E29 55%, #10211D 100%);
+    radial-gradient(120% 80% at 50% 100%, rgba(234, 170, 52, 0.2) 0%, rgba(234, 170, 52, 0) 62%),
+    linear-gradient(180deg, var(--portal-interior-top) 0%, var(--portal-interior-bottom) 100%);
 }
 
 .portal-glow {
@@ -665,4 +723,123 @@
   .portal-lockup {
     transition: none !important;
   }
+}
+
+/* الباب: the wooden shop door.
+   Wood is drawn, not photographed: four planks with a seam, a warm highlight
+   at the top, grain as SVG strokes, two recessed panels and brass fittings.
+   Everything here is a gradient or a stroke, so it stays sharp at 390 and
+   costs no request. */
+.front {
+  --front-bg: #0f1e1b;
+  --front-type: #f7f3ea;
+  background: var(--front-bg);
+  color: var(--front-type);
+}
+
+html[data-theme='light'] .front {
+  --front-bg: #f7f3ea;
+  --front-type: #0f1e1b;
+}
+
+.front-wordmark {
+  color: var(--front-type);
+}
+
+.front-line {
+  color: var(--front-type);
+}
+
+.front-ground {
+  background: rgba(234, 170, 52, 0.18);
+}
+
+.front-glow {
+  background: radial-gradient(
+    closest-side,
+    rgba(234, 170, 52, 0.34),
+    rgba(234, 170, 52, 0.1) 56%,
+    rgba(234, 170, 52, 0) 78%
+  );
+}
+
+.front-sign {
+  background: linear-gradient(180deg, #16281f, #0d1a16);
+  border: 1px solid rgba(234, 170, 52, 0.4);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.front-casing {
+  background: linear-gradient(180deg, #4e301b 0%, #3b2415 60%, #2c1a0f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 180, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 22px 50px rgba(0, 0, 0, 0.55);
+}
+
+.front-planks {
+  background: repeating-linear-gradient(
+    90deg,
+    #7a4e2b 0 24%,
+    #6b4226 24% 25%,
+    #65401f 25% 49%,
+    #5b3a1c 49% 50%,
+    #744a28 50% 74%,
+    #6b4226 74% 75%,
+    #6a4325 75% 99%,
+    #55351a 99% 100%
+  );
+}
+
+.front-shade {
+  background:
+    linear-gradient(180deg, rgba(255, 214, 150, 0.14) 0%, rgba(0, 0, 0, 0) 26%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0) 82%, rgba(0, 0, 0, 0.34) 100%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 34%);
+}
+
+.front-grain {
+  color: rgba(38, 20, 8, 0.5);
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+
+.front-panel {
+  background: linear-gradient(180deg, #5d3a1d 0%, #6d4527 55%, #7a4e2b 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    inset 0 -2px 0 rgba(255, 214, 150, 0.14),
+    0 0 0 1px rgba(38, 20, 8, 0.55);
+}
+
+.front-handle-plate {
+  background: linear-gradient(180deg, #f3c463, #b8801f);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 240, 200, 0.6);
+}
+
+.front-handle-knob {
+  background: radial-gradient(circle at 35% 30%, #ffe6a8, #eaa634 55%, #9c6c16 100%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.front-underlight {
+  background: linear-gradient(90deg, rgba(234, 170, 52, 0), rgba(234, 170, 52, 0.85), rgba(234, 170, 52, 0));
+  box-shadow: 0 0 14px rgba(234, 170, 52, 0.6);
+}
+
+.front-step-top {
+  background: linear-gradient(180deg, #f3c463, #eaa634);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.front-step-front {
+  background: linear-gradient(180deg, #1f3733, #0b1512);
+  border-top: 1px solid rgba(234, 170, 52, 0.25);
+}
+
+html[data-theme='light'] .front-step-front {
+  background: linear-gradient(180deg, #e6dac2, #c9b99b);
+  border-top-color: rgba(15, 30, 27, 0.16);
 }
