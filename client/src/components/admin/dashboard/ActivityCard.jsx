@@ -16,7 +16,7 @@ import {
 
 import { timeAgo } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
-import { Empty, Panel } from './Panel';
+import { Empty, Panel } from '../../backoffice/Panel';
 
 /**
  * What an admin did, in the words an admin would use.

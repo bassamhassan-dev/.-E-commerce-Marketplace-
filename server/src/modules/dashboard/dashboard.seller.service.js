@@ -30,6 +30,7 @@ function fillDays(rows, { from, days }) {
     series.push({
       date,
       orders: row?.orders ?? 0,
+      priced: row?.priced ?? 0,
       value: row?.value ?? 0,
     });
   }
@@ -48,7 +49,7 @@ function fillDays(rows, { from, days }) {
  * home screen needs: the shape of the last weeks, the products that moved, and
  * the orders that just came in.
  */
-export function createDashboardSellerService({ seller }) {
+export function createDashboardSellerService({ seller, ledger }) {
   async function overview({ user, store, days = 14, now = new Date() } = {}) {
     const from = startOfDay(new Date(now.getTime() - (days - 1) * DAY_MS));
 
@@ -61,6 +62,11 @@ export function createDashboardSellerService({ seller }) {
             $group: {
               _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'UTC' } },
               orders: { $sum: 1 },
+              // The orders whose money is in `value`: a cancelled order still
+              // came in, but nothing of it was sold.
+              priced: {
+                $sum: { $cond: [{ $eq: ['$status', SELLER_ORDER_STATUS.CANCELLED] }, 0, 1] },
+              },
               value: {
                 $sum: { $cond: [{ $eq: ['$status', SELLER_ORDER_STATUS.CANCELLED] }, 0, '$total'] },
               },
@@ -69,7 +75,13 @@ export function createDashboardSellerService({ seller }) {
           { $sort: { _id: 1 } },
         ]),
         SellerOrder.aggregate([
-          { $match: { store: store._id, collectedAt: { $gte: from } } },
+          {
+            $match: {
+              store: store._id,
+              collectedAt: { $gte: from },
+              collectedAmount: { $gt: 0 },
+            },
+          },
           { $group: { _id: null, orders: { $sum: 1 }, amount: { $sum: '$collectedAmount' } } },
         ]),
         SellerOrder.aggregate([
@@ -96,7 +108,8 @@ export function createDashboardSellerService({ seller }) {
         SellerOrder.find({ store: store._id })
           .sort({ createdAt: -1 })
           .limit(RECENT_ORDERS)
-          .select('number status total createdAt items shippingAddress.recipientName')
+          .select('number order status total createdAt items shippingAddress.recipientName')
+          .populate('order', 'number')
           .lean(),
         Product.aggregate([
           { $match: { store: store._id, status: PRODUCT_STATUS.PUBLISHED } },
@@ -124,6 +137,10 @@ export function createDashboardSellerService({ seller }) {
         ]),
       ]);
 
+    // What the shop owes the platform, read from the ledger's own entries
+    // rather than recomputed from orders, so it matches the statement.
+    const commissionOwed = await ledger.receivableFor({ seller: user.id ?? user._id });
+
     const trend = fillDays(trendRows, { from, days });
     const today = trend[trend.length - 1];
 
@@ -141,7 +158,9 @@ export function createDashboardSellerService({ seller }) {
       today: { orders: today.orders, value: today.value },
       totals: {
         orders: trend.reduce((sum, day) => sum + day.orders, 0),
+        pricedOrders: trend.reduce((sum, day) => sum + day.priced, 0),
         value: trend.reduce((sum, day) => sum + day.value, 0),
+        commissionOwed,
         collected: cashRows[0]?.amount ?? 0,
         collectedOrders: cashRows[0]?.orders ?? 0,
       },
@@ -155,7 +174,9 @@ export function createDashboardSellerService({ seller }) {
       })),
       recentOrders: recentOrders.map((order) => ({
         id: String(order._id),
-        number: order.number,
+        // The customer's number, not this shop's slice of it: the seller
+        // looks for the order they were told about, not for the line item.
+        number: order.order?.number ?? order.number,
         status: order.status,
         total: order.total,
         items: order.items.reduce((sum, item) => sum + item.quantity, 0),

@@ -1,7 +1,7 @@
 import { Store } from 'lucide-react';
 
 import { formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
-import { Empty, Panel } from './Panel';
+import { Empty, Panel } from '../../backoffice/Panel';
 
 /**
  * Who is selling.

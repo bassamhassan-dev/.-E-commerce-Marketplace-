@@ -1,7 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 
-import { toArabicDigits } from '../../../lib/format';
-import { cn } from '../../../lib/utils';
+import { toArabicDigits } from '../../lib/format';
+import { cn } from '../../lib/utils';
 
 const RANGES = [
   { days: 7, label: '٧ أيام' },

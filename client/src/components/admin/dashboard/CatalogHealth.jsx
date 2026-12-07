@@ -1,7 +1,7 @@
 import { Boxes, PackageX, Store } from 'lucide-react';
 
 import { arabicCount, formatCount, toArabicDigits } from '../../../lib/format';
-import { Empty, Panel } from './Panel';
+import { Empty, Panel } from '../../backoffice/Panel';
 
 function Stat({ label, value, Icon, tone }) {
   return (

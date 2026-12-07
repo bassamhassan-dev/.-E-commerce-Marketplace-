@@ -47,6 +47,11 @@ const ROUTES = [
       path === '/admin' || path === '/admin/' || path === '/admin/dashboard' ? {} : null,
   },
   {
+    name: 'seller-dashboard',
+    match: (path) =>
+      path === '/seller' || path === '/seller/' || path === '/seller/dashboard' ? {} : null,
+  },
+  {
     name: 'order',
     match: (path) => {
       const found = ORDER_DETAIL.exec(path);

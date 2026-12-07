@@ -1,4 +1,4 @@
-import { cn } from '../../../lib/utils';
+import { cn } from '../../lib/utils';
 
 /**
  * The dashboard's one card, so every box on the screen has the same edge,

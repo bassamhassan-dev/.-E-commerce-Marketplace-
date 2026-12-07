@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { formatCount, formatMoney, shortDay, toArabicDigits } from '../../../lib/format';
-import { cn } from '../../../lib/utils';
+import { formatCount, formatMoney, shortDay, toArabicDigits } from '../../lib/format';
+import { cn } from '../../lib/utils';
 import { Panel } from './Panel';
 
 const WIDTH = 720;
@@ -178,7 +178,7 @@ export function TrendChart({ series, rangeDays }) {
         <text
           x={PAD.start}
           y={HEIGHT - 6}
-          textAnchor="start"
+          textAnchor="end"
           fontSize="10.5"
           fontWeight="700"
           fill="var(--color-muted)"
