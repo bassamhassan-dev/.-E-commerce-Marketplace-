@@ -34,7 +34,7 @@ export function BrandBookDialog({ open, onOpenChange }) {
     <Dialog open={open} onOpenChange={onOpenChange} labelledBy="brandbook-title">
       <header className="flex items-start justify-between gap-4 border-b border-line px-[22px] pb-4 pt-5">
         <div>
-          <p className="font-latin text-[11px] font-semibold uppercase tracking-[0.14em] text-link" dir="ltr">
+          <p className="font-latin text-[11px] font-semibold uppercase tracking-[0.14em] text-link-text" dir="ltr">
             Brand Kit
           </p>
           <DialogTitle id="brandbook-title" className="text-[21px] font-extrabold">
@@ -74,8 +74,10 @@ export function BrandBookDialog({ open, onOpenChange }) {
             ))}
           </ul>
           <p className="mt-2 text-[12.5px] leading-[1.7] text-muted">
-            الذهبي يحمل نصاً بلون الحبر دائماً (تباين ٨٫٢:١)، والأخضر لا يُستخدم أبداً على الخلفية الداكنة (٢٫٣:١)،
-            على الورق فقط. كل القيم معرّفة في كتلة واحدة أعلى <code className="font-latin">index.css</code>.
+            الذهبي يحمل نصاً بلون الحبر دائماً (تباين ٨٫٢:١). الأخضر الخام (٢٫٣:١ على الحبر) لا يُستخدم كنص على
+            سطح داكن أبداً؛ في الوضع الداكن يُشتق منه لون أفتح بنفس الدرجة، ويظل الأخضر الخام كما هو في الهوية.
+            الوضعان مشتقّان من نفس الخمسة، وكل القيم معرّفة في كتلة واحدة أعلى
+            <code className="font-latin">index.css</code>.
           </p>
         </section>
 

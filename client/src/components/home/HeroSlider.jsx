@@ -114,8 +114,8 @@ export function HeroSlider() {
                   </div>
                 </div>
 
-                <div className="slide-card order-2 w-[clamp(200px,22vw,288px)] shrink-0 rounded-lg border border-gold/55 bg-white/95 p-3 shadow-3 max-[900px]:w-[152px] max-[900px]:p-2 max-[560px]:hidden">
-                  <span className="block px-1 pb-2 pt-0.5 text-[11.5px] font-bold text-link max-[900px]:pb-1.5 max-[900px]:text-[9.5px]">
+                <div className="slide-card order-2 w-[clamp(200px,22vw,288px)] shrink-0 rounded-lg border border-gold/55 bg-surface/95 p-3 shadow-3 max-[900px]:w-[152px] max-[900px]:p-2 max-[560px]:hidden">
+                  <span className="block px-1 pb-2 pt-0.5 text-[11.5px] font-bold text-link-text max-[900px]:pb-1.5 max-[900px]:text-[9.5px]">
                     {slide.card.tag}
                   </span>
                   <div className="aspect-square overflow-hidden rounded-md bg-surface2">

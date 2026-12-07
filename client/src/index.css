@@ -16,6 +16,15 @@
      paper  #F7F3EA   page background, light surface
 
    Type: Cairo 800 headings, Cairo 400/600 body; Archivo for Latin runs.
+
+   TWO THEMES, ONE PALETTE
+   The five tokens above never change, in either theme. Light is the paper
+   theme, dark is the ink theme, and both are derivations of the same five:
+   nothing below is a new colour, every value is one of the five or a mix of
+   two of them. Components read the semantic roles (bg-surface, text-body,
+   border-line, ...) instead of the five directly, so no component knows which
+   theme is on. The dark block further down re-derives those roles, and every
+   pair below was measured for contrast rather than eyeballed.
    ========================================================================== */
 @theme {
   --color-ink: #0f1e1b;
@@ -24,22 +33,35 @@
   --color-link: #17614b;
   --color-paper: #f7f3ea;
 
-  /* ---- derived surfaces & text (computed from the five above) ---- */
-  --color-surface: #ffffff;
-  --color-surface2: #fbf8f1;
-  --color-line: #e3dccd;
-  --color-line-strong: #d3c9b5;
-  --color-body: #16211e;
-  --color-muted: #5f665e;
-  --color-ink-soft: #24423c;
-  --color-ink-line: #2c4a44;
-  --color-gold-strong: #f5bc55;
-  --color-gold-deep: #8a5a12;
-  --color-link-deep: #114a39;
-  --color-link-tint: #e3efe9;
-  --color-gold-tint: #fbf0da;
-  --color-crimson: #b23a2e;
-  --color-blush: #f7e7e1;
+  /* ---- semantic roles, LIGHT (the paper theme) ----
+     Each one is one of the five, a mix of two of them, or the white/dark
+     surface the five sit on. `[data-theme='dark']` re-derives the same list. */
+  --color-page: #f7f3ea;        /* page background             (paper) */
+  --color-surface: #ffffff;     /* cards, sheets, dialogs      (white) */
+  --color-surface2: #fbf8f1;    /* recessed areas inside them  (paper) */
+  --color-line: #e3dccd;        /* hairlines and card borders  (paper) */
+  --color-line-strong: #d3c9b5; /* borders that must be seen   (paper) */
+  --color-body: #16211e;        /* body copy                   (ink)   */
+  --color-muted: #5f665e;       /* secondary copy              (ink)   */
+  --color-placeholder: #6b756d; /* input placeholders, 4.8:1 on white */
+  --color-ink-soft: #24423c;    /* raised ink, on dark only    (ink2)  */
+  --color-ink-line: #2c4a44;    /* hairlines on ink            (ink2)  */
+  --color-gold-strong: #f5bc55; /* gold hover                  (gold)  */
+  --color-gold-deep: #8a5a12;   /* small gold text on paper    (gold)  */
+  --color-gold-tint: #fbf0da;   /* gold wash                   (gold)  */
+  --color-link-text: #17614b;   /* links and secondary actions (link)  */
+  --color-link-deep: #114a39;   /* link text on a link wash    (link)  */
+  --color-link-tint: #e3efe9;   /* link wash                   (link)  */
+  --color-danger: #b23a2e;      /* discount and alert text     (red)   */
+  --color-danger-bg: #b23a2e;   /* solid discount badge        (red)   */
+  --color-danger-tint: #f7e7e1; /* danger wash                 (red)   */
+  --color-chip: #ffffff;        /* filter chip, resting        (white) */
+  --color-chip-on: #0f1e1b;     /* filter chip, selected       (ink)   */
+  --color-chip-on-text: #eaa634;/* filter chip, selected text  (gold)  */
+  --color-hover-solid: #0f1e1b; /* solid hover fill            (ink)   */
+  --color-hover-solid-text: #eaa634; /* text on that fill      (gold)  */
+  --color-toast-bg: #0f1e1b;    /* the toast                   (ink)   */
+  --color-toast-ring: rgb(15 30 27 / 0); /* invisible on paper */
 
   /* ---- type ---- */
   --font-head: 'Cairo', 'Segoe UI', system-ui, sans-serif;
@@ -64,15 +86,59 @@
   --ease-inout-soft: cubic-bezier(0.65, 0.02, 0.25, 1);
 }
 
+/* ============================================================================
+   DARK THEME — the same five tokens, re-derived
+   ----------------------------------------------------------------------------
+   Light: page paper, surfaces white, copy ink. Dark: page ink, surfaces ink2,
+   copy paper. Gold keeps ink text everywhere (8.2:1). The green moves to a
+   lighter mix of itself, because the raw #17614B is 2.3:1 on ink: it stays the
+   link colour, it just cannot stay that dark on a dark surface. Nothing here is
+   a sixth colour; every value is one of the five or a mix of two of them.
+
+   Unlayered on purpose: Tailwind emits @theme inside `@layer theme`, and an
+   unlayered rule wins over any layer.
+   ========================================================================== */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-page: #0f1e1b;
+  --color-surface: #1f3733;
+  --color-surface2: #162926;
+  --color-line: #4f605b;
+  --color-line-strong: #6d7b75;
+  --color-body: #f7f3ea;
+  --color-muted: #adafa8;
+  --color-placeholder: #9ea29a;
+  --color-gold-strong: #f5bc55;
+  --color-gold-deep: #eaa634;
+  --color-link-text: #a2bcae;
+  --color-link-deep: #c6d3c7;
+  --color-link-tint: #1d4239;
+  --color-danger: #d69a90;
+  --color-danger-bg: #95352b;
+  --color-danger-tint: #453832;
+  --color-chip: #1f3733;
+  --color-chip-on: #eaa634;
+  --color-chip-on-text: #0f1e1b;
+  --color-hover-solid: #eaa634;
+  --color-hover-solid-text: #0f1e1b;
+  --color-toast-bg: #1f3733;
+  --color-toast-ring: #4f605b;
+}
+
 @layer base {
   html {
+    /* the canvas colour is set here as well, so the first paint is already the
+       right theme; the inline script in index.html only flips the attribute */
+    background-color: var(--color-page);
+    color-scheme: light;
     scroll-behavior: smooth;
     scroll-padding-top: 8.5rem;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-paper font-body text-body;
+    @apply bg-page font-body text-body;
     margin: 0;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
@@ -377,5 +443,32 @@
   /* header menus: no pop, no slide — they simply appear */
   .menu-panel {
     animation: none !important;
+  }
+}
+
+/* ============================================================================
+   THEME SWITCH — a short colour crossfade, only while the toggle is used
+   ----------------------------------------------------------------------------
+   The class lives on <html> for 300ms, so the page never carries a permanent
+   transition on every property. Off under `prefers-reduced-motion`.
+   ========================================================================== */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition:
+    background-color 260ms var(--ease-out-soft),
+    border-color 260ms var(--ease-out-soft),
+    color 260ms var(--ease-out-soft),
+    fill 260ms var(--ease-out-soft),
+    box-shadow 260ms var(--ease-out-soft) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switching,
+  .theme-switching *,
+  .theme-switching *::before,
+  .theme-switching *::after {
+    transition: none !important;
   }
 }

@@ -63,7 +63,7 @@ export function ProductCard({ product, variant = 'grid', index = 0 }) {
         />
 
         {isFlash && off ? (
-          <span className="absolute start-2 top-2 rounded-pill bg-crimson px-2 py-0.5 font-head text-[10.5px] font-extrabold text-white">
+          <span className="absolute start-2 top-2 rounded-pill bg-danger-bg px-2 py-0.5 font-head text-[10.5px] font-extrabold text-white">
             خصم {off}%
           </span>
         ) : null}
@@ -85,7 +85,7 @@ export function ProductCard({ product, variant = 'grid', index = 0 }) {
           type="button"
           onClick={() => show('أُضيف إلى المفضلة')}
           aria-label="أضف إلى المفضلة"
-          className="absolute end-2 top-2 grid h-[30px] w-[30px] place-items-center rounded-full bg-white/92 text-muted shadow-1 transition-all duration-200 hover:scale-110 hover:text-crimson"
+          className="absolute end-2 top-2 grid h-[30px] w-[30px] place-items-center rounded-full bg-surface/92 text-muted shadow-1 transition-all duration-200 hover:scale-110 hover:text-danger"
         >
           <Heart className="h-[15px] w-[15px]" strokeWidth={1.8} aria-hidden="true" />
         </button>
@@ -116,7 +116,7 @@ export function ProductCard({ product, variant = 'grid', index = 0 }) {
 
         <h3
           className={cn(
-            'clamp-2 font-bold leading-[1.45] text-body transition-colors group-hover:text-link',
+            'clamp-2 font-bold leading-[1.45] text-body transition-colors group-hover:text-link-text',
             isFlash ? 'min-h-[2.9em] text-[13px]' : 'min-h-[2.9em] text-sm max-[560px]:text-[12.5px]',
           )}
         >
