@@ -6,6 +6,42 @@ import { clearStoredSession, readStoredSession, storeSession } from '../lib/sess
 const AuthContext = createContext(null);
 
 /**
+ * The boot exchange, run at most once at a time.
+ *
+ * Two mounts (React's double render, or a second surface on the same tab) must
+ * not both hit `/auth/refresh`: the API rotates the refresh token and treats a
+ * second use of the old one as a stolen session, which would sign the visitor
+ * out for doing nothing wrong. One promise is shared until it settles.
+ */
+let bootRequest = null;
+
+function bootSession() {
+  if (bootRequest) return bootRequest;
+
+  bootRequest = (async () => {
+    const stored = readStoredSession();
+    if (stored) setAccessToken(stored.accessToken);
+
+    if (stored) {
+      try {
+        const me = await request('/api/v1/auth/me');
+        return { accessToken: stored.accessToken, expiresIn: stored.expiresIn, user: me.user };
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 401) throw error;
+      }
+    }
+
+    return request('/api/v1/auth/refresh', { method: 'POST', auth: false });
+  })();
+
+  bootRequest = bootRequest.finally(() => {
+    bootRequest = null;
+  });
+
+  return bootRequest;
+}
+
+/**
  * The session.
  *
  * On load: a stored access token is used straight away, and if the API says it
@@ -35,34 +71,13 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let alive = true;
 
-    (async () => {
-      const stored = readStoredSession();
-      if (stored) setAccessToken(stored.accessToken);
-
-      if (stored) {
-        try {
-          const me = await request('/api/v1/auth/me');
-          if (!alive) return;
-          setUser(me.user);
-          setStatus('signed-in');
-          storeSession({ accessToken: stored.accessToken, expiresIn: stored.expiresIn, user: me.user });
-          return;
-        } catch (error) {
-          if (!(error instanceof ApiError) || error.status !== 401) {
-            if (alive) forget();
-            return;
-          }
-        }
-      }
-
-      try {
-        const refreshed = await request('/api/v1/auth/refresh', { method: 'POST', auth: false });
-        if (!alive) return;
-        apply(refreshed);
-      } catch {
+    bootSession()
+      .then((result) => {
+        if (alive) apply(result);
+      })
+      .catch(() => {
         if (alive) forget();
-      }
-    })();
+      });
 
     return () => {
       alive = false;
