@@ -21,6 +21,7 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
+import { useLanguage } from '../../stores/language';
 import { toArabicDigits } from '../../lib/format';
 import { useSiteSettings } from '../../lib/site-settings';
 import { currentUrl, navigate } from '../../lib/router';
@@ -78,7 +79,7 @@ export function Header({
   };
   const firstName = user && user.name ? user.name.trim().split(/\s+/)[0] : '';
   const [city, setCity] = useState(CITIES[0]);
-  const [lang, setLang] = useState('ar');
+  const { lang, toggle: toggleLang } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const cityMenu = useHoverMenu();
   const catMenu = useHoverMenu();
@@ -184,12 +185,6 @@ export function Header({
     onCategoryChange(cat);
     const grid = document.getElementById('grid');
     if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  function toggleLang() {
-    const next = lang === 'ar' ? 'en' : 'ar';
-    setLang(next);
-    show(next === 'en' ? 'النسخة الإنجليزية قيد التجهيز' : 'أنت الآن على النسخة العربية');
   }
 
   return (

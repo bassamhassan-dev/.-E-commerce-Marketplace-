@@ -106,10 +106,43 @@ export function shortDay(iso) {
 }
 
 
-/** A name can arrive as one string or as { ar, en }: a screen shows one of them. */
+/**
+ * The language the page is being read in.
+ *
+ * A name or a sentence can arrive as { ar, en }, and the helpers below are plain
+ * functions called from render, so they cannot subscribe to the language store.
+ * The store writes the choice here, and the root of the tree remounts when it
+ * changes, so every read after that answers in the right language.
+ */
+let currentLanguage = 'ar';
+
+export function setCurrentLanguage(lang) {
+  currentLanguage = lang === 'en' ? 'en' : 'ar';
+}
+
+export function currentLang() {
+  return currentLanguage;
+}
+
+/**
+ * A name can arrive as one string or as { ar, en }: a screen shows one of them.
+ *
+ * English falls back to Arabic when the shop has no English for that row, which
+ * is what the catalogue is full of today: a half-translated page reads worse
+ * than an honest one, and a missing name is worse than both.
+ */
 export function nameOf(value) {
   if (!value) return '';
   if (typeof value === 'string') return value;
-  return value.ar || value.en || '';
+  if (currentLanguage === 'en') return value.en || value.ar || '';
 
+  return value.ar || value.en || '';
+}
+
+/** Digits in the reader's own numerals: ٠١٢ in Arabic, 012 in English. */
+export function toDigits(value) {
+  const text = String(value ?? '');
+  if (currentLanguage === 'en') return text;
+
+  return toArabicDigits(text);
 }

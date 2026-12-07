@@ -29,6 +29,21 @@
         }
       })();
     </script>
+    <!-- The language before the first paint, for the same reason: an English
+         visitor must not see the page painted right-to-left for a frame. The
+         same logic runs in src/stores/language.js once React is up. -->
+    <script>
+      (function () {
+        try {
+          var lang = localStorage.getItem('dokkan-lang') === 'en' ? 'en' : 'ar';
+          var root = document.documentElement;
+          root.lang = lang;
+          root.dir = lang === 'en' ? 'ltr' : 'rtl';
+        } catch (error) {
+          /* storage blocked: Arabic, right to left, as the markup already says */
+        }
+      })();
+    </script>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F1E1B'/%3E%3Cpath d='M24.5 10H15.5C11.6 10 8.5 13.1 8.5 17C8.5 20.9 11.6 24 15.5 24H18.5C21.5 24 24 21.5 24 18.5' fill='none' stroke='%23EAA634' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E"
