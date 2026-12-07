@@ -38,7 +38,7 @@ function OrderRow({ order, onOpen }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-head text-[15.5px] font-extrabold">{order.number}</p>
-            <p className="mt-0.5 text-[12.5px] text-muted">
+            <p className="mt-0.5 text-[13px] text-muted">
               {formatDate(order.createdAt)} · {toArabicDigits(order.itemsCount)} قطعة
               {stores.length ? ' · ' + stores.join('، ') : ''}
             </p>
