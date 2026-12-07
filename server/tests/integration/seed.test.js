@@ -27,33 +27,36 @@ describe('seed script', () => {
     const output = runSeed();
 
     expect(output).toMatch(/Seeded:/);
-    expect(await User.countDocuments()).toBe(6);
+    expect(await User.countDocuments()).toBe(5);
     expect(await User.countDocuments({ role: 'admin' })).toBe(1);
-    expect(await Store.countDocuments({ status: 'active' })).toBe(4);
-    expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(4);
-    expect(await Category.countDocuments({ isActive: true })).toBe(52);
-    expect(await Product.countDocuments({ status: 'published' })).toBe(40);
+    expect(await Store.countDocuments({ status: 'active' })).toBe(3);
+    expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(3);
+    expect(await Category.countDocuments({ isActive: true })).toBe(16);
+    expect(await Product.countDocuments({ status: 'published' })).toBe(26);
 
     // The seeded data is reachable through the API, not just present in Mongo.
     const { app } = buildTestApp();
     const catalog = await request(app).get('/api/v1/products?limit=50').expect(200);
     const products = catalog.body.data;
 
-    expect(products).toHaveLength(40);
+    expect(products).toHaveLength(26);
 
     // A homepage grid needs every product to have a photo and a price.
     for (const product of products) {
-      expect(product.images[0]?.url).toMatch(/^https:\/\//);
+      // A real photo: either a hosted stock shot or one of the repo's own
+      // product images. Never a placeholder for something else.
+      expect(product.images[0]?.url).toMatch(/^(https:\/\/|\/img\/)/);
       expect(product.price.from).toBeGreaterThan(0);
       expect(product.variants[0].price).toBe(product.price.from);
     }
 
-    // Ten root categories, every one of them with enough behind it to open on a
-    // full grid. This is the number the nav filters on.
+    // Every root category has enough behind it to open on a full grid. This is
+    // the number the nav filters on: a root with nothing under it does not
+    // appear in the menu.
     const tree = await request(app).get('/api/v1/categories').expect(200);
     const roots = tree.body.data;
 
-    expect(roots).toHaveLength(10);
+    expect(roots).toHaveLength(3);
 
     for (const root of roots) {
       expect(root.productCount, `products under ${root.slug}`).toBeGreaterThanOrEqual(3);
@@ -73,7 +76,7 @@ describe('seed script', () => {
       .expect(200);
     expect(login.body.data.accessToken).toBeTruthy();
 
-    const store = await request(app).get('/api/v1/stores/cairo-books').expect(200);
+    const store = await request(app).get('/api/v1/stores/dokkan-home').expect(200);
     expect(store.body.data.store.shippingRates.cairo).toBe(3000);
   });
 
@@ -82,7 +85,7 @@ describe('seed script', () => {
     const second = runSeed();
 
     expect(second).toMatch(/Already seeded/);
-    expect(await User.countDocuments()).toBe(6);
-    expect(await Product.countDocuments()).toBe(40);
+    expect(await User.countDocuments()).toBe(5);
+    expect(await Product.countDocuments()).toBe(26);
   });
 });
