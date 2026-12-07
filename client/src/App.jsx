@@ -74,6 +74,19 @@ function NotFound() {
   );
 }
 
+/** A value that only moves once it has stopped moving. */
+function useDebounced(value, delay) {
+  const [settled, setSettled] = useState(value);
+
+  useEffect(() => {
+    if (value === settled) return undefined;
+    const timer = setTimeout(() => setSettled(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay, settled]);
+
+  return settled;
+}
+
 export default function App() {
   const path = useRoute();
   const route = matchRoute(path);
@@ -96,18 +109,7 @@ export default function App() {
   // The shop door is the section now. The old brand window stays in the tree
   // behind its own flag: `VITE_LEGACY_WINDOW=on npm run build:client`.
   const legacyWindow = import.meta.env.VITE_LEGACY_WINDOW === 'on';
-  const [gridAttempt, setGridAttempt] = useState(0);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
-  const [grid, setGrid] = useState({
-    items: [],
-    chips: [],
-    source: null,
-    error: null,
-    total: 0,
-    pages: 1,
-    loading: true,
-    loadingMore: false,
-  });
   const [storeFilter, setStoreFilter] = useState(() => {
     const slug = readQuery().get('store');
     return slug ? { slug, name: null } : null;
@@ -160,46 +162,49 @@ export default function App() {
     if (route.name === 'brand-book') setBrandBookOpen(true);
   }, [route.name]);
 
-  /* The server does the filtering: a chip, a store suggestion or a search is a
-     request, not a sieve over the first page. Typing is debounced so the grid
-     asks once the word has settled, not once per letter. */
-  useEffect(() => {
-    let alive = true;
-    setGrid((current) => ({
-      ...current,
-      loading: page === 1,
-      loadingMore: page > 1,
-      items: page === 1 ? [] : current.items,
-    }));
-
-    const timer = setTimeout(
-      () => {
-        loadGridUpTo({
-          category,
-          store: storeFilter ? storeFilter.slug : undefined,
-          q: query,
-          sort: sort || undefined,
-          upTo: page,
-        }).then((result) => {
-          if (!alive) return;
-          setGrid({ ...result, loading: false, loadingMore: false });
-          // The store filter can arrive from a link as a slug alone; the first
-          // page of its products carries the name the chip shows.
-          if (storeFilter && !storeFilter.name && result.storeName) {
-            setStoreFilter((current) =>
-              current ? { ...current, name: result.storeName } : current,
-            );
-          }
-        });
+  /* The grid is a server read like the shelves: the filters are the key, so a
+     chip, a store or a search asks for its own page, and coming back to a set
+     the reader already looked at costs nothing. Typing is settled before it
+     becomes part of the key, so the grid asks once per word, not per letter. */
+  const settledQuery = useDebounced(query, query ? 300 : 0);
+  const gridQuery = useQuery({
+    queryKey: [
+      'grid',
+      {
+        category,
+        store: storeFilter ? storeFilter.slug : null,
+        q: settledQuery,
+        sort: sort || 'newest',
+        upTo: page,
       },
-      query ? 300 : 0,
-    );
-
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [category, storeFilter, query, page, sort, gridAttempt]);
+    ],
+    queryFn: () =>
+      loadGridUpTo({
+        category,
+        store: storeFilter ? storeFilter.slug : undefined,
+        q: settledQuery,
+        sort: sort || undefined,
+        upTo: page,
+      }),
+    // "شوف المزيد" adds a page to the list already on screen, so those rows stay
+    // put while the next page lands. A new filter starts from nothing.
+    placeholderData: (previous) => (page > 1 ? previous : undefined),
+  });
+  const grid = {
+    items: gridQuery.data?.items || [],
+    chips: gridQuery.data?.chips || [],
+    source: gridQuery.data?.source ?? null,
+    error: gridQuery.data?.error ?? (gridQuery.isError ? 'تعذّر تحميل المنتجات.' : null),
+    total: gridQuery.data?.total ?? 0,
+    pages: gridQuery.data?.pages ?? 1,
+    loading: page === 1 && gridQuery.isPending,
+    loadingMore: page > 1 && gridQuery.isFetching,
+  };
+  /* The store filter can arrive from a link as a slug alone; the first page of
+     its products carries the name the chip shows. */
+  const storeChip = storeFilter
+    ? { slug: storeFilter.slug, name: storeFilter.name || gridQuery.data?.storeName || null }
+    : null;
 
   /* Keep the address bar in step with what is on screen. */
   useEffect(() => {
@@ -446,7 +451,7 @@ export default function App() {
                   key={key}
                   items={grid.items}
                   chips={grid.chips}
-                  store={storeFilter}
+                  store={storeChip}
                   onClearStore={() => {
                     setStoreFilter(null);
                     setPage(1);
@@ -469,7 +474,7 @@ export default function App() {
                   pages={grid.pages}
                   loadingMore={grid.loadingMore}
                   onMore={loadMore}
-                  onRetry={() => setGridAttempt((n) => n + 1)}
+                  onRetry={() => queryClient.resetQueries({ queryKey: ['grid'] })}
                   onOpen={openProduct}
                 />
               );
