@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { updateSellerProduct, writeProductDescription } from '../../../api/seller';
 import { useCopy } from '../../../lib/copy';
+import { nameOf } from '../../../lib/format';
 import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
 import { Area, Field, Picker } from './fields';
@@ -10,7 +11,7 @@ import { Problem } from './problem';
 /** The category tree, flattened into what a select can show. */
 export function categoryOptions(nodes, depth = 0) {
   return nodes.flatMap((node) => [
-    { id: node.id, label: `${'— '.repeat(depth)}${node.name.ar}`, isActive: node.isActive },
+    { id: node.id, label: `${'— '.repeat(depth)}${nameOf(node.name)}`, isActive: node.isActive },
     ...categoryOptions(node.children ?? [], depth + 1),
   ]);
 }
