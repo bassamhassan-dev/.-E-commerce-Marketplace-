@@ -574,3 +574,29 @@ describe('a shelf of categories', () => {
     expect(after.body.data[0].categories[0].image.url).toBe('https://example.com/tile.jpg');
   });
 });
+
+describe('a shelf of stores', () => {
+  it('drops a shop with nothing published instead of drawing an empty card', async () => {
+    const { app, admin, seller } = await shopWithProducts(2);
+    const store = await request(app)
+      .get('/api/v1/seller/store')
+      .set(authHeader(seller.accessToken))
+      .expect(200);
+
+    await as(app, admin.accessToken, 'post', '/api/v1/admin/merch/blocks', {
+      key: 'stores',
+      title: { ar: 'المتاجر' },
+      kind: 'stores',
+      source: 'query',
+      storeSlugs: [store.body.data.store.slug],
+    }).expect(201);
+
+    // One shop is not a row, so nothing renders yet.
+    const empty = await request(app).get('/api/v1/merch').expect(200);
+    expect(empty.body.data).toEqual([]);
+
+    const list = await as(app, admin.accessToken, 'get', '/api/v1/admin/merch/blocks').expect(200);
+    const row = list.body.data.blocks.find((block) => block.key === 'stores');
+    expect(row.resolution).toMatchObject({ stores: 1, renders: false, reason: 'too_few_products' });
+  });
+});
