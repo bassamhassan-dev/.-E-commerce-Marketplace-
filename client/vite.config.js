@@ -20,6 +20,9 @@ function contentSecurityPolicy() {
       const inline = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
       const hash = `'sha256-${createHash('sha256').update(inline).digest('base64')}'`;
       const api = new URL(process.env.VITE_API_URL || 'http://localhost:4000').origin;
+      // The chat socket is a different scheme on the same host and port, and a
+      // policy that allows https does not allow wss.
+      const socket = api.replace(/^http/, 'ws');
 
       const policy = [
         "default-src 'self'",
@@ -27,7 +30,7 @@ function contentSecurityPolicy() {
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: https://res.cloudinary.com",
         "font-src 'self' data:",
-        `connect-src 'self' ${api} https://accounts.google.com`,
+        `connect-src 'self' ${api} ${socket} https://accounts.google.com`,
         'frame-src https://accounts.google.com',
         "object-src 'none'",
         "base-uri 'self'",
