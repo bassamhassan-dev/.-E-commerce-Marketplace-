@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 
 import { localizedName, localizedText } from '../../shared/models/localized.js';
+import { searchSchema } from '../../shared/models/search.js';
+import { buildSearchDoc } from '../../shared/text/search-text.js';
 import { PRODUCT_STATUS, PRODUCT_STATUS_VALUES } from './product.states.js';
 
 export const MAX_PRODUCT_IMAGES = 8;
@@ -79,7 +81,16 @@ const productSchema = new mongoose.Schema(
   { timestamps: true, versionKey: false },
 );
 
+productSchema.add({ search: { type: searchSchema, default: () => ({}) } });
+
 productSchema.index({ status: 1, category: 1, priceFrom: 1 });
+// A typed prefix uses the text index; a near miss uses the trigram one.
+productSchema.index({ 'search.text': 1 });
+productSchema.index({ 'search.trigrams': 1 });
+
+productSchema.pre('save', function refreshSearch() {
+  this.search = buildSearchDoc([this.name, this.slug]);
+});
 // One SKU, one product: a unique multikey index stops two variants (in the same
 // product or in two products of the same store) from sharing a SKU. The partial
 // filter keeps products that have no variants yet out of the index, otherwise

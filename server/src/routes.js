@@ -16,6 +16,7 @@ import { createProductPublicRouter } from './modules/product/product.public.rout
 import { createProductRouter } from './modules/product/product.routes.js';
 import { createAdminReturnRouter } from './modules/return/return.admin.routes.js';
 import { createReturnRouter } from './modules/return/return.routes.js';
+import { createSearchRouter } from './modules/search/search.routes.js';
 import { createSellerReturnRouter } from './modules/return/return.seller.routes.js';
 import { createSellerAdminRouter } from './modules/seller/seller.admin.routes.js';
 import { createSellerRouter } from './modules/seller/seller.routes.js';
@@ -35,6 +36,7 @@ export function createRoutes({ rateLimiters, services }) {
   router.use('/auth', createAuthRouter({ service: services.auth, rateLimiters }));
   router.use('/categories', createCategoryRouter({ service: services.category }));
   router.use('/governorates', createGovernoratesRouter());
+  router.use('/search', createSearchRouter({ service: services.search }));
   router.use('/products', createProductPublicRouter({ service: services.product }));
   router.use('/stores', createStorePublicRouter());
 
