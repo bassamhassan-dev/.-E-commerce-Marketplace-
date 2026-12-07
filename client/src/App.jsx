@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { BRAND } from './brand';
-import { loadGridUpTo } from './api/catalog';
+import { loadGridUpTo, loadSections } from './api/catalog';
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
 import { CategoryCards } from './components/home/CategoryCards';
@@ -9,6 +9,7 @@ import { FlashDeals } from './components/home/FlashDeals';
 import { HeroSlider } from './components/home/HeroSlider';
 import { ProductGrid } from './components/home/ProductGrid';
 import { PromoSlider } from './components/home/PromoSlider';
+import { SectionRow } from './components/home/SectionRow';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
 import { Header } from './components/layout/Header';
@@ -62,6 +63,10 @@ export default function App() {
   const [query, setQuery] = useState(() => readQuery().get('q') || '');
   const [category, setCategory] = useState(() => readQuery().get('category') || 'all');
   const [page, setPage] = useState(() => Number(readQuery().get('page')) || 1);
+  /* A sort is a filter like any other: it lives in the address bar, so the
+     "see all" on a shelf lands on a real page and a reload keeps it. */
+  const [sort, setSort] = useState(() => readQuery().get('sort') || null);
+  const [sections, setSections] = useState([]);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
   const [grid, setGrid] = useState({
     items: [],
@@ -78,6 +83,18 @@ export default function App() {
     return slug ? { slug, name: null } : null;
   });
   const { open: openCart } = useCart();
+
+  /* The shelves are the admin's rows, resolved by the server. Loaded once: they
+     change when the admin changes them, not while someone is reading. */
+  useEffect(() => {
+    let alive = true;
+    loadSections().then((next) => {
+      if (alive) setSections(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const { message } = useToast();
 
   useEffect(() => {
@@ -102,6 +119,7 @@ export default function App() {
           category,
           store: storeFilter ? storeFilter.slug : undefined,
           q: query,
+          sort: sort || undefined,
           upTo: page,
         }).then((result) => {
           if (!alive) return;
@@ -122,12 +140,12 @@ export default function App() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [category, storeFilter, query, page]);
+  }, [category, storeFilter, query, page, sort]);
 
   /* Keep the address bar in step with what is on screen. */
   useEffect(() => {
-    writeQuery({ q: query, category, store: storeFilter ? storeFilter.slug : null, page });
-  }, [query, category, storeFilter, page]);
+    writeQuery({ q: query, category, store: storeFilter ? storeFilter.slug : null, page, sort });
+  }, [query, category, storeFilter, page, sort]);
 
   /* A back or forward move puts the filters and the page back the way they
      were, rather than leaving the grid on the set the reader just left. */
@@ -137,6 +155,7 @@ export default function App() {
       setQuery(params.get('q') || '');
       setCategory(params.get('category') || 'all');
       setPage(Number(params.get('page')) || 1);
+      setSort(params.get('sort') || null);
       const slug = params.get('store');
       setStoreFilter((current) =>
         slug ? { slug, name: current && current.slug === slug ? current.name : null } : null,
@@ -153,6 +172,22 @@ export default function App() {
     pushQuery({ q: query, category, store: storeFilter ? storeFilter.slug : null, page: next });
     setPage(next);
   }, [page, query, category, storeFilter]);
+
+  /* "شوف الكل" on a shelf is a real destination: the grid below, filtered by the
+     shelf's own rule, with the address bar saying so. */
+  const seeAll = useCallback((nextSort) => {
+    setSort(nextSort || null);
+    setQuery('');
+    setCategory('all');
+    setStoreFilter(null);
+    setPage(1);
+    if (matchRoute(currentPath()).name !== 'home') {
+      navigate('/?sort=' + encodeURIComponent(nextSort || ''));
+      return;
+    }
+    const section = document.getElementById('grid');
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   const openProduct = useCallback((productSlug) => {
     navigate(productPath(productSlug));
@@ -240,6 +275,17 @@ export default function App() {
         <main>
           <HeroSlider />
           <CategoryCards onPick={pickCategory} onOpenBrandBook={() => setBrandBookOpen(true)} />
+          {sections.map((section) =>
+            section.key === 'new-arrivals' ? (
+              <SectionRow
+                key={section.id}
+                title={section.title}
+                products={section.products}
+                onOpen={openProduct}
+                onSeeAll={() => seeAll('newest')}
+              />
+            ) : null,
+          )}
           <PromoSlider onPick={pickCategory} />
           <FlashDeals onOpen={openProduct} />
           <ProductGrid
@@ -262,6 +308,7 @@ export default function App() {
               setStoreFilter(null);
               setPage(1);
             }}
+            sort={sort}
             total={grid.total}
             page={page}
             pages={grid.pages}

@@ -169,6 +169,13 @@ const PROMOS = [
  */
 const DEAL_BLOCKS = [
   {
+    key: 'new-arrivals',
+    order: 0,
+    title: { ar: 'وصل حديثاً', en: 'Just arrived' },
+    query: { minDiscountPercent: 0, sort: 'newest', limit: 8 },
+    promoKey: null,
+  },
+  {
     key: 'electronics-shelf',
     order: 1,
     title: { ar: 'إلكترونيات مختارة', en: 'Picked electronics' },
