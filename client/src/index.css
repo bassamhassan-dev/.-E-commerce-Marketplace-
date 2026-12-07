@@ -595,3 +595,288 @@
     transition: none !important;
   }
 }
+
+/* الباب: the wooden shop door.
+   Wood is drawn, not photographed: four planks with a seam, a warm highlight
+   at the top, grain as SVG strokes, two recessed panels and brass fittings.
+   Everything here is a gradient or a stroke, so it stays sharp at 390 and
+   costs no request. */
+.front {
+  --front-bg: #0f1e1b;
+  --front-type: #f7f3ea;
+  /* The wall runs the whole section: a shopfront has a wall, not a panel with
+     edges the door is mounted on. */
+  background:
+    radial-gradient(120% 70% at 50% 16%, rgba(36, 67, 61, 0.55) 0%, rgba(15, 30, 27, 0) 62%),
+    linear-gradient(180deg, #14251f 0%, #0f1e1b 62%, #0a1512 100%);
+  color: var(--front-type);
+}
+
+html[data-theme='light'] .front {
+  --front-bg: #f7f3ea;
+  --front-type: #0f1e1b;
+  background:
+    radial-gradient(120% 70% at 50% 16%, rgba(255, 253, 247, 0.9) 0%, rgba(247, 243, 234, 0) 64%),
+    linear-gradient(180deg, #efe8d8 0%, #f7f3ea 62%, #e9e0cc 100%);
+}
+
+.front-wordmark {
+  color: var(--front-type);
+}
+
+.front-line {
+  color: var(--front-type);
+}
+
+.front-ground {
+  background: rgba(234, 170, 52, 0.18);
+}
+
+.front-glow {
+  background: radial-gradient(
+    closest-side,
+    rgba(234, 170, 52, 0.34),
+    rgba(234, 170, 52, 0.1) 56%,
+    rgba(234, 170, 52, 0) 78%
+  );
+}
+
+.front-sign {
+  background: linear-gradient(180deg, #16281f, #0d1a16);
+  border: 1px solid rgba(234, 170, 52, 0.4);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.front-casing {
+  background: linear-gradient(180deg, #4e301b 0%, #3b2415 60%, #2c1a0f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 180, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 22px 50px rgba(0, 0, 0, 0.55);
+}
+
+.front-planks {
+  background: repeating-linear-gradient(
+    90deg,
+    #7a4e2b 0 24%,
+    #6b4226 24% 25%,
+    #65401f 25% 49%,
+    #5b3a1c 49% 50%,
+    #744a28 50% 74%,
+    #6b4226 74% 75%,
+    #6a4325 75% 99%,
+    #55351a 99% 100%
+  );
+}
+
+.front-shade {
+  background:
+    linear-gradient(180deg, rgba(255, 214, 150, 0.14) 0%, rgba(0, 0, 0, 0) 26%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0) 82%, rgba(0, 0, 0, 0.34) 100%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 34%);
+}
+
+.front-grain {
+  color: rgba(38, 20, 8, 0.5);
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+
+.front-panel {
+  background: linear-gradient(180deg, #5d3a1d 0%, #6d4527 55%, #7a4e2b 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    inset 0 -2px 0 rgba(255, 214, 150, 0.14),
+    0 0 0 1px rgba(38, 20, 8, 0.55);
+}
+
+.front-handle-plate {
+  background: linear-gradient(180deg, #f3c463, #b8801f);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 240, 200, 0.6);
+}
+
+.front-handle-knob {
+  background: radial-gradient(circle at 35% 30%, #ffe6a8, #eaa634 55%, #9c6c16 100%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.front-underlight {
+  background: linear-gradient(90deg, rgba(234, 170, 52, 0), rgba(234, 170, 52, 0.85), rgba(234, 170, 52, 0));
+  box-shadow: 0 0 14px rgba(234, 170, 52, 0.6);
+}
+
+.front-step-top {
+  background: linear-gradient(180deg, #f3c463, #eaa634);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.front-step-front {
+  background: linear-gradient(180deg, #1f3733, #0b1512);
+  border-top: 1px solid rgba(234, 170, 52, 0.25);
+}
+
+html[data-theme='light'] .front-step-front {
+  background: linear-gradient(180deg, #e6dac2, #c9b99b);
+  border-top-color: rgba(15, 30, 27, 0.16);
+}
+
+.front-rail {
+  background: linear-gradient(180deg, #7f5230 0%, #6b4226 45%, #4a2d17 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 180, 0.22),
+    0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.front-kick {
+  background: linear-gradient(180deg, #4a2d17 0%, #2f1c0f 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 214, 150, 0.12);
+}
+
+/* The wall behind the door: a shopfront has a wall, not a void. */
+.front-wall {
+  background:
+    radial-gradient(120% 70% at 50% 18%, rgba(36, 67, 61, 0.55) 0%, rgba(15, 30, 27, 0) 62%),
+    linear-gradient(180deg, #14251f 0%, #0f1e1b 62%, #0a1512 100%);
+}
+
+html[data-theme='light'] .front-wall {
+  background:
+    radial-gradient(120% 70% at 50% 18%, rgba(255, 253, 247, 0.9) 0%, rgba(247, 243, 234, 0) 64%),
+    linear-gradient(180deg, #efe8d8 0%, #f7f3ea 62%, #e9e0cc 100%);
+}
+
+/* The pane: light, and nothing else. Brighter low where the shop's floor light
+   would be, softer at the top, one diagonal reflection. No stripes: they read
+   as a curtain. */
+.front-glass-light {
+  background:
+    radial-gradient(120% 78% at 50% 96%, rgba(255, 206, 138, 0.85) 0%, rgba(238, 174, 66, 0.42) 40%, rgba(120, 74, 22, 0.1) 72%, rgba(20, 32, 27, 0) 88%),
+    linear-gradient(180deg, #1d2a22 0%, #3a2a17 58%, #5a3a1a 100%);
+}
+
+.front-glass-depth {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0) 26%, rgba(0, 0, 0, 0) 74%, rgba(0, 0, 0, 0.34) 100%);
+}
+
+.front-glass-reflection {
+  background: linear-gradient(
+    116deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0.14) 18%,
+    rgba(255, 255, 255, 0.02) 30%,
+    rgba(255, 255, 255, 0) 42%
+  );
+  mix-blend-mode: screen;
+}
+
+.front-muntin {
+  background: linear-gradient(180deg, #4a2d17, #2c1a0f);
+  box-shadow: inset 0 1px 0 rgba(255, 226, 180, 0.2);
+}
+
+.front-board {
+  background: linear-gradient(180deg, #1b2c26, #101d18);
+  box-shadow:
+    0 0 0 2px #6b4226,
+    0 0 0 3px rgba(234, 170, 52, 0.45),
+    0 10px 22px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 226, 180, 0.14);
+}
+
+.front-board-text {
+  color: #f0c476;
+}
+
+html[data-theme='light'] .front-board {
+  background: linear-gradient(180deg, #f6d28c, #eaa634);
+  box-shadow:
+    0 0 0 2px #6b4226,
+    0 10px 22px rgba(15, 30, 27, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+html[data-theme='light'] .front-board-text {
+  color: #3b2415;
+}
+
+.front-pull-bar {
+  background: linear-gradient(90deg, #b8801f, #f3c463 45%, #9c6c16 100%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.front-pull-bracket {
+  background: linear-gradient(180deg, #f3c463, #a8761c);
+}
+
+/* The niches behind the glass: one product each, lit, clipped by the niche so
+   a packshot's own background disappears into the shadow instead of sitting
+   on a shelf as a pasted rectangle. */
+.front-niche {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px 999px 2px 2px;
+  /* A niche is an opening in a back wall: a frame, a shadow inside it, and a
+     wall around it. It never touches the pane's edges. */
+  box-shadow:
+    0 0 0 2px rgba(74, 45, 23, 0.9),
+    0 0 0 3px rgba(234, 170, 52, 0.35),
+    inset 0 10px 18px rgba(0, 0, 0, 0.7),
+    inset 0 -12px 18px rgba(0, 0, 0, 0.55),
+    0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.front-niche-photo {
+  filter: brightness(0.44) saturate(0.85) contrast(1.05);
+}
+
+.front-niche-warm {
+  background:
+    radial-gradient(70% 52% at 50% 86%, rgba(255, 196, 110, 0.55) 0%, rgba(255, 196, 110, 0.12) 46%, rgba(255, 196, 110, 0) 74%),
+    linear-gradient(180deg, rgba(8, 17, 14, 0.7) 0%, rgba(8, 17, 14, 0.18) 38%, rgba(8, 17, 14, 0.5) 100%);
+}
+
+
+/* The section shell: door and type on one baseline at desk width, stacked on a
+   phone. */
+.front-shell {
+  min-height: 0;
+}
+
+.front-glow-disc {
+  background: radial-gradient(
+    closest-side,
+    rgba(234, 170, 52, 0.34),
+    rgba(234, 170, 52, 0.1) 56%,
+    rgba(234, 170, 52, 0) 80%
+  );
+}
+
+/* The shop behind the door: a warm interior the niches are cut into. */
+.front-arch-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 50% 12%, rgba(255, 214, 150, 0.12) 0%, rgba(255, 214, 150, 0) 58%),
+    linear-gradient(180deg, rgba(15, 30, 27, 0.08) 0%, rgba(15, 30, 27, 0) 26%, rgba(15, 30, 27, 0.42) 100%);
+  box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.42);
+}
+
+.front-niche-wall {
+  background:
+    radial-gradient(90% 60% at 50% 88%, rgba(255, 196, 110, 0.22) 0%, rgba(255, 196, 110, 0) 70%),
+    linear-gradient(180deg, #16261f 0%, #1c2f27 55%, #14241d 100%);
+  border-radius: 6px;
+  padding: 10px;
+}
+
+.front-arch-opening {
+  box-shadow:
+    0 0 0 1px rgba(15, 30, 27, 0.12),
+    0 26px 60px rgba(0, 0, 0, 0.55);
+}
