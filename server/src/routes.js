@@ -5,6 +5,7 @@ import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createCartRouter } from './modules/cart/cart.routes.js';
 import { createCategoryAdminRouter } from './modules/category/category.admin.routes.js';
 import { createCategoryRouter } from './modules/category/category.routes.js';
+import { createGovernoratesRouter } from './modules/geo/governorates.routes.js';
 import { createLedgerAdminRouter } from './modules/ledger/ledger.admin.routes.js';
 import { createLedgerSellerRouter } from './modules/ledger/ledger.seller.routes.js';
 import { createAdminOrderRouter } from './modules/order/order.admin.routes.js';
@@ -33,6 +34,7 @@ export function createRoutes({ rateLimiters, services }) {
 
   router.use('/auth', createAuthRouter({ service: services.auth, rateLimiters }));
   router.use('/categories', createCategoryRouter({ service: services.category }));
+  router.use('/governorates', createGovernoratesRouter());
   router.use('/products', createProductPublicRouter({ service: services.product }));
   router.use('/stores', createStorePublicRouter());
 

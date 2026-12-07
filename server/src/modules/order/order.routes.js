@@ -8,6 +8,7 @@ import {
   checkoutSchema,
   listMineSchema,
   orderIdSchema,
+  quoteSchema,
 } from './order.validation.js';
 
 /** A buyer's own orders. Whatever the account's role, an order is its own. */
@@ -17,6 +18,10 @@ export function createOrderRouter({ service }) {
 
   router.use(requireAuth);
 
+  // The quote is the checkout without the order: same pricing path, no stock
+  // movement, no idempotency key. It is above the checkout route only for
+  // readability.
+  router.post('/quote', validate(quoteSchema), controller.quote);
   router.post('/', validate(checkoutSchema), controller.checkout);
   router.get('/', validate(listMineSchema), controller.list);
   router.get('/:id', validate(orderIdSchema), controller.get);

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { GOVERNORATE_SLUGS } from '../../shared/geo/governorates.js';
 import { inlineAddress, phone } from '../address/address.validation.js';
 import { SELLER_ORDER_STATUS_VALUES } from './order.states.js';
 import { TRACKING_STATUS_VALUES } from './tracking.states.js';
@@ -25,6 +26,12 @@ export const checkoutSchema = z.object({
     .refine((data) => Boolean(data.addressId) !== Boolean(data.address), {
       message: 'Send either a saved addressId or a full address, not both',
     }),
+});
+
+export const quoteSchema = z.object({
+  body: z.object({
+    governorate: z.enum(GOVERNORATE_SLUGS, { message: 'Choose a governorate from the list' }),
+  }),
 });
 
 export const orderIdSchema = z.object({ params: z.object({ id: objectId }) });

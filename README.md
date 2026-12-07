@@ -885,6 +885,7 @@ active ──► suspended ──► active        (التعليق ورفعه: �
 | GET | `/api/v1/categories` | شجرة الأقسام المفتوحة |
 | GET | `/api/v1/categories/:slug` | قسم + أقسامه الفرعية |
 | GET | `/api/v1/products` | الكتالوج: `category`, `store`, `q`, `minPrice`, `maxPrice`, `sort`, ترقيم |
+| GET | `/api/v1/governorates` | الـ27 محافظة، بكود ثابت واسم بالعربي والإنجليزي |
 | GET | `/api/v1/products/:slug` | منتج منشور من متجر شغال |
 
 **البائع** (دور `seller` + متجر `active`):
@@ -1134,6 +1135,7 @@ PATCH /api/v1/seller/store/shipping
 | Method | Path | إيه اللي بيعمله |
 | --- | --- | --- |
 | POST | `/api/v1/orders` | الـ Checkout |
+| POST | `/api/v1/orders/quote` | تسعير السلة لمحافظة، من غير ما يتعمل طلب |
 | GET | `/api/v1/orders` | طلباتي |
 | GET | `/api/v1/orders/:id` | طلب واحد + الأجزاء + الـ timeline |
 | POST | `/api/v1/orders/:id/cancel` | إلغاء اللي لسه ما اتشحنش |
@@ -1144,6 +1146,20 @@ PATCH /api/v1/seller/store/shipping
 | GET | `/api/v1/admin/orders` | كل الـ `Seller Orders` |
 | GET | `/api/v1/admin/orders/:id` | طلب واحد + العميل والعنوان |
 | POST | `/api/v1/admin/orders/:id/transitions` | تعديل أدمن + قيد تدقيق |
+
+### تسعير السلة قبل الطلب
+
+`POST /api/v1/orders/quote` بيسعّر سلة العميل لمحافظة من غير ما يعمل طلب: بيرجّع لكل متجر
+الـ subtotal ورسوم الشحن، والإجمالي، والسطور اللي مش قادر يسعّرها.
+
+الـ quote والـ checkout بيمشوا في نفس الدالة (`priceLines`)، فمستحيل يختلفوا: لو التسعير
+اتغيّر في مكان، الاتنين بيتغيّروا مع بعض. الفرق الوحيد إن الـ quote بيرجّع السطور اللي فيها
+مشكلة في الـ payload بدل ما يرفض السلة كلها، لأن العميل محتاج يشوف إيه اللي يشيله. لكن
+المحافظة اللي المتجر مش بيشحنها لسه بترجع `409 SHIPPING_NOT_AVAILABLE` زي الـ checkout
+بالظبط.
+
+الشحن هو سعر المتجر للمحافظة زي ما هو. مفيش قاعدة شحن مجاني على السيرفر.
+
 
 ### عناوين العملاء
 
