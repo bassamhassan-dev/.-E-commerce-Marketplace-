@@ -11,10 +11,13 @@ import { ProductGrid } from './components/home/ProductGrid';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
 import { Header } from './components/layout/Header';
+import { ProductPage } from './components/product/ProductPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
+import { back, currentPath, matchProduct, navigate, onRouteChange, productPath } from './lib/router';
 
 export default function App() {
+  const [path, setPath] = useState(currentPath);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [brandBookOpen, setBrandBookOpen] = useState(false);
@@ -22,9 +25,13 @@ export default function App() {
   const { open: openCart } = useCart();
   const { message } = useToast();
 
+  const slug = matchProduct(path);
+
+  useEffect(() => onRouteChange(() => setPath(currentPath())), []);
+
   useEffect(() => {
-    document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
-  }, []);
+    if (!slug) document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
+  }, [slug]);
 
   useEffect(() => {
     let alive = true;
@@ -37,38 +44,65 @@ export default function App() {
     };
   }, []);
 
+  const openProduct = useCallback((productSlug) => {
+    navigate(productPath(productSlug));
+  }, []);
+
   const pickCategory = useCallback((next) => {
     setCategory(next);
+    if (matchProduct(currentPath())) {
+      navigate('/');
+      return;
+    }
     const section = document.getElementById('grid');
     if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  /* Searching from a product page takes you back to the catalogue with the
+     query applied; replace, so the browser history is not one entry per key. */
+  const changeQuery = useCallback((value) => {
+    setQuery(value);
+    if (matchProduct(currentPath())) navigate('/', { replace: true });
   }, []);
 
   return (
     <div id="top">
       <Header
         query={query}
-        onQueryChange={setQuery}
+        onQueryChange={changeQuery}
         category={category}
         onCategoryChange={setCategory}
         onOpenCart={openCart}
         onOpenBrandBook={() => setBrandBookOpen(true)}
+        onHome={() => navigate('/')}
       />
 
-      <main>
-        <HeroSlider />
-        <CategoryCards onPick={pickCategory} onOpenBrandBook={() => setBrandBookOpen(true)} />
-        <FlashDeals />
-        <ProductGrid
-          items={grid.items}
-          source={grid.source}
-          error={grid.error}
-          loading={grid.loading}
-          query={query}
-          category={category}
-          onCategoryChange={setCategory}
+      {slug ? (
+        <ProductPage
+          slug={slug}
+          onOpen={openProduct}
+          onBack={() => back('/')}
+          onHome={() => navigate('/')}
+          onPickCategory={pickCategory}
         />
-        <TrustStrip />
-      </main>
+      ) : (
+        <main>
+          <HeroSlider />
+          <CategoryCards onPick={pickCategory} onOpenBrandBook={() => setBrandBookOpen(true)} />
+          <FlashDeals onOpen={openProduct} />
+          <ProductGrid
+            items={grid.items}
+            source={grid.source}
+            error={grid.error}
+            loading={grid.loading}
+            query={query}
+            category={category}
+            onCategoryChange={setCategory}
+            onOpen={openProduct}
+          />
+          <TrustStrip />
+        </main>
+      )}
 
       <Footer onOpenBrandBook={() => setBrandBookOpen(true)} />
 

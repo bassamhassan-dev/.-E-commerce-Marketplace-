@@ -17,7 +17,7 @@ const FILTERS = [
  * is unreachable it renders the prototype catalogue instead and says so in
  * small type next to the heading, so nobody mistakes sample data for live data.
  */
-export function ProductGrid({ items, source, error, loading, query, category, onCategoryChange }) {
+export function ProductGrid({ items, source, error, loading, query, category, onCategoryChange, onOpen }) {
   const needle = query.trim();
   const visible = items.filter((product) => {
     const inCategory = category === 'all' || product.cat === category;
@@ -82,7 +82,7 @@ export function ProductGrid({ items, source, error, loading, query, category, on
         <ul className="grid grid-cols-5 gap-3.5 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3 max-[560px]:gap-2.5">
           {visible.map((product, index) => (
             <li key={category + '|' + needle + '|' + product.id}>
-              <ProductCard product={product} index={index} />
+              <ProductCard product={product} index={index} onOpen={onOpen} />
             </li>
           ))}
         </ul>

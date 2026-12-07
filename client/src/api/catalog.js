@@ -4,7 +4,8 @@ import { piastresToPounds } from '../lib/format';
 /**
  * The one place the client talks to the API.
  *
- * GET /api/v1/products  -> the seeded catalogue (published products only)
+ * GET /api/v1/products       -> the seeded catalogue (published products only)
+ * GET /api/v1/products/:slug -> one published product, by slug
  * GET /api/v1/categories -> the category tree, used for the card's chip and the
  *                           filter row so a live product still filters correctly
  *
@@ -56,6 +57,7 @@ function toCard(product, categories) {
 
   return {
     id: product.id,
+    slug: product.slug || product.id,
     title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
     cat: category ? canonicalSlug(category.slug) : 'all',
     catLabel: category ? category.name.ar : (product.store && product.store.name) || 'متجر',
@@ -89,6 +91,126 @@ export async function loadGrid() {
     return {
       source: 'sample',
       items: SAMPLE_GRID,
+      error: error.name === 'AbortError' ? 'انتهت مهلة الاتصال بالـ API' : error.message,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ------------------------------------------------------------------ detail */
+
+/**
+ * A public product has no stock counts (the serializer hides them), so the page
+ * only ever states what the API states: in stock or not, per variant and for
+ * the product as a whole. No invented "only 3 left".
+ */
+function toDetail(product, categories) {
+  const category = categories.get(product.categoryId);
+  const variants = (product.variants || []).map((variant) => ({
+    id: variant.id,
+    sku: variant.sku,
+    attributes: variant.attributes || {},
+    label: Object.values(variant.attributes || {}).join(' • '),
+    price: piastresToPounds(variant.price),
+    old: Number.isFinite(variant.compareAtPrice) ? piastresToPounds(variant.compareAtPrice) : null,
+    inStock: Boolean(variant.inStock),
+    isActive: variant.isActive !== false,
+  }));
+  const prices = variants.filter((v) => v.isActive).map((v) => v.price);
+  const from = Number.isFinite(product.price && product.price.from)
+    ? piastresToPounds(product.price.from)
+    : prices.length
+      ? Math.min(...prices)
+      : 0;
+
+  return {
+    id: product.id,
+    slug: product.slug || product.id,
+    title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
+    cat: category ? canonicalSlug(category.slug) : 'all',
+    catLabel: category ? category.name.ar : (product.store && product.store.name) || 'متجر',
+    store: product.store ? product.store.name : null,
+    storeSlug: product.store ? product.store.slug : null,
+    description: (product.description && product.description.ar) || '',
+    images: (product.images || []).map((image) => image.url).filter(Boolean),
+    price: from,
+    old: variants.length ? Math.max(...variants.map((v) => v.old || 0)) || null : null,
+    inStock: product.inStock !== false,
+    variants,
+    rating: null,
+    reviews: null,
+    live: true,
+  };
+}
+
+/**
+ * Sample copy for the fallback page. It is prototype data, like the rest of the
+ * sample catalogue, and the page labels it as such.
+ */
+const SAMPLE_COPY = {
+  electronics: 'قطعة إلكترونية مختارة بعناية، بضمان سنة كاملة على كل عيب في التصنيع وتوصيل سريع داخل القاهرة والجيزة.',
+  fashion: 'قطعة من تشكيلة الموسم بخامات مريحة ومقاسات متاحة، ويمكن استبدالها أو إرجاعها خلال ١٤ يوم من الاستلام.',
+  home: 'قطعة عملية للمنزل والمطبخ، سهلة التنظيف وتتحمل الاستخدام اليومي.',
+  gaming: 'قطعة مخصصة للاعبين، متوافقة مع الأجهزة الشائعة وبضمان سنة كاملة.',
+};
+
+function sampleDetail(item) {
+  return {
+    id: item.id,
+    slug: item.id,
+    title: item.title,
+    cat: item.cat,
+    catLabel: item.catLabel || item.cat,
+    store: item.store || 'متجر دكان',
+    storeSlug: null,
+    description: SAMPLE_COPY[item.cat] || '',
+    images: [item.img],
+    price: item.price,
+    old: item.old || null,
+    inStock: true,
+    variants: [],
+    rating: item.rating || null,
+    reviews: item.reviews || null,
+    live: false,
+  };
+}
+
+/**
+ * One product for the detail page. Tries the API by slug first; if the API is
+ * unreachable (or does not know the slug) it falls back to the sample
+ * catalogue, and `source` says which one the page is showing.
+ */
+export async function loadProduct(slug) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const sample = SAMPLE_GRID.find((item) => item.id === slug) || null;
+
+  try {
+    const payload = await getJSON('/api/v1/products/' + encodeURIComponent(slug), controller.signal);
+    const product = payload && payload.product ? payload.product : payload;
+    if (!product || !product.id) throw new Error('unexpected payload من /api/v1/products/' + slug);
+
+    let categories = new Map();
+    try {
+      const tree = await getJSON('/api/v1/categories', controller.signal);
+      categories = flattenCategories(Array.isArray(tree) ? tree : []);
+    } catch {
+      /* the chip falls back to the store name */
+    }
+
+    return { product: toDetail(product, categories), source: 'api', error: null };
+  } catch (error) {
+    if (sample) {
+      return {
+        product: sampleDetail(sample),
+        source: 'sample',
+        error: error.name === 'AbortError' ? 'انتهت مهلة الاتصال بالـ API' : error.message,
+      };
+    }
+    return {
+      product: null,
+      source: null,
       error: error.name === 'AbortError' ? 'انتهت مهلة الاتصال بالـ API' : error.message,
     };
   } finally {

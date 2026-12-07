@@ -34,7 +34,7 @@ const CATEGORY_OPTIONS = [
  * as the page moves. Everything collapses at 900px into: brand · delivery ·
  * actions on one row, search on its own row, nav scrolling sideways.
  */
-export function Header({ query, onQueryChange, category, onCategoryChange, onOpenCart, onOpenBrandBook }) {
+export function Header({ query, onQueryChange, category, onCategoryChange, onOpenCart, onOpenBrandBook, onHome }) {
   const { count, pulseKey } = useCart();
   const { show } = useToast();
   const [city, setCity] = useState(CITIES[0]);
@@ -86,7 +86,13 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
       <div className="relative">
         <div className="mx-auto flex min-h-[78px] w-full max-w-[1280px] items-center gap-3.5 px-5 py-2.5 max-[900px]:flex-wrap max-[900px]:gap-x-2 max-[900px]:gap-y-1.5 max-[900px]:py-2 max-[560px]:px-3.5">
           <a
-            href="#top"
+            href="/"
+            onClick={(event) => {
+              if (!onHome) return;
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+              event.preventDefault();
+              onHome();
+            }}
             aria-label="الصفحة الرئيسية"
             className="flex shrink-0 flex-col items-center rounded-sm px-2 py-0.5 max-[900px]:order-1"
           >

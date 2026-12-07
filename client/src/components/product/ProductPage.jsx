@@ -1,0 +1,432 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  Check,
+  Heart,
+  Loader2,
+  Minus,
+  Plus,
+  RotateCcw,
+  ShoppingCart,
+  Star,
+  Store,
+  Truck,
+  Wallet,
+} from 'lucide-react';
+
+import { loadGrid, loadProduct } from '../../api/catalog';
+import { BRAND } from '../../brand';
+import { useCart } from '../../context/CartContext';
+import { useToast } from '../../context/ToastContext';
+import { discountPercent } from '../../lib/format';
+import { cn } from '../../lib/utils';
+import { ProductCard } from '../home/ProductCard';
+import { Reveal } from '../Reveal';
+import { Badge } from '../ui/badge';
+
+const MAX_QTY = 9;
+
+function Stars({ rating }) {
+  const filled = Math.round(rating);
+  return (
+    <span className="inline-flex gap-px" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((index) => (
+        <Star
+          key={index}
+          className={cn('h-[13px] w-[13px]', index < filled ? 'fill-gold text-gold' : 'fill-line-strong text-line-strong')}
+          strokeWidth={0}
+        />
+      ))}
+    </span>
+  );
+}
+
+function Money({ value, className }) {
+  return (
+    <span className={className}>
+      {Number(value).toLocaleString('en-US')}
+      <span className="ms-1 text-[0.55em] font-bold text-muted">ج.م</span>
+    </span>
+  );
+}
+
+const PROMISES = [
+  { icon: Truck, title: 'توصيل سريع', note: 'مجاني للطلبات فوق ٥٠٠ ج.م' },
+  { icon: RotateCcw, title: 'إرجاع خلال ١٤ يوم', note: 'لو المنتج مش زي المتوقع' },
+  { icon: Wallet, title: 'الدفع عند الاستلام', note: 'أو بالبطاقة لو تحب' },
+];
+
+/**
+ * The product page.
+ *
+ * It shows what the public API actually returns and nothing more: no stock
+ * counts (the public serializer hides them), no invented ratings, no invented
+ * reviews. When the API cannot be reached the page renders the sample catalogue
+ * instead and says so, the same way the grid does.
+ */
+export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
+  const [state, setState] = useState({ product: null, source: null, error: null, loading: true });
+  const [activeImage, setActiveImage] = useState(0);
+  const [variantId, setVariantId] = useState(null);
+  const [qty, setQty] = useState(1);
+  const [related, setRelated] = useState([]);
+  const { add, open: openCart } = useCart();
+  const { show } = useToast();
+
+  useEffect(() => {
+    let alive = true;
+    setState({ product: null, source: null, error: null, loading: true });
+    setActiveImage(0);
+    setVariantId(null);
+    setQty(1);
+
+    loadProduct(slug).then((result) => {
+      if (!alive) return;
+      setState({ ...result, loading: false });
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, [slug]);
+
+  useEffect(() => {
+    let alive = true;
+    loadGrid().then((result) => {
+      if (alive) setRelated(result.items);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const product = state.product;
+
+  useEffect(() => {
+    document.title = product ? product.title + ' — ' + BRAND.name : BRAND.name + ' — تسوّق كل ما تحتاجه';
+  }, [product]);
+
+  const variants = product && product.variants ? product.variants : [];
+  const selectable = variants.filter((variant) => variant.isActive);
+  const selected = useMemo(() => {
+    if (!selectable.length) return null;
+    return (
+      selectable.find((variant) => variant.id === variantId) ||
+      selectable.find((variant) => variant.inStock) ||
+      selectable[0]
+    );
+  }, [selectable, variantId]);
+
+  const price = selected ? selected.price : product ? product.price : 0;
+  const old = selected ? selected.old : product ? product.old : null;
+  const available = selected ? selected.inStock : product ? product.inStock : false;
+  const off = discountPercent(price, old);
+
+  const similar = useMemo(() => {
+    if (!product) return [];
+    const others = related.filter((item) => item.id !== product.id);
+    const sameCat = others.filter((item) => item.cat === product.cat);
+    const rest = others.filter((item) => item.cat !== product.cat);
+    return [...sameCat, ...rest].slice(0, 5);
+  }, [related, product]);
+
+  function addToCart() {
+    if (!product || !available) return;
+    const suffix = selected && selected.label ? ' — ' + selected.label : '';
+    add(
+      {
+        id: selected ? product.id + '|' + selected.id : product.id,
+        title: product.title + suffix,
+        img: product.images[0],
+        price,
+        live: product.live,
+      },
+      qty,
+    );
+    show('أُضيف إلى العربة: ' + product.title);
+    openCart();
+  }
+
+  if (state.loading) {
+    return (
+      <main className="mx-auto flex min-h-[52vh] w-full max-w-[1280px] items-center justify-center px-5">
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          بنجيب المنتج…
+        </p>
+      </main>
+    );
+  }
+
+  if (!product) {
+    return (
+      <main className="mx-auto w-full max-w-[1280px] px-5 py-16 max-[560px]:px-3.5">
+        <div className="mx-auto max-w-[520px] rounded-lg border border-line bg-surface p-7 text-center shadow-2">
+          <h1 className="text-[20px] font-extrabold">المنتج مش موجود</h1>
+          <p className="mt-2 text-[14px] text-muted">
+            يمكن الرابط قديم أو المنتج اتشال من المتجر. جرّب ترجع للنتائج.
+          </p>
+          {state.error ? <p className="mt-3 text-[12px] text-muted">({state.error})</p> : null}
+          <button
+            type="button"
+            onClick={onBack}
+            className="mt-5 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.98]"
+          >
+            <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            رجوع للنتائج
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const images = product.images.length ? product.images : ['/img/p-headphones.jpg'];
+  const storeName = product.store || 'متجر دكان';
+
+  return (
+    <main className="pb-2">
+      <div className="mx-auto w-full max-w-[1280px] px-5 pt-5 max-[560px]:px-3.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12.5px] text-muted">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1 text-[12.5px] font-bold text-body transition-all duration-200 hover:-translate-y-px hover:border-line-strong"
+          >
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+            رجوع
+          </button>
+          <span className="mx-1 h-3 w-px bg-line" aria-hidden="true" />
+          <a href="/" onClick={(event) => { event.preventDefault(); onHome(); }} className="hover:text-link-text">
+            الرئيسية
+          </a>
+          <span aria-hidden="true">/</span>
+          <button type="button" onClick={() => onPickCategory(product.cat)} className="hover:text-link-text">
+            {product.catLabel}
+          </button>
+          <span aria-hidden="true">/</span>
+          <span className="clamp-1 max-w-[46ch] text-body">{product.title}</span>
+        </div>
+      </div>
+
+      <div className="mx-auto mt-4 grid w-full max-w-[1280px] items-start gap-8 px-5 max-[900px]:gap-6 max-[560px]:px-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        {/* ---- gallery ---- */}
+        <Reveal className="min-w-0">
+          <div className="overflow-hidden rounded-lg border border-line bg-surface p-3 shadow-2">
+            <div className="relative aspect-square overflow-hidden rounded-md bg-surface2">
+              <img
+                key={images[activeImage]}
+                src={images[activeImage]}
+                alt={product.title}
+                width={820}
+                height={820}
+                className="h-full w-full object-cover"
+              />
+              {off ? (
+                <Badge kind="crimson" className="pointer-events-none absolute start-3 top-3">
+                  خصم {off}%
+                </Badge>
+              ) : null}
+            </div>
+
+            {images.length > 1 ? (
+              <ul className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+                {images.map((src, index) => (
+                  <li key={src + index}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveImage(index)}
+                      aria-label={'صورة ' + (index + 1)}
+                      aria-pressed={index === activeImage}
+                      className={cn(
+                        'h-16 w-16 overflow-hidden rounded-sm border-2 bg-surface2 transition-all duration-200',
+                        index === activeImage ? 'border-gold' : 'border-line hover:border-line-strong',
+                      )}
+                    >
+                      <img src={src} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </Reveal>
+
+        {/* ---- the buy column ---- */}
+        <Reveal delay={1} className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onPickCategory(product.cat)}
+              className="rounded-pill bg-link-tint px-2.5 py-0.5 font-head text-[11.5px] font-extrabold text-link-deep transition-transform duration-200 hover:-translate-y-px"
+            >
+              {product.catLabel}
+            </button>
+            {state.source === 'api' ? (
+              <span className="rounded-pill bg-link-tint px-2.5 py-0.5 font-head text-[11px] font-extrabold text-link-deep">
+                مباشر من الـ API
+              </span>
+            ) : (
+              <span
+                className="rounded-pill bg-danger-tint px-2.5 py-0.5 font-head text-[11px] font-extrabold text-danger"
+                title={state.error || ''}
+              >
+                بيانات تجريبية — الـ API مش متاح
+              </span>
+            )}
+          </div>
+
+          <h1 className="text-[28px] font-extrabold leading-[1.35] max-[900px]:text-[23px] max-[560px]:text-[21px]">
+            {product.title}
+          </h1>
+
+          {product.rating ? (
+            <p className="flex items-center gap-1.5 text-[13px] text-muted">
+              <Stars rating={product.rating} />
+              <b className="font-extrabold text-body">{product.rating.toFixed(1)}</b>
+              <span>({Number(product.reviews || 0).toLocaleString('en-US')} تقييم)</span>
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <Money value={price} className="font-head text-[30px] font-extrabold text-body max-[560px]:text-[26px]" />
+            {off ? (
+              <>
+                <span className="text-[15px] text-muted line-through">{Number(old).toLocaleString('en-US')}</span>
+                <Badge kind="crimson">وفّر {off}%</Badge>
+              </>
+            ) : null}
+          </div>
+
+          <p
+            className={cn(
+              'inline-flex items-center gap-2 text-[13.5px] font-bold',
+              available ? 'text-link-text' : 'text-danger',
+            )}
+          >
+            <span className={cn('h-2 w-2 rounded-full', available ? 'bg-link-text' : 'bg-danger')} aria-hidden="true" />
+            {available ? 'متوفر — جاهز للشحن' : 'نفدت الكمية'}
+          </p>
+
+          {product.description ? (
+            <p className="max-w-[62ch] text-[14px] leading-[1.85] text-muted">{product.description}</p>
+          ) : null}
+
+          {selectable.length > 1 ? (
+            <div>
+              <p className="mb-2 font-head text-[12px] font-extrabold text-muted">
+                المتغيّرات{selected && selected.label ? ' — ' + selected.label : ''}
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {selectable.map((variant) => (
+                  <li key={variant.id}>
+                    <button
+                      type="button"
+                      onClick={() => setVariantId(variant.id)}
+                      aria-pressed={selected && selected.id === variant.id}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[13px] font-bold transition-all duration-200 ease-out-soft',
+                        selected && selected.id === variant.id
+                          ? 'border-chip-on bg-chip-on text-chip-on-text'
+                          : 'border-line bg-chip text-muted hover:-translate-y-px hover:border-line-strong hover:text-body',
+                        !variant.inStock && 'line-through opacity-60',
+                      )}
+                    >
+                      {selected && selected.id === variant.id ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                      {variant.label || variant.sku}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-stretch gap-2.5">
+            <div className="flex items-center rounded-pill border border-line bg-surface2 p-1">
+              <button
+                type="button"
+                onClick={() => setQty((value) => Math.max(1, value - 1))}
+                aria-label="قلّل الكمية"
+                className="grid h-9 w-9 place-items-center rounded-full text-body transition-colors duration-200 hover:bg-surface"
+              >
+                <Minus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              </button>
+              <span aria-live="polite" className="w-8 text-center font-head text-[15px] font-extrabold tabular-nums">
+                {qty}
+              </span>
+              <button
+                type="button"
+                onClick={() => setQty((value) => Math.min(MAX_QTY, value + 1))}
+                aria-label="زوّد الكمية"
+                className="grid h-9 w-9 place-items-center rounded-full text-body transition-colors duration-200 hover:bg-surface"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={addToCart}
+              disabled={!available}
+              className="inline-flex min-h-[46px] min-w-[150px] flex-1 items-center justify-center gap-2 rounded-pill bg-gold px-6 font-head text-[15px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:shadow-none"
+            >
+              <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
+              أضف إلى العربة
+            </button>
+
+            <button
+              type="button"
+              onClick={() => show('أُضيف إلى المفضلة')}
+              aria-label="أضف إلى المفضلة"
+              className="grid h-[46px] w-[46px] place-items-center rounded-pill border border-line text-muted transition-all duration-200 hover:border-line-strong hover:text-danger"
+            >
+              <Heart className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-md border border-line bg-surface2 p-3.5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-chip text-gold-deep">
+              <Store className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11.5px] font-bold text-muted">يُباع بواسطة</p>
+              <p className="truncate font-head text-[15px] font-extrabold text-body">{storeName}</p>
+            </div>
+            <span className="ms-auto shrink-0 rounded-pill bg-link-tint px-2.5 py-0.5 text-[11px] font-extrabold text-link-deep">
+              متجر نشط
+            </span>
+          </div>
+
+          <ul className="grid gap-2 xl:grid-cols-3">
+            {PROMISES.map((promise) => (
+              <li key={promise.title} className="rounded-md border border-line bg-surface p-3">
+                <span className="mb-1.5 flex items-center gap-1.5 font-head text-[12.5px] font-extrabold text-body">
+                  <promise.icon className="h-4 w-4 text-gold-deep" strokeWidth={1.8} aria-hidden="true" />
+                  {promise.title}
+                </span>
+                <span className="text-[11.5px] leading-relaxed text-muted">{promise.note}</span>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+      </div>
+
+      {similar.length ? (
+        <section
+          aria-labelledby="similar-title"
+          className="mx-auto mt-10 w-full max-w-[1280px] px-5 max-[560px]:px-3.5"
+        >
+          <h2 id="similar-title" className="mb-3.5 text-[20px] font-extrabold max-[760px]:text-[18px]">
+            منتجات مشابهة
+          </h2>
+          <ul className="grid grid-cols-5 gap-3.5 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3 max-[560px]:gap-2.5">
+            {similar.map((item, index) => (
+              <li key={item.id}>
+                <ProductCard product={item} index={index} onOpen={onOpen} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </main>
+  );
+}
