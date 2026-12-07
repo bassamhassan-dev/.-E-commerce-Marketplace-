@@ -29,6 +29,22 @@ export function StatusBadge({ status }) {
 }
 
 /**
+ * A cancelled order keeps the pieces and the amount it was placed with on its
+ * seller orders, while the parent's live totals follow the parts still running
+ * (OPEN-08). The row shows what the buyer ordered, and the badge says cancelled.
+ */
+function rowFigures(order) {
+  if (order.status !== 'cancelled') {
+    return { pieces: order.itemsCount, amount: order.grandTotal };
+  }
+
+  return {
+    pieces: order.orderedItemsCount ?? order.itemsCount,
+    amount: order.orderedTotal ?? order.grandTotal,
+  };
+}
+
+/**
  * The buyer's orders: one row per checkout, with the state of every part of it
  * said once, in the same words the detail page uses.
  */
@@ -79,11 +95,11 @@ export function OrdersPage() {
         <div>
           <h1 className="text-[26px] font-extrabold">طلباتي</h1>
           <p className="mt-1.5 text-[14px] text-muted">
-            كل طلب هنا ممكن يكون فيه أكتر من متجر، وكل متجر بيشحن حاجته لوحده.
+            كل طلب هنا ممكن يكون فيه أكتر من متجر، وكل متجر بيشحن لوحده.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => navigate('/')}>
-          كمّل تسوّق
+          كمل تسوّق
         </Button>
       </div>
 
@@ -109,34 +125,38 @@ export function OrdersPage() {
       ) : null}
 
       <ul className="mt-6 flex flex-col gap-3">
-        {state.orders.map((order) => (
-          <li key={order.id}>
-            <button
-              type="button"
-              onClick={() => navigate('/orders/' + order.id)}
-              className="w-full rounded-lg border border-line bg-surface p-4 text-start shadow-2 transition-colors duration-200 hover:border-line-strong"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-head text-[14px] font-extrabold">{order.number}</span>
-                <StatusBadge status={order.status} />
-              </div>
+        {state.orders.map((order) => {
+          const figures = rowFigures(order);
 
-              <p className="mt-1.5 text-[12.5px] text-muted">{dateText(order.createdAt)}</p>
+          return (
+            <li key={order.id}>
+              <button
+                type="button"
+                onClick={() => navigate('/orders/' + order.id)}
+                className="w-full rounded-lg border border-line bg-surface p-4 text-start shadow-2 transition-colors duration-200 hover:border-line-strong"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-head text-[14px] font-extrabold">{order.number}</span>
+                  <StatusBadge status={order.status} />
+                </div>
 
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                <span className="text-muted">
-                  {(order.stores ?? [])
-                    .map((store) => store.name)
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                <span className="font-head text-[14px] font-extrabold">
-                  {toArabicDigits(order.itemsCount)} قطعة · {moneyFromMinor(order.grandTotal)}
-                </span>
-              </div>
-            </button>
-          </li>
-        ))}
+                <p className="mt-1.5 text-[12.5px] text-muted">{dateText(order.createdAt)}</p>
+
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                  <span className="text-muted">
+                    {(order.stores ?? [])
+                      .map((store) => store.name)
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  <span className="font-head text-[14px] font-extrabold">
+                    {toArabicDigits(figures.pieces)} قطعة · {moneyFromMinor(figures.amount)}
+                  </span>
+                </div>
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
       {state.meta && state.meta.pages > 1 ? (

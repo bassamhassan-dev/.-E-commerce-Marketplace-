@@ -180,7 +180,7 @@ export function CartDrawer() {
             <strong className="font-head text-xl text-body">{moneyFromMinor(subtotal)}</strong>
           </div>
           <p className="mb-3 text-[11.5px] leading-[1.6] text-muted">
-            الشحن مش داخل في الرقم ده: بيتحسب لكل متجر على حسب محافظتك في صفحة الدفع، قبل ما تأكد
+            الشحن مش داخل في الرقم ده، وبيتحسب لكل متجر على حسب محافظتك في صفحة الدفع قبل ما تأكد
             الطلب. ومفيش ضرائب في المرحلة دي.
           </p>
 

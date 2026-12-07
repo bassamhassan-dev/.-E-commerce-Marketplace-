@@ -209,6 +209,16 @@ export function serializeOrder({ order, sellerOrders = [], shipments = [], track
 
 /** What a list row needs: no items, no timeline, one line per seller. */
 export function serializeOrderSummary({ order, sellerOrders = [] }) {
+  // The parent's own totals follow the parts that are still alive (OPEN-08), so
+  // a fully cancelled order reads as zero there. The buyer's list still has to
+  // show what they ordered, and those amounts live on the seller orders.
+  const orderedItemsCount = sellerOrders.reduce(
+    (total, sellerOrder) =>
+      total + (sellerOrder.items ?? []).reduce((count, item) => count + item.quantity, 0),
+    0,
+  );
+  const orderedTotal = sumMoney(sellerOrders.map((sellerOrder) => sellerOrder.total ?? 0));
+
   return {
     id: String(order._id),
     number: order.number,
@@ -216,6 +226,8 @@ export function serializeOrderSummary({ order, sellerOrders = [] }) {
     paymentStatus: order.paymentStatus,
     itemsCount: order.itemsCount,
     grandTotal: money(order.grandTotal),
+    orderedItemsCount,
+    orderedTotal: money(orderedTotal),
     currency: order.currency,
     sellerCount: sellerOrders.length,
     stores: sellerOrders

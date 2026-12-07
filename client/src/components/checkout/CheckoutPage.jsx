@@ -533,10 +533,6 @@ export function CheckoutPage() {
                   </ul>
                   <dl className="mt-2 flex flex-col gap-1 border-t border-line pt-2 text-[12.5px]">
                     <div className="flex items-center justify-between">
-                      <dt className="text-muted">المنتجات</dt>
-                      <dd>{moneyFromMinor(group.subtotal)}</dd>
-                    </div>
-                    <div className="flex items-center justify-between">
                       <dt className="text-muted">الشحن</dt>
                       <dd>{moneyFromMinor(group.shippingFee)}</dd>
                     </div>
@@ -605,7 +601,7 @@ export function CheckoutPage() {
           {quote && quote.unavailable.length === 0 ? (
             <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-muted">
               <Check className="h-3.5 w-3.5 text-link" strokeWidth={2.2} aria-hidden="true" />
-              هيتعمل طلب واحد لكل متجر، وكل متجر بيشحن حاجته لوحده.
+              هيتعمل طلب واحد لكل متجر، وكل متجر بيشحن لوحده.
             </p>
           ) : null}
         </aside>

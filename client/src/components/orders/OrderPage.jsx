@@ -70,6 +70,19 @@ export function OrderPage({ orderId }) {
 
   const order = state.order;
 
+  // A fully cancelled order keeps what was ordered on its seller orders; the
+  // parent's own totals follow the parts still running and read zero (OPEN-08).
+  const cancelled = order?.status === 'cancelled';
+  const orderedTotals = (order?.sellers ?? []).reduce(
+    (sum, part) => ({
+      subtotal: sum.subtotal + (part.subtotal?.amount ?? 0),
+      shipping: sum.shipping + (part.shippingFee?.amount ?? 0),
+      tax: sum.tax + (part.taxMinor?.amount ?? 0),
+      total: sum.total + (part.total?.amount ?? 0),
+    }),
+    { subtotal: 0, shipping: 0, tax: 0, total: 0 },
+  );
+
   const governorateLabel = (slug) => {
     const found = governorates.find((row) => row.code === slug);
     return found ? found.name.ar || found.name.en : slug || '';
@@ -181,7 +194,8 @@ export function OrderPage({ orderId }) {
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-[13px] text-muted">
-                الطلب لسه ما اتجهزش، فتقدر تلغيه من هنا. بعد ما يبدأ التجهيز، ترفض الاستلام.
+                الطلب دلوقتي «{statusLabel(order.status)}»، وتقدر تلغيه من هنا. أول ما المتجر يبدأ
+                يجهّزه، مش هينفع تلغيه، وساعتها ترفض الاستلام.
               </p>
               <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
                 إلغاء الطلب
@@ -311,20 +325,20 @@ export function OrderPage({ orderId }) {
             <dl className="mt-2 flex flex-col gap-1.5 text-[12.5px]">
               <div className="flex items-center justify-between">
                 <dt className="text-muted">المنتجات</dt>
-                <dd>{moneyFromMinor(order.subtotal)}</dd>
+                <dd>{moneyFromMinor(cancelled ? orderedTotals.subtotal : order.subtotal)}</dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-muted">الشحن</dt>
-                <dd>{moneyFromMinor(order.shippingTotal)}</dd>
+                <dd>{moneyFromMinor(cancelled ? orderedTotals.shipping : order.shippingTotal)}</dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-muted">الضرائب</dt>
-                <dd>{moneyFromMinor(order.taxMinor)}</dd>
+                <dd>{moneyFromMinor(cancelled ? orderedTotals.tax : order.taxMinor)}</dd>
               </div>
               <div className="mt-1 flex items-center justify-between border-t border-line pt-2">
                 <dt className="font-head text-[14px] font-extrabold">الإجمالي</dt>
                 <dd className="font-head text-[17px] font-extrabold">
-                  {moneyFromMinor(order.grandTotal)}
+                  {moneyFromMinor(cancelled ? orderedTotals.total : order.grandTotal)}
                 </dd>
               </div>
             </dl>
