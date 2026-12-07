@@ -1,12 +1,5 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { addToCart, clearCart, loadCart, removeCartLine, updateCartLine } from '../api/orders';
 import { currentUrl, navigate } from '../lib/router';
@@ -23,6 +16,8 @@ const EMPTY_CART = {
     hasProblems: false,
   },
 };
+
+export const CART_KEY = ['cart'];
 
 const CartContext = createContext(null);
 
@@ -51,53 +46,49 @@ function messageFor(error) {
  * The cart holds references and quantities, and every price and stock count is
  * read by the API when the drawer opens: a cart left open for a week cannot
  * promise an old price or a unit that is gone. There is no copy of a price in
- * this file, and no client-side cap on a line — the stock says what is left,
- * and the API says no when it is not enough.
+ * this file, and no client-side cap on a line, the stock says what is left, and
+ * the API says no when it is not enough.
+ *
+ * The row lives in the query cache. Every write answers with the whole cart, so
+ * a change is `setQueryData` with that answer instead of a second read: one
+ * request per click, and the drawer, the header count and the checkout screen
+ * are all looking at the same row. What stays in this file is the part that is
+ * not server state: which line is mid-request, whether the drawer is open, and
+ * the pulse the header count gives when something is added.
  */
 export function CartProvider({ children }) {
   const { isSignedIn } = useAuth();
   const { show } = useToast();
-  const [cart, setCart] = useState(EMPTY_CART);
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
+
+  const {
+    data: cart = EMPTY_CART,
+    error: loadError,
+    isFetching,
+  } = useQuery({
+    queryKey: CART_KEY,
+    queryFn: loadCart,
+    enabled: isSignedIn,
+    placeholderData: EMPTY_CART,
+  });
+
   const [busyId, setBusyId] = useState(null);
   const [adding, setAdding] = useState(false);
-  const [error, setError] = useState(null);
   const [isOpen, setIsOpen] = useState(false);
   const [pulseKey, setPulseKey] = useState(0);
-  const alive = useRef(true);
 
+  const apply = useCallback((next) => queryClient.setQueryData(CART_KEY, next), [queryClient]);
+
+  // There is no guest cart, so signing out leaves nothing behind for the next
+  // account to find.
   useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
+    if (!isSignedIn) apply(EMPTY_CART);
+  }, [isSignedIn, apply]);
 
-  const refresh = useCallback(async () => {
-    if (!isSignedIn) {
-      setCart(EMPTY_CART);
-      setError(null);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const next = await loadCart();
-      if (!alive.current) return;
-      setCart(next);
-      setError(null);
-    } catch (failure) {
-      // A cart that will not load is not an empty cart: the lines already on
-      // screen stay, and the drawer says the refresh failed.
-      if (alive.current) setError(messageFor(failure));
-    } finally {
-      if (alive.current) setLoading(false);
-    }
-  }, [isSignedIn]);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  const refresh = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: CART_KEY }),
+    [queryClient],
+  );
 
   /** One line changes at a time: the stepper disables itself, not the drawer. */
   const change = useCallback(
@@ -105,19 +96,16 @@ export function CartProvider({ children }) {
       setBusyId(itemId);
       try {
         const next = await action();
-        if (alive.current) {
-          setCart(next);
-          setError(null);
-        }
+        apply(next);
         return true;
       } catch (failure) {
         show(messageFor(failure));
         return false;
       } finally {
-        if (alive.current) setBusyId(null);
+        setBusyId(null);
       }
     },
-    [show],
+    [apply, show],
   );
 
   const add = useCallback(
@@ -133,20 +121,17 @@ export function CartProvider({ children }) {
       setAdding(true);
       try {
         const next = await addToCart({ productId, variantId, quantity });
-        if (alive.current) {
-          setCart(next);
-          setError(null);
-          setPulseKey((key) => key + 1);
-        }
+        apply(next);
+        setPulseKey((key) => key + 1);
         return true;
       } catch (failure) {
         show(messageFor(failure));
         return false;
       } finally {
-        if (alive.current) setAdding(false);
+        setAdding(false);
       }
     },
-    [isSignedIn, show],
+    [apply, isSignedIn, show],
   );
 
   const setQty = useCallback(
@@ -163,20 +148,16 @@ export function CartProvider({ children }) {
   const clear = useCallback(async () => {
     setBusyId('cart');
     try {
-      const next = await clearCart();
-      if (alive.current) {
-        setCart(next);
-        setError(null);
-      }
+      apply(await clearCart());
     } catch (failure) {
       show(messageFor(failure));
     } finally {
-      if (alive.current) setBusyId(null);
+      setBusyId(null);
     }
-  }, [show]);
+  }, [apply, show]);
 
   /** The API emptied the cart when the order was placed; this is the same fact. */
-  const reset = useCallback(() => setCart(EMPTY_CART), []);
+  const reset = useCallback(() => apply(EMPTY_CART), [apply]);
 
   const open = useCallback(() => setIsOpen(true), []);
   const close = useCallback(() => setIsOpen(false), []);
@@ -189,10 +170,10 @@ export function CartProvider({ children }) {
       subtotal: cart.summary.subtotal,
       storeCount: cart.summary.storeCount,
       hasProblems: cart.summary.hasProblems,
-      loading,
+      loading: isFetching,
       busyId,
       adding,
-      error,
+      error: loadError ? messageFor(loadError) : null,
       isOpen,
       open,
       close,
@@ -207,10 +188,10 @@ export function CartProvider({ children }) {
     }),
     [
       cart,
-      loading,
+      isFetching,
+      loadError,
       busyId,
       adding,
-      error,
       isOpen,
       open,
       close,

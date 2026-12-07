@@ -56,30 +56,6 @@ async function withRetry(load, attempts = 2) {
   throw lastError;
 }
 
-/**
- * A read that outlives the component asking for it.
- *
- * React's StrictMode mounts, unmounts and mounts again in development, and an
- * effect-local load throws its answer away on the way through. The shelves and
- * the window are read once per page, so the promise is kept here: a second
- * mount joins the request already in flight instead of starting another, and a
- * finished answer is handed straight back. A failed read is dropped from the
- * cache so the next mount can try again.
- */
-const reads = new Map();
-
-function readOnce(key, load) {
-  if (reads.has(key)) return reads.get(key);
-
-  const promise = load().catch((error) => {
-    reads.delete(key);
-    throw error;
-  });
-
-  reads.set(key, promise);
-  return promise;
-}
-
 
 export { API_BASE };
 
@@ -228,29 +204,27 @@ function shelfProductToCard(product) {
  * asks, so the strip can only say what the catalogue currently says.
  */
 export async function loadStrip() {
-  return readOnce('strip', async () => {
-    try {
-      const row = await withRetry(async () => {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), MERCH_TIMEOUT_MS);
-        try {
-          return await getJSON('/api/v1/merch/strip', controller.signal);
-        } finally {
-          clearTimeout(timer);
-        }
-      });
-      if (!row) return null;
+  try {
+    const row = await withRetry(async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), MERCH_TIMEOUT_MS);
+      try {
+        return await getJSON('/api/v1/merch/strip', controller.signal);
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+    if (!row) return null;
 
-      return {
-        products: (row.products || []).filter((product) => product.name),
-        counts: row.counts || null,
-      };
-    } catch {
-      // Null means "no content right now", not "no band": the strip keeps its
-      // height and its place, so the page never jumps when it lights up.
-      return null;
-    }
-  });
+    return {
+      products: (row.products || []).filter((product) => product.name),
+      counts: row.counts || null,
+    };
+  } catch {
+    // Null means "no content right now", not "no band": the strip keeps its
+    // height and its place, so the page never jumps when it lights up.
+    return null;
+  }
 }
 
 
@@ -261,25 +235,23 @@ export async function loadStrip() {
  * and nothing is invented for a shop that has no product to show.
  */
 export async function loadStreet() {
-  return readOnce('street', async () => {
-    try {
-      const rows = await withRetry(async () => {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), MERCH_TIMEOUT_MS);
-        try {
-          return await getJSON('/api/v1/merch/street', controller.signal);
-        } finally {
-          clearTimeout(timer);
-        }
-      });
-      if (!Array.isArray(rows)) return [];
-      return rows.filter(
-        (row) => row && row.store && row.store.name && row.product && row.product.image,
-      );
-    } catch {
-      return [];
-    }
-  });
+  try {
+    const rows = await withRetry(async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), MERCH_TIMEOUT_MS);
+      try {
+        return await getJSON('/api/v1/merch/street', controller.signal);
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+    if (!Array.isArray(rows)) return [];
+    return rows.filter(
+      (row) => row && row.store && row.store.name && row.product && row.product.image,
+    );
+  } catch {
+    return [];
+  }
 }
 
 export async function loadPromos(placement = 'rail') {
@@ -316,71 +288,67 @@ export async function loadPromos(placement = 'rail') {
 }
 
 export async function loadBrandWindow() {
-  return readOnce('window', async () => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), MERCH_TIMEOUT_MS);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MERCH_TIMEOUT_MS);
 
-    try {
-      const row = await getJSON('/api/v1/merch/window', controller.signal);
-      if (!row || row.isActive === false) return null;
+  try {
+    const row = await getJSON('/api/v1/merch/window', controller.signal);
+    if (!row || row.isActive === false) return null;
 
-      const line = (row.line && (row.line.ar || row.line.en)) || null;
-      const photos = (row.products || []).filter((product) => product.image && product.image.url);
-      if (!line) return null;
+    const line = (row.line && (row.line.ar || row.line.en)) || null;
+    const photos = (row.products || []).filter((product) => product.image && product.image.url);
+    if (!line) return null;
 
-      return { line, photos };
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
-  });
+    return { line, photos };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function loadSections() {
-  return readOnce('sections', async () => {
-    const sections = await withRetry(async () => {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), MERCH_TIMEOUT_MS);
-        try {
-          return await getJSON('/api/v1/merch', controller.signal);
-        } finally {
-          clearTimeout(timer);
-        }
-      });
-      if (!Array.isArray(sections)) return [];
-      return sections
-        .map((section) => ({
-          id: section.id,
-          key: section.key,
-          kind: section.kind || 'products',
-          title: (section.title && (section.title.ar || section.title.en)) || 'مختارات',
-          products: (section.products || []).map(shelfProductToCard),
-          stores: (section.stores || []).map((card) => ({
-            slug: card.slug,
-            name: card.name,
-            productCount: card.productCount,
-            priceFrom: card.priceFrom,
-            priceTo: card.priceTo,
-            image: card.image,
-          })),
-          categories: (section.categories || []).map((tile) => ({
-            slug: tile.slug,
-            name: tile.name,
-            image: tile.image,
-            productCount: tile.productCount,
-          })),
-        }))
-        .filter((section) => {
-          if (section.kind === 'categories') return section.categories.length > 1;
-          if (section.kind === 'stores') return section.stores.length > 1;
+  const sections = await withRetry(async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), MERCH_TIMEOUT_MS);
+      try {
+        return await getJSON('/api/v1/merch', controller.signal);
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+    if (!Array.isArray(sections)) return [];
+    return sections
+      .map((section) => ({
+        id: section.id,
+        key: section.key,
+        kind: section.kind || 'products',
+        title: (section.title && (section.title.ar || section.title.en)) || 'مختارات',
+        products: (section.products || []).map(shelfProductToCard),
+        stores: (section.stores || []).map((card) => ({
+          slug: card.slug,
+          name: card.name,
+          productCount: card.productCount,
+          priceFrom: card.priceFrom,
+          priceTo: card.priceTo,
+          image: card.image,
+        })),
+        categories: (section.categories || []).map((tile) => ({
+          slug: tile.slug,
+          name: tile.name,
+          image: tile.image,
+          productCount: tile.productCount,
+        })),
+      }))
+      .filter((section) => {
+        if (section.kind === 'categories') return section.categories.length > 1;
+        if (section.kind === 'stores') return section.stores.length > 1;
 
-          return section.products.length > 1;
-        });
-    /* No catch here on purpose: the caller decides what a shelf that will not
-       load looks like. Swallowing the failure into `[]` is what leaves a
-       placeholder that never resolves. */
-  });
+        return section.products.length > 1;
+      });
+  /* No catch here on purpose: the caller decides what a shelf that will not
+     load looks like. Swallowing the failure into `[]` is what leaves a
+     placeholder that never resolves. */
 }
 
 export const PAGE_SIZE = 24;
