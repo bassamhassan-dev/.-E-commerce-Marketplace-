@@ -19,8 +19,6 @@ import { cn } from '../../lib/utils';
  * so nothing on the page shifts when it starts or stops.
  */
 export function TickerStrip({ products = [], counts, className }) {
-  if (!counts && products.length === 0) return null;
-
   const items = [];
 
   if (counts) {
@@ -33,8 +31,9 @@ export function TickerStrip({ products = [], counts, className }) {
     if (name) items.push({ key: `p-${product.id}`, text: name, fresh: true });
   });
 
-  if (items.length === 0) return null;
-
+  /* An empty band, not no band. The strip is one line of the page's layout, and
+     a line that arrives late pushes everything under it down. It holds its
+     height from the first paint; the items fill it when the catalogue answers. */
   return (
     <div
       aria-label="أحدث ما وصل على دكان"
@@ -43,7 +42,12 @@ export function TickerStrip({ products = [], counts, className }) {
         className,
       )}
     >
-      <div className="ticker-track flex w-max items-center gap-6 whitespace-nowrap">
+      <div
+        className={cn(
+          'ticker-track flex w-max items-center gap-6 whitespace-nowrap',
+          items.length === 0 && 'invisible',
+        )}
+      >
         {/* Two copies, so the pass can travel its own width without a gap. */}
         {[0, 1].map((copy) => (
           <div key={copy} className="flex items-center gap-6" aria-hidden={copy === 1 || undefined}>

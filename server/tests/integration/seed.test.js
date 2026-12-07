@@ -76,6 +76,26 @@ describe('seed script', () => {
       expect(shelves.length, `shelves under ${root.slug}`).toBeGreaterThanOrEqual(3);
     }
 
+    // The homepage is the admin's shelf rows, resolved by the server. A data
+    // change once emptied it silently, so the shelves are asserted here: the
+    // five he approved, active, in his order, each with something in it.
+    const shelves = await request(app).get('/api/v1/merch').expect(200);
+    const rows = shelves.body.data;
+
+    expect(rows.map((row) => row.key)).toEqual([
+      'new-arrivals',
+      'shop-by-category',
+      'stores',
+      'biggest-discounts',
+      'discounts',
+    ]);
+
+    for (const row of rows) {
+      const filled =
+        (row.products || []).length + (row.stores || []).length + (row.categories || []).length;
+      expect(filled, `content in ${row.key}`).toBeGreaterThan(1);
+    }
+
     // The crossed-out price a discount badge is built from is a real field.
     const discounted = products.filter(
       (product) => product.variants[0].compareAtPrice > product.variants[0].price,
