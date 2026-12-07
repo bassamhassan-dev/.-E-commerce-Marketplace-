@@ -24,6 +24,16 @@ async function getJSON(path, signal) {
   return payload.data;
 }
 
+/**
+ * The seed names one category `home-kitchen`, while the design's chip is `home`.
+ * Normalising here keeps the chip row working whichever slug the server uses.
+ */
+const SLUG_ALIASES = { 'home-kitchen': 'home', 'home-and-kitchen': 'home' };
+
+function canonicalSlug(slug) {
+  return SLUG_ALIASES[slug] || slug;
+}
+
 function flattenCategories(tree, out = new Map()) {
   for (const node of tree) {
     out.set(node.id, node);
@@ -47,7 +57,7 @@ function toCard(product, categories) {
   return {
     id: product.id,
     title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
-    cat: category ? category.slug : 'all',
+    cat: category ? canonicalSlug(category.slug) : 'all',
     catLabel: category ? category.name.ar : (product.store && product.store.name) || 'متجر',
     store: product.store ? product.store.name : null,
     img: product.images && product.images[0] && product.images[0].url ? product.images[0].url : '/img/p-headphones.jpg',
