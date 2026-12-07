@@ -169,6 +169,27 @@ export function createUserAdminService({ logger, config }) {
       return user;
     },
 
+    /**
+     * Replaces the account's own capability list.
+     *
+     * Replacement rather than add and remove: the panel sends the whole list it
+     * shows, so what an admin sees on the screen is exactly what the account
+     * holds afterwards.
+     */
+    async setPermissions(req, id, { permissions }) {
+      const user = await find(id);
+
+      if (user.deletedAt) throw new AppError('ACCOUNT_DELETED');
+
+      const previous = [...(user.permissions ?? [])];
+      user.permissions = permissions;
+      await user.save();
+
+      await audit(req, 'user.permissions', user._id, { from: previous, to: permissions });
+
+      return user;
+    },
+
     async changeRole(req, id, { role }) {
       const user = await find(id);
 
