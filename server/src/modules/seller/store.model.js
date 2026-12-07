@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 
+import { guardSearchFields, searchSchema } from '../../shared/models/search.js';
+import { buildSearchDoc } from '../../shared/text/search-text.js';
 import { STORE_STATUS, STORE_STATUS_VALUES } from './seller.states.js';
 
 const shippingCompanySchema = new mongoose.Schema(
@@ -48,5 +50,16 @@ const storeSchema = new mongoose.Schema(
   },
   { timestamps: true, versionKey: false },
 );
+
+storeSchema.add({ search: { type: searchSchema, default: () => ({}) } });
+
+storeSchema.index({ 'search.text': 1 });
+storeSchema.index({ 'search.trigrams': 1 });
+
+storeSchema.pre('save', function refreshSearch() {
+  this.search = buildSearchDoc([this.name, this.slug]);
+});
+
+guardSearchFields(storeSchema);
 
 export const Store = mongoose.models.Store ?? mongoose.model('Store', storeSchema);

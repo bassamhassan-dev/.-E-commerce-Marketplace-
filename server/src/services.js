@@ -9,6 +9,7 @@ import { createImageStorage } from './modules/product/image.storage.js';
 import { Product } from './modules/product/product.model.js';
 import { createProductService } from './modules/product/product.service.js';
 import { createReturnService } from './modules/return/return.service.js';
+import { createSearchService } from './modules/search/search.service.js';
 import { createSellerService } from './modules/seller/seller.service.js';
 import { createFieldEncryptor } from './shared/crypto/field-encryption.js';
 
@@ -34,6 +35,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     cart: createCartService(),
     order: createOrderService({ inventory, ledger }),
     return: createReturnService({ ledger }),
+    search: createSearchService(),
     ledger,
   };
 }

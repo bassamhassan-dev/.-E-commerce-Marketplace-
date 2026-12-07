@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 
 import { AppError } from '../../shared/errors/app-error.js';
 import { assertTransition } from '../../shared/utils/state-machine.js';
+import { normalizeSearchText, trigramsOf } from '../../shared/text/search-text.js';
 import { escapeRegex } from '../../shared/utils/regex.js';
 import { slugify } from '../../shared/utils/slug.js';
 import { recordAuditEntry } from '../audit/audit-log.service.js';
@@ -17,6 +18,12 @@ import {
   PRODUCT_STATUS,
   SELLER_PRODUCT_TRANSITIONS,
 } from './product.states.js';
+
+/** How many products a near-miss pass is allowed to look at, and return. */
+const NEAR_MISS_CANDIDATES = 200;
+const NEAR_MISS_RESULTS = 50;
+/** The share of the query's trigrams a product must share to count as a near miss. */
+const NEAR_MISS_SCORE = 0.4;
 
 /** A variant at or below this many units is on the restock list by default. */
 export const LOW_STOCK_THRESHOLD = 5;
@@ -528,8 +535,31 @@ export function createProductService({ logger, inventory, imageStorage }) {
     }
 
     if (q) {
-      const pattern = new RegExp(escapeRegex(q), 'i');
-      filter.$or = [{ 'name.ar': pattern }, { 'name.en': pattern }];
+      const normalized = normalizeSearchText(q);
+
+      if (normalized) {
+        const tokens = normalized.split(' ').filter(Boolean);
+
+        // Every token has to appear inside the product's normalised text, so a
+        // partial word finds the whole one and a hamza or a taa marbuta does not
+        // decide whether the buyer sees the product.
+        filter.$and = tokens.map((token) => ({
+          'search.text': new RegExp(escapeRegex(token)),
+        }));
+
+        // The letters as typed found nothing. Before answering "no results",
+        // look for the same letters in the wrong order: a near miss.
+        const typed = await Product.countDocuments(filter);
+
+        if (typed === 0 && normalized.replace(/\s/g, '').length >= 3) {
+          const nearMiss = await nearMissIds(filter, normalized);
+
+          // The substring conditions are what found nothing, so they go; the
+          // near misses are the answer now.
+          delete filter.$and;
+          filter._id = { $in: nearMiss };
+        }
+      }
     }
 
     // A product matches a price window when its own range overlaps it.
@@ -548,6 +578,37 @@ export function createProductService({ logger, inventory, imageStorage }) {
     ]);
 
     return { items, meta: meta(page, limit, total) };
+  }
+
+  /**
+   * Products that share most of the query's trigrams, best first. This is the
+   * near-miss pass: it runs only when the typed letters matched nothing, so it
+   * costs nothing on the normal path.
+   */
+  async function nearMissIds(filter, normalized) {
+    const wanted = trigramsOf(normalized);
+    if (wanted.length === 0) return [];
+
+    // The substring conditions are what found nothing; the trigram pass replaces
+    // them, so it must not inherit them.
+    const { $and: _substring, ...rest } = filter;
+
+    const candidates = await Product.find({ ...rest, 'search.trigrams': { $in: wanted } })
+      .select('search.trigrams')
+      .limit(NEAR_MISS_CANDIDATES);
+
+    const scored = candidates
+      .map((product) => {
+        const have = new Set(product.search?.trigrams ?? []);
+        const shared = wanted.filter((trigram) => have.has(trigram)).length;
+
+        return { id: product._id, score: shared / wanted.length };
+      })
+      .filter((row) => row.score >= NEAR_MISS_SCORE)
+      .sort((left, right) => right.score - left.score)
+      .slice(0, NEAR_MISS_RESULTS);
+
+    return scored.map((row) => row.id);
   }
 
   async function getPublic({ slug }) {
