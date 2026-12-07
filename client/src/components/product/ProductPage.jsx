@@ -268,18 +268,6 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             >
               {product.catLabel}
             </button>
-            {state.source === 'api' ? (
-              <span className="rounded-pill bg-link-tint px-2.5 py-0.5 font-head text-[11px] font-extrabold text-link-deep">
-                مباشر من الـ API
-              </span>
-            ) : (
-              <span
-                className="rounded-pill bg-danger-tint px-2.5 py-0.5 font-head text-[11px] font-extrabold text-danger"
-                title={state.error || ''}
-              >
-                بيانات تجريبية — الـ API مش متاح
-              </span>
-            )}
           </div>
 
           <h1 className="text-[28px] font-extrabold leading-[1.35] max-[900px]:text-[23px] max-[560px]:text-[21px]">

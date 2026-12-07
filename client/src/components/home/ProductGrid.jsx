@@ -17,14 +17,14 @@ const FALLBACK_FILTERS = [
 
 /**
  * The main grid. It renders whatever `/api/v1/products` returned; when the API
- * is unreachable it renders the prototype catalogue instead and says so in
- * small type next to the heading, so nobody mistakes sample data for live data.
+ * is unreachable it renders the prototype catalogue instead. That fallback is a
+ * development convenience and it carries no badge: a shopper never sees a label
+ * about where the data came from or that the API is down.
  */
 export function ProductGrid({
   items,
   chips,
   source,
-  error,
   loading,
   query,
   category,
@@ -77,7 +77,6 @@ export function ProductGrid({
         : sort === 'newest'
           ? 'وصل حديثاً'
           : 'مختارات لك';
-  const showSourceBadge = !needle && !store && category === 'all' && !sort;
 
   /* What to say when there is nothing to show. The word comes back to the
      customer, so they can see what was searched and change it. */
@@ -106,20 +105,6 @@ export function ProductGrid({
           <h2 id="grid-title" className="text-[22px] font-extrabold max-[760px]:text-[19px]">
             {heading}
           </h2>
-          {source === 'api' ? (
-            showSourceBadge ? (
-              <span className="rounded-pill bg-link-tint px-2.5 py-0.5 font-head text-[11px] font-extrabold text-link-deep">
-                مباشر من الـ API
-              </span>
-            ) : null
-          ) : (
-            <span
-              className="rounded-pill bg-danger-tint px-2.5 py-0.5 font-head text-[11px] font-extrabold text-danger"
-              title={error || ''}
-            >
-              بيانات تجريبية — الـ API مش متاح
-            </span>
-          )}
         </div>
 
         {store ? (

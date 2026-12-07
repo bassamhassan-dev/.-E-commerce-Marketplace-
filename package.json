@@ -21,5 +21,8 @@
     "lint": "npm run lint --workspaces --if-present",
     "format": "npm run format --workspace server",
     "format:check": "npm run format:check --workspaces --if-present"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.0.0"
   }
 }
