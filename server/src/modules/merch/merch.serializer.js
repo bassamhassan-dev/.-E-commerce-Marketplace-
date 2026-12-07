@@ -56,7 +56,13 @@ export function serializeDealBlockAdmin(block) {
     startsAt: block.startsAt ?? null,
     endsAt: block.endsAt ?? null,
     title: localized(block.title),
+    kind: block.kind ?? 'products',
     source: block.source,
+    categorySlugs: block.categorySlugs ?? [],
+    categoryImages: (block.categoryImages ?? []).map((row) => ({
+      slug: row.slug,
+      url: row.url,
+    })),
     query: block.query
       ? {
           categorySlug: block.query.categorySlug ?? null,
@@ -110,13 +116,29 @@ export function serializeDealProduct(product) {
   };
 }
 
-/** A shelf: its label, the card beside it when the card is live, and its products. */
-export function serializeDealSection({ block, products, promo }) {
+/** One category tile: what it opens, what it is called and the photo on it. */
+export function serializeCategoryTile(tile) {
+  return {
+    slug: tile.slug,
+    name: localized(tile.name),
+    image: tile.image ? { url: tile.image.url, alt: tile.image.alt ?? null } : null,
+    productCount: tile.productCount,
+  };
+}
+
+/**
+ * A shelf: its label, what it is made of, the card beside it when the card is
+ * live, and its items. `kind` says which of `products` or `categories` the
+ * client should paint; the other is empty.
+ */
+export function serializeDealSection({ block, products = [], categories = [], promo }) {
   return {
     id: String(block._id),
     key: block.key,
+    kind: block.kind ?? 'products',
     title: localized(block.title),
     promo: serializePromo(promo),
     products: products.map(serializeDealProduct).filter(Boolean),
+    categories: categories.map(serializeCategoryTile).filter(Boolean),
   };
 }

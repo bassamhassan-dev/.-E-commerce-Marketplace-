@@ -111,14 +111,22 @@ const dealBlockBody = {
   startsAt: nullableDate.optional(),
   endsAt: nullableDate.optional(),
   title: localized(60),
+  kind: z.enum(['products', 'categories', 'stores']).optional(),
   source: z.enum(['query', 'curated']),
+  categorySlugs: z.array(z.string().trim().min(1).max(60)).max(MAX_PRODUCTS_PER_BLOCK).optional(),
+  categoryImages: z
+    .array(z.object({ slug: z.string().trim().min(1).max(60), url: z.string().trim().min(1) }))
+    .max(MAX_PRODUCTS_PER_BLOCK)
+    .optional(),
   query: dealQuery.optional(),
   productIds: z.array(objectId).max(MAX_PRODUCTS_PER_BLOCK).optional(),
   promoId: objectId.nullable().optional(),
 };
 
 const curatedNeedsProducts = (data) =>
-  data.source !== 'curated' || (Array.isArray(data.productIds) && data.productIds.length > 0);
+  data.kind === 'categories' ||
+  data.source !== 'curated' ||
+  (Array.isArray(data.productIds) && data.productIds.length > 0);
 
 export const createDealBlockSchema = z.object({
   body: z.object(dealBlockBody).refine(curatedNeedsProducts, {

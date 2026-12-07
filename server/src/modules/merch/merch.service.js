@@ -7,6 +7,7 @@ import { STORE_STATUS } from '../seller/seller.states.js';
 import { Store } from '../seller/store.model.js';
 import {
   DealBlock,
+  DEAL_KIND,
   DEAL_SOURCE,
   MAX_PRODUCTS_PER_BLOCK,
   MIN_PRODUCTS_PER_BLOCK,
@@ -145,6 +146,59 @@ export function createMerchService({ logger, imageStorage }) {
       .slice(0, MAX_PRODUCTS_PER_BLOCK);
   }
 
+  /**
+   * The tiles of a category shelf.
+   *
+   * A tile is a category the admin named, in the admin's order. Its picture is
+   * the one the admin set for it; failing that, the newest photo published
+   * inside it, so a tile is never a grey box and never a photo of something
+   * else. A category with nothing published in it is not a tile: it would open
+   * an empty grid.
+   */
+  async function categoriesForShelf(block) {
+    const slugs = block.categorySlugs ?? [];
+    if (slugs.length === 0) return [];
+
+    const images = new Map(
+      (block.categoryImages ?? []).map((row) => [row.slug, row.url]).filter(([, url]) => url),
+    );
+    const filter = await publicProductFilter();
+    const found = await Category.find({ slug: { $in: slugs }, isActive: true }).select(
+      '_id slug name ancestors',
+    );
+    const bySlug = new Map(found.map((category) => [category.slug, category]));
+
+    const tiles = [];
+
+    for (const slug of slugs) {
+      const category = bySlug.get(slug);
+      if (!category) continue;
+
+      const descendants = await Category.find({ ancestors: category._id }).distinct('_id');
+      const scope = { ...filter, category: { $in: [category._id, ...descendants] } };
+
+      const [count, newest] = await Promise.all([
+        Product.countDocuments(scope),
+        Product.findOne(scope).sort({ publishedAt: -1, createdAt: -1 }).select('images'),
+      ]);
+
+      if (count === 0) continue;
+
+      const own = images.get(slug);
+      const borrowed = newest?.images?.[0]?.url ?? null;
+
+      tiles.push({
+        slug: category.slug,
+        name: category.name,
+        image: own ? { url: own, alt: null } : borrowed ? { url: borrowed, alt: null } : null,
+        productCount: count,
+        imageSource: own ? 'admin' : borrowed ? 'product' : null,
+      });
+    }
+
+    return tiles;
+  }
+
   /** A card is only shown beside a shelf while the card itself is live. */
   function livePromo(promo, now) {
     if (!promo || !promo.isActive) return null;
@@ -162,6 +216,19 @@ export function createMerchService({ logger, imageStorage }) {
     const resolved = [];
 
     for (const block of blocks) {
+      if (block.kind === DEAL_KIND.CATEGORIES) {
+        const categories = await categoriesForShelf(block);
+
+        // Two tiles are the least that makes a row.
+        if (categories.length < MIN_PRODUCTS_PER_BLOCK) {
+          logger.debug({ block: block.key, categories: categories.length }, 'shelf skipped');
+          continue;
+        }
+
+        resolved.push({ block, categories, products: [], promo: livePromo(block.promo, now) });
+        continue;
+      }
+
       const products =
         block.source === DEAL_SOURCE.CURATED
           ? await productsForCurated(block.productIds)
@@ -173,7 +240,7 @@ export function createMerchService({ logger, imageStorage }) {
         continue;
       }
 
-      resolved.push({ block, products, promo: livePromo(block.promo, now) });
+      resolved.push({ block, products, categories: [], promo: livePromo(block.promo, now) });
     }
 
     return resolved;
@@ -331,6 +398,28 @@ export function createMerchService({ logger, imageStorage }) {
    * right now, and the first reason it would not render.
    */
   async function resolutionFor(block, now = new Date()) {
+    // A shelf of categories is measured in tiles, not in products: the admin's
+    // preview has to answer the same question the storefront asks.
+    if (block.kind === DEAL_KIND.CATEGORIES) {
+      const categories = await categoriesForShelf(block);
+
+      let reason = null;
+      if (!block.isActive) reason = 'inactive';
+      else if (block.startsAt && block.startsAt > now) reason = 'out_of_window';
+      else if (block.endsAt && block.endsAt <= now) reason = 'out_of_window';
+      else if (categories.length === 0) reason = 'no_products';
+      else if (categories.length < MIN_PRODUCTS_PER_BLOCK) reason = 'too_few_products';
+
+      return {
+        products: 0,
+        categories: categories.length,
+        minimum: MIN_PRODUCTS_PER_BLOCK,
+        renders: reason === null,
+        reason,
+        promo: await promoState(block.promo, now),
+      };
+    }
+
     const products =
       block.source === DEAL_SOURCE.CURATED
         ? await productsForCurated(block.productIds ?? [])

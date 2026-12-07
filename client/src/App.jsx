@@ -4,7 +4,7 @@ import { BRAND } from './brand';
 import { loadGridUpTo, loadSections } from './api/catalog';
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
-import { CategoryCards } from './components/home/CategoryCards';
+import { CategoryTiles } from './components/home/CategoryTiles';
 import { FlashDeals } from './components/home/FlashDeals';
 import { HeroSlider } from './components/home/HeroSlider';
 import { ProductGrid } from './components/home/ProductGrid';
@@ -291,15 +291,36 @@ export default function App() {
       ) : route.name === 'home' ? (
         <main>
           <HeroSlider />
-          <CategoryCards onPick={pickCategory} />
           {sections.map((section) =>
-            section.key === 'new-arrivals' ? (
+            section.key === 'shop-by-category' ? (
+              <CategoryTiles
+                key={section.id}
+                title={section.title}
+                categories={section.categories}
+                onPick={pickCategory}
+                onSeeAll={() => seeAll(null)}
+              />
+            ) : null,
+          )}
+          {/* The shelves, in the admin's own order, each drawn in the shape its
+              kind asks for. Nothing here decides what a shelf is or where it
+              sits: that is the row's own order field. */}
+          {sections.map((section) =>
+            section.kind === 'categories' ? (
+              <CategoryTiles
+                key={section.id}
+                title={section.title}
+                categories={section.categories}
+                onPick={pickCategory}
+                onSeeAll={() => seeAll(null)}
+              />
+            ) : section.kind === 'products' ? (
               <SectionRow
                 key={section.id}
                 title={section.title}
                 products={section.products}
                 onOpen={openProduct}
-                onSeeAll={() => seeAll('newest')}
+                onSeeAll={() => seeAll(section.key === 'new-arrivals' ? 'newest' : null)}
               />
             ) : null,
           )}
