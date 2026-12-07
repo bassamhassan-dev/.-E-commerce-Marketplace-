@@ -1141,13 +1141,19 @@ PATCH /api/v1/seller/store/shipping
 | GET | `/api/v1/orders` | طلباتي |
 | GET | `/api/v1/orders/:id` | طلب واحد + الأجزاء + الـ timeline |
 | POST | `/api/v1/orders/:id/cancel` | إلغاء اللي لسه ما اتشحنش |
-| GET | `/api/v1/seller/orders` | طلبات متجري (فلترة بالحالة) |
+| GET | `/api/v1/seller/orders` | طلبات متجري: `status`, `paymentStatus`, `q`, `from`, `to`, ترقيم |
 | GET | `/api/v1/seller/orders/:id` | طلب واحد من متجري |
 | POST | `/api/v1/seller/orders/:id/transitions` | `{ to, reason?, shippingCompany?, trackingNumber?, collectedAmount? }` |
 | POST | `/api/v1/seller/orders/:id/shipment/events` | `{ status, note?, location?, occurredAt? }` — تسجيل مسار الشحنة |
 | GET | `/api/v1/admin/orders` | كل الـ `Seller Orders` |
 | GET | `/api/v1/admin/orders/:id` | طلب واحد + العميل والعنوان |
 | POST | `/api/v1/admin/orders/:id/transitions` | تعديل أدمن + قيد تدقيق |
+
+### البحث في طلبات المتجر
+
+`GET /api/v1/seller/orders` بياخد `status` و`paymentStatus`، وبحث حر `q` بيدور في رقم الطلب،
+واسم المستلم، ورقم الموبايل اللي المندوب بيكلمه. و`from`/`to` بيحدّوا يوم الإنشاء، و`to` شامل
+اليوم كله، والتواريخ بتتقري UTC زي ما هي متخزنة.
 
 ### لوحة البائع
 
