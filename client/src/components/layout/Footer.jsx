@@ -1,9 +1,11 @@
-import { ArrowUp } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowUp, MessageSquareHeart } from 'lucide-react';
 
 import { BRAND } from '../../brand';
 import { FOOTER_COLUMNS, PAY_METHODS } from '../../data/sample';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { BrandMark } from '../BrandMark';
+import { FeedbackDialog } from '../feedback/FeedbackDialog';
 
 function label(text) {
   return text.replace('{brand}', BRAND.name);
@@ -12,6 +14,7 @@ function label(text) {
 /** Footer: back-to-top bar, four columns + brand block, then the legal strip. */
 export function Footer() {
   const reduced = useReducedMotion();
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   return (
     <footer className="mt-12">
@@ -32,6 +35,17 @@ export function Footer() {
             <p className="max-w-[230px] text-[12.5px] leading-[1.7] text-[#98A5B6]">
               سوق عربي يختار لك الأفضل، ويوصّله بسرعة.
             </p>
+            {/* The site's own inbox: a suggestion, a complaint, or a screen
+                that does not work. It sits in the footer because it is about
+                the site, not about an order. */}
+            <button
+              type="button"
+              onClick={() => setFeedbackOpen(true)}
+              className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-pill border border-white/25 px-3 py-1.5 text-[12px] font-bold text-gold transition-colors hover:border-gold hover:bg-white/5"
+            >
+              <MessageSquareHeart className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+              قولنا رأيك في دكان
+            </button>
           </div>
 
           {FOOTER_COLUMNS.map((column) => (
@@ -71,6 +85,8 @@ export function Footer() {
           </ul>
         </div>
       </div>
+
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </footer>
   );
 }

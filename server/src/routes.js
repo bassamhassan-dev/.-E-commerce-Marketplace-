@@ -5,6 +5,7 @@ import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createCartRouter } from './modules/cart/cart.routes.js';
 import { createCategoryAdminRouter } from './modules/category/category.admin.routes.js';
 import { createCategoryRouter } from './modules/category/category.routes.js';
+import { createFeedbackRouter } from './modules/feedback/feedback.routes.js';
 import { createDashboardAdminRouter } from './modules/dashboard/dashboard.admin.routes.js';
 import { createDashboardSellerRouter } from './modules/dashboard/dashboard.seller.routes.js';
 import { createGovernoratesRouter } from './modules/geo/governorates.routes.js';
@@ -16,6 +17,7 @@ import {
   createPromoAdminRouter,
 } from './modules/merch/merch.admin.routes.js';
 import { createMerchPublicRouter, createPromoPublicRouter } from './modules/merch/merch.routes.js';
+import { createNotificationRouter } from './modules/notification/notification.routes.js';
 import { createAdminOrderRouter } from './modules/order/order.admin.routes.js';
 import { createOrderRouter } from './modules/order/order.routes.js';
 import { createSellerOrderRouter } from './modules/order/order.seller.routes.js';
@@ -23,6 +25,7 @@ import { createProductAdminRouter } from './modules/product/product.admin.routes
 import { createProductPublicRouter } from './modules/product/product.public.routes.js';
 import { createProductRouter } from './modules/product/product.routes.js';
 import { createAdminReturnRouter } from './modules/return/return.admin.routes.js';
+import { createReviewRouter } from './modules/review/review.routes.js';
 import { createReturnRouter } from './modules/return/return.routes.js';
 import { createSearchRouter } from './modules/search/search.routes.js';
 import { createSellerReturnRouter } from './modules/return/return.seller.routes.js';
@@ -52,7 +55,12 @@ export function createRoutes({ rateLimiters, services }) {
 
   router.use('/addresses', createAddressRouter({ service: services.address }));
   router.use('/cart', createCartRouter({ service: services.cart }));
-  router.use('/orders', createOrderRouter({ service: services.order }));
+  // The order screen carries the buyer's review of it, so the order routes get
+  // the review service: one read, one answer, no second request for the screen.
+  router.use('/orders', createOrderRouter({ service: services.order, reviews: services.review }));
+  router.use('/reviews', createReviewRouter({ service: services.review }));
+  router.use('/notifications', createNotificationRouter({ service: services.notification }));
+  router.use('/feedback', createFeedbackRouter({ service: services.feedback, rateLimiters }));
 
   router.use('/returns', createReturnRouter({ service: services.return }));
   router.use('/seller/returns', createSellerReturnRouter({ service: services.return }));

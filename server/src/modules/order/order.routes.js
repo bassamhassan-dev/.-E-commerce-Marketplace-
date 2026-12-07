@@ -12,9 +12,9 @@ import {
 } from './order.validation.js';
 
 /** A buyer's own orders. Whatever the account's role, an order is its own. */
-export function createOrderRouter({ service }) {
+export function createOrderRouter({ service, reviews }) {
   const router = Router();
-  const controller = createOrderController(service);
+  const controller = createOrderController(service, reviews);
 
   router.use(requireAuth);
 

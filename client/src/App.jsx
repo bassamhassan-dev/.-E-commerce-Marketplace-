@@ -29,6 +29,8 @@ import { Footer } from './components/layout/Footer';
 import { TickerStrip } from './components/layout/TickerStrip';
 import { Header } from './components/layout/Header';
 import { SignInPage } from './components/auth/SignInPage';
+import { OrderPage } from './components/orders/OrderPage';
+import { OrdersPage } from './components/orders/OrdersPage';
 import { AdminSurface } from './components/admin/AdminSurface';
 import { SellerSurface } from './components/seller/SellerSurface';
 import { ProductPage } from './components/product/ProductPage';
@@ -351,6 +353,10 @@ export default function App() {
         </main>
       ) : route.name === 'signin' ? (
         <SignInPage next={searchParam('next') || '/'} />
+      ) : route.name === 'orders' ? (
+        <OrdersPage />
+      ) : route.name === 'order' ? (
+        <OrderPage orderId={route.id} onBack={() => navigate('/orders')} />
       ) : route.name === 'home' ? (
         <main>
           <TickerStrip products={strip?.products} counts={strip?.counts} />
