@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 
 import { BRAND } from './brand';
 import {
@@ -27,6 +27,7 @@ import { StoreCards } from './components/home/StoreCards';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
 import { TickerStrip } from './components/layout/TickerStrip';
+import { orderedSections, useSiteSettings } from './lib/site-settings';
 import { Header } from './components/layout/Header';
 import { SignInPage } from './components/auth/SignInPage';
 import { ChatPage } from './components/chat/ChatPage';
@@ -84,6 +85,10 @@ export default function App() {
   const [sort, setSort] = useState(() => readQuery().get('sort') || null);
   /* null is "not answered yet": the shelves' place is held by a skeleton until
      the merchandising read lands, so the page never shows a silent gap. */
+  const site = useSiteSettings();
+  // The admin's order for the blocks that are not shelves. A block he hid is
+  // simply not in this list; one he never mentioned keeps its place at the end.
+  const homeOrder = orderedSections(site.sections);
   const [sections, setSections] = useState(null);
   const [sectionsFailed, setSectionsFailed] = useState(false);
   const [sectionsAttempt, setSectionsAttempt] = useState(0);
@@ -365,110 +370,142 @@ export default function App() {
         <OrderPage orderId={route.id} onBack={() => navigate('/orders')} />
       ) : route.name === 'home' ? (
         <main>
-          <TickerStrip products={strip?.products} counts={strip?.counts} />
-          <HeroSlider />
-          {/* The shelves, in the admin's own order, each drawn in the shape its
-              kind asks for. Nothing here decides what a shelf is or where it
-              sits: that is the row's own order field. */}
-          {sections === null ? <ShelfSkeletons /> : null}
-          {sectionsFailed ? (
-            <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
-              <SectionNotice
-                message="الرفوف مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
-                onRetry={() => {
-                  setSections(null);
-                  setSectionsAttempt((n) => n + 1);
-                }}
-              />
-            </section>
-          ) : null}
-          {(sections || []).map((section) =>
-            section.kind === 'categories' ? (
-              <CategoryTiles
-                key={section.id}
-                title={section.title}
-                categories={section.categories}
-                onPick={pickCategory}
-                onSeeAll={() => seeAll(null)}
-              />
-            ) : section.kind === 'stores' ? (
-              <StoreCards
-                key={section.id}
-                title={section.title}
-                stores={section.stores}
-                onPick={(next) => {
-                  setStoreFilter(next);
-                  setCategory('all');
-                  setSort(null);
-                  setPage(1);
-                  const grid = document.getElementById('grid');
-                  if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-                onSeeAll={() => seeAll(null)}
-              />
-            ) : section.kind === 'products' ? (
-              <SectionRow
-                key={section.id}
-                title={section.title}
-                products={section.products}
-                onOpen={openProduct}
-                onSeeAll={() => seeAll(section.key === 'new-arrivals' ? 'newest' : null)}
-              />
-            ) : null,
-          )}
-          {/* The window sits between the shelves and the offers: the store has
-              shown what it sells, now it says what it is. Fixed here, not a shelf. */}
-          {brandWindow ? (
-            !legacyWindow && street.length ? (
-              <ShopDoor doors={street} line={PORTAL_LINE} />
-            ) : (
-              <BrandWindow line={brandWindow.line} photos={brandWindow.photos} />
-            )
-          ) : null}
+          {homeOrder.map((key) => {
+            if (key === 'ticker') {
+              return <TickerStrip key={key} products={strip?.products} counts={strip?.counts} />;
+            }
 
-          {promosFailed ? (
-            <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
-              <SectionNotice
-                message="العروض مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
-                onRetry={() => {
-                  setPromos(null);
-                  setPromosAttempt((n) => n + 1);
-                }}
-              />
-            </section>
-          ) : promos === null ? null : (
-            <PromoSlider cards={promos} onPick={pickCategory} />
-          )}
-          <ProductGrid
-            items={grid.items}
-            chips={grid.chips}
-            store={storeFilter}
-            onClearStore={() => {
-              setStoreFilter(null);
-              setPage(1);
-            }}
-            source={grid.source}
-            error={grid.error}
-            loading={grid.loading}
-            query={query}
-            category={category}
-            onCategoryChange={setCategory}
-            onClearSearch={() => {
-              setQuery('');
-              setCategory('all');
-              setStoreFilter(null);
-              setPage(1);
-            }}
-            sort={sort}
-            total={grid.total}
-            page={page}
-            pages={grid.pages}
-            loadingMore={grid.loadingMore}
-            onMore={loadMore}
-            onRetry={() => setGridAttempt((n) => n + 1)}
-            onOpen={openProduct}
-          />
-          <TrustStrip />
+            if (key === 'hero') return <HeroSlider key={key} />;
+
+            // The shelves are the admin's own rows, in their own order: this
+            // block decides only where they sit on the page.
+            if (key === 'shelves') {
+              return (
+                <Fragment key={key}>
+                  {sections === null ? <ShelfSkeletons /> : null}
+                  {sectionsFailed ? (
+                    <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
+                      <SectionNotice
+                        message="الرفوف مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
+                        onRetry={() => {
+                          setSections(null);
+                          setSectionsAttempt((n) => n + 1);
+                        }}
+                      />
+                    </section>
+                  ) : null}
+                  {(sections || []).map((section) =>
+                    section.kind === 'categories' ? (
+                      <CategoryTiles
+                        key={section.id}
+                        title={section.title}
+                        categories={section.categories}
+                        onPick={pickCategory}
+                        onSeeAll={() => seeAll(null)}
+                      />
+                    ) : section.kind === 'stores' ? (
+                      <StoreCards
+                        key={section.id}
+                        title={section.title}
+                        stores={section.stores}
+                        onPick={(next) => {
+                          setStoreFilter(next);
+                          setCategory('all');
+                          setSort(null);
+                          setPage(1);
+                          const grid = document.getElementById('grid');
+                          if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        onSeeAll={() => seeAll(null)}
+                      />
+                    ) : section.kind === 'products' ? (
+                      <SectionRow
+                        key={section.id}
+                        title={section.title}
+                        products={section.products}
+                        onOpen={openProduct}
+                        onSeeAll={() => seeAll(section.key === 'new-arrivals' ? 'newest' : null)}
+                      />
+                    ) : null,
+                  )}
+                </Fragment>
+              );
+            }
+
+            // The window: the store has shown what it sells, now it says what
+            // it is. Fixed between the sections, not a shelf of its own.
+            if (key === 'window') {
+              if (!brandWindow) return null;
+
+              return !legacyWindow && street.length ? (
+                <ShopDoor key={key} doors={street} line={PORTAL_LINE} />
+              ) : (
+                <BrandWindow key={key} line={brandWindow.line} photos={brandWindow.photos} />
+              );
+            }
+
+            if (key === 'promos') {
+              if (promosFailed) {
+                return (
+                  <section
+                    key={key}
+                    className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5"
+                  >
+                    <SectionNotice
+                      message="العروض مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
+                      onRetry={() => {
+                        setPromos(null);
+                        setPromosAttempt((n) => n + 1);
+                      }}
+                    />
+                  </section>
+                );
+              }
+
+              return promos === null ? null : (
+                <PromoSlider key={key} cards={promos} onPick={pickCategory} />
+              );
+            }
+
+            if (key === 'grid') {
+              return (
+                <ProductGrid
+                  key={key}
+                  items={grid.items}
+                  chips={grid.chips}
+                  store={storeFilter}
+                  onClearStore={() => {
+                    setStoreFilter(null);
+                    setPage(1);
+                  }}
+                  source={grid.source}
+                  error={grid.error}
+                  loading={grid.loading}
+                  query={query}
+                  category={category}
+                  onCategoryChange={setCategory}
+                  onClearSearch={() => {
+                    setQuery('');
+                    setCategory('all');
+                    setStoreFilter(null);
+                    setPage(1);
+                  }}
+                  sort={sort}
+                  total={grid.total}
+                  page={page}
+                  pages={grid.pages}
+                  loadingMore={grid.loadingMore}
+                  onMore={loadMore}
+                  onRetry={() => setGridAttempt((n) => n + 1)}
+                  onOpen={openProduct}
+                />
+              );
+            }
+
+            if (key === 'trust') return <TrustStrip key={key} />;
+
+            return null;
+          })}
         </main>
       ) : (
         <NotFound />

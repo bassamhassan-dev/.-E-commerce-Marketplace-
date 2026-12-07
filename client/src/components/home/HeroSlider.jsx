@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Sparkles, Zap } from 'lucide-react';
 
-import { HERO_SLIDES } from '../../data/sample';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useSiteSettings } from '../../lib/site-settings';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 
@@ -16,11 +16,13 @@ const ICONS = { sparkles: Sparkles, zap: Zap };
  * Arrows, dots, swipe and the arrow keys all move it.
  */
 export function HeroSlider() {
+  const site = useSiteSettings();
+  const slides = site.banners;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduced = useReducedMotion();
   const touchX = useRef(null);
-  const total = HERO_SLIDES.length;
+  const total = slides.length;
 
   useEffect(() => {
     if (reduced || paused) return undefined;
@@ -61,7 +63,7 @@ export function HeroSlider() {
       className="relative isolate overflow-hidden bg-ink"
     >
       <div className="relative h-[clamp(420px,42vw,560px)] max-[900px]:h-auto max-[900px]:min-h-[440px] max-[560px]:min-h-[420px]">
-        {HERO_SLIDES.map((slide, slideIndex) => {
+        {slides.map((slide, slideIndex) => {
           const Icon = ICONS[slide.badge.icon] || Sparkles;
           const active = slideIndex === index;
           return (
@@ -116,13 +118,20 @@ export function HeroSlider() {
                         />
                       </a>
                     </Button>
-                    <Button asChild variant="ghost" className="max-[560px]:hidden">
-                      <a href={slide.ghost.href}>{slide.ghost.label}</a>
-                    </Button>
+                    {slide.ghost?.label ? (
+                      <Button asChild variant="ghost" className="max-[560px]:hidden">
+                        <a href={slide.ghost.href}>{slide.ghost.label}</a>
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
 
-                <div className="slide-card order-2 w-[clamp(200px,22vw,288px)] shrink-0 rounded-lg border border-gold/55 bg-surface/95 p-3 shadow-3 max-[900px]:w-[152px] max-[900px]:p-2 max-[560px]:hidden">
+                <div
+                  className={cn(
+                    'slide-card order-2 w-[clamp(200px,22vw,288px)] shrink-0 rounded-lg border border-gold/55 bg-surface/95 p-3 shadow-3 max-[900px]:w-[152px] max-[900px]:p-2 max-[560px]:hidden',
+                    !slide.card?.img && 'hidden',
+                  )}
+                >
                   <span className="block px-1 pb-2 pt-0.5 text-[11.5px] font-bold text-link-text max-[900px]:pb-1.5 max-[900px]:text-[9.5px]">
                     {slide.card.tag}
                   </span>
@@ -172,7 +181,7 @@ export function HeroSlider() {
         aria-label="اختيار الشريحة"
         className="absolute bottom-[54px] start-1/2 z-4 flex translate-x-1/2 items-center gap-2 rounded-pill bg-ink/42 px-3 py-2 backdrop-blur-md"
       >
-        {HERO_SLIDES.map((slide, slideIndex) => (
+        {slides.map((slide, slideIndex) => (
           <button
             key={slide.id}
             type="button"

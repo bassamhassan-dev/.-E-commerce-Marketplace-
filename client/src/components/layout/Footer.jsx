@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowUp, MessageSquareHeart } from 'lucide-react';
 
 import { BRAND } from '../../brand';
-import { FOOTER_COLUMNS, PAY_METHODS } from '../../data/sample';
+import { useSiteSettings } from '../../lib/site-settings';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { BrandMark } from '../BrandMark';
 import { FeedbackDialog } from '../feedback/FeedbackDialog';
@@ -14,6 +14,7 @@ function label(text) {
 /** Footer: back-to-top bar, four columns + brand block, then the legal strip. */
 export function Footer() {
   const reduced = useReducedMotion();
+  const site = useSiteSettings();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   return (
@@ -33,7 +34,7 @@ export function Footer() {
             <BrandMark className="h-[34px] w-[34px]" />
             <p className="font-head text-[19px] font-extrabold text-white">{BRAND.name}</p>
             <p className="max-w-[230px] text-[12.5px] leading-[1.7] text-[#98A5B6]">
-              سوق عربي يختار لك الأفضل، ويوصّله بسرعة.
+              {site.footer.about}
             </p>
             {/* The site's own inbox: a suggestion, a complaint, or a screen
                 that does not work. It sits in the footer because it is about
@@ -48,7 +49,7 @@ export function Footer() {
             </button>
           </div>
 
-          {FOOTER_COLUMNS.map((column) => (
+          {site.footer.columns.map((column) => (
             <nav key={column.title} aria-label={column.title}>
               <h3 className="mb-3 text-sm font-extrabold text-white">{column.title}</h3>
               <ul className="flex flex-col gap-2">
@@ -74,7 +75,7 @@ export function Footer() {
             © {new Date().getFullYear()} {BRAND.name} — جميع الحقوق محفوظة.
           </p>
           <ul aria-label="طرق الدفع" className="flex flex-wrap gap-2">
-            {PAY_METHODS.map((method) => (
+            {site.footer.payMethods.map((method) => (
               <li
                 key={method}
                 className="rounded-md bg-white/7 px-2.5 py-1 font-latin text-[11px] font-medium text-[#C3CCD8]"
