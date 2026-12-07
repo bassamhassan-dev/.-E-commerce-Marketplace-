@@ -40,3 +40,28 @@ export function serializeOwnReview(review) {
     status: review.status,
   };
 }
+
+/**
+ * A review as the moderation desk reads it: who wrote it, which order it is
+ * about, and what happened to it. The public name rule exists to protect a
+ * buyer from the storefront, not from the desk answering a complaint.
+ */
+export function serializeAdminReview(review) {
+  if (!review) return null;
+
+  return {
+    id: String(review._id),
+    rating: review.rating,
+    comment: review.comment ?? null,
+    author: review.customer?.name ?? null,
+    email: review.customer?.email ?? null,
+    orderNumber: review.orderNumber,
+    itemsCount: review.itemsCount,
+    storeNames: review.storeNames ?? [],
+    status: review.status,
+    hiddenReason: review.hiddenReason ?? null,
+    hiddenAt: review.hiddenAt ?? null,
+    createdAt: review.createdAt,
+    editedAt: review.editedAt ?? null,
+  };
+}

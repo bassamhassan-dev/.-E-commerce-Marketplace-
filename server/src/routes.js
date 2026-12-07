@@ -12,6 +12,7 @@ import { createCategoryRouter } from './modules/category/category.routes.js';
 import { createChatRouter } from './modules/chat/chat.routes.js';
 import { createCouponAdminRouter } from './modules/coupon/coupon.admin.routes.js';
 import { createCouponRouter } from './modules/coupon/coupon.routes.js';
+import { createAdminFeedbackRouter } from './modules/feedback/feedback.admin.routes.js';
 import { createFeedbackRouter } from './modules/feedback/feedback.routes.js';
 import { createDashboardAdminRouter } from './modules/dashboard/dashboard.admin.routes.js';
 import { createDashboardSellerRouter } from './modules/dashboard/dashboard.seller.routes.js';
@@ -32,6 +33,7 @@ import { createProductAdminRouter } from './modules/product/product.admin.routes
 import { createProductPublicRouter } from './modules/product/product.public.routes.js';
 import { createProductRouter } from './modules/product/product.routes.js';
 import { createAdminReturnRouter } from './modules/return/return.admin.routes.js';
+import { createAdminReviewRouter } from './modules/review/review.admin.routes.js';
 import { createReviewRouter } from './modules/review/review.routes.js';
 import { createReturnRouter } from './modules/return/return.routes.js';
 import { createSearchRouter } from './modules/search/search.routes.js';
@@ -156,6 +158,19 @@ export function createRouteTable({ config, rateLimiters, services }) {
       path: '/admin/returns',
       tag: 'Admin',
       router: createAdminReturnRouter({ service: services.return }),
+    },
+    {
+      // What people write to the site, and what buyers say about what arrived:
+      // two doors, because one is a message to answer and one is a review to
+      // moderate, and the desk may hold one permission and not the other.
+      path: '/admin/messages',
+      tag: 'Admin',
+      router: createAdminFeedbackRouter({ service: services.feedback }),
+    },
+    {
+      path: '/admin/reviews',
+      tag: 'Admin',
+      router: createAdminReviewRouter({ service: services.review }),
     },
 
     // The dashboards first, so each panel's own routes stay one line each below.

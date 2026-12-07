@@ -1,4 +1,4 @@
-import { LayoutDashboard, LayoutGrid, PenLine, ReceiptText, Store, Tag, Ticket, Users } from 'lucide-react';
+import { LayoutDashboard, LayoutGrid, MessageSquare, PenLine, ReceiptText, Store, Tag, Ticket, Users } from 'lucide-react';
 
 /**
  * The panel's map: every screen, in the order an admin thinks about them.
@@ -27,6 +27,15 @@ export const ADMIN_NAV = Object.freeze([
     id: 'operations',
     label: 'التشغيل',
     items: [
+      {
+        key: 'messages',
+        route: 'admin-messages',
+        href: '/admin/messages',
+        label: 'الرسائل',
+        Icon: MessageSquare,
+        title: 'الرسائل والتقييمات',
+        subtitle: 'الرسائل والاقتراحات وتقييمات الطلبات في مكان واحد.',
+      },
       {
         key: 'orders',
         route: 'admin-orders',

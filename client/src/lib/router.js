@@ -85,6 +85,10 @@ const ROUTES = [
     },
   },
   {
+    name: 'admin-messages',
+    match: (path) => (path === '/admin/messages' || path === '/admin/messages/' ? {} : null),
+  },
+  {
     name: 'admin-orders',
     match: (path) => (path === '/admin/orders' || path === '/admin/orders/' ? {} : null),
   },

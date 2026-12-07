@@ -125,3 +125,29 @@ export const loadAdminOrder = (id) =>
   request(`/api/v1/admin/orders/${id}`).then((data) => data.order);
 
 export const listAdminStores = () => request('/api/v1/admin/stores?limit=100');
+
+/* What people write to the site, and what buyers say about what arrived. */
+function withQuery(params) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, value);
+  }
+  const query = search.toString();
+  return query ? `?${query}` : '';
+}
+
+export const listAdminMessages = (params = {}) =>
+  request(`/api/v1/admin/messages${withQuery(params)}`).then((data) => data.messages ?? []);
+
+export const updateAdminMessage = (id, body) =>
+  request(`/api/v1/admin/messages/${id}`, { method: 'PATCH', body }).then(
+    (data) => data.message,
+  );
+
+export const listAdminReviews = (params = {}) =>
+  request(`/api/v1/admin/reviews${withQuery(params)}`).then((data) => data.reviews ?? []);
+
+export const updateAdminReview = (id, body) =>
+  request(`/api/v1/admin/reviews/${id}`, { method: 'PATCH', body }).then(
+    (data) => data.review,
+  );

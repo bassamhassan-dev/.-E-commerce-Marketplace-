@@ -46,6 +46,14 @@ export const PERMISSIONS = Object.freeze({
 
   FINANCE_READ: 'admin.finance:read',
   FINANCE_WRITE: 'admin.finance:write',
+
+  // What people write to the site, and what buyers say about what arrived. Two
+  // pairs, because answering a message and hiding a review are different acts
+  // even when one person does both.
+  MESSAGES_READ: 'admin.messages:read',
+  MESSAGES_WRITE: 'admin.messages:write',
+  REVIEWS_READ: 'admin.reviews:read',
+  REVIEWS_WRITE: 'admin.reviews:write',
 });
 
 export const PERMISSION_VALUES = Object.freeze(Object.values(PERMISSIONS));

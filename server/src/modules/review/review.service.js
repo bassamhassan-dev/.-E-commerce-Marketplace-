@@ -112,5 +112,54 @@ export function createReviewService() {
     return byOrder;
   }
 
-  return { create, update, forOrder, forOrders };
+  /**
+   * The moderation list. A hidden review stays here beside the reason it was
+   * hidden, so restoring it is a decision made with that reason in view.
+   */
+  async function listForAdmin({ status, rating, page = 1, limit = 20 }) {
+    const query = {};
+    if (status) query.status = status;
+    if (rating) query.rating = Number(rating);
+
+    const [items, total] = await Promise.all([
+      Review.find(query)
+        .populate('customer', 'name email')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Review.countDocuments(query),
+    ]);
+
+    return { items, total };
+  }
+
+  /** Hide with a reason, or publish again and clear it. Never a delete. */
+  async function moderate({ reviewId, actor, status, reason }) {
+    const review = await Review.findById(reviewId);
+    if (!review) throw new AppError('NOT_FOUND', 'Review not found');
+
+    if (status === REVIEW_STATUS.HIDDEN) {
+      const why = String(reason ?? '').trim();
+      if (!why) {
+        throw new AppError('VALIDATION_ERROR', 'Say why the review is being hidden', {
+          details: [{ field: 'reason', message: 'A reason is required to hide a review' }],
+        });
+      }
+
+      review.status = REVIEW_STATUS.HIDDEN;
+      review.hiddenReason = why;
+      review.hiddenBy = actor?._id ?? actor?.id;
+      review.hiddenAt = new Date();
+    } else {
+      review.status = REVIEW_STATUS.PUBLISHED;
+      review.hiddenReason = undefined;
+      review.hiddenBy = undefined;
+      review.hiddenAt = undefined;
+    }
+
+    await review.save();
+    return review;
+  }
+
+  return { create, update, forOrder, forOrders, listForAdmin, moderate };
 }
