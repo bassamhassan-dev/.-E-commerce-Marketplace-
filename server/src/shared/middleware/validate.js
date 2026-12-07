@@ -3,21 +3,25 @@ import { AppError } from '../errors/app-error.js';
 const TARGETS = ['params', 'query', 'body'];
 
 /**
- * Validates and *replaces* the request parts with the parsed result, so unknown
- * fields never reach a service and numbers/dates arrive already coerced.
+ * One schema per endpoint, shaped as `{ body, query, params }` - only the parts
+ * that endpoint actually reads. Each part is validated and *replaced* with the
+ * parsed result, so unknown fields never reach a service and numbers arrive
+ * already coerced.
  *
  * Express 5 defines `req.query` as a getter, so it is redefined rather than assigned.
  */
-export function validate(schemas) {
+export function validate(schema) {
+  const shape = schema?.shape ?? {};
+
   return (req, _res, next) => {
     const details = [];
     const parsed = {};
 
     for (const target of TARGETS) {
-      const schema = schemas[target];
-      if (!schema) continue;
+      const targetSchema = shape[target];
+      if (!targetSchema) continue;
 
-      const result = schema.safeParse(req[target]);
+      const result = targetSchema.safeParse(req[target]);
       if (!result.success) {
         details.push(
           ...result.error.issues.map((issue) => ({

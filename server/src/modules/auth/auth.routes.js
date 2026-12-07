@@ -1,0 +1,45 @@
+import { Router } from 'express';
+
+import { validate } from '../../shared/middleware/validate.js';
+import { requireAuth } from './auth.middleware.js';
+import { createAuthController } from './auth.controller.js';
+import {
+  changePasswordSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from './auth.validation.js';
+
+export function createAuthRouter({ service, rateLimiters }) {
+  const router = Router();
+  const controller = createAuthController(service);
+
+  router.post('/register', rateLimiters.auth, validate(registerSchema), controller.register);
+  router.post('/login', rateLimiters.auth, validate(loginSchema), controller.login);
+  router.post('/refresh', rateLimiters.refresh, controller.refresh);
+  router.post('/logout', controller.logout);
+  router.post(
+    '/forgot-password',
+    rateLimiters.auth,
+    validate(forgotPasswordSchema),
+    controller.forgotPassword,
+  );
+  router.post(
+    '/reset-password',
+    rateLimiters.auth,
+    validate(resetPasswordSchema),
+    controller.resetPassword,
+  );
+
+  router.get('/me', requireAuth, controller.me);
+  router.patch(
+    '/password',
+    requireAuth,
+    rateLimiters.auth,
+    validate(changePasswordSchema),
+    controller.changePassword,
+  );
+
+  return router;
+}

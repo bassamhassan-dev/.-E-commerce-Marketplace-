@@ -1,0 +1,30 @@
+import mongoose from 'mongoose';
+import { ROLES, ROLE_VALUES } from '../../shared/constants/index.js';
+
+/**
+ * One account, one role. A seller's store profile is a separate document
+ * created later (S2) and points back here; the role only says what the
+ * account is allowed to do.
+ */
+const userSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true, select: false },
+    role: {
+      type: String,
+      enum: ROLE_VALUES,
+      required: true,
+      default: ROLES.CUSTOMER,
+      index: true,
+    },
+    lastLoginAt: { type: Date },
+    // Single active password-reset token; only its SHA-256 hash is stored.
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
+  },
+  { timestamps: true, versionKey: false },
+);
+
+// Reuse the model when the module is evaluated again (test runners do that).
+export const User = mongoose.models.User ?? mongoose.model('User', userSchema);
