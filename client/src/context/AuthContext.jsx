@@ -2,14 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo } from 'reac
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ApiError, request, setAccessToken } from '../lib/api';
-import {
-  clearStoredSession,
-  hasProbed,
-  markProbed,
-  mayHaveSession,
-  readStoredSession,
-  storeSession,
-} from '../lib/session';
+import { clearStoredSession, readStoredSession, storeSession } from '../lib/session';
 import { SITE_SETTINGS_KEY } from '../lib/site-settings';
 
 const AuthContext = createContext(null);
@@ -64,13 +57,12 @@ async function readSession() {
     }
   }
 
-  // Nothing to renew on a first visit from a signed-out visitor: no stored
-  // session and no marker that one ever existed. Asking anyway is what put a
-  // 401 in the console of every anonymous page load.
+  // The refresh cookie is httpOnly, so nothing in the page can see whether one
+  // is there: the only way to find out is to ask. A visitor who signed in on
+  // another tab, or whose browser kept the cookie after the stored session was
+  // cleared, is signed in as far as the API is concerned, and a reload has to
+  // agree with it. One request, once per cold load.
   if (!session) {
-    if (!stored && !mayHaveSession() && hasProbed()) return null;
-
-    markProbed();
     try {
       session = await request('/api/v1/auth/refresh', { method: 'POST', auth: false });
     } catch (error) {

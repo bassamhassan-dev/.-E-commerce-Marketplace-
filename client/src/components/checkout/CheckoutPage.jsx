@@ -319,7 +319,11 @@ export function CheckoutPage() {
     }
   };
 
-  if (status === 'loading') {
+  /* The cart arrives from the API, so on a cold load it is empty for one round
+     trip before it is empty because there is nothing in it. Saying "nothing to
+     buy" in that gap told a signed-in shopper with a full cart that their cart
+     was gone. */
+  if (status === 'loading' || cart.loading) {
     return (
       <main className="mx-auto w-full max-w-[1080px] px-5 py-16 max-[560px]:px-3.5">
         <p className="text-[14px] text-muted">{t('checkout.preparing')}</p>
