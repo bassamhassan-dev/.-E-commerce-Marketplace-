@@ -18,3 +18,20 @@ export function piastresToPounds(value) {
 export function toArabicDigits(value) {
   return String(value).replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
 }
+
+/**
+ * A number with the noun that agrees with it.
+ *
+ * Arabic does not take a plain plural after every number: one takes «ثانية
+ * واحدة», two takes the dual «ثانيتين», three to ten take the plural «٣ ثواني»,
+ * and eleven and up go back to the singular «١١ ثانية». Every count in the
+ * interface comes through here so the grammar is decided once.
+ */
+export function arabicCount(value, { one, two, few, many }) {
+  const count = Math.max(0, Math.trunc(Number(value) || 0));
+  const digits = toArabicDigits(count);
+  if (count === 1) return one;
+  if (count === 2) return two;
+  if (count >= 3 && count <= 10) return `${digits} ${few}`;
+  return `${digits} ${many}`;
+}

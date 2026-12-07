@@ -1,6 +1,7 @@
 import { ArrowLeft, LayoutGrid, LogOut, Tag } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
@@ -21,6 +22,18 @@ const NAV = [
  */
 export function AdminLayout({ current, title, subtitle, action, children }) {
   const { user, signOut } = useAuth();
+  const confirm = useConfirm();
+
+  const askSignOut = async () => {
+    const ok = await confirm({
+      title: 'تسجيل الخروج؟',
+      body: 'هتخرج من لوحة التحكم وترجع للمتجر كزائر.',
+      confirmLabel: 'تسجيل الخروج',
+    });
+    if (!ok) return;
+    await signOut();
+    navigate('/');
+  };
 
   return (
     <div className="min-h-screen bg-page">
@@ -46,10 +59,7 @@ export function AdminLayout({ current, title, subtitle, action, children }) {
             {user ? (
               <button
                 type="button"
-                onClick={async () => {
-                  await signOut();
-                  navigate('/');
-                }}
+                onClick={askSignOut}
                 className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] font-bold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <LogOut className="h-[15px] w-[15px]" strokeWidth={2} aria-hidden="true" />

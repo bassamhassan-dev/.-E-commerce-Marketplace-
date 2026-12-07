@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { loadBrandWindow, saveBrandWindow } from '../../api/admin';
+import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage } from '../../lib/adminError';
 import { Button } from '../ui/button';
@@ -21,6 +22,7 @@ export function BrandWindowPanel() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const confirm = useConfirm();
 
   const load = useCallback(() => {
     setError(null);
@@ -73,12 +75,21 @@ export function BrandWindowPanel() {
               checked={row.isActive}
               disabled={busy}
               label={row.isActive ? 'اقفل الشباك' : 'شغّل الشباك'}
-              onChange={() =>
+              onChange={async () => {
+                if (row.isActive) {
+                  const ok = await confirm({
+                    title: 'تقفل الشباك؟',
+                    body: 'الشباك هيختفي من المتجر على طول. تقدر تشغّله تاني في أي وقت.',
+                    confirmLabel: 'اقفل الشباك',
+                    countdown: 3,
+                  });
+                  if (!ok) return;
+                }
                 save(
                   { isActive: !row.isActive },
                   row.isActive ? 'الشباك اتقفل، ومش هيظهر على المتجر' : 'الشباك اتشغّل',
-                )
-              }
+                );
+              }}
             />
           </div>
         ) : null}

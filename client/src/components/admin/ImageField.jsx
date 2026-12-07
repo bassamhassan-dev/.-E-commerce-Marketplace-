@@ -3,6 +3,7 @@ import { ImagePlus, Loader2, X } from 'lucide-react';
 
 import { promoImageSignature } from '../../api/admin';
 import { adminMessage } from '../../lib/adminError';
+import { useConfirm } from '../../context/ConfirmContext';
 import { Button } from '../ui/button';
 
 /**
@@ -18,6 +19,7 @@ export function ImageField({ value, onChange, alt, onAltChange }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const input = useRef(null);
+  const confirm = useConfirm();
 
   async function upload(file) {
     setBusy(true);
@@ -78,7 +80,21 @@ export function ImageField({ value, onChange, alt, onAltChange }) {
               {value && value.url ? 'تغيير الصورة' : 'اختار صورة'}
             </Button>
             {value && value.url ? (
-              <Button type="button" variant="quiet" size="sm" onClick={() => onChange(null)}>
+              <Button
+                type="button"
+                variant="quiet"
+                size="sm"
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: 'تشيل الصورة؟',
+                    body: 'الصورة هتتشال من المنتج، ومش هينفع ترجعها.',
+                    confirmLabel: 'شيل الصورة',
+                    countdown: 3,
+                    tone: 'danger',
+                  });
+                  if (ok) onChange(null);
+                }}
+              >
                 <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 شيلها
               </Button>
