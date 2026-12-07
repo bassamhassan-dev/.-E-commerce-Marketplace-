@@ -598,10 +598,18 @@
 
 /* الباب: the shop door.
    Every moving part is a transform or an opacity, driven from one rAF loop in
-   the component. The leaves slide apart on the frame's own --open value, and
-   the light behind them comes up with it, so the doorway is never a hole. */
-.portal-frame {
+   the component. The leaves slide apart on the opening's own --open value. */
+.portal-opening {
+  box-shadow:
+    0 0 0 1px rgba(15, 30, 27, 0.6),
+    0 30px 70px rgba(0, 0, 0, 0.55);
   will-change: transform, opacity;
+}
+
+.portal-interior {
+  background:
+    radial-gradient(120% 80% at 50% 100%, rgba(234, 170, 52, 0.22) 0%, rgba(234, 170, 52, 0) 60%),
+    linear-gradient(180deg, #24433D 0%, #172E29 55%, #10211D 100%);
 }
 
 .portal-glow {
@@ -614,8 +622,16 @@
   will-change: transform, opacity;
 }
 
-.portal-leaf {
+.portal-goods {
   will-change: transform;
+}
+
+.portal-leaf {
+  /* The leaves slide apart and fade as they go: the fade is what guarantees
+     the product behind them is visible once the door is open, whatever the
+     compositor does with the slide. */
+  opacity: calc(1 - var(--open, 0));
+  will-change: transform, opacity;
 }
 
 .portal-leaf--start {
@@ -626,17 +642,8 @@
   transform: translateX(calc(100% * var(--open, 0)));
 }
 
-.portal-goods {
-  will-change: transform, opacity;
-}
-
 .portal-sign {
   background: linear-gradient(180deg, rgba(234, 170, 52, 0.16), rgba(234, 170, 52, 0));
-}
-
-.portal-hero {
-  will-change: transform, opacity;
-  z-index: 5;
 }
 
 .portal-step {
@@ -650,11 +657,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .portal-frame,
+  .portal-opening,
   .portal-glow,
   .portal-leaf,
   .portal-goods,
-  .portal-hero,
   .portal-step,
   .portal-lockup {
     transition: none !important;
