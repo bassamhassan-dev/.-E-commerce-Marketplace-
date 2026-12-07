@@ -243,7 +243,7 @@ export function BackOfficeLayout({
                     </p>
                   ) : null}
                 </div>
-                {action ? <div className="flex items-center gap-2">{action}</div> : null}
+                {action ? <div className="flex min-w-0 items-center gap-2">{action}</div> : null}
               </header>
 
               {children}

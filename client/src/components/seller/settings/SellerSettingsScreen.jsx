@@ -10,7 +10,8 @@ import {
 } from '../../../api/seller';
 import { loadGovernorates } from '../../../api/orders';
 import { useToast } from '../../../context/ToastContext';
-import { nameOf, toDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, nameOf } from '../../../lib/format';
 import { Button } from '../../ui/button';
 import { SellerLayout } from '../SellerLayout';
 
@@ -54,6 +55,7 @@ function Card({ title, hint, children, action }) {
 const pounds = (piasters) => (piasters ? String(piasters / 100) : '');
 
 export function SellerSettingsScreen() {
+  const t = useCopy();
   const { show } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -110,11 +112,11 @@ export function SellerSettingsScreen() {
       }));
       setGovernorates(list ?? []);
     } catch (error) {
-      show(error?.message || 'مش عارفين نجيب بيانات المتجر دلوقتي.');
+      show(error?.message || t('bo.set.loadFailed'));
     } finally {
       setLoading(false);
     }
-  }, [applyStore, show]);
+  }, [applyStore, show, t]);
 
   useEffect(() => {
     load();
@@ -128,12 +130,12 @@ export function SellerSettingsScreen() {
         if (next) applyStore(next);
         show(done);
       } catch (error) {
-        show(error?.message || 'الحفظ مامشيش، جرّب تاني.');
+        show(error?.message || t('bo.set.saveFailed'));
       } finally {
         setSaving('');
       }
     },
-    [applyStore, show],
+    [applyStore, show, t],
   );
 
   const saveDetails = () =>
@@ -145,7 +147,7 @@ export function SellerSettingsScreen() {
           description: details.description.trim(),
           phone: details.phone.trim(),
         }),
-      'بيانات المتجر اتحدثت.',
+      t('bo.set.detailsSaved'),
     );
 
   const saveShipping = () =>
@@ -170,7 +172,7 @@ export function SellerSettingsScreen() {
 
         return updateSellerShipping(body);
       },
-      'أسعار الشحن اتحدثت.',
+      t('bo.set.shippingSaved'),
     );
 
   const savePayout = () =>
@@ -179,7 +181,7 @@ export function SellerSettingsScreen() {
       async () => {
         const accountNumber = payout.accountNumber.trim();
         if (!accountNumber) {
-          throw new Error('اكتب رقم الحساب اللي الفلوس تتحول عليه.');
+          throw new Error(t('bo.set.accountRequired'));
         }
         await updateSellerApplication({
           payoutMethod: {
@@ -191,7 +193,7 @@ export function SellerSettingsScreen() {
         await load();
         return null;
       },
-      'حساب التحصيل اتحدث.',
+      t('bo.set.payoutSaved'),
     );
 
   const saveCompanies = () =>
@@ -208,7 +210,7 @@ export function SellerSettingsScreen() {
                 : {}),
             })),
         ),
-      'شركات الشحن اتحدثت.',
+      t('bo.set.companiesSaved'),
     );
 
   const governorateRows = useMemo(
@@ -217,8 +219,8 @@ export function SellerSettingsScreen() {
   );
 
   const controls = (
-    <p className="text-[12px] text-muted">
-      اللي بتحفظه هنا بيظهر للعميل على طول: الاسم في المتجر، والشحن في صفحة الدفع.
+    <p className="max-w-[32ch] text-[12px] leading-relaxed text-muted">
+      {t('bo.set.intro')}
     </p>
   );
 
@@ -226,7 +228,7 @@ export function SellerSettingsScreen() {
     return (
       <SellerLayout current="settings" action={controls}>
         <div className={CARD}>
-          <p className="text-[13px] text-muted">بنحمّل إعدادات المتجر…</p>
+          <p className="text-[13px] text-muted">{t('bo.set.loading')}</p>
         </div>
       </SellerLayout>
     );
@@ -234,21 +236,24 @@ export function SellerSettingsScreen() {
 
   return (
     <SellerLayout current="settings" action={controls}>
-      <div className="grid gap-4">
+      {/* A flex column rather than a grid: a single auto grid track sizes itself
+          to the widest line of text, which pushed the cards past the screen on a
+          phone. Flex items stretch to the container instead. */}
+      <div className="flex flex-col gap-4">
         <Card
-          title="بيانات المتجر"
-          hint="الاسم اللي العميل بيشوفه في المتجر، والوصف اللي بيقرا تحت اسمك."
+          title={t('bo.set.details')}
+          hint={t('bo.set.detailsHint')}
           action={
             <Button type="button" onClick={saveDetails} disabled={saving === 'details'}>
               <Save className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              {saving === 'details' ? 'بنحفظ…' : 'احفظ البيانات'}
+              {saving === 'details' ? t('bo.set.saving') : t('bo.set.saveDetails')}
             </Button>
           }
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className={LABEL} htmlFor="storeName">
-                اسم المتجر
+                {t('bo.set.storeName')}
               </label>
               <input
                 id="storeName"
@@ -260,7 +265,7 @@ export function SellerSettingsScreen() {
             </div>
             <div className="sm:col-span-2">
               <label className={LABEL} htmlFor="storeDescription">
-                وصف المتجر
+                {t('bo.set.storeDescription')}
               </label>
               <textarea
                 id="storeDescription"
@@ -272,12 +277,12 @@ export function SellerSettingsScreen() {
                 maxLength={1000}
               />
               <p className="mt-1 text-[11.5px] text-muted">
-                {toDigits(details.description.length)} من ١٠٠٠ حرف
+                {t('bo.set.chars', { n: formatCount(details.description.length) })}
               </p>
             </div>
             <div>
               <label className={LABEL} htmlFor="storePhone">
-                رقم المتجر
+                {t('bo.set.storeNumber')}
               </label>
               <input
                 id="storePhone"
@@ -288,26 +293,33 @@ export function SellerSettingsScreen() {
                 placeholder="01xxxxxxxxx"
               />
               <p className="mt-1 text-[11.5px] text-muted">
-                المتجر {store?.status === 'active' ? 'شغال وظاهر للعملاء' : store?.status === 'deactivated' ? 'موقوف ومش ظاهر' : 'لسه محتاج تفعيل'}
+                {t('bo.set.storeState', {
+                  state:
+                    store?.status === 'active'
+                      ? t('bo.set.state.active')
+                      : store?.status === 'deactivated'
+                        ? t('bo.set.state.off')
+                        : t('bo.set.state.pending'),
+                })}
               </p>
             </div>
           </div>
         </Card>
 
         <Card
-          title="الشحن"
-          hint="السعر لكل محافظة بالجنيه، والمدة اللي بتوعد بيها العميل، وشركتك الافتراضية."
+          title={t('bo.set.shipping')}
+          hint={t('bo.set.shippingHint')}
           action={
             <Button type="button" onClick={saveShipping} disabled={saving === 'shipping'}>
               <Save className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              {saving === 'shipping' ? 'بنحفظ…' : 'احفظ الشحن'}
+              {saving === 'shipping' ? t('bo.set.saving') : t('bo.set.saveShipping')}
             </Button>
           }
         >
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className={LABEL} htmlFor="minDays">
-                أقل مدة (أيام)
+                {t('bo.set.minDays')}
               </label>
               <input
                 id="minDays"
@@ -321,7 +333,7 @@ export function SellerSettingsScreen() {
             </div>
             <div>
               <label className={LABEL} htmlFor="maxDays">
-                أطول مدة (أيام)
+                {t('bo.set.maxDays')}
               </label>
               <input
                 id="maxDays"
@@ -335,7 +347,7 @@ export function SellerSettingsScreen() {
             </div>
             <div>
               <label className={LABEL} htmlFor="defaultCompany">
-                شركة الشحن الافتراضية
+                {t('bo.set.defaultCompany')}
               </label>
               <select
                 id="defaultCompany"
@@ -343,7 +355,7 @@ export function SellerSettingsScreen() {
                 value={defaultCompany}
                 onChange={(event) => setDefaultCompany(event.target.value)}
               >
-                <option value="">مفيش افتراضية</option>
+                <option value="">{t('bo.set.noDefault')}</option>
                 {companies
                   .filter((company) => company.name.trim())
                   .map((company) => (
@@ -368,21 +380,21 @@ export function SellerSettingsScreen() {
                     }
                     inputMode="decimal"
                     placeholder="—"
-                    aria-label={`سعر الشحن لمحافظة ${nameOf(row.name)}`}
+                    aria-label={t('bo.set.rateAria', { name: nameOf(row.name) })}
                   />
-                  <span className="text-[12px] text-muted">ج.م</span>
+                  <span className="text-[12px] text-muted">{t('bo.currency')}</span>
                 </span>
               </label>
             ))}
           </div>
           <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-            المحافظة اللي من غير سعر مش بتظهر للعميل في الدفع. لو سبتها فاضية، الطلبات منها مش هتوصلك.
+            {t('bo.set.ratesNote')}
           </p>
         </Card>
 
         <Card
-          title="شركات الشحن"
-          hint="الأسماء اللي بتشحن بيها، ولها رابط تتبع بيتحط فيه رقم الشحنة مكان {tracking}."
+          title={t('bo.set.companies')}
+          hint={t('bo.set.companiesHint', { tracking: '{tracking}' })}
           action={
             <div className="flex gap-2">
               <Button
@@ -391,18 +403,18 @@ export function SellerSettingsScreen() {
                 onClick={() => setCompanies((rows) => [...rows, { name: '', trackingUrlPattern: '' }])}
               >
                 <Plus className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                زوّد شركة
+                {t('bo.set.addCompany')}
               </Button>
               <Button type="button" onClick={saveCompanies} disabled={saving === 'companies'}>
                 <Save className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                {saving === 'companies' ? 'بنحفظ…' : 'احفظ الشركات'}
+                {saving === 'companies' ? t('bo.set.saving') : t('bo.set.saveCompanies')}
               </Button>
             </div>
           }
         >
           {companies.length === 0 ? (
             <p className="text-[13px] text-muted">
-              لسه مفيش شركات. من غيرها بتشحن بأي اسم، بس رابط التتبع مش هيبان للعميل.
+              {t('bo.set.noCompanies')}
             </p>
           ) : (
             <div className="grid gap-2">
@@ -411,8 +423,8 @@ export function SellerSettingsScreen() {
                   <input
                     className={INPUT}
                     value={company.name}
-                    placeholder="اسم الشركة"
-                    aria-label={`اسم الشركة ${index + 1}`}
+                    placeholder={t('bo.set.companyName')}
+                    aria-label={t('bo.set.companyNameAria', { n: index + 1 })}
                     onChange={(event) =>
                       setCompanies((rows) =>
                         rows.map((row, at) =>
@@ -425,7 +437,7 @@ export function SellerSettingsScreen() {
                     className={INPUT}
                     value={company.trackingUrlPattern}
                     placeholder="https://example.com/track/{tracking}"
-                    aria-label={`رابط التتبع ${index + 1}`}
+                    aria-label={t('bo.set.trackingAria', { n: index + 1 })}
                     onChange={(event) =>
                       setCompanies((rows) =>
                         rows.map((row, at) =>
@@ -437,7 +449,7 @@ export function SellerSettingsScreen() {
                   <Button
                     type="button"
                     variant="outline"
-                    aria-label={`شيل الشركة ${index + 1}`}
+                    aria-label={t('bo.set.removeAria', { n: index + 1 })}
                     onClick={() => setCompanies((rows) => rows.filter((row, at) => at !== index))}
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -449,29 +461,29 @@ export function SellerSettingsScreen() {
         </Card>
 
         <Card
-          title="حساب التحصيل"
-          hint="الفلوس بتتحول على الحساب ده. تقدر تغيّره من هنا في أي وقت، والرقم الجديد هو اللي يتحوّل عليه من الطلب اللي بعده."
+          title={t('bo.set.payout')}
+          hint={t('bo.set.payoutHint')}
           action={
             <Button type="button" size="sm" onClick={savePayout} disabled={saving === 'payout'}>
               <Save className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              {saving === 'payout' ? 'بنحفظ…' : 'احفظ الحساب'}
+              {saving === 'payout' ? t('bo.set.saving') : t('bo.set.savePayout')}
             </Button>
           }
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1.5">
-              <span className="text-[11.5px] text-muted">نوع الحساب</span>
+              <span className="text-[11.5px] text-muted">{t('bo.set.accountType')}</span>
               <select
                 className={INPUT}
                 value={payout.type}
                 onChange={(event) => setPayout((row) => ({ ...row, type: event.target.value }))}
               >
-                <option value="wallet">محفظة إلكترونية</option>
-                <option value="bank">حساب بنكي</option>
+                <option value="wallet">{t('bo.set.wallet')}</option>
+                <option value="bank">{t('bo.set.bank')}</option>
               </select>
             </label>
             <label className="grid gap-1.5">
-              <span className="text-[11.5px] text-muted">اسم صاحب الحساب</span>
+              <span className="text-[11.5px] text-muted">{t('bo.set.holder')}</span>
               <input
                 className={INPUT}
                 value={payout.accountName}
@@ -481,19 +493,23 @@ export function SellerSettingsScreen() {
               />
             </label>
             <label className="grid gap-1.5 sm:col-span-2">
-              <span className="text-[11.5px] text-muted">رقم الحساب</span>
+              <span className="text-[11.5px] text-muted">{t('bo.set.accountNumber')}</span>
               <input
                 className={`${INPUT} font-latin`}
                 value={payout.accountNumber}
-                placeholder={application?.payoutMethod?.accountNumberMasked || 'رقم المحفظة أو الآيبان'}
+                placeholder={
+                  application?.payoutMethod?.accountNumberMasked || t('bo.set.accountPlaceholder')
+                }
                 onChange={(event) =>
                   setPayout((row) => ({ ...row, accountNumber: event.target.value }))
                 }
               />
               <span className="text-[11.5px] text-muted">
                 {application?.payoutMethod?.accountNumberMasked
-                  ? `المسجل حالياً ${application.payoutMethod.accountNumberMasked}. سيب الخانة فاضية لو مش عايز تغيّره.`
-                  : 'لسه مفيش رقم مسجل.'}
+                  ? t('bo.set.currentNumber', {
+                      masked: application.payoutMethod.accountNumberMasked,
+                    })
+                  : t('bo.set.noNumber')}
               </span>
             </label>
           </div>
