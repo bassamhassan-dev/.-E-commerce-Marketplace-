@@ -13,6 +13,10 @@ export function createSellerOrderController(service) {
       const { sellerOrders, meta } = await service.listForStore({
         store: req.store,
         status: req.query.status,
+        paymentStatus: req.query.paymentStatus,
+        q: req.query.q,
+        from: req.query.from,
+        to: req.query.to,
         page: req.query.page,
         limit: req.query.limit,
       });

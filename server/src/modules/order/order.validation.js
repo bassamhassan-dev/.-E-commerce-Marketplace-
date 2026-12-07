@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { GOVERNORATE_SLUGS } from '../../shared/geo/governorates.js';
 import { inlineAddress, phone } from '../address/address.validation.js';
-import { SELLER_ORDER_STATUS_VALUES } from './order.states.js';
+import { PAYMENT_STATUS_VALUES, SELLER_ORDER_STATUS_VALUES } from './order.states.js';
 import { TRACKING_STATUS_VALUES } from './tracking.states.js';
 
 const objectId = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id');
@@ -44,10 +44,22 @@ export const cancelOrderSchema = z.object({
 });
 
 export const listSellerOrdersSchema = z.object({
-  query: z.object({
-    status: z.enum(SELLER_ORDER_STATUS_VALUES).optional(),
-    ...pagination,
-  }),
+  query: z
+    .object({
+      status: z.enum(SELLER_ORDER_STATUS_VALUES).optional(),
+      paymentStatus: z.enum(PAYMENT_STATUS_VALUES).optional(),
+      // Free text over the order number, the buyer's name, and the number the
+      // courier calls: the three things a seller has when a customer phones.
+      q: z.string().trim().max(80).optional(),
+      // A day, not an instant: `to` includes the whole day. Dates are read as
+      // UTC, which is how they are stored.
+      from: z.coerce.date().optional(),
+      to: z.coerce.date().optional(),
+      ...pagination,
+    })
+    .refine((query) => !query.from || !query.to || query.from <= query.to, {
+      message: 'The from date must be on or before the to date',
+    }),
 });
 
 /** One endpoint for every transition: the state machine decides if it is allowed. */
