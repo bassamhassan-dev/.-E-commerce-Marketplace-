@@ -2,6 +2,8 @@ import { createAddressService } from './modules/address/address.service.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createCartService } from './modules/cart/cart.service.js';
 import { createCategoryService } from './modules/category/category.service.js';
+import { createDashboardAdminService } from './modules/dashboard/dashboard.admin.service.js';
+import { createDashboardSellerService } from './modules/dashboard/dashboard.seller.service.js';
 import { createInventoryService } from './modules/inventory/inventory.service.js';
 import { createLedgerService } from './modules/ledger/ledger.service.js';
 import { createMerchService } from './modules/merch/merch.service.js';
@@ -23,10 +25,11 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
   const inventory = createInventoryService();
   const imageStorage = createImageStorage({ config, logger });
   const ledger = createLedgerService({ defaultRateBps: config.commission.defaultRateBps });
+  const seller = createSellerService({ logger, payoutEncryption, ledger });
 
   return {
     auth: createAuthService({ config, logger, mailer, googleVerifier }),
-    seller: createSellerService({ logger, payoutEncryption, ledger }),
+    seller,
     category: createCategoryService({
       logger,
       productsInCategory: (categoryId) => Product.exists({ category: categoryId }),
@@ -39,5 +42,9 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     search: createSearchService(),
     merch: createMerchService({ logger, imageStorage }),
     ledger,
+    // The dashboards read across every module, so they are wired here with the
+    // services they ask rather than reaching for models on their own.
+    dashboardAdmin: createDashboardAdminService({ ledger }),
+    dashboardSeller: createDashboardSellerService({ seller }),
   };
 }
