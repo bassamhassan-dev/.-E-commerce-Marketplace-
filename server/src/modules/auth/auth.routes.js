@@ -7,6 +7,7 @@ import {
   changePasswordSchema,
   verifyEmailSchema,
   forgotPasswordSchema,
+  googleSignInSchema,
   loginSchema,
   registerSchema,
   resetPasswordSchema,
@@ -18,6 +19,7 @@ export function createAuthRouter({ service, rateLimiters }) {
 
   router.post('/register', rateLimiters.auth, validate(registerSchema), controller.register);
   router.post('/login', rateLimiters.auth, validate(loginSchema), controller.login);
+  router.post('/google', rateLimiters.auth, validate(googleSignInSchema), controller.google);
   router.post('/refresh', rateLimiters.refresh, controller.refresh);
   router.post('/logout', controller.logout);
   router.post(

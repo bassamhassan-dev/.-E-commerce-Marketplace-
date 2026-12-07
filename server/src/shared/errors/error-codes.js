@@ -28,6 +28,26 @@ export const ERROR_DEFINITIONS = Object.freeze({
     message: 'Confirm your email address first',
   },
   EMAIL_ALREADY_VERIFIED: { status: 409, message: 'This email address is already confirmed' },
+  GOOGLE_TOKEN_INVALID: {
+    status: 401,
+    message: 'This Google sign-in token is not valid',
+  },
+  GOOGLE_EMAIL_NOT_VERIFIED: {
+    status: 401,
+    message: 'Google has not confirmed this email address',
+  },
+  GOOGLE_ACCOUNT_TAKEN: {
+    status: 409,
+    message: 'This email is already linked to a different Google account',
+  },
+  GOOGLE_SIGN_IN_DISABLED: {
+    status: 503,
+    message: 'Google sign-in is not configured on this server',
+  },
+  PASSWORD_NOT_SET: {
+    status: 409,
+    message: 'This account signs in with Google; set a password from the reset link first',
+  },
   EMAIL_VERIFICATION_INVALID: {
     status: 400,
     message: 'This confirmation link is invalid or has expired',

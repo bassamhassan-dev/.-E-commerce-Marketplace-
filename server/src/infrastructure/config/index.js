@@ -52,6 +52,12 @@ const envSchema = z.object({
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(30),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
 
+  // Google sign-in stays off until a client id exists: without it the API behaves
+  // exactly as before. The secret is kept for the flows that need it later and
+  // never reaches a browser.
+  GOOGLE_CLIENT_ID: optionalString,
+  GOOGLE_CLIENT_SECRET: optionalString,
+
   // Required on purpose: without a key the payout account number would have to
   // be stored as plain text, so the server refuses to start instead.
   PAYOUT_ENCRYPTION_KEY: z
@@ -134,6 +140,12 @@ function toConfig(values) {
         secure: values.COOKIE_SECURE ?? isProduction,
         domain: values.COOKIE_DOMAIN,
       },
+    },
+
+    google: {
+      clientId: values.GOOGLE_CLIENT_ID ?? null,
+      clientSecret: values.GOOGLE_CLIENT_SECRET ?? null,
+      enabled: Boolean(values.GOOGLE_CLIENT_ID),
     },
 
     payout: {
