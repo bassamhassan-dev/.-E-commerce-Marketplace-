@@ -16,6 +16,7 @@ const OTHER_ID = '64b7f3f0a1b2c3d4e5f60719';
 const stores = {
   mine: { id: 'mine', owner: OWNER_ID },
   theirs: { id: 'theirs', owner: { _id: OTHER_ID } },
+  published: { id: 'published', owner: OTHER_ID },
 };
 
 function ownershipRouter() {
@@ -32,12 +33,14 @@ function ownershipRouter() {
     (req, res) => sendSuccess(res, { id: req.resource.id }),
   );
 
+  // A public resource: its existence is already visible in the catalog, so the
+  // route opts out of hiding it and answers 403 instead of 404.
   router.get(
-    '/admin-stores/:id',
+    '/catalog/:id',
     requireOwnership({
       load: (req) => stores[req.params.id] ?? null,
-      resourceName: 'Store',
-      allowAdmin: true,
+      resourceName: 'Product',
+      revealExistence: true,
     }),
     (req, res) => sendSuccess(res, { id: req.resource.id }),
   );
@@ -70,22 +73,26 @@ describe('assertOwnership', () => {
     expect(assertOwnership({ user: { id: OWNER_ID }, resource: store })).toBe(store);
   });
 
-  it('throws NOT_RESOURCE_OWNER for anyone else', () => {
+  it('hides a resource that belongs to someone else behind NOT_FOUND', () => {
     expect(() =>
       assertOwnership({ user: { id: OTHER_ID }, resource: { owner: OWNER_ID } }),
+    ).toThrowError(expect.objectContaining({ code: 'NOT_FOUND', status: 404 }));
+  });
+
+  it('reveals it with NOT_RESOURCE_OWNER only when the route opts out', () => {
+    expect(() =>
+      assertOwnership({
+        user: { id: OTHER_ID },
+        resource: { owner: OWNER_ID },
+        revealExistence: true,
+      }),
     ).toThrowError(expect.objectContaining({ code: 'NOT_RESOURCE_OWNER', status: 403 }));
   });
 
-  it('lets an admin through only when allowAdmin is set', () => {
-    const store = { owner: OWNER_ID };
-
+  it('gives an admin the same NOT_FOUND: there is no bypass at this level', () => {
     expect(() =>
-      assertOwnership({ user: { id: OTHER_ID, role: 'admin' }, resource: store }),
-    ).toThrowError(expect.objectContaining({ code: 'NOT_RESOURCE_OWNER' }));
-
-    expect(
-      assertOwnership({ user: { id: OTHER_ID, role: 'admin' }, resource: store, allowAdmin: true }),
-    ).toBe(store);
+      assertOwnership({ user: { id: OTHER_ID, role: 'admin' }, resource: { owner: OWNER_ID } }),
+    ).toThrowError(expect.objectContaining({ code: 'NOT_FOUND' }));
   });
 });
 
@@ -101,39 +108,44 @@ describe('requireOwnership middleware', () => {
     expect(response.body.data).toEqual({ id: 'mine' });
   });
 
-  it('blocks another seller with NOT_RESOURCE_OWNER', async () => {
-    const response = await request(app)
+  it('hides another seller resource: 404, same as a resource that does not exist', async () => {
+    const other = await request(app)
       .get('/test/stores/theirs')
-      .set('x-test-user', OWNER_ID)
-      .expect(403);
-
-    expect(response.body.error.code).toBe('NOT_RESOURCE_OWNER');
-  });
-
-  it('returns NOT_FOUND when the resource does not exist', async () => {
-    const response = await request(app)
-      .get('/test/stores/missing')
       .set('x-test-user', OWNER_ID)
       .expect(404);
 
-    expect(response.body.error.code).toBe('NOT_FOUND');
+    const missing = await request(app)
+      .get('/test/stores/does-not-exist')
+      .set('x-test-user', OWNER_ID)
+      .expect(404);
+
+    expect(other.body.error).toEqual(missing.body.error);
   });
 
-  it('blocks an admin on a route that does not allow admins', async () => {
+  it('answers 403 on a route that opts out of hiding existence', async () => {
     const response = await request(app)
-      .get('/test/stores/theirs')
-      .set('x-test-user', 'someone-else')
-      .set('x-test-role', 'admin')
+      .get('/test/catalog/published')
+      .set('x-test-user', OWNER_ID)
       .expect(403);
 
     expect(response.body.error.code).toBe('NOT_RESOURCE_OWNER');
   });
 
-  it('lets an admin through where the route allows it', async () => {
+  it('refuses to build an admin bypass that cannot be audited', () => {
+    expect(() =>
+      requireOwnership({
+        load: () => null,
+        resourceName: 'Store',
+        allowAdmin: true,
+      }),
+    ).toThrowError(/audit/i);
+  });
+
+  it('treats an admin without an opted-in route like anyone else', async () => {
     await request(app)
-      .get('/test/admin-stores/theirs')
+      .get('/test/stores/theirs')
       .set('x-test-user', 'someone-else')
       .set('x-test-role', 'admin')
-      .expect(200);
+      .expect(404);
   });
 });

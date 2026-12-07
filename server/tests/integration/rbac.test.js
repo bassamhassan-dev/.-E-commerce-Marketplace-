@@ -173,13 +173,13 @@ describe('role plus ownership', () => {
     expect(response.body.data.id).toBe('first');
   });
 
-  it('blocks a seller from another seller store even with the right role', async () => {
+  it('hides another seller store from a seller who has the right role', async () => {
     const response = await request(app)
       .get('/test/rbac/stores/second')
       .set(authHeader(accounts.seller.accessToken))
-      .expect(403);
+      .expect(404);
 
-    expect(response.body.error.code).toBe('NOT_RESOURCE_OWNER');
+    expect(response.body.error.code).toBe('NOT_FOUND');
   });
 
   it('blocks an admin on a seller-only route', async () => {
