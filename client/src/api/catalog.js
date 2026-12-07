@@ -127,8 +127,13 @@ function toCard(product, categories) {
   return {
     id: product.id,
     slug: product.slug || product.id,
+    /* The pair travels with the flat title: a screen that shows a name reads it
+       through nameOf, and the flat string stays for what needs one string (a
+       search match, a document title). */
+    name: product.name || null,
     title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
     cat: root ? canonicalSlug(root.slug) : 'all',
+    catName: category ? category.name : null,
     catLabel: category ? category.name.ar : (product.store && product.store.name) || 'متجر',
     store: product.store ? product.store.name : null,
     img:
@@ -158,6 +163,10 @@ function shelfProductToCard(product) {
   return {
     id: product.id,
     slug: product.slug || product.id,
+    /* The pair travels with the flat title: a screen that shows a name reads it
+       through nameOf, and the flat string stays for what needs one string (a
+       search match, a document title). */
+    name: product.name || null,
     title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
     cat: 'all',
     catLabel: (product.store && product.store.name) || 'متجر',
@@ -454,8 +463,13 @@ function toDetail(product, categories) {
   return {
     id: product.id,
     slug: product.slug || product.id,
+    /* The pair travels with the flat title: a screen that shows a name reads it
+       through nameOf, and the flat string stays for what needs one string (a
+       search match, a document title). */
+    name: product.name || null,
     title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
     cat: root ? canonicalSlug(root.slug) : 'all',
+    catName: category ? category.name : null,
     catLabel: category ? category.name.ar : (product.store && product.store.name) || 'متجر',
     store: product.store ? product.store.name : null,
     storeSlug: product.store ? product.store.slug : null,

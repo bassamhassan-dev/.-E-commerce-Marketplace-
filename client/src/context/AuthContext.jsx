@@ -2,7 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo } from 'reac
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ApiError, request, setAccessToken } from '../lib/api';
-import { clearStoredSession, mayHaveSession, readStoredSession, storeSession } from '../lib/session';
+import {
+  clearStoredSession,
+  hasProbed,
+  markProbed,
+  mayHaveSession,
+  readStoredSession,
+  storeSession,
+} from '../lib/session';
 import { SITE_SETTINGS_KEY } from '../lib/site-settings';
 
 const AuthContext = createContext(null);
@@ -61,8 +68,17 @@ async function readSession() {
   // session and no marker that one ever existed. Asking anyway is what put a
   // 401 in the console of every anonymous page load.
   if (!session) {
-    if (!stored && !mayHaveSession()) return null;
-    session = await request('/api/v1/auth/refresh', { method: 'POST', auth: false });
+    if (!stored && !mayHaveSession() && hasProbed()) return null;
+
+    markProbed();
+    try {
+      session = await request('/api/v1/auth/refresh', { method: 'POST', auth: false });
+    } catch (error) {
+      /* No cookie, or one the API will not renew: an anonymous visitor, not a
+         broken page. */
+      if (!(error instanceof ApiError) || error.status !== 401) throw error;
+      return null;
+    }
   }
 
   setAccessToken(session.accessToken);

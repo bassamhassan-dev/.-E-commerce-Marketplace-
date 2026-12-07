@@ -63,7 +63,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
 
   function addToCart() {
     add(product, 1);
-    show(t('card.addedToCart', { title: nameOf(product.title) }));
+    show(t('card.addedToCart', { title: nameOf(product.name) || product.title }));
   }
 
   return (
@@ -80,7 +80,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
       <div className="relative aspect-square overflow-hidden bg-surface2">
         <img
           src={imageUrl(product.img, 'card')}
-          alt={product.title}
+          alt={nameOf(product.name) || product.title}
           width={820}
           height={820}
           loading="lazy"
@@ -134,7 +134,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
           <button
             type="button"
             onClick={addToCart}
-            aria-label={t('card.addToCartLabel', { title: nameOf(product.title) })}
+            aria-label={t('card.addToCartLabel', { title: nameOf(product.name) || product.title })}
             className="absolute bottom-2 end-2 z-10 grid h-[34px] w-[34px] translate-y-1.5 scale-90 place-items-center rounded-full bg-gold text-ink opacity-0 shadow-gold transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold-strong group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100"
           >
             <Plus className="h-[17px] w-[17px]" strokeWidth={2.2} aria-hidden="true" />
@@ -168,7 +168,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
           )}
         >
           <a href={href} onClick={open}>
-            {product.title}
+            {nameOf(product.name) || product.title}
           </a>
         </h3>
 

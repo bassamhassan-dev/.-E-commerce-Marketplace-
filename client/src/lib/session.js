@@ -29,6 +29,34 @@ export function mayHaveSession() {
   }
 }
 
+/**
+ * Whether this tab has already asked the API who it is.
+ *
+ * The marker above is written by a sign-in in this browser, but it is not the
+ * only way to have a session: the refresh token is an httpOnly cookie, so a
+ * browser can hold a good session with nothing in localStorage (storage cleared,
+ * a sign-in from another tab, a privacy setting that wipes it). Asking once per
+ * tab costs one 401 for a visitor who never signed in; asking on every load is
+ * what the marker was there to avoid.
+ */
+const PROBE_KEY = 'dokkan-probed-v1';
+
+export function hasProbed() {
+  try {
+    return window.sessionStorage.getItem(PROBE_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function markProbed() {
+  try {
+    window.sessionStorage.setItem(PROBE_KEY, '1');
+  } catch {
+    /* storage can be blocked; asking again is only a wasted request */
+  }
+}
+
 function markSeen() {
   try {
     window.localStorage.setItem(SEEN_KEY, '1');

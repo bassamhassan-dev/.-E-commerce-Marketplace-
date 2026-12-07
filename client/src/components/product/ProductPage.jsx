@@ -119,7 +119,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
 
   useEffect(() => {
     document.title = product
-      ? product.title + ' — ' + BRAND.name
+      ? (nameOf(product.name) || product.title) + ' — ' + BRAND.name
       : BRAND.name + ' — ' + t('app.title');
   }, [product, t]);
 
@@ -173,7 +173,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
     }
 
     add({ productId: product.id, variantId: selected.id, quantity: qty }).then((added) => {
-      if (added) show(t('product.added', { name: nameOf(product.title) }));
+      if (added) show(t('product.added', { name: nameOf(product.name) || product.title }));
     });
   }
 
@@ -234,10 +234,10 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             onClick={() => onPickCategory(product.cat)}
             className="hover:text-link-text"
           >
-            {product.catLabel}
+            {nameOf(product.catName) || product.catLabel}
           </button>
           <span aria-hidden="true">/</span>
-          <span className="clamp-1 max-w-[46ch] text-body">{product.title}</span>
+          <span className="clamp-1 max-w-[46ch] text-body">{nameOf(product.name) || product.title}</span>
         </div>
       </div>
 
@@ -249,7 +249,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               <img
                 key={images[activeImage]}
                 src={imageUrl(images[activeImage], 'hero')}
-                alt={product.title}
+                alt={nameOf(product.name) || product.title}
                 width={820}
                 height={820}
                 className="h-full w-full object-cover"
@@ -294,12 +294,12 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               onClick={() => onPickCategory(product.cat)}
               className="rounded-pill bg-link-tint px-2.5 py-0.5 font-head text-[11.5px] font-extrabold text-link-deep transition-transform duration-200 hover:-translate-y-px"
             >
-              {product.catLabel}
+              {nameOf(product.catName) || product.catLabel}
             </button>
           </div>
 
           <h1 className="text-[28px] font-extrabold leading-[1.35] max-[900px]:text-[23px] max-[560px]:text-[21px]">
-            {product.title}
+            {nameOf(product.name) || product.title}
           </h1>
 
           {product.rating ? (
