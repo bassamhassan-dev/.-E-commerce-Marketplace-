@@ -281,6 +281,7 @@ export function ProductsScreen() {
                 {products.map((product) => {
                   const meta = STATUS[product.status] ?? STATUS.draft;
                   const stock = stockOf(product);
+                  const empty = stock === 0;
                   const low = stock <= LOW;
 
                   return (
@@ -310,7 +311,9 @@ export function ProductsScreen() {
 
                         <button
                           type="button"
-                          onClick={() => setOpenId((current) => (current === product.id ? null : product.id))}
+                          onClick={() =>
+                            setOpenId((current) => (current === product.id ? null : product.id))
+                          }
                           aria-expanded={openId === product.id}
                           className="shrink-0 text-end max-[560px]:order-last max-[560px]:basis-full max-[560px]:text-start"
                         >
@@ -323,7 +326,11 @@ export function ProductsScreen() {
                             {toArabicDigits(stock)} في المخزن
                           </p>
                           <p className="mt-0.5 hidden text-[10.5px] text-muted min-[720px]:block">
-                            {low ? 'قرب يخلص · عدّل المخزون' : 'متاح للبيع · عدّل المخزون'}
+                            {empty
+                              ? 'خلص من المخزن · عدّل المخزون'
+                              : low
+                                ? 'قرب يخلص · عدّل المخزون'
+                                : 'متاح للبيع · عدّل المخزون'}
                           </p>
                         </button>
 

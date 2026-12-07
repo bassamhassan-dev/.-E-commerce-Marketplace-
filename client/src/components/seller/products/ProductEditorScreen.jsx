@@ -58,10 +58,11 @@ function NewProduct({ categories }) {
   return (
     <SellerLayout
       current="products"
+      narrow
       title="منتج جديد"
       subtitle="الاسم والفئة الأول، وبعدها الصور والخيارات والنشر."
     >
-      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-3">
+      <div className="flex w-full flex-col gap-3">
         <button
           type="button"
           onClick={() => navigate('/seller/products')}
