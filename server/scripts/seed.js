@@ -18,7 +18,7 @@ import { createFieldEncryptor } from '../src/shared/crypto/field-encryption.js';
 import { GOVERNORATE_SLUGS } from '../src/shared/geo/governorates.js';
 import { hashPassword } from '../src/shared/utils/password.js';
 
-import { CATEGORIES, PHOTOS, PRODUCTS, STORES } from './seed-data.js';
+import { CATEGORIES, PRODUCTS, STORES } from './seed-data.js';
 
 /**
  * A demo dataset, so a fresh clone shows a storefront on the first run: one
@@ -392,10 +392,14 @@ async function seed() {
       photo,
     ] of PRODUCTS) {
       const shop = shops.get(shopForRoot.get(rootOf.get(category)));
-      const photos = PHOTOS[category] || [];
+
+      // The photo is the row's own URL, and the row was written from the photo:
+      // what is in the picture decides the name, not the other way round.
+      const imageUrl = photo;
+      const isPhoto = typeof imageUrl === 'string' && /^(https:\/\/|\/img\/)/.test(imageUrl);
 
       if (!shop) throw new Error(`No demo shop sells "${category}"`);
-      if (!photos[photo]) throw new Error(`No photo ${photo} for "${category}"`);
+      if (!isPhoto) throw new Error(`No photo for "${category}" / ${slug}`);
 
       const product = await Product.create({
         store: shop.store._id,
@@ -403,7 +407,7 @@ async function seed() {
         name: { ar, en },
         slug,
         description: { ar: description },
-        images: [{ publicId: `seed/${slug}`, url: photos[photo], alt: ar }],
+        images: [{ publicId: `seed/${slug}`, url: imageUrl, alt: ar }],
         variants: [
           {
             sku,
