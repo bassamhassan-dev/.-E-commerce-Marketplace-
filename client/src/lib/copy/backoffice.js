@@ -656,4 +656,35 @@ export const backoffice = {
   'bo.pub.unpublish': { ar: 'شيله من المتجر', en: 'Take it off the shop' },
   'bo.pub.publish': { ar: 'انشر المنتج', en: 'Publish the product' },
   'bo.pub.missing': { ar: 'كمّل {count} عشان تقدر تنشر.', en: 'Complete {count} to publish.' },
+
+  'bo.ed.newProduct': { ar: 'منتج جديد', en: 'New product' },
+  'bo.ed.newSubtitle': {
+    ar: 'الاسم والفئة الأول، وبعدها الصور والخيارات والنشر.',
+    en: 'The name and the category first, then the photos, the options and publishing.',
+  },
+  'bo.ed.allProducts': { ar: 'كل المنتجات', en: 'All products' },
+  'bo.ed.canEditLater': {
+    ar: 'تقدر تعدّل أي حاجة منها بعدين من صفحة المنتج.',
+    en: 'You can edit any of it later from the product page.',
+  },
+  'bo.ed.firstCode': { ar: 'كود أول خيار (اختياري)', en: 'First option code (optional)' },
+  'bo.ed.priceEgp': { ar: 'السعر بالجنيه', en: 'Price in pounds' },
+  'bo.ed.stockLabel': { ar: 'المخزون', en: 'Stock' },
+  'bo.ed.draftNote': {
+    ar: 'لو سبت الكود فاضي، المنتج هيتعمل كمسودة، وتقدر تزوّد الخيارات من صفحته.',
+    en: 'Leave the code empty and the product is created as a draft, and you can add options from its page.',
+  },
+  'bo.ed.creating': { ar: 'بنعمل المنتج…', en: 'Creating the product…' },
+  'bo.ed.create': { ar: 'اعمل المنتج', en: 'Create the product' },
+  'bo.ed.cancel': { ar: 'إلغاء', en: 'Cancel' },
+  'bo.ed.productTitle': { ar: 'المنتج', en: 'The product' },
+  'bo.ed.productSubtitle': {
+    ar: 'بيانات المنتج وصوره وخياراته، والنشر من هنا.',
+    en: "The product's details, photos and options, with publishing from here.",
+  },
+  'bo.ed.loadFailed': { ar: 'مش عارفين نجيب المنتج دلوقتي', en: 'We cannot load the product right now' },
+  'bo.ed.loadFailedHint': {
+    ar: 'جرّب ترجع للمنتجات وتفتحه تاني.',
+    en: 'Go back to the products and open it again.',
+  },
 };
