@@ -880,3 +880,38 @@ html[data-theme='light'] .front-board-text {
     0 0 0 1px rgba(15, 30, 27, 0.12),
     0 26px 60px rgba(0, 0, 0, 0.55);
 }
+
+/* Desktop: the whole section fits the screen. The door keeps its proportions
+   and takes whatever height the viewport leaves, and the composition spreads
+   across the width instead of sitting as a portrait block in a wide field. */
+@media (min-width: 901px) {
+  .front {
+    --front-fit: calc(100vh - 142px);
+    --front-fit: calc(100svh - 142px);
+    height: var(--front-fit);
+    min-height: 600px;
+  }
+
+  .front-shell {
+    height: 100%;
+    max-width: 1440px;
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+
+  .front-stage {
+    height: 100%;
+    max-width: 520px;
+  }
+
+  .front-casing {
+    height: calc(var(--front-fit) - 136px);
+    width: auto;
+    aspect-ratio: 400 / 780;
+  }
+
+  .front-arch {
+    max-height: calc(100% - 56px);
+    max-width: 420px;
+  }
+}
