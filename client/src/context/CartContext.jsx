@@ -77,8 +77,6 @@ export function CartProvider({ children }) {
     staleTime: 0,
   });
 
-  // console.error('CART-STATE', JSON.stringify({ signedIn: isSignedIn, fetching: isFetching, items: cart.items.length, path: window.location.pathname }));
-
   const [busyId, setBusyId] = useState(null);
   const [adding, setAdding] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
