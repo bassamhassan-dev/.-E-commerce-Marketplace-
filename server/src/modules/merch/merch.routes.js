@@ -22,6 +22,8 @@ export function createMerchPublicRouter({ service }) {
   router.get('/', controller.sections);
   // الشباك: not a shelf, so it is its own read rather than a row in the list.
   router.get('/window', controller.window);
+  // The strip: the newest products and the real counts, counted per request.
+  router.get('/strip', controller.strip);
 
   return router;
 }

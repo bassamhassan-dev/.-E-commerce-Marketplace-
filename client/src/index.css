@@ -411,6 +411,31 @@
   }
 }
 
+/* --- الشريط: the sign under the header ---------------------------------
+   It moves because the sign is longer than the screen, and it stops the moment
+   a pointer is over it. Under prefers-reduced-motion it never moves: the same
+   items sit still and the band keeps its height, so nothing shifts. */
+.ticker-track {
+  animation: ticker-pass 46s linear infinite;
+}
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes ticker-pass {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none !important;
+    transform: none;
+  }
+}
+
 /* --- helpers --- */
 .no-scrollbar {
   scrollbar-width: none;

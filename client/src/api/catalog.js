@@ -157,6 +157,31 @@ function shelfProductToCard(product) {
  * An empty or unreachable answer returns null, so the caller keeps its fallback
  * and the section is never a hole in the page.
  */
+/**
+ * الشريط: the newest products and the real counts behind the store.
+ *
+ * Nothing here is an event. The numbers are counted by the server when the page
+ * asks, so the strip can only say what the catalogue currently says.
+ */
+export async function loadStrip() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const row = await getJSON('/api/v1/merch/strip', controller.signal);
+    if (!row) return null;
+
+    return {
+      products: (row.products || []).filter((product) => product.name),
+      counts: row.counts || null,
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function loadPromos(placement = 'rail') {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
