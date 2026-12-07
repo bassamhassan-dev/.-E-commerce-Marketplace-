@@ -139,13 +139,16 @@ export function OrdersScreen() {
                       <button
                         type="button"
                         onClick={() => navigate(`/seller/orders/${order.id}`)}
-                        className="flex w-full items-center gap-3 py-3 text-start transition-colors hover:bg-surface2"
+                        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 py-3 text-start transition-colors hover:bg-surface2"
                       >
-                        <div className="min-w-0 flex-1">
+                        {/* On a phone the status and the total drop to their own
+                            line, so the customer, the pieces and the time stay
+                            readable instead of being squeezed to four words. */}
+                        <div className="min-w-0 flex-1 basis-[55%]">
                           <p className="font-head text-[12.5px] font-extrabold text-body" dir="ltr">
                             {order.order?.number ?? order.number}
                           </p>
-                          <p className="mt-0.5 truncate text-[11px] text-muted">
+                          <p className="mt-0.5 text-[11px] leading-snug text-muted">
                             {nameOf(order.shippingAddress?.recipientName) || t('bo.dash.customer')} —{' '}
                             {t('bo.dash.pieces', { count: order.itemCount })} —{' '}
                             {timeAgo(order.createdAt)}
@@ -153,17 +156,17 @@ export function OrdersScreen() {
                         </div>
                         <span
                           className={cn(
-                            'shrink-0 rounded-pill border px-2 py-0.5 font-head text-[10.5px] font-extrabold',
+                            'shrink-0 rounded-pill border px-2 py-0.5 font-head text-[10.5px] font-extrabold max-[560px]:order-3',
                             CHIP[meta.tone] ?? CHIP.muted,
                           )}
                         >
                           {meta.label}
                         </span>
-                        <span className="shrink-0 font-head text-[12.5px] font-extrabold text-body">
+                        <span className="shrink-0 font-head text-[12.5px] font-extrabold text-body max-[560px]:order-4">
                           {formatMoney(order.total, { compact: true })}
                         </span>
                         <ChevronLeft
-                          className="h-4 w-4 shrink-0 text-muted"
+                          className="h-4 w-4 shrink-0 text-muted max-[560px]:order-2"
                           strokeWidth={2}
                           aria-hidden="true"
                         />
