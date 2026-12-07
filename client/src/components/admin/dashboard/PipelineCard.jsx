@@ -74,10 +74,10 @@ export function PipelineCard({ pipeline, live, stalePending }) {
                     </p>
                   </div>
                   <div className="mt-1 flex items-center gap-2">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-pill bg-surface2">
+                    <span className="flex h-1.5 flex-1 overflow-hidden rounded-pill bg-surface2">
                       <span
                         className={cn(
-                          'block h-full rounded-pill',
+                          'h-full rounded-pill',
                           row.count > 0 ? 'bg-gold' : 'bg-transparent',
                         )}
                         style={{ width: `${share}%` }}

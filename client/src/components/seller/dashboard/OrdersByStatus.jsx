@@ -65,10 +65,10 @@ export function OrdersByStatus({ overview }) {
                         {formatCount(row.count)}
                       </p>
                     </div>
-                    <span className="mt-1 block h-1.5 overflow-hidden rounded-pill bg-line/70">
+                    <span className="mt-1 flex h-1.5 overflow-hidden rounded-pill bg-line/70">
                       <span
                         className={cn(
-                          'block h-full rounded-pill',
+                          'h-full rounded-pill',
                           row.count > 0 ? 'bg-gold' : 'bg-transparent',
                         )}
                         style={{ width: `${share}%` }}
