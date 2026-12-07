@@ -10,6 +10,7 @@ import { HeroSlider } from './components/home/HeroSlider';
 import { ProductGrid } from './components/home/ProductGrid';
 import { PromoSlider } from './components/home/PromoSlider';
 import { SectionRow } from './components/home/SectionRow';
+import { StoreCards } from './components/home/StoreCards';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
 import { Header } from './components/layout/Header';
@@ -301,6 +302,21 @@ export default function App() {
                 title={section.title}
                 categories={section.categories}
                 onPick={pickCategory}
+                onSeeAll={() => seeAll(null)}
+              />
+            ) : section.kind === 'stores' ? (
+              <StoreCards
+                key={section.id}
+                title={section.title}
+                stores={section.stores}
+                onPick={(next) => {
+                  setStoreFilter(next);
+                  setCategory('all');
+                  setSort(null);
+                  setPage(1);
+                  const grid = document.getElementById('grid');
+                  if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
                 onSeeAll={() => seeAll(null)}
               />
             ) : section.kind === 'products' ? (

@@ -155,6 +155,14 @@ export async function loadSections() {
         kind: section.kind || 'products',
         title: (section.title && (section.title.ar || section.title.en)) || 'مختارات',
         products: (section.products || []).map(shelfProductToCard),
+        stores: (section.stores || []).map((card) => ({
+          slug: card.slug,
+          name: card.name,
+          productCount: card.productCount,
+          priceFrom: card.priceFrom,
+          priceTo: card.priceTo,
+          image: card.image,
+        })),
         categories: (section.categories || []).map((tile) => ({
           slug: tile.slug,
           name: tile.name,
@@ -162,11 +170,12 @@ export async function loadSections() {
           productCount: tile.productCount,
         })),
       }))
-      .filter((section) =>
-        section.kind === 'categories'
-          ? section.categories.length > 1
-          : section.products.length > 1,
-      );
+      .filter((section) => {
+        if (section.kind === 'categories') return section.categories.length > 1;
+        if (section.kind === 'stores') return section.stores.length > 1;
+
+        return section.products.length > 1;
+      });
   } catch {
     // A shelf is decoration on top of the catalogue: if it does not load, the
     // grid below is still the page.

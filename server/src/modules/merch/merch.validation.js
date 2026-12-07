@@ -114,6 +114,7 @@ const dealBlockBody = {
   kind: z.enum(['products', 'categories', 'stores']).optional(),
   source: z.enum(['query', 'curated']),
   categorySlugs: z.array(z.string().trim().min(1).max(60)).max(MAX_PRODUCTS_PER_BLOCK).optional(),
+  storeSlugs: z.array(z.string().trim().min(1).max(60)).max(MAX_PRODUCTS_PER_BLOCK).optional(),
   categoryImages: z
     .array(z.object({ slug: z.string().trim().min(1).max(60), url: z.string().trim().min(1) }))
     .max(MAX_PRODUCTS_PER_BLOCK)
@@ -125,6 +126,7 @@ const dealBlockBody = {
 
 const curatedNeedsProducts = (data) =>
   data.kind === 'categories' ||
+  data.kind === 'stores' ||
   data.source !== 'curated' ||
   (Array.isArray(data.productIds) && data.productIds.length > 0);
 

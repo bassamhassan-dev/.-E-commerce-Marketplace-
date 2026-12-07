@@ -199,6 +199,50 @@ export function createMerchService({ logger, imageStorage }) {
     return tiles;
   }
 
+  /**
+   * The cards of a store shelf: the shop, the spread of its published prices and
+   * how much of the catalogue it holds. The photo is the newest one it
+   * published, so a card never claims a shop sells something it does not.
+   */
+  async function storesForShelf(block) {
+    const slugs = block.storeSlugs ?? [];
+    if (slugs.length === 0) return [];
+
+    const filter = await publicProductFilter();
+    const found = await Store.find({ slug: { $in: slugs }, status: STORE_STATUS.ACTIVE }).select(
+      '_id slug name',
+    );
+    const bySlug = new Map(found.map((store) => [store.slug, store]));
+
+    const cards = [];
+
+    for (const slug of slugs) {
+      const store = bySlug.get(slug);
+      if (!store) continue;
+
+      const scope = { ...filter, store: store._id };
+      const [count, cheapest, dearest, newest] = await Promise.all([
+        Product.countDocuments(scope),
+        Product.findOne(scope).sort({ priceFrom: 1, _id: 1 }).select('priceFrom'),
+        Product.findOne(scope).sort({ priceFrom: -1, _id: -1 }).select('priceFrom'),
+        Product.findOne(scope).sort({ publishedAt: -1, createdAt: -1 }).select('images'),
+      ]);
+
+      if (count === 0) continue;
+
+      cards.push({
+        slug: store.slug,
+        name: store.name,
+        productCount: count,
+        priceFrom: cheapest?.priceFrom ?? null,
+        priceTo: dearest?.priceFrom ?? null,
+        image: newest?.images?.[0]?.url ? { url: newest.images[0].url, alt: null } : null,
+      });
+    }
+
+    return cards;
+  }
+
   /** A card is only shown beside a shelf while the card itself is live. */
   function livePromo(promo, now) {
     if (!promo || !promo.isActive) return null;
@@ -216,6 +260,24 @@ export function createMerchService({ logger, imageStorage }) {
     const resolved = [];
 
     for (const block of blocks) {
+      if (block.kind === DEAL_KIND.STORES) {
+        const stores = await storesForShelf(block);
+
+        if (stores.length < MIN_PRODUCTS_PER_BLOCK) {
+          logger.debug({ block: block.key, stores: stores.length }, 'shelf skipped');
+          continue;
+        }
+
+        resolved.push({
+          block,
+          stores,
+          products: [],
+          categories: [],
+          promo: livePromo(block.promo, now),
+        });
+        continue;
+      }
+
       if (block.kind === DEAL_KIND.CATEGORIES) {
         const categories = await categoriesForShelf(block);
 
@@ -400,6 +462,26 @@ export function createMerchService({ logger, imageStorage }) {
   async function resolutionFor(block, now = new Date()) {
     // A shelf of categories is measured in tiles, not in products: the admin's
     // preview has to answer the same question the storefront asks.
+    if (block.kind === DEAL_KIND.STORES) {
+      const stores = await storesForShelf(block);
+
+      let reason = null;
+      if (!block.isActive) reason = 'inactive';
+      else if (block.startsAt && block.startsAt > now) reason = 'out_of_window';
+      else if (block.endsAt && block.endsAt <= now) reason = 'out_of_window';
+      else if (stores.length === 0) reason = 'no_products';
+      else if (stores.length < MIN_PRODUCTS_PER_BLOCK) reason = 'too_few_products';
+
+      return {
+        products: 0,
+        stores: stores.length,
+        minimum: MIN_PRODUCTS_PER_BLOCK,
+        renders: reason === null,
+        reason,
+        promo: await promoState(block.promo, now),
+      };
+    }
+
     if (block.kind === DEAL_KIND.CATEGORIES) {
       const categories = await categoriesForShelf(block);
 
