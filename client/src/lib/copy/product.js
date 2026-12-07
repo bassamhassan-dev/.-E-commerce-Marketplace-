@@ -1,0 +1,43 @@
+/**
+ * The product page: one item, its price, its options and the shop behind it.
+ */
+export const product = {
+  'product.currency': { ar: 'ج.م', en: 'EGP' },
+  'product.perkDelivery': { ar: 'توصيل سريع', en: 'Fast delivery' },
+  'product.perkDeliveryNote': { ar: 'الشحن حسب المحافظة', en: 'Shipping by governorate' },
+  'product.perkReturns': { ar: 'إرجاع خلال ١٤ يوم', en: '14-day returns' },
+  'product.perkReturnsNote': { ar: 'لو المنتج مش زي المتوقع', en: 'If the product is not as expected' },
+  'product.perkCod': { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
+  'product.perkCodNote': { ar: 'أو بالبطاقة لو تحب', en: 'Or by card if you like' },
+  'product.chatFailed': { ar: 'مش قادرين نفتح المحادثة دلوقتي', en: 'We cannot open the chat right now' },
+  'product.unavailable': {
+    ar: 'المنتج ده مش متاح للشراء دلوقتي.',
+    en: 'This product cannot be bought right now.',
+  },
+  'product.added': { ar: 'أُضيف إلى العربة: {name}', en: 'Added to the cart: {name}' },
+  'product.notFoundTitle': { ar: 'المنتج مش موجود', en: 'Product not found' },
+  'product.notFoundBody': {
+    ar: 'يمكن الرابط قديم أو المنتج اتشال من المتجر. جرّب ترجع للنتائج.',
+    en: 'The link may be old, or the product was taken out of the store. Try going back to the results.',
+  },
+  'product.backToResults': { ar: 'رجوع للنتائج', en: 'Back to the results' },
+  'product.storeFallback': { ar: 'متجر دكان', en: 'Dokkan shop' },
+  'product.back': { ar: 'رجوع', en: 'Back' },
+  'product.home': { ar: 'الرئيسية', en: 'Home' },
+  'product.discount': { ar: 'خصم {off}%', en: '{off}% off' },
+  'product.imageAlt': { ar: 'صورة {n}', en: 'Image {n}' },
+  'product.reviews': { ar: '{n} تقييم', en: '{n} reviews' },
+  'product.save': { ar: 'وفّر {off}%', en: 'Save {off}%' },
+  'product.inStock': { ar: 'متوفر — جاهز للشحن', en: 'In stock, ready to ship' },
+  'product.outOfStock': { ar: 'نفدت الكمية', en: 'Out of stock' },
+  'product.variants': { ar: 'المتغيّرات', en: 'Options' },
+  'product.quantity': { ar: 'الكمية', en: 'Quantity' },
+  'product.decrease': { ar: 'قلّل الكمية', en: 'Fewer' },
+  'product.increase': { ar: 'زوّد الكمية', en: 'More' },
+  'product.addToCart': { ar: 'أضف إلى العربة', en: 'Add to the cart' },
+  'product.addedWishlist': { ar: 'أُضيف إلى المفضلة', en: 'Added to your wishlist' },
+  'product.addWishlist': { ar: 'أضف إلى المفضلة', en: 'Add to your wishlist' },
+  'product.soldBy': { ar: 'يُباع بواسطة', en: 'Sold by' },
+  'product.messageSeller': { ar: 'كلّم البائع', en: 'Message the seller' },
+  'product.similar': { ar: 'منتجات مشابهة', en: 'Similar products' },
+};

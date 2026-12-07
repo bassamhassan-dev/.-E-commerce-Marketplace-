@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 
@@ -23,6 +24,7 @@ const POLL_MS = 60000;
  * the timer.
  */
 export function NotificationBell() {
+  const t = useCopy();
   const { isSignedIn } = useAuth();
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
@@ -103,7 +105,7 @@ export function NotificationBell() {
         setItems(data.notifications ?? []);
         setUnread(data.meta?.unread ?? 0);
       })
-      .catch((failure) => setError(failure.message || 'ما قدرناش نجيب الإشعارات.'))
+      .catch((failure) => setError(failure.message || t('notify.err.load')))
       .finally(() => setLoading(false));
   }
 
@@ -142,7 +144,7 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={toggle}
-        aria-label={unread > 0 ? `الإشعارات، ${unread} غير مقروء` : 'الإشعارات'}
+        aria-label={unread > 0 ? t('notify.ariaUnread', { count: unread }) : t('notify.ariaAll')}
         aria-expanded={open}
         aria-haspopup="true"
         className="relative flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:min-w-[44px] max-[900px]:justify-center"
@@ -151,11 +153,11 @@ export function NotificationBell() {
           <Bell className="h-[23px] w-[23px]" strokeWidth={1.7} aria-hidden="true" />
           {unread > 0 ? (
             <span className="absolute -top-1.5 -start-2 grid h-5 min-w-5 place-items-center rounded-pill bg-gold px-1 font-head text-[11px] font-extrabold text-ink">
-              {unread > 9 ? '٩+' : unread}
+              {unread > 9 ? t('notify.moreThanNine') : unread}
             </span>
           ) : null}
         </span>
-        <span className="text-[13.5px] font-bold max-[1180px]:hidden">الإشعارات</span>
+        <span className="text-[13.5px] font-bold max-[1180px]:hidden">{t('notify.title')}</span>
       </button>
 
       {open ? (
@@ -164,7 +166,7 @@ export function NotificationBell() {
           className="menu-panel absolute end-0 top-[calc(100%+12px)] z-70 w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-md bg-surface shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)] max-[900px]:fixed max-[900px]:inset-x-3 max-[900px]:top-[var(--panel-top,90px)] max-[900px]:w-auto"
         >
           <header className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
-            <p className="font-head text-[13.5px] font-extrabold">الإشعارات</p>
+            <p className="font-head text-[13.5px] font-extrabold">{t('notify.title')}</p>
             {unread > 0 ? (
               <button
                 type="button"
@@ -172,14 +174,14 @@ export function NotificationBell() {
                 className="inline-flex items-center gap-1 text-[11.5px] font-bold text-link-text hover:underline"
               >
                 <CheckCheck className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
-                علّم الكل كمقروء
+                {t('notify.markAll')}
               </button>
             ) : null}
           </header>
 
           <div className="max-h-[min(60vh,420px)] overflow-y-auto">
             {loading ? (
-              <p className="px-4 py-6 text-center text-[13px] text-muted">بنجيب الإشعارات…</p>
+              <p className="px-4 py-6 text-center text-[13px] text-muted">{t('notify.loading')}</p>
             ) : error ? (
               <p className="px-4 py-6 text-center text-[13px] text-danger">{error}</p>
             ) : items && items.length > 0 ? (
@@ -213,7 +215,7 @@ export function NotificationBell() {
               </ul>
             ) : (
               <p className="px-4 py-6 text-center text-[13px] text-muted">
-                مفيش إشعارات لسه. أول ما طلبك يتحرك هتلاقيه هنا.
+                {t('notify.empty')}
               </p>
             )}
           </div>
@@ -227,7 +229,7 @@ export function NotificationBell() {
               }}
               className="w-full text-center text-[12px] font-bold text-link-text hover:underline"
             >
-              كل طلباتي
+              {t('notify.allOrders')}
             </button>
           </footer>
         </div>

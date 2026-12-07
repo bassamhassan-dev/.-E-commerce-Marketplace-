@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -21,7 +22,7 @@ import { BRAND } from '../../brand';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
-import { discountPercent } from '../../lib/format';
+import { discountPercent, nameOf } from '../../lib/format';
 import { currentUrl, messagesPath, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { ProductCard } from '../home/ProductCard';
@@ -51,18 +52,20 @@ function Stars({ rating }) {
 }
 
 function Money({ value, className }) {
+  const t = useCopy();
+
   return (
     <span className={className}>
       {Number(value).toLocaleString('en-US')}
-      <span className="ms-1 text-[0.55em] font-bold text-muted">ج.م</span>
+      <span className="ms-1 text-[0.55em] font-bold text-muted">{t('product.currency')}</span>
     </span>
   );
 }
 
-const PROMISES = [
-  { icon: Truck, title: 'توصيل سريع', note: 'الشحن حسب المحافظة' },
-  { icon: RotateCcw, title: 'إرجاع خلال ١٤ يوم', note: 'لو المنتج مش زي المتوقع' },
-  { icon: Wallet, title: 'الدفع عند الاستلام', note: 'أو بالبطاقة لو تحب' },
+const promisesFor = (t) => [
+  { icon: Truck, title: t('product.perkDelivery'), note: t('product.perkDeliveryNote') },
+  { icon: RotateCcw, title: t('product.perkReturns'), note: t('product.perkReturnsNote') },
+  { icon: Wallet, title: t('product.perkCod'), note: t('product.perkCodNote') },
 ];
 
 /**
@@ -74,6 +77,7 @@ const PROMISES = [
  * instead and says so, the same way the grid does.
  */
 export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
+  const t = useCopy();
   const [state, setState] = useState({ product: null, source: null, error: null, loading: true });
   const [activeImage, setActiveImage] = useState(0);
   const [variantId, setVariantId] = useState(null);
@@ -115,9 +119,9 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
 
   useEffect(() => {
     document.title = product
-      ? product.title + ' — ' + BRAND.name
-      : BRAND.name + ' — تسوّق كل ما تحتاجه';
-  }, [product]);
+      ? (nameOf(product.name) || product.title) + ' — ' + BRAND.name
+      : BRAND.name + ' — ' + t('app.title');
+  }, [product, t]);
 
   const variants = product && product.variants ? product.variants : [];
   const selectable = variants.filter((variant) => variant.isActive);
@@ -145,7 +149,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
       const conversation = await startConversation({ storeSlug: product.storeSlug });
       navigate(messagesPath(conversation.id));
     } catch (error) {
-      show(error?.message || 'مش قادرين نفتح المحادثة دلوقتي');
+      show(error?.message || t('product.chatFailed'));
     } finally {
       setAsking(false);
     }
@@ -164,12 +168,12 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
     // The cart is the server's: it needs the ids of the product and the variant
     // it is buying, and it reads the price itself when the line is added.
     if (!selected) {
-      show('المنتج ده مش متاح للشراء دلوقتي.');
+      show(t('product.unavailable'));
       return;
     }
 
     add({ productId: product.id, variantId: selected.id, quantity: qty }).then((added) => {
-      if (added) show('أُضيف إلى العربة: ' + product.title);
+      if (added) show(t('product.added', { name: nameOf(product.name) || product.title }));
     });
   }
 
@@ -181,9 +185,9 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
     return (
       <main className="mx-auto w-full max-w-[1280px] px-5 py-16 max-[560px]:px-3.5">
         <div className="mx-auto max-w-[520px] rounded-lg border border-line bg-surface p-7 text-center shadow-2">
-          <h1 className="text-[20px] font-extrabold">المنتج مش موجود</h1>
+          <h1 className="text-[20px] font-extrabold">{t('product.notFoundTitle')}</h1>
           <p className="mt-2 text-[14px] text-muted">
-            يمكن الرابط قديم أو المنتج اتشال من المتجر. جرّب ترجع للنتائج.
+            {t('product.notFoundBody')}
           </p>
           <button
             type="button"
@@ -191,7 +195,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             className="mt-5 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.98]"
           >
             <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            رجوع للنتائج
+            {t('product.backToResults')}
           </button>
         </div>
       </main>
@@ -199,7 +203,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
   }
 
   const images = product.images.length ? product.images : ['/img/p-headphones.jpg'];
-  const storeName = product.store || 'متجر دكان';
+  const storeName = nameOf(product.store) || t('product.storeFallback');
 
   return (
     <main className="pb-2">
@@ -211,7 +215,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1 text-[12.5px] font-bold text-body transition-all duration-200 hover:-translate-y-px hover:border-line-strong"
           >
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            رجوع
+            {t('product.back')}
           </button>
           <span className="mx-1 h-3 w-px bg-line" aria-hidden="true" />
           <a
@@ -222,7 +226,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             }}
             className="hover:text-link-text"
           >
-            الرئيسية
+            {t('product.home')}
           </a>
           <span aria-hidden="true">/</span>
           <button
@@ -230,10 +234,10 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             onClick={() => onPickCategory(product.cat)}
             className="hover:text-link-text"
           >
-            {product.catLabel}
+            {nameOf(product.catName) || product.catLabel}
           </button>
           <span aria-hidden="true">/</span>
-          <span className="clamp-1 max-w-[46ch] text-body">{product.title}</span>
+          <span className="clamp-1 max-w-[46ch] text-body">{nameOf(product.name) || product.title}</span>
         </div>
       </div>
 
@@ -245,14 +249,14 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               <img
                 key={images[activeImage]}
                 src={imageUrl(images[activeImage], 'hero')}
-                alt={product.title}
+                alt={nameOf(product.name) || product.title}
                 width={820}
                 height={820}
                 className="h-full w-full object-cover"
               />
               {off ? (
                 <Badge kind="crimson" className="pointer-events-none absolute start-3 top-3">
-                  خصم {off}%
+                  {t('product.discount', { off })}
                 </Badge>
               ) : null}
             </div>
@@ -264,7 +268,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
                     <button
                       type="button"
                       onClick={() => setActiveImage(index)}
-                      aria-label={'صورة ' + (index + 1)}
+                      aria-label={t('product.imageAlt', { n: index + 1 })}
                       aria-pressed={index === activeImage}
                       className={cn(
                         'h-16 w-16 overflow-hidden rounded-sm border-2 bg-surface2 transition-all duration-200',
@@ -290,19 +294,19 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               onClick={() => onPickCategory(product.cat)}
               className="rounded-pill bg-link-tint px-2.5 py-0.5 font-head text-[11.5px] font-extrabold text-link-deep transition-transform duration-200 hover:-translate-y-px"
             >
-              {product.catLabel}
+              {nameOf(product.catName) || product.catLabel}
             </button>
           </div>
 
           <h1 className="text-[28px] font-extrabold leading-[1.35] max-[900px]:text-[23px] max-[560px]:text-[21px]">
-            {product.title}
+            {nameOf(product.name) || product.title}
           </h1>
 
           {product.rating ? (
             <p className="flex items-center gap-1.5 text-[13px] text-muted">
               <Stars rating={product.rating} />
               <b className="font-extrabold text-body">{product.rating.toFixed(1)}</b>
-              <span>({Number(product.reviews || 0).toLocaleString('en-US')} تقييم)</span>
+              <span>({t('product.reviews', { n: Number(product.reviews || 0).toLocaleString('en-US') })})</span>
             </p>
           ) : null}
 
@@ -316,7 +320,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
                 <span className="text-[15px] text-muted line-through">
                   {Number(old).toLocaleString('en-US')}
                 </span>
-                <Badge kind="crimson">وفّر {off}%</Badge>
+                <Badge kind="crimson">{t('product.save', { off })}</Badge>
               </>
             ) : null}
           </div>
@@ -331,7 +335,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               className={cn('h-2 w-2 rounded-full', available ? 'bg-link-text' : 'bg-danger')}
               aria-hidden="true"
             />
-            {available ? 'متوفر — جاهز للشحن' : 'نفدت الكمية'}
+            {available ? t('product.inStock') : t('product.outOfStock')}
           </p>
 
           {product.description ? (
@@ -343,7 +347,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
           {selectable.length > 1 ? (
             <div>
               <p className="mb-2 font-head text-[12px] font-extrabold text-muted">
-                المتغيّرات{selected && selected.label ? ' — ' + selected.label : ''}
+                {t('product.variants')}{selected && selected.label ? ' — ' + selected.label : ''}
               </p>
               <ul className="flex flex-wrap gap-2">
                 {selectable.map((variant) => (
@@ -374,13 +378,13 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
           <div className="flex flex-wrap items-stretch gap-2.5">
             <div
               role="group"
-              aria-label="الكمية"
+              aria-label={t('product.quantity')}
               className="flex items-center rounded-pill border border-line bg-surface2 p-1"
             >
               <button
                 type="button"
                 onClick={() => setQty((value) => Math.max(1, value - 1))}
-                aria-label="قلّل الكمية"
+                aria-label={t('product.decrease')}
                 className="grid h-9 w-9 place-items-center rounded-full text-body transition-colors duration-200 hover:bg-surface"
               >
                 <Minus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
@@ -394,7 +398,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               <button
                 type="button"
                 onClick={() => setQty((value) => Math.min(MAX_QTY, value + 1))}
-                aria-label="زوّد الكمية"
+                aria-label={t('product.increase')}
                 className="grid h-9 w-9 place-items-center rounded-full text-body transition-colors duration-200 hover:bg-surface"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
@@ -408,13 +412,13 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               className="inline-flex min-h-[46px] min-w-[150px] flex-1 items-center justify-center gap-2 rounded-pill bg-gold px-6 font-head text-[15px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:shadow-none"
             >
               <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
-              أضف إلى العربة
+              {t('product.addToCart')}
             </button>
 
             <button
               type="button"
-              onClick={() => show('أُضيف إلى المفضلة')}
-              aria-label="أضف إلى المفضلة"
+              onClick={() => show(t('product.addedWishlist'))}
+              aria-label={t('product.addWishlist')}
               className="grid h-[46px] w-[46px] place-items-center rounded-pill border border-line text-muted transition-all duration-200 hover:border-line-strong hover:text-danger"
             >
               <Heart className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
@@ -426,7 +430,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               <Store className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11.5px] font-bold text-muted">يُباع بواسطة</p>
+              <p className="text-[11.5px] font-bold text-muted">{t('product.soldBy')}</p>
               <p className="truncate font-head text-[15px] font-extrabold text-body">{storeName}</p>
             </div>
             <button
@@ -436,12 +440,12 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               className="ms-auto inline-flex shrink-0 items-center gap-1.5 rounded-pill border border-line px-3 py-1.5 text-[12px] font-extrabold text-body transition-colors hover:border-line-strong hover:bg-surface disabled:opacity-60"
             >
               <MessageCircle className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-              كلّم البائع
+              {t('product.messageSeller')}
             </button>
           </div>
 
           <ul className="grid gap-2 xl:grid-cols-3">
-            {PROMISES.map((promise) => (
+            {promisesFor(t).map((promise) => (
               <li key={promise.title} className="rounded-md border border-line bg-surface p-3">
                 <span className="mb-1.5 flex items-center gap-1.5 font-head text-[12.5px] font-extrabold text-body">
                   <promise.icon
@@ -467,7 +471,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             id="similar-title"
             className="mb-3.5 text-[20px] font-extrabold max-[760px]:text-[18px]"
           >
-            منتجات مشابهة
+            {t('product.similar')}
           </h2>
           <ul className="grid grid-cols-5 gap-3.5 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3 max-[560px]:gap-2.5">
             {similar.map((item, index) => (

@@ -21,7 +21,9 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
-import { toArabicDigits } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
+import { useLanguage } from '../../stores/language';
+import { nameOf, toDigits } from '../../lib/format';
 import { useSiteSettings } from '../../lib/site-settings';
 import { currentUrl, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
@@ -32,11 +34,11 @@ import { ThemeToggle } from './ThemeToggle';
 
 /** The categories in the search bar's menu, in the order the shop lists them. */
 const CATEGORY_OPTIONS = [
-  { value: 'all', label: 'الكل' },
-  { value: 'electronics', label: 'إلكترونيات' },
-  { value: 'fashion', label: 'أزياء' },
-  { value: 'home', label: 'المنزل والمطبخ' },
-  { value: 'gaming', label: 'ألعاب الفيديو' },
+  { value: 'all', key: 'cat.all' },
+  { value: 'electronics', key: 'cat.electronics' },
+  { value: 'fashion', key: 'cat.fashion' },
+  { value: 'home', key: 'cat.home' },
+  { value: 'gaming', key: 'cat.gaming' },
 ];
 
 /**
@@ -55,11 +57,12 @@ export function Header({
   onPickStore,
 }) {
   const site = useSiteSettings();
+  const t = useCopy();
   // The line the shop says about itself on every page. The admin's announcement
   // wins when he wrote one, then his promise, then the line it has always been.
   const notice = site.announcement?.text
-    ? { text: site.announcement.text, href: site.announcement.href }
-    : { text: site.promise?.ar || 'الدفع عند الاستلام متاح على كل الطلبات', href: null };
+    ? { text: nameOf(site.announcement.text), href: site.announcement.href }
+    : { text: nameOf(site.promise) || t('header.promise'), href: null };
   const { count, pulseKey } = useCart();
   const { unread: chatUnread } = useChatUnread();
   const { show } = useToast();
@@ -70,15 +73,15 @@ export function Header({
      looking at the page, so it asks first. */
   const askSignOut = async () => {
     const ok = await confirm({
-      title: 'تسجيل الخروج؟',
-      body: 'هتخرج من حسابك، والعربة اللي فيها هتفضل زي ما هي.',
-      confirmLabel: 'تسجيل الخروج',
+      title: t('header.signOutTitle'),
+      body: t('header.signOutBody'),
+      confirmLabel: t('header.signOut'),
     });
     if (ok) await signOut();
   };
   const firstName = user && user.name ? user.name.trim().split(/\s+/)[0] : '';
   const [city, setCity] = useState(CITIES[0]);
-  const [lang, setLang] = useState('ar');
+  const { lang, toggle: toggleLang } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const cityMenu = useHoverMenu();
   const catMenu = useHoverMenu();
@@ -176,7 +179,7 @@ export function Header({
   function pickCity(next) {
     setCity(next);
     cityMenu.closeNow();
-    show('التوصيل إلى ' + next);
+    show(t('header.deliveryToast', { city: nameOf(next) }));
   }
 
   function goToCategory(event, cat) {
@@ -184,12 +187,6 @@ export function Header({
     onCategoryChange(cat);
     const grid = document.getElementById('grid');
     if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  function toggleLang() {
-    const next = lang === 'ar' ? 'en' : 'ar';
-    setLang(next);
-    show(next === 'en' ? 'النسخة الإنجليزية قيد التجهيز' : 'أنت الآن على النسخة العربية');
   }
 
   return (
@@ -210,7 +207,7 @@ export function Header({
               event.preventDefault();
               onHome();
             }}
-            aria-label="الصفحة الرئيسية"
+            aria-label={t('header.home')}
             className="flex shrink-0 flex-col items-center rounded-sm px-2 py-0.5 max-[900px]:order-1"
           >
             <BrandLockup />
@@ -230,8 +227,10 @@ export function Header({
             >
               <MapPin className="h-5 w-5 shrink-0 text-gold" strokeWidth={1.7} aria-hidden="true" />
               <span className="flex flex-col leading-tight">
-                <span className="text-[11.5px] text-[#B9C4D2] max-[900px]:hidden">التوصيل إلى</span>
-                <span className="text-[13.5px] font-bold max-[560px]:text-xs">{city}</span>
+                <span className="text-[11.5px] text-[#B9C4D2] max-[900px]:hidden">
+                  {t('header.deliverTo')}
+                </span>
+                <span className="text-[13.5px] font-bold max-[560px]:text-xs">{nameOf(city)}</span>
               </span>
               <ChevronDown
                 className={cn(
@@ -245,10 +244,12 @@ export function Header({
 
             {cityMenu.open ? (
               <div className="menu-panel absolute start-[150px] top-[62px] z-70 w-[236px] rounded-md bg-surface p-2.5 shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)] max-[900px]:start-0 max-[900px]:top-[46px]">
-                <p className="px-2 pb-2 pt-1 text-xs font-bold text-muted">اختر مدينة التوصيل</p>
-                <ul role="listbox" aria-label="مدينة التوصيل" className="flex flex-col">
+                <p className="px-2 pb-2 pt-1 text-xs font-bold text-muted">
+                  {t('header.chooseCity')}
+                </p>
+                <ul role="listbox" aria-label={t('header.cityList')} className="flex flex-col">
                   {CITIES.map((option) => (
-                    <li key={option}>
+                    <li key={option.en}>
                       <button
                         type="button"
                         role="option"
@@ -259,7 +260,7 @@ export function Header({
                           option === city && 'bg-link-tint font-bold text-link-text',
                         )}
                       >
-                        {option}
+                        {nameOf(option)}
                       </button>
                     </li>
                   ))}
@@ -283,7 +284,7 @@ export function Header({
               {...catMenu.handlers}
             >
               <span className="sr-only" id="category-label">
-                الفئة
+                {t('header.category')}
               </span>
               <button
                 type="button"
@@ -293,7 +294,7 @@ export function Header({
                 onClick={catMenu.toggle}
                 className="h-full pe-3 ps-[30px] text-[13.5px] font-bold text-body max-[560px]:ps-6 max-[560px]:text-xs"
               >
-                {CATEGORY_OPTIONS.find((option) => option.value === category)?.label || 'الكل'}
+                {t(CATEGORY_OPTIONS.find((option) => option.value === category)?.key || 'cat.all')}
               </button>
               <ChevronDown
                 className={cn(
@@ -324,7 +325,7 @@ export function Header({
                           option.value === category && 'bg-link-tint font-bold text-link-text',
                         )}
                       >
-                        {option.label}
+                        {t(option.key)}
                       </button>
                     </li>
                   ))}
@@ -336,8 +337,8 @@ export function Header({
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
               onKeyDown={onSearchKeyDown}
-              placeholder="ابحث عن منتجات، ماركات، وفئات…"
-              aria-label="ابحث في المتجر"
+              placeholder={t('header.searchPlaceholder')}
+              aria-label={t('header.searchLabel')}
               role="combobox"
               aria-autocomplete="list"
               aria-expanded={suggestionsOpen}
@@ -349,7 +350,7 @@ export function Header({
             />
             <button
               type="submit"
-              aria-label="بحث"
+              aria-label={t('header.search')}
               className="grid w-[54px] place-items-center rounded-e-sm bg-gold text-ink transition-colors hover:bg-gold-strong max-[560px]:w-[46px]"
             >
               <Search className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
@@ -364,18 +365,18 @@ export function Header({
               activeIndex={activeIndex}
               onPick={pickSuggestion}
               onHover={setActiveIndex}
-              listLabel="اقتراحات البحث"
+              listLabel={t('header.suggestions')}
             />
           </form>
 
           <nav
-            aria-label="حسابك"
+            aria-label={t('header.account')}
             className="flex shrink-0 items-center gap-1 max-[900px]:order-3 max-[900px]:ms-auto"
           >
             <button
               type="button"
               onClick={toggleLang}
-              aria-label="تغيير اللغة"
+              aria-label={t('lang.switch')}
               className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:px-2.5"
             >
               <span
@@ -396,16 +397,16 @@ export function Header({
             {isSignedIn ? (
               <div className="flex items-center gap-1 rounded-sm px-2.5 py-1.5 leading-tight text-white max-[1180px]:hidden">
                 <span className="flex flex-col">
-                  <span className="text-[11.5px] text-[#B9C4D2]">أهلاً بيك</span>
+                  <span className="text-[11.5px] text-[#B9C4D2]">{t('header.welcome')}</span>
                   <span className="max-w-[13ch] truncate text-[13.5px] font-bold">
-                    {firstName || 'حسابي'}
+                    {firstName || t('header.myAccount')}
                   </span>
                 </span>
                 <button
                   type="button"
                   onClick={askSignOut}
-                  aria-label="تسجيل الخروج"
-                  title="تسجيل الخروج"
+                  aria-label={t('header.signOut')}
+                  title={t('header.signOut')}
                   className="ms-1 grid h-7 w-7 place-items-center rounded-full text-[#B9C4D2] transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <LogOut className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
@@ -417,8 +418,8 @@ export function Header({
                 onClick={goToSignIn}
                 className="flex flex-col rounded-sm px-2.5 py-1.5 text-start leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
               >
-                <span className="text-[11.5px] text-[#B9C4D2]">مرحباً، سجّل الدخول</span>
-                <span className="text-[13.5px] font-bold">الحساب والقوائم</span>
+                <span className="text-[11.5px] text-[#B9C4D2]">{t('header.signInPrompt')}</span>
+                <span className="text-[13.5px] font-bold">{t('header.accountMenu')}</span>
               </button>
             )}
             <button
@@ -428,20 +429,20 @@ export function Header({
               }
               className="flex flex-col rounded-sm px-2.5 py-1.5 text-start leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
             >
-              <span className="text-[11.5px] text-[#B9C4D2]">الإرجاع</span>
-              <span className="text-[13.5px] font-bold">والطلبات</span>
+              <span className="text-[11.5px] text-[#B9C4D2]">{t('header.returns')}</span>
+              <span className="text-[13.5px] font-bold">{t('header.orders')}</span>
             </button>
 
             <button
               type="button"
               onClick={isSignedIn ? askSignOut : goToSignIn}
-              aria-label={isSignedIn ? 'تسجيل الخروج' : 'تسجيل الدخول'}
-              title={isSignedIn ? 'تسجيل الخروج' : 'تسجيل الدخول'}
+              aria-label={t(isSignedIn ? 'header.signOut' : 'header.signIn')}
+              title={t(isSignedIn ? 'header.signOut' : 'header.signIn')}
               className="grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10 max-[900px]:h-11 max-[900px]:w-11 min-[1181px]:hidden"
             >
               {isSignedIn ? (
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-gold font-head text-[11.5px] font-extrabold text-ink">
-                  {(firstName || '؟').slice(0, 1)}
+                  {(firstName || '?').slice(0, 1)}
                 </span>
               ) : (
                 <User className="h-[19px] w-[19px]" strokeWidth={1.8} aria-hidden="true" />
@@ -452,14 +453,14 @@ export function Header({
               <button
                 type="button"
                 onClick={() => navigate('/messages')}
-                aria-label={chatUnread > 0 ? 'الرسائل، عندك رسايل جديدة' : 'الرسائل'}
-                title="الرسائل"
+                aria-label={t(chatUnread > 0 ? 'header.messagesNew' : 'header.messages')}
+                title={t('header.messages')}
                 className="relative grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10 max-[900px]:h-11 max-[900px]:w-11"
               >
                 <MessageCircle className="h-[20px] w-[20px]" strokeWidth={1.8} aria-hidden="true" />
                 {chatUnread > 0 ? (
                   <span className="absolute -top-0.5 -end-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-pill bg-gold px-1 font-head text-[10.5px] font-extrabold text-ink">
-                    {toArabicDigits(chatUnread > 9 ? '9+' : chatUnread)}
+                    {toDigits(chatUnread > 9 ? '9+' : chatUnread)}
                   </span>
                 ) : null}
               </button>
@@ -470,7 +471,7 @@ export function Header({
             <button
               type="button"
               onClick={onOpenCart}
-              aria-label="عربة التسوق"
+              aria-label={t('header.cart')}
               className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px]"
             >
               <span className="relative grid place-items-center">
@@ -485,7 +486,9 @@ export function Header({
                   {count}
                 </span>
               </span>
-              <span className="text-[13.5px] font-bold max-[560px]:hidden">عربة التسوق</span>
+              <span className="text-[13.5px] font-bold max-[560px]:hidden">
+                {t('header.cart')}
+              </span>
             </button>
           </nav>
         </div>
@@ -499,7 +502,7 @@ export function Header({
             className="inline-flex shrink-0 items-center gap-[7px] rounded-pill px-3 py-1.5 font-head text-sm font-extrabold text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px]"
           >
             <Menu className="h-5 w-5 text-gold" strokeWidth={1.7} aria-hidden="true" />
-            <span>الكل</span>
+            <span>{t('header.all')}</span>
           </button>
 
           <ul className="no-scrollbar flex flex-1 items-center gap-0.5 overflow-hidden max-[900px]:overflow-x-auto">
@@ -509,7 +512,7 @@ export function Header({
                 className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm font-extrabold text-gold transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
               >
                 <Zap className="h-4 w-4 fill-gold text-gold" strokeWidth={1.7} aria-hidden="true" />
-                عروض اليوم
+                {t('header.deals')}
               </a>
             </li>
             {site.nav.map((link) => (
@@ -519,7 +522,7 @@ export function Header({
                   onClick={(event) => (link.cat ? goToCategory(event, link.cat) : undefined)}
                   className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm text-[#E7EBF1] transition-colors hover:bg-white/10 hover:text-white max-[900px]:min-h-[44px] max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
                 >
-                  {link.label}
+                  {nameOf(link.label)}
                 </a>
               </li>
             ))}
@@ -529,7 +532,7 @@ export function Header({
                 className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm text-[#E7EBF1] transition-colors hover:bg-white/10 hover:text-white max-[900px]:min-h-[44px] max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
               >
                 <Heart className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-                المفضلة
+                {t('header.wishlist')}
                 <span className="grid h-[19px] min-w-[19px] place-items-center rounded-pill bg-gold px-1 font-head text-[11px] font-extrabold text-ink">
                   2
                 </span>

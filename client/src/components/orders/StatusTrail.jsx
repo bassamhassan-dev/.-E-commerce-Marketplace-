@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { Check, PackageCheck, Truck, X } from 'lucide-react';
 
 import { TRAIL, formatDateTime, statusInfo } from '../../lib/orderStatus';
@@ -11,6 +12,7 @@ import { cn } from '../../lib/utils';
  * or failed order says so at the end instead of pretending the last steps ran.
  */
 export function StatusTrail({ order }) {
+  const t = useCopy();
   const reached = new Map();
   for (const entry of order.timeline ?? []) {
     if (entry.to && !reached.has(entry.to)) reached.set(entry.to, entry.at);
@@ -25,7 +27,7 @@ export function StatusTrail({ order }) {
       className="rounded-lg border border-line bg-surface p-5 shadow-1 max-[560px]:p-4"
     >
       <h2 id="trail-title" className="mb-4 font-head text-[16px] font-extrabold">
-        الطلب فين دلوقتي
+        {t('trail.title')}
       </h2>
 
       <ol className="grid grid-cols-5 gap-2 max-[760px]:grid-cols-1 max-[760px]:gap-0">
@@ -64,7 +66,7 @@ export function StatusTrail({ order }) {
                   {step.label}
                 </span>
                 <span className="block text-[11px] text-muted">
-                  {at ? formatDateTime(at) : done ? '' : 'لسه'}
+                  {at ? formatDateTime(at) : done ? '' : t('trail.later')}
                 </span>
               </span>
               {index < TRAIL.length - 1 ? (
@@ -90,24 +92,24 @@ export function StatusTrail({ order }) {
         >
           <X className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
           {order.status === 'cancelled'
-            ? 'الطلب اتلغى، ولو دفع حاجة هترجع لك.'
+            ? t('trail.cancelled')
             : order.status === 'delivery_failed'
-              ? 'محاولة التسليم ما نجحتش، وشركة الشحن هتتواصل معاك تاني.'
-              : 'الطلب رجع للمتجر.'}
+              ? t('trail.failed')
+              : t('trail.returned')}
         </p>
       ) : null}
 
       {order.status === 'shipped' ? (
         <p className="mt-4 flex items-center gap-2 rounded-sm bg-link-tint px-3 py-2 text-[13px] font-bold text-link-deep">
           <Truck className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          الطلب مع شركة الشحن، وتقدر تتابع الشحنة من تحت.
+          {t('trail.shipped')}
         </p>
       ) : null}
 
       {order.status === 'delivered' ? (
         <p className="mt-4 flex items-center gap-2 rounded-sm bg-gold-tint px-3 py-2 text-[13px] font-bold text-gold-deep">
           <PackageCheck className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          وصل الطلب. لو حابب، قيّمه من تحت عشان تساعد اللي جاي.
+          {t('trail.delivered')}
         </p>
       ) : null}
     </section>

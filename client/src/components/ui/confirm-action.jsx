@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useConfirmStore } from '../../stores/confirm';
+import { useCopy } from '../../lib/copy';
 import { arabicCount, toArabicDigits } from '../../lib/format';
+import { readLanguage } from '../../stores/language';
 import { cn } from '../../lib/utils';
 import { Dialog, DialogTitle } from './dialog';
 
@@ -23,12 +25,13 @@ export function ConfirmAction({
   title,
   body,
   confirmLabel,
-  cancelLabel = 'لا، سيبه',
+  cancelLabel,
   countdown = 0,
   tone = 'gold',
   onConfirm,
   onCancel,
 }) {
+  const t = useCopy();
   const [left, setLeft] = useState(countdown);
   const timer = useRef(null);
 
@@ -68,13 +71,15 @@ export function ConfirmAction({
             aria-live="polite"
           >
             {held
-              ? `تقدر تلغي خلال ${arabicCount(left, {
-                  one: 'ثانية واحدة',
-                  two: 'ثانيتين',
-                  few: 'ثواني',
-                  many: 'ثانية',
-                })}`
-              : 'الوقت خلص، تقدر تكمّل.'}
+              ? readLanguage() === 'en'
+                ? t('confirm.window', { count: left })
+                : `تقدر تلغي خلال ${arabicCount(left, {
+                    one: 'ثانية واحدة',
+                    two: 'ثانيتين',
+                    few: 'ثواني',
+                    many: 'ثانية',
+                  })}`
+              : t('confirm.expired')}
           </p>
         ) : null}
 
@@ -84,7 +89,7 @@ export function ConfirmAction({
             onClick={onCancel}
             className="inline-flex min-h-[42px] items-center justify-center rounded-pill border border-line-strong px-5 text-[13.5px] font-bold text-body transition-colors duration-200 hover:bg-hover-solid hover:text-hover-solid-text"
           >
-            {cancelLabel}
+            {cancelLabel || t('confirm.cancel')}
           </button>
           <button
             type="button"

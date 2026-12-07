@@ -5,7 +5,10 @@ import { request } from './api';
 import { FOOTER_COLUMNS, HERO_SLIDES, NAV_LINKS, PAY_METHODS, TRUST_ITEMS } from '../data/sample';
 
 /** The footer's own line, kept here so a site nobody customised reads the same. */
-export const FOOTER_ABOUT = 'سوق عربي يختار لك الأفضل، ويوصّله بسرعة.';
+export const FOOTER_ABOUT = {
+  ar: 'سوق عربي يختار لك الأفضل، ويوصّله بسرعة.',
+  en: 'An Arabic marketplace that picks the best for you and gets it there fast.',
+};
 
 /**
  * What the storefront shows until the admin writes something else.

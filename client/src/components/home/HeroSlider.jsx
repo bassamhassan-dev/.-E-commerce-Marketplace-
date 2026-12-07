@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Sparkles, Zap } from 'lucide-react';
 
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useCopy } from '../../lib/copy';
+import { nameOf } from '../../lib/format';
 import { useSiteSettings } from '../../lib/site-settings';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
@@ -17,6 +19,7 @@ const ICONS = { sparkles: Sparkles, zap: Zap };
  */
 export function HeroSlider() {
   const site = useSiteSettings();
+  const t = useCopy();
   const slides = site.banners;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -52,7 +55,7 @@ export function HeroSlider() {
     <section
       id="hero"
       aria-roledescription="carousel"
-      aria-label="عروض مختارة"
+      aria-label={t('hero.label')}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -93,24 +96,24 @@ export function HeroSlider() {
                       strokeWidth={1.6}
                       aria-hidden="true"
                     />
-                    {slide.badge.text}
+                    {nameOf(slide.badge.text)}
                   </span>
 
                   <h1 className="mt-4 font-head text-[clamp(30px,3.5vw,52px)] font-extrabold leading-[1.18] tracking-[-0.4px] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.28)] max-[900px]:text-[clamp(26px,4vw,38px)] max-[560px]:text-[26px]">
-                    {slide.title.first}
+                    {nameOf(slide.title.first)}
                     <br />
-                    {slide.title.secondPre}
-                    <em className="not-italic text-gold">{slide.title.secondEm}</em>
+                    {nameOf(slide.title.secondPre)}
+                    <em className="not-italic text-gold">{nameOf(slide.title.secondEm)}</em>
                   </h1>
 
                   <p className="mt-3.5 max-w-[480px] text-[clamp(14px,1.15vw,17px)] leading-[1.75] text-[#E3E7EE] max-[900px]:text-[13.5px] max-[560px]:mx-auto max-[560px]:max-w-[300px]">
-                    {slide.sub}
+                    {nameOf(slide.sub)}
                   </p>
 
                   <div className="mt-[26px] flex flex-wrap items-center gap-3 max-[560px]:justify-center">
                     <Button asChild>
                       <a href={slide.cta.href}>
-                        {slide.cta.label}
+                        {nameOf(slide.cta.label)}
                         <ChevronLeft
                           className="h-[18px] w-[18px]"
                           strokeWidth={1.9}
@@ -120,7 +123,7 @@ export function HeroSlider() {
                     </Button>
                     {slide.ghost?.label ? (
                       <Button asChild variant="ghost" className="max-[560px]:hidden">
-                        <a href={slide.ghost.href}>{slide.ghost.label}</a>
+                        <a href={slide.ghost.href}>{nameOf(slide.ghost.label)}</a>
                       </Button>
                     ) : null}
                   </div>
@@ -133,12 +136,12 @@ export function HeroSlider() {
                   )}
                 >
                   <span className="block px-1 pb-2 pt-0.5 text-[11.5px] font-bold text-link-text max-[900px]:pb-1.5 max-[900px]:text-[9.5px]">
-                    {slide.card.tag}
+                    {nameOf(slide.card.tag)}
                   </span>
                   <div className="aspect-square overflow-hidden rounded-md bg-surface2">
                     <img
                       src={slide.card.img}
-                      alt={slide.card.alt}
+                      alt={nameOf(slide.card.alt)}
                       width={820}
                       height={820}
                       loading={slideIndex === 0 ? 'eager' : 'lazy'}
@@ -147,7 +150,7 @@ export function HeroSlider() {
                     />
                   </div>
                   <div className="flex items-center justify-between px-1 pb-0.5 pt-2.5 font-head text-[13px] font-extrabold text-body max-[900px]:pt-2 max-[900px]:text-[11px]">
-                    <span>{slide.card.foot}</span>
+                    <span>{nameOf(slide.card.foot)}</span>
                     <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-ink text-gold">
                       <ChevronLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                     </span>
@@ -162,7 +165,7 @@ export function HeroSlider() {
       <button
         type="button"
         onClick={() => goTo(index - 1)}
-        aria-label="الشريحة السابقة"
+        aria-label={t('hero.prev')}
         className="absolute start-[18px] top-1/2 z-4 grid h-[46px] w-[46px] -translate-y-1/2 place-items-center rounded-full border border-white/22 bg-ink/42 text-white backdrop-blur-md transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold hover:text-ink max-[900px]:start-2 max-[900px]:h-[44px] max-[900px]:w-[44px]"
       >
         <ChevronRight className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
@@ -170,7 +173,7 @@ export function HeroSlider() {
       <button
         type="button"
         onClick={() => goTo(index + 1)}
-        aria-label="الشريحة التالية"
+        aria-label={t('hero.next')}
         className="absolute end-[18px] top-1/2 z-4 grid h-[46px] w-[46px] -translate-y-1/2 place-items-center rounded-full border border-white/22 bg-ink/42 text-white backdrop-blur-md transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold hover:text-ink max-[900px]:end-2 max-[900px]:h-[44px] max-[900px]:w-[44px]"
       >
         <ChevronLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
@@ -178,7 +181,7 @@ export function HeroSlider() {
 
       <div
         role="tablist"
-        aria-label="اختيار الشريحة"
+        aria-label={t('hero.pick')}
         className="absolute bottom-[54px] start-1/2 z-4 flex translate-x-1/2 items-center gap-2 rounded-pill bg-ink/42 px-3 py-2 backdrop-blur-md"
       >
         {slides.map((slide, slideIndex) => (
@@ -187,7 +190,7 @@ export function HeroSlider() {
             type="button"
             role="tab"
             aria-selected={slideIndex === index}
-            aria-label={'الشريحة ' + (slideIndex + 1)}
+            aria-label={t('hero.slide', { n: slideIndex + 1 })}
             onClick={() => goTo(slideIndex)}
             className="grid place-items-center p-2"
           >

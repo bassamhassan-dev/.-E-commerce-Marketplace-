@@ -1,3 +1,5 @@
+import { useCopy } from '../../lib/copy';
+
 /**
  * A read that failed, said plainly.
  *
@@ -6,7 +8,8 @@
  * happened, offers the one thing that can help, and leaves the rest of the page
  * working around it.
  */
-export function SectionNotice({ message, actionLabel = 'حاول تاني', onRetry }) {
+export function SectionNotice({ message, actionLabel, onRetry }) {
+  const t = useCopy();
   return (
     <div
       role="alert"
@@ -19,7 +22,7 @@ export function SectionNotice({ message, actionLabel = 'حاول تاني', onRe
           onClick={onRetry}
           className="inline-flex min-h-[38px] items-center rounded-pill bg-gold px-4 font-head text-[13.5px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong active:scale-[0.98]"
         >
-          {actionLabel}
+          {actionLabel || t('section.retry')}
         </button>
       ) : null}
     </div>

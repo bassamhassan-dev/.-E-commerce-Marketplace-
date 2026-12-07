@@ -236,64 +236,85 @@ export const HERO_SLIDES = [
   {
     id: 'fashion',
     bg: '/img/hero-fashion.jpg',
-    badge: { icon: 'sparkles', text: 'تشكيلة الموسم الجديد' },
-    title: { first: 'أناقة عصرية', secondPre: 'تناسب ', secondEm: 'كل أسلوب حياة' },
-    sub: 'اكتشف تشكيلة جديدة من الساعات والحقائب والأحذية الرياضية بأسعار حصرية، مع توصيل سريع حتى باب منزلك.',
-    cta: { label: 'اكتشف الموضة', href: '#grid' },
-    ghost: { label: 'شاهد العروض', href: '#flash' },
+    badge: { icon: 'sparkles', text: { ar: 'تشكيلة الموسم الجديد', en: 'New season edit' } },
+    title: {
+      first: { ar: 'أناقة عصرية', en: 'Everyday elegance' },
+      secondPre: { ar: 'تناسب ', en: 'for ' },
+      secondEm: { ar: 'كل أسلوب حياة', en: 'every way you live' },
+    },
+    sub: {
+      ar: 'اكتشف تشكيلة جديدة من الساعات والحقائب والأحذية الرياضية بأسعار حصرية، مع توصيل سريع حتى باب منزلك.',
+      en: 'A new drop of watches, bags and trainers at exclusive prices, delivered fast to your door.',
+    },
+    cta: { label: { ar: 'اكتشف الموضة', en: 'Shop fashion' }, href: '#grid' },
+    ghost: { label: { ar: 'شاهد العروض', en: 'See the deals' }, href: '#flash' },
     card: {
-      tag: 'الأكثر رواجاً هذا الأسبوع',
+      tag: { ar: 'الأكثر رواجاً هذا الأسبوع', en: 'Trending this week' },
       img: '/img/cat-f1.jpg',
-      alt: 'حذاء رياضي أبيض',
-      foot: 'خصم حتى ٤٥٪',
+      alt: { ar: 'حذاء رياضي أبيض', en: 'White trainer' },
+      foot: { ar: 'خصم حتى ٤٥٪', en: 'Up to 45% off' },
     },
   },
   {
     id: 'tech',
     bg: '/img/hero-tech.jpg',
-    badge: { icon: 'zap', text: 'تقنية بأسعار مخفّضة' },
-    title: { first: 'تقنية تسمعها', secondPre: '', secondEm: 'وتشعر بها' },
-    sub: 'سماعات وأجهزة ذكية مختارة بعناية، بخصومات تصل إلى ٤٠٪ وضمان سنة كاملة على كل قطعة.',
-    cta: { label: 'تسوّق الإلكترونيات', href: '#grid' },
-    ghost: { label: 'العروض الخاطفة', href: '#flash' },
+    badge: { icon: 'zap', text: { ar: 'تقنية بأسعار مخفّضة', en: 'Tech at lower prices' } },
+    title: {
+      first: { ar: 'تقنية تسمعها', en: 'Tech you can hear' },
+      secondPre: { ar: '', en: '' },
+      secondEm: { ar: 'وتشعر بها', en: 'and feel' },
+    },
+    sub: {
+      ar: 'سماعات وأجهزة ذكية مختارة بعناية، بخصومات تصل إلى ٤٠٪ وضمان سنة كاملة على كل قطعة.',
+      en: 'Headphones and smart devices picked with care, up to 40% off and a full year of warranty on every piece.',
+    },
+    cta: { label: { ar: 'تسوّق الإلكترونيات', en: 'Shop electronics' }, href: '#grid' },
+    ghost: { label: { ar: 'العروض الخاطفة', en: 'Flash deals' }, href: '#flash' },
     card: {
-      tag: 'صوت نقي بلا ضجيج',
+      tag: { ar: 'صوت نقي بلا ضجيج', en: 'Clean sound, no noise' },
       img: '/img/cat-e3.jpg',
-      alt: 'سماعات أذن لاسلكية',
-      foot: 'خصم حتى ٣٥٪',
+      alt: { ar: 'سماعات أذن لاسلكية', en: 'Wireless earbuds' },
+      foot: { ar: 'خصم حتى ٣٥٪', en: 'Up to 35% off' },
     },
   },
   {
     id: 'home',
     bg: '/img/hero-home.jpg',
-    badge: { icon: 'sparkles', text: 'بيتك أذكى وأجمل' },
-    title: { first: 'كل ما يحتاجه بيتك', secondPre: 'في ', secondEm: 'مكان واحد' },
-    sub: 'أدوات مطبخ وأجهزة منزلية بأسعار تبدأ من ٢٤٩ ج.م.',
-    cta: { label: 'جهّز مطبخك', href: '#grid' },
-    ghost: { label: 'تصفّح الأقسام', href: '#cats' },
+    badge: { icon: 'sparkles', text: { ar: 'بيتك أذكى وأجمل', en: 'A smarter, nicer home' } },
+    title: {
+      first: { ar: 'كل ما يحتاجه بيتك', en: 'Everything your home needs' },
+      secondPre: { ar: 'في ', en: 'in ' },
+      secondEm: { ar: 'مكان واحد', en: 'one place' },
+    },
+    sub: {
+      ar: 'أدوات مطبخ وأجهزة منزلية بأسعار تبدأ من ٢٤٩ ج.م.',
+      en: 'Kitchen tools and home appliances from 249 EGP.',
+    },
+    cta: { label: { ar: 'جهّز مطبخك', en: 'Set up your kitchen' }, href: '#grid' },
+    ghost: { label: { ar: 'تصفّح الأقسام', en: 'Browse categories' }, href: '#cats' },
     card: {
-      tag: 'لمطبخ أهدأ صباحاً',
+      tag: { ar: 'لمطبخ أهدأ صباحاً', en: 'For a calmer morning' },
       img: '/img/f-carafe.jpg',
-      alt: 'ترمس قهوة زجاجي',
-      foot: 'يبدأ من ٢٤٩ ج.م',
+      alt: { ar: 'ترمس قهوة زجاجي', en: 'Glass coffee carafe' },
+      foot: { ar: 'يبدأ من ٢٤٩ ج.م', en: 'From 249 EGP' },
     },
   },
 ];
 
 export const CITIES = [
-  'القاهرة، مصر',
-  'الجيزة، مصر',
-  'الإسكندرية، مصر',
-  'المنصورة، مصر',
-  'أسيوط، مصر',
-  'الرياض، السعودية',
+  { ar: 'القاهرة، مصر', en: 'Cairo, Egypt' },
+  { ar: 'الجيزة، مصر', en: 'Giza, Egypt' },
+  { ar: 'الإسكندرية، مصر', en: 'Alexandria, Egypt' },
+  { ar: 'المنصورة، مصر', en: 'Mansoura, Egypt' },
+  { ar: 'أسيوط، مصر', en: 'Asyut, Egypt' },
+  { ar: 'الرياض، السعودية', en: 'Riyadh, Saudi Arabia' },
 ];
 
 export const NAV_LINKS = [
-  { label: 'إلكترونيات', href: '#grid', cat: 'electronics' },
-  { label: 'الأزياء والموضة', href: '#grid', cat: 'fashion' },
-  { label: 'المنزل والمطبخ', href: '#grid', cat: 'home' },
-  { label: 'ألعاب الفيديو', href: '#grid', cat: 'gaming' },
+  { label: { ar: 'إلكترونيات', en: 'Electronics' }, href: '#grid', cat: 'electronics' },
+  { label: { ar: 'الأزياء والموضة', en: 'Fashion' }, href: '#grid', cat: 'fashion' },
+  { label: { ar: 'المنزل والمطبخ', en: 'Home and kitchen' }, href: '#grid', cat: 'home' },
+  { label: { ar: 'ألعاب الفيديو', en: 'Video games' }, href: '#grid', cat: 'gaming' },
 ];
 
 /**
@@ -311,48 +332,79 @@ export const NAV_LINKS = [
  * team. None of the three existed.
  */
 export const TRUST_ITEMS = [
-  { icon: 'undo', title: 'إرجاع خلال ١٤ يوم', text: 'من يوم التوصيل، والمحل بيراجع الطلب' },
-  { icon: 'truck', title: 'التوصيل من المحل', text: 'كل محل بيحدد شركة الشحن ومدته' },
-  { icon: 'check', title: 'الدفع عند الاستلام', text: 'بتدفع لما الطلب يوصلك' },
-  { icon: 'heart', title: 'محلات مراجَعة', text: 'كل محل بيوافق عليه دكان قبل ما يبيع' },
+  {
+    icon: 'undo',
+    title: { ar: 'إرجاع خلال ١٤ يوم', en: 'Returns within 14 days' },
+    text: {
+      ar: 'من يوم التوصيل، والمحل بيراجع الطلب',
+      en: 'From the delivery day, and the shop reviews the order',
+    },
+  },
+  {
+    icon: 'truck',
+    title: { ar: 'التوصيل من المحل', en: 'Delivery by the shop' },
+    text: {
+      ar: 'كل محل بيحدد شركة الشحن ومدته',
+      en: 'Each shop sets its own carrier and timing',
+    },
+  },
+  {
+    icon: 'check',
+    title: { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
+    text: { ar: 'بتدفع لما الطلب يوصلك', en: 'You pay when the order reaches you' },
+  },
+  {
+    icon: 'heart',
+    title: { ar: 'محلات مراجَعة', en: 'Reviewed shops' },
+    text: {
+      ar: 'كل محل بيوافق عليه دكان قبل ما يبيع',
+      en: 'Dokkan approves every shop before it sells',
+    },
+  },
 ];
 
 export const FOOTER_COLUMNS = [
   {
-    title: 'اعرف المزيد عنا',
+    title: { ar: 'اعرف المزيد عنا', en: 'More about us' },
     links: [
-      { label: 'من نحن' },
-      { label: 'الوظائف' },
-      { label: 'مدونة {brand}' },
-      { label: 'برنامج الشركاء' },
+      { label: { ar: 'من نحن', en: 'About us' } },
+      { label: { ar: 'الوظائف', en: 'Careers' } },
+      { label: { ar: 'مدونة {brand}', en: '{brand} blog' } },
+      { label: { ar: 'برنامج الشركاء', en: 'Partner programme' } },
     ],
   },
   {
-    title: 'تسوق بثقة',
+    title: { ar: 'تسوق بثقة', en: 'Shop with confidence' },
     links: [
-      { label: 'سياسة الإرجاع' },
-      { label: 'الشحن والتوصيل' },
-      { label: 'الدفع الآمن' },
-      { label: 'الضمان والصيانة' },
+      { label: { ar: 'سياسة الإرجاع', en: 'Returns policy' } },
+      { label: { ar: 'الشحن والتوصيل', en: 'Shipping and delivery' } },
+      { label: { ar: 'الدفع الآمن', en: 'Secure payment' } },
+      { label: { ar: 'الضمان والصيانة', en: 'Warranty and service' } },
     ],
   },
   {
-    title: 'كن شريكنا معنا',
+    title: { ar: 'كن شريكنا معنا', en: 'Partner with us' },
     links: [
-      { label: 'بِع على {brand}' },
-      { label: '{brand} للأعمال' },
-      { label: 'برنامج العمولة' },
-      { label: 'الإعلان معنا' },
+      { label: { ar: 'بِع على {brand}', en: 'Sell on {brand}' } },
+      { label: { ar: '{brand} للأعمال', en: '{brand} for business' } },
+      { label: { ar: 'برنامج العمولة', en: 'Affiliate programme' } },
+      { label: { ar: 'الإعلان معنا', en: 'Advertise with us' } },
     ],
   },
   {
-    title: 'نظام التصميم (UI/UX)',
+    title: { ar: 'نظام التصميم (UI/UX)', en: 'Design system (UI/UX)' },
     links: [
-      { label: 'مكتبة المكوّنات' },
-      { label: 'الألوان والخطوط' },
-      { label: 'إرشادات الحركة' },
+      { label: { ar: 'مكتبة المكوّنات', en: 'Component library' } },
+      { label: { ar: 'الألوان والخطوط', en: 'Colours and type' } },
+      { label: { ar: 'إرشادات الحركة', en: 'Motion guidelines' } },
     ],
   },
 ];
 
-export const PAY_METHODS = ['VISA', 'Mastercard', 'ميزة', 'Apple Pay', 'الدفع عند الاستلام'];
+export const PAY_METHODS = [
+  'VISA',
+  'Mastercard',
+  { ar: 'ميزة', en: 'Meeza' },
+  'Apple Pay',
+  { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
+];

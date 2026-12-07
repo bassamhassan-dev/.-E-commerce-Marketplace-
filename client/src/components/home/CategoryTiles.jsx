@@ -1,4 +1,5 @@
-import { toArabicDigits } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
+import { toDigits } from '../../lib/format';
 import { Section, SeeAll } from './Section';
 
 /**
@@ -9,7 +10,9 @@ import { Section, SeeAll } from './Section';
  * newest photo published in that category otherwise, so a tile is never a grey
  * box; a category with nothing published never arrives here at all.
  */
-export function CategoryTiles({ title, categories, seeAllLabel = 'شوف الكل', onPick, onSeeAll }) {
+export function CategoryTiles({ title, categories, seeAllLabel, onPick, onSeeAll }) {
+  const t = useCopy();
+
   if (!categories || categories.length === 0) return null;
 
   return (
@@ -49,7 +52,7 @@ export function CategoryTiles({ title, categories, seeAllLabel = 'شوف الك�
                     {(category.name && category.name.ar) || category.slug}
                   </strong>
                   <small className="shrink-0 text-[11.5px] text-[#D8E0EA]">
-                    {toArabicDigits(category.productCount)} منتج
+                    {t('count.products', { count: toDigits(category.productCount) })}
                   </small>
                 </span>
               </span>

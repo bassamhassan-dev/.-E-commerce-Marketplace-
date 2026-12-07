@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react';
 
-import { toArabicDigits } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
+import { toDigits } from '../../lib/format';
 import { cn } from '../../lib/utils';
 
 /**
@@ -19,11 +20,18 @@ import { cn } from '../../lib/utils';
  * so nothing on the page shifts when it starts or stops.
  */
 export function TickerStrip({ products = [], counts, className }) {
+  const t = useCopy();
   const items = [];
 
   if (counts) {
-    items.push({ key: 'count-products', text: `${toArabicDigits(counts.products)} منتج` });
-    items.push({ key: 'count-stores', text: `${toArabicDigits(counts.stores)} متجر` });
+    items.push({
+      key: 'count-products',
+      text: t('ticker.products', { count: toDigits(counts.products) }),
+    });
+    items.push({
+      key: 'count-stores',
+      text: t('ticker.stores', { count: toDigits(counts.stores) }),
+    });
   }
 
   products.slice(0, 8).forEach((product) => {
@@ -36,7 +44,7 @@ export function TickerStrip({ products = [], counts, className }) {
      height from the first paint; the items fill it when the catalogue answers. */
   return (
     <div
-      aria-label="أحدث ما وصل على دكان"
+      aria-label={t('ticker.label')}
       className={cn(
         'ticker relative flex h-[34px] items-center overflow-hidden border-b border-ink-line bg-ink',
         className,

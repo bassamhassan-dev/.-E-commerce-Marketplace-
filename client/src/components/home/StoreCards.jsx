@@ -1,10 +1,11 @@
-import { money, toArabicDigits } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
+import { money, nameOf, toDigits } from '../../lib/format';
 import { Section, SeeAll } from './Section';
 
 /** The letter a shop is recognised by until it has a logo of its own. */
 function monogram(name) {
   const trimmed = String(name || '').trim();
-  return trimmed ? trimmed[0] : '؟';
+  return trimmed ? trimmed[0] : nameOf({ ar: '؟', en: '?' });
 }
 
 /**
@@ -16,7 +17,9 @@ function monogram(name) {
  * nothing about it, so the name and its first letter do the work until real
  * logos exist. A shop with nothing published never becomes a card.
  */
-export function StoreCards({ title, stores, seeAllLabel = 'شوف الكل', onPick, onSeeAll }) {
+export function StoreCards({ title, stores, seeAllLabel, onPick, onSeeAll }) {
+  const t = useCopy();
+
   if (!stores || stores.length === 0) return null;
 
   return (
@@ -50,7 +53,7 @@ export function StoreCards({ title, stores, seeAllLabel = 'شوف الكل', onP
 
               <span className="mt-auto flex items-baseline justify-between gap-2 border-t border-line pt-2.5">
                 <span className="text-[12.5px] text-muted">
-                  {toArabicDigits(store.productCount)} منتج
+                  {t('count.products', { count: toDigits(store.productCount) })}
                 </span>
                 {store.priceFrom !== null && store.priceTo !== null ? (
                   <span className="text-[12.5px] font-bold text-link" dir="rtl">

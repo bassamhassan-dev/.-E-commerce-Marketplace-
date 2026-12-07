@@ -18,8 +18,6 @@ import { SectionNotice } from './components/home/SectionNotice';
 import { ShelfSkeletons } from './components/home/ShelfSkeletons';
 import { ShopDoor } from './components/home/ShopDoor';
 
-/* The line under the mark: the shop's door, then the customer's. */
-const PORTAL_LINE = 'من باب الدكان لباب بيتك';
 import { CategoryTiles } from './components/home/CategoryTiles';
 import { HeroSlider } from './components/home/HeroSlider';
 import { ProductGrid } from './components/home/ProductGrid';
@@ -28,6 +26,7 @@ import { SectionRow } from './components/home/SectionRow';
 import { StoreCards } from './components/home/StoreCards';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
+import { useCopy } from './lib/copy';
 import { TickerStrip } from './components/layout/TickerStrip';
 import { orderedSections, useSiteSettings } from './lib/site-settings';
 import { Header } from './components/layout/Header';
@@ -55,19 +54,19 @@ import {
 } from './lib/router';
 
 function NotFound() {
+  const t = useCopy();
+
   return (
     <main className="mx-auto w-full max-w-[1280px] px-5 py-16 max-[560px]:px-3.5">
       <div className="mx-auto max-w-[520px] rounded-lg border border-line bg-surface p-7 text-center shadow-2">
-        <h1 className="text-[20px] font-extrabold">الصفحة مش موجودة</h1>
-        <p className="mt-2 text-[14px] text-muted">
-          الرابط اللي فتحته مش من صفحات دكان. تعال نبدأ من الأول.
-        </p>
+        <h1 className="text-[20px] font-extrabold">{t('app.notFoundTitle')}</h1>
+        <p className="mt-2 text-[14px] text-muted">{t('app.notFoundBody')}</p>
         <button
           type="button"
           onClick={() => navigate('/')}
           className="mt-5 inline-flex min-h-[42px] items-center justify-center rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.98]"
         >
-          الرئيسية
+          {t('app.home')}
         </button>
       </div>
     </main>
@@ -90,6 +89,7 @@ function useDebounced(value, delay) {
 export default function App() {
   const path = useRoute();
   const route = matchRoute(path);
+  const t = useCopy();
   /* The filters and the page come from the address bar, so a reload, a back
      button or a shared link lands on the same set of products. */
   const [query, setQuery] = useState(() => readQuery().get('q') || '');
@@ -156,11 +156,11 @@ export default function App() {
       !route.name.startsWith('admin') &&
       !route.name.startsWith('seller')
     )
-      document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
+      document.title = BRAND.name + ' — ' + t('app.title');
     /* The guide has its own address and opens itself there, so it can be shown
        to someone without putting a button in a shopper's way. */
     if (route.name === 'brand-book') setBrandBookOpen(true);
-  }, [route.name]);
+  }, [route.name, t]);
 
   /* The grid is a server read like the shelves: the filters are the key, so a
      chip, a store or a search asks for its own page, and coming back to a set
@@ -194,7 +194,7 @@ export default function App() {
     items: gridQuery.data?.items || [],
     chips: gridQuery.data?.chips || [],
     source: gridQuery.data?.source ?? null,
-    error: gridQuery.data?.error ?? (gridQuery.isError ? 'تعذّر تحميل المنتجات.' : null),
+    error: gridQuery.data?.error ?? (gridQuery.isError ? t('grid.loadFailed') : null),
     total: gridQuery.data?.total ?? 0,
     pages: gridQuery.data?.pages ?? 1,
     loading: page === 1 && gridQuery.isPending,
@@ -325,17 +325,16 @@ export default function App() {
         <CheckoutPage />
       ) : route.name === 'brand-book' ? (
         <main className="mx-auto w-full max-w-[720px] px-5 py-16">
-          <h1 className="text-[24px] font-extrabold">دليل هوية {BRAND.name}</h1>
-          <p className="mt-3 text-[14.5px] leading-[1.8] text-muted">
-            صفحة للمشاركة فقط: الألوان والخطوط والمكوّنات في مكان واحد. المتسوّق لا يراها في المتجر،
-            وتفتح من عنوانها ده.
-          </p>
+          <h1 className="text-[24px] font-extrabold">
+            {t('app.brandBookTitle', { brand: BRAND.name })}
+          </h1>
+          <p className="mt-3 text-[14.5px] leading-[1.8] text-muted">{t('app.brandBookNote')}</p>
           <button
             type="button"
             onClick={() => navigate('/')}
             className="mt-6 inline-flex min-h-[42px] items-center rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong"
           >
-            رجوع للمتجر
+            {t('app.backToStore')}
           </button>
         </main>
       ) : route.name === 'signin' ? (
@@ -370,7 +369,7 @@ export default function App() {
                   {sectionsFailed ? (
                     <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
                       <SectionNotice
-                        message="الرفوف مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
+                        message={t('section.shelvesFailed')}
                         onRetry={() => queryClient.resetQueries({ queryKey: ['sections'] })}
                       />
                     </section>
@@ -419,7 +418,7 @@ export default function App() {
               if (!brandWindow) return null;
 
               return !legacyWindow && street.length ? (
-                <ShopDoor key={key} doors={street} line={PORTAL_LINE} />
+                <ShopDoor key={key} doors={street} line={t('app.portalLine')} />
               ) : (
                 <BrandWindow key={key} line={brandWindow.line} photos={brandWindow.photos} />
               );
@@ -433,7 +432,7 @@ export default function App() {
                     className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5"
                   >
                     <SectionNotice
-                      message="العروض مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
+                      message={t('promos.failed')}
                       onRetry={() => queryClient.resetQueries({ queryKey: ['promos', 'rail'] })}
                     />
                   </section>

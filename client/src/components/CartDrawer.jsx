@@ -1,7 +1,8 @@
 import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 
 import { useCart } from '../context/CartContext';
-import { moneyFromMinor } from '../lib/format';
+import { useCopy } from '../lib/copy';
+import { moneyFromMinor, nameOf } from '../lib/format';
 import { navigate } from '../lib/router';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
@@ -17,6 +18,7 @@ import { imageUrl } from '../lib/image';
  * nothing left to fix.
  */
 export function CartDrawer() {
+  const t = useCopy();
   const {
     items,
     count,
@@ -42,12 +44,12 @@ export function CartDrawer() {
     <Sheet open={isOpen} onOpenChange={(next) => (next ? null : close())}>
       <header className="flex items-center justify-between border-b border-line px-[18px] py-4">
         <SheetTitle className="flex items-center gap-2 text-lg font-extrabold">
-          عربة التسوق
+          {t('cart.title')}
           <span className="grid h-6 min-w-6 place-items-center rounded-pill bg-gold px-[7px] text-xs font-extrabold text-ink">
             {count}
           </span>
         </SheetTitle>
-        <SheetCloseButton aria-label="إغلاق العربة" />
+        <SheetCloseButton aria-label={t('cart.close')} />
       </header>
 
       <div className="flex-1 overflow-y-auto px-[18px] pb-[18px] pt-2">
@@ -58,7 +60,7 @@ export function CartDrawer() {
           >
             <span>{error}</span>
             <button type="button" onClick={refresh} className="underline">
-              حاول تاني
+              {t('cart.retry')}
             </button>
           </div>
         ) : null}
@@ -87,7 +89,7 @@ export function CartDrawer() {
                   />
                   <div className="flex min-w-0 flex-col gap-[7px] pe-1">
                     <p className="clamp-2 text-[13px] font-bold leading-[1.4]">
-                      {line.name ? line.name.ar || line.name.en : 'منتج'}
+                      {nameOf(line.name) || t('cart.itemFallback')}
                     </p>
                     {line.store ? (
                       <p className="truncate text-[11.5px] text-muted">{line.store.name}</p>
@@ -102,7 +104,7 @@ export function CartDrawer() {
                           type="button"
                           disabled={busy}
                           onClick={() => setQty(line.id, line.quantity - 1)}
-                          aria-label="تقليل الكمية"
+                          aria-label={t('cart.decrease')}
                           className="grid h-[26px] w-[26px] place-items-center rounded-full transition-colors hover:bg-surface2 disabled:opacity-40"
                         >
                           <Minus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -114,8 +116,8 @@ export function CartDrawer() {
                           type="button"
                           disabled={busy || atStock}
                           onClick={() => setQty(line.id, line.quantity + 1)}
-                          aria-label="زيادة الكمية"
-                          title={atStock ? 'ده اللي فاضل في المخزن' : undefined}
+                          aria-label={t('cart.increase')}
+                          title={atStock ? t('cart.stockLeft') : undefined}
                           className="grid h-[26px] w-[26px] place-items-center rounded-full transition-colors hover:bg-surface2 disabled:opacity-40"
                         >
                           <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -132,7 +134,7 @@ export function CartDrawer() {
                       type="button"
                       disabled={busy}
                       onClick={() => remove(line.id)}
-                      aria-label="احذف من العربة"
+                      aria-label={t('cart.remove')}
                       className="text-muted transition-colors hover:text-danger disabled:opacity-40"
                     >
                       <Trash2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
@@ -146,7 +148,7 @@ export function CartDrawer() {
             })}
           </ul>
         ) : loading ? (
-          <p className="px-5 py-[60px] text-center text-[13px] text-muted">بنجيب عربتك…</p>
+          <p className="px-5 py-[60px] text-center text-[13px] text-muted">{t('cart.loading')}</p>
         ) : (
           <div className="flex flex-col items-center gap-2 px-5 py-[60px] text-center text-muted">
             <ShoppingCart
@@ -155,9 +157,9 @@ export function CartDrawer() {
               aria-hidden="true"
             />
             <p className="font-head text-base font-extrabold text-body">
-              {isSignedIn ? 'عربتك فاضية لسه.' : 'سجّل دخولك عشان تبدأ عربة.'}
+              {isSignedIn ? t('cart.emptySignedIn') : t('cart.emptySignedOut')}
             </p>
-            <span className="text-[13px]">ابدأ من العروض الخاطفة أو من مختاراتنا.</span>
+            <span className="text-[13px]">{t('cart.emptyHint')}</span>
             <Button
               variant="outline"
               className="mt-2"
@@ -167,7 +169,7 @@ export function CartDrawer() {
                 if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
             >
-              تصفّح المنتجات
+              {t('cart.browse')}
             </Button>
           </div>
         )}
@@ -176,17 +178,16 @@ export function CartDrawer() {
       {items.length ? (
         <footer className="border-t border-line bg-surface px-[18px] pb-5 pt-4">
           <div className="mb-1 flex items-center justify-between text-sm text-muted">
-            <span>إجمالي المنتجات</span>
+            <span>{t('cart.subtotal')}</span>
             <strong className="font-head text-xl text-body">{moneyFromMinor(subtotal)}</strong>
           </div>
           <p className="mb-3 text-[11.5px] leading-[1.6] text-muted">
-            الشحن مش داخل في الرقم ده، وبيتحسب لكل متجر على حسب محافظتك في صفحة الدفع قبل ما تأكد
-            الطلب. ومفيش ضرائب في المرحلة دي.
+            {t('cart.shippingNote')}
           </p>
 
           {hasProblems ? (
             <p className="mb-2 rounded-sm bg-danger-tint px-3 py-2 text-[12px] font-bold text-danger">
-              فيه سطور مش قابلة للشراء دلوقتي. شيلها أو ظبّط الكمية عشان تكمّل.
+              {t('cart.blocked')}
             </p>
           ) : null}
 
@@ -195,7 +196,7 @@ export function CartDrawer() {
             disabled={hasProblems || loading || Boolean(busyId)}
             onClick={isSignedIn ? goToCheckout : () => navigate('/signin?next=%2Fcheckout')}
           >
-            {isSignedIn ? 'إتمام الشراء' : 'سجّل دخولك وكمّل'}
+            {isSignedIn ? t('cart.checkout') : t('cart.signInToContinue')}
           </Button>
         </footer>
       ) : null}
