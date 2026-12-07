@@ -54,6 +54,17 @@ const ROUTES = [
     },
   },
   {
+    name: 'seller-product-new',
+    match: (path) => (path === '/seller/products/new' || path === '/seller/products/new/' ? {} : null),
+  },
+  {
+    name: 'seller-product',
+    match: (path) => {
+      const found = /^\/seller\/products\/([^/]+)\/?$/.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  {
     name: 'seller-products',
     match: (path) => (path === '/seller/products' || path === '/seller/products/' ? {} : null),
   },

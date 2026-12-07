@@ -46,3 +46,51 @@ export const setSellerStock = (id, variantId, quantity) =>
     method: 'POST',
     body: { quantity },
   }).then((data) => data.product);
+
+export const loadSellerProduct = (id) =>
+  request(`/api/v1/seller/products/${id}`).then((data) => data.product);
+
+export const createSellerProduct = (body) =>
+  request('/api/v1/seller/products', { method: 'POST', body }).then((data) => data.product);
+
+export const updateSellerProduct = (id, body) =>
+  request(`/api/v1/seller/products/${id}`, { method: 'PATCH', body }).then(
+    (data) => data.product,
+  );
+
+export const addSellerVariant = (id, body) =>
+  request(`/api/v1/seller/products/${id}/variants`, { method: 'POST', body }).then(
+    (data) => data.product,
+  );
+
+export const updateSellerVariant = (id, variantId, body) =>
+  request(`/api/v1/seller/products/${id}/variants/${variantId}`, { method: 'PATCH', body }).then(
+    (data) => data.product,
+  );
+
+export const removeSellerVariant = (id, variantId) =>
+  request(`/api/v1/seller/products/${id}/variants/${variantId}`, { method: 'DELETE' }).then(
+    (data) => data.product,
+  );
+
+/** The browser uploads the bytes to Cloudinary; the API only signs the upload. */
+export const requestImageUpload = (id) =>
+  request(`/api/v1/seller/products/${id}/images/signature`, { method: 'POST' }).then(
+    (data) => data.upload,
+  );
+
+export const attachSellerImage = (id, body) =>
+  request(`/api/v1/seller/products/${id}/images`, { method: 'POST', body }).then(
+    (data) => data.product,
+  );
+
+export const removeSellerImage = (id, publicId) =>
+  request(
+    `/api/v1/seller/products/${id}/images${withQuery({ publicId })}`,
+    { method: 'DELETE' },
+  ).then((data) => data.product);
+
+export const loadCategories = () =>
+  request('/api/v1/categories', { auth: false }).then((data) =>
+    Array.isArray(data) ? data : (data?.tree ?? data?.categories ?? []),
+  );

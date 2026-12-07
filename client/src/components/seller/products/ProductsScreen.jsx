@@ -1,4 +1,4 @@
-import { Boxes, PackageSearch, Search } from 'lucide-react';
+import { Boxes, PackageSearch, Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import {
@@ -9,6 +9,7 @@ import {
 } from '../../../api/seller';
 import { arabicCount, formatMoney, nameOf, toArabicDigits } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
+import { navigate } from '../../../lib/router';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { Empty, Panel } from '../../backoffice/Panel';
@@ -194,9 +195,15 @@ export function ProductsScreen() {
     <SellerLayout
       current="products"
       action={
-        <Button type="button" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
-          تحديث
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
+            تحديث
+          </Button>
+          <Button type="button" onClick={() => navigate('/seller/products/new')}>
+            <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+            منتج جديد
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-3">
@@ -281,9 +288,13 @@ export function ProductsScreen() {
                         <Thumb product={product} />
 
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-head text-[13px] font-extrabold text-body">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/seller/products/${product.id}`)}
+                            className="block max-w-full truncate text-start font-head text-[13px] font-extrabold text-body transition-colors hover:text-gold-deep"
+                          >
                             {nameOf(product.name)}
-                          </p>
+                          </button>
                           <p className="mt-0.5 truncate text-[11px] text-muted">
                             {arabicCount(product.variants.length, {
                               one: 'خيار واحد',
