@@ -339,8 +339,7 @@ export async function loadBrandWindow() {
 
 export async function loadSections() {
   return readOnce('sections', async () => {
-    try {
-      const sections = await withRetry(async () => {
+    const sections = await withRetry(async () => {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), MERCH_TIMEOUT_MS);
         try {
@@ -378,11 +377,9 @@ export async function loadSections() {
 
           return section.products.length > 1;
         });
-    } catch {
-      // A shelf is decoration on top of the catalogue: if it does not load, the
-      // grid below is still the page.
-      return [];
-    }
+    /* No catch here on purpose: the caller decides what a shelf that will not
+       load looks like. Swallowing the failure into `[]` is what leaves a
+       placeholder that never resolves. */
   });
 }
 

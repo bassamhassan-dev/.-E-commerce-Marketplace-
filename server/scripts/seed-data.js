@@ -779,8 +779,6 @@ export const PRODUCTS = [
     'حافظة بمكان للكاميرا والجواز والبطاقات.', 68000, 85000, 15, 'https://cdn.stocksnap.io/img-thumbs/960w/airplane-business_H5TLNG9NAW.jpg'],
   ['cables-chargers', 'usb-wall-charger', 'USB-WALL-CHARG', 'شاحن USB جداري', 'USB wall charger',
     'شاحن جداري بمنفذين، شحن سريع.', 19000, null, 16, 'https://cdn.stocksnap.io/img-thumbs/960w/usb-cord_TTBFURTXUE.jpg'],
-  ['cameras', 'rangefinder-camera', 'RANGEFINDER-CA', 'كاميرا رينج فايندر', 'Rangefinder camera',
-    'كاميرا فيلم كلاسيكية بعدسة ٥٠ مم.', 780000, 975000, 17, 'https://cdn.stocksnap.io/img-thumbs/960w/helios-analog_ZCIZ1AWXTC.jpg'],
   ['mobiles', 'smartphone-with-a-camera-lens', 'SMARTPHONE-WIT', 'موبايل بعدسة كاميرا', 'Smartphone with a camera lens',
     'موبايل بكاميرا خلفية مزدوجة، ١٢٨ جيجا.', 940000, null, 18, 'https://cdn.stocksnap.io/img-thumbs/960w/smartphone-camera_TBGNSSQV6B.jpg'],
   ['laptops', 'slim-laptop-with-accessories', 'SLIM-LAPTOP-WI', 'لاب توب رفيع مع ملحقات', 'Slim laptop with accessories',
@@ -798,4 +796,6 @@ export const PRODUCTS = [
   ['mobiles', 'smartphone-128-gb', 'SMARTPHONE-128', 'موبايل ١٢٨ جيجا', 'Smartphone, 128 GB',
     'موبايل بشاشة ٦.١ بوصة وكاميرا مزدوجة.', 890000, 1112500, 27, 'https://cdn.stocksnap.io/img-thumbs/960w/phone-mockup_X61BLU7P3E.jpg'],
 
+  ['cameras', 'rangefinder-camera', 'RANGEFINDER-CA', 'كاميرا رينج فايندر', 'Rangefinder camera',
+    'كاميرا فيلم كلاسيكية بعدسة ٥٠ مم.', 780000, 975000, 17, 'https://cdn.stocksnap.io/img-thumbs/960w/helios-analog_ZCIZ1AWXTC.jpg'],
 ];

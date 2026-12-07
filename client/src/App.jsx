@@ -83,6 +83,8 @@ export default function App() {
   /* null is "not answered yet": the shelves' place is held by a skeleton until
      the merchandising read lands, so the page never shows a silent gap. */
   const [sections, setSections] = useState(null);
+  const [sectionsFailed, setSectionsFailed] = useState(false);
+  const [sectionsAttempt, setSectionsAttempt] = useState(0);
   const [brandWindow, setBrandWindow] = useState(null);
   /* الشارع takes the same slot as الشباك, and until it has been seen and
      approved it only appears when it is asked for by address. */
@@ -113,13 +115,23 @@ export default function App() {
      change when the admin changes them, not while someone is reading. */
   useEffect(() => {
     let alive = true;
-    loadSections().then((next) => {
-      if (alive) setSections(next);
-    });
+    setSectionsFailed(false);
+    loadSections()
+      .then((next) => {
+        if (alive) setSections(next);
+      })
+      .catch(() => {
+        /* The shelves will not load. Say so and offer the one thing that can
+           help, rather than holding a placeholder that never resolves. */
+        if (alive) {
+          setSections([]);
+          setSectionsFailed(true);
+        }
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [sectionsAttempt]);
 
   /* الشباك is the one block on the page that is not a shelf, so it is read on its
      own: a switch and one line, and the photos behind the arch resolved from the
@@ -343,6 +355,28 @@ export default function App() {
               kind asks for. Nothing here decides what a shelf is or where it
               sits: that is the row's own order field. */}
           {sections === null ? <ShelfSkeletons /> : null}
+          {sectionsFailed ? (
+            <section
+              className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5"
+              role="alert"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3.5">
+                <p className="text-[14px] font-bold">
+                  الرفوف مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSections(null);
+                    setSectionsAttempt((n) => n + 1);
+                  }}
+                  className="inline-flex min-h-[38px] items-center rounded-pill bg-gold px-4 font-head text-[13.5px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong active:scale-[0.98]"
+                >
+                  حاول تاني
+                </button>
+              </div>
+            </section>
+          ) : null}
           {(sections || []).map((section) =>
             section.kind === 'categories' ? (
               <CategoryTiles
