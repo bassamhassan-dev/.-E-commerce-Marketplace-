@@ -15,6 +15,12 @@ import {
 } from './auth.tokens.js';
 
 const ACTIVE_STATUSES = ['active', 'rotated'];
+
+/** A suspended or deleted account cannot start a session, by either door. */
+function assertAccountUsable(user) {
+  if (user.deletedAt) throw new AppError('ACCOUNT_DELETED');
+  if (user.status === 'suspended') throw new AppError('ACCOUNT_SUSPENDED');
+}
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 
 function passwordResetMessage({ link, ttlMinutes }) {
@@ -156,6 +162,9 @@ export function createAuthService({ config, logger, mailer, googleVerifier }) {
     const passwordMatches = await verifyPassword(password, user.passwordHash);
     if (!passwordMatches) throw new AppError('INVALID_CREDENTIALS');
 
+    // The password was right, so the refusal can name the real reason.
+    assertAccountUsable(user);
+
     user.lastLoginAt = new Date();
     await user.save();
 
@@ -256,6 +265,7 @@ export function createAuthService({ config, logger, mailer, googleVerifier }) {
     }
 
     const user = await findOrCreateGoogleUser(identity);
+    assertAccountUsable(user);
 
     user.lastLoginAt = new Date();
     await user.save();

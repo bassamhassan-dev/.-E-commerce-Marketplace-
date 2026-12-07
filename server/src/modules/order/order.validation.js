@@ -22,6 +22,9 @@ export const checkoutSchema = z.object({
       // field here: the order takes the email of the signed-in account.
       contactPhone: phone,
       note: z.string().trim().max(500).optional(),
+      // Optional: the checkout prices and validates it itself, so a stale code
+      // in a saved form is refused by the order, not by the shape of the request.
+      couponCode: z.string().trim().min(3).max(40).optional(),
     })
     .refine((data) => Boolean(data.addressId) !== Boolean(data.address), {
       message: 'Send either a saved addressId or a full address, not both',

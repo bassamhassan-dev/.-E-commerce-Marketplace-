@@ -45,6 +45,10 @@ const storeSchema = new mongoose.Schema(
       index: true,
     },
     statusReason: { type: String, maxlength: 500 },
+    // True when the store is suspended because its owner's account is, so
+    // reactivating the account restores exactly the stores it stopped and
+    // leaves a suspension an admin made by hand alone.
+    suspendedByAccount: { type: Boolean, default: false },
     // Shipping is priced per governorate, in piasters. A governorate with no
     // rate cannot be checked out to from this store.
     shippingRates: {

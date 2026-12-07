@@ -7,6 +7,7 @@ import {
   loadGovernorates,
   placeOrder,
   quoteCart,
+  quoteCoupon,
 } from '../../api/orders';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -18,6 +19,17 @@ import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 
 const PHONE = /^(?:\+20|0020|0)?1[0125]\d{8}$/;
+
+/** Each refusal the coupon can answer with, said the way a buyer reads it. */
+const COUPON_MESSAGES = {
+  COUPON_INVALID: 'الكود ده مش موجود',
+  COUPON_INACTIVE: 'الكود ده متوقف دلوقتي',
+  COUPON_NOT_STARTED: 'الكود ده لسه ما بدأش',
+  COUPON_EXPIRED: 'الكود ده انتهت صلاحيته',
+  COUPON_MIN_ORDER: 'الطلب أقل من الحد الأدنى للكود ده',
+  COUPON_USED_UP: 'الكود ده خلص عدد استخداماته',
+  COUPON_USER_LIMIT: 'إنت استخدمت الكود ده قبل كده',
+};
 
 const EMPTY_FORM = {
   recipientName: '',
@@ -117,6 +129,10 @@ export function CheckoutPage() {
   const [quoting, setQuoting] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [failure, setFailure] = useState(null);
+  const [coupon, setCoupon] = useState(null);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponError, setCouponError] = useState(null);
+  const [couponBusy, setCouponBusy] = useState(false);
   const idempotencyKey = useRef(newKey());
 
   useEffect(() => {
@@ -234,6 +250,23 @@ export function CheckoutPage() {
   const canConfirm =
     !placing && !quoting && Boolean(quote) && nothingToFix && addressReady && phoneReady;
 
+  /* The quote never spends the code: the order is what uses it, once. */
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+
+    setCouponBusy(true);
+    setCouponError(null);
+    try {
+      setCoupon(await quoteCoupon(code));
+    } catch (problem) {
+      setCoupon(null);
+      setCouponError(COUPON_MESSAGES[problem?.code] ?? 'الكود ده مش شغال على الطلب ده');
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
   const confirm = async () => {
     setFailure(null);
     setPlacing(true);
@@ -264,6 +297,7 @@ export function CheckoutPage() {
         address,
         contactPhone: digits(contactPhone),
         note: note.trim() || undefined,
+        couponCode: coupon?.code,
         idempotencyKey: idempotencyKey.current,
       });
 
@@ -555,6 +589,57 @@ export function CheckoutPage() {
                 </div>
               ) : null}
 
+              <div className="border-t border-line pt-2">
+                <p className="mb-1.5 font-head text-[12.5px] font-extrabold text-muted">كود الخصم</p>
+                {coupon ? (
+                  <div className="flex items-center justify-between gap-2 rounded-sm bg-link-tint px-3 py-2">
+                    <span
+                      className="font-head text-[12.5px] font-extrabold text-link-deep"
+                      dir="ltr"
+                    >
+                      {coupon.code}
+                    </span>
+                    <button
+                      type="button"
+                      className="text-[11.5px] font-bold text-muted underline"
+                      onClick={() => {
+                        setCoupon(null);
+                        setCouponInput('');
+                        setCouponError(null);
+                      }}
+                    >
+                      شيل الكود
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2">
+                    <input
+                      id="coupon"
+                      name="coupon"
+                      aria-label="كود الخصم"
+                      dir="ltr"
+                      value={couponInput}
+                      onChange={(event) => setCouponInput(event.target.value)}
+                      placeholder="SAVE10"
+                      className="h-[40px] w-full flex-1 rounded-sm border border-line bg-surface2 px-3 text-[13px] uppercase text-body outline-none focus:border-gold focus:ring-2 focus:ring-gold/25"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={couponBusy || !couponInput.trim()}
+                      onClick={applyCoupon}
+                      aria-busy={couponBusy || undefined}
+                    >
+                      {couponBusy ? 'بنراجع…' : 'تطبيق'}
+                    </Button>
+                  </div>
+                )}
+                {couponError ? (
+                  <p className="mt-1.5 text-[11.5px] font-bold text-danger">{couponError}</p>
+                ) : null}
+              </div>
+
               <dl className="flex flex-col gap-1.5 border-t border-line pt-2 text-[13px]">
                 <div className="flex items-center justify-between">
                   <dt className="text-muted">المنتجات</dt>
@@ -568,10 +653,16 @@ export function CheckoutPage() {
                   <dt className="text-muted">الضرائب</dt>
                   <dd>{moneyFromMinor(quote.taxMinor)}</dd>
                 </div>
+                {coupon ? (
+                  <div className="flex items-center justify-between text-link-deep">
+                    <dt className="font-bold">الخصم</dt>
+                    <dd className="font-bold">-{moneyFromMinor(coupon.discount)}</dd>
+                  </div>
+                ) : null}
                 <div className="mt-1 flex items-center justify-between border-t border-line pt-2">
                   <dt className="font-head text-[14px] font-extrabold">الإجمالي</dt>
                   <dd className="font-head text-[17px] font-extrabold text-body">
-                    {moneyFromMinor(quote.grandTotal)}
+                    {moneyFromMinor(quote.grandTotal - (coupon?.discount?.amount ?? 0))}
                   </dd>
                 </div>
               </dl>
