@@ -173,7 +173,7 @@ export function UsersScreen() {
                 </label>
 
                 <div className="ms-auto flex items-center gap-2">
-                  {row.status === 'suspended' ? (
+                  {row.status === 'deleted' ? null : row.status === 'suspended' ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -188,7 +188,7 @@ export function UsersScreen() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={busy || row.status === 'deleted'}
+                      disabled={busy}
                       onClick={() => act(() => suspendUser(row.id), 'الحساب اتوقف')}
                     >
                       إيقاف
@@ -207,7 +207,7 @@ export function UsersScreen() {
                       </Button>
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="quiet"
                         size="sm"
                         onClick={() => setConfirming(null)}
                       >
@@ -217,7 +217,7 @@ export function UsersScreen() {
                   ) : (
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="quiet"
                       size="sm"
                       disabled={busy || row.status === 'deleted'}
                       onClick={() => setConfirming(row.id)}
