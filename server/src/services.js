@@ -3,6 +3,7 @@ import { createAiService } from './modules/ai/ai.service.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createCartService } from './modules/cart/cart.service.js';
 import { createCategoryService } from './modules/category/category.service.js';
+import { createChatEvents } from './modules/chat/chat.events.js';
 import { createChatService } from './modules/chat/chat.service.js';
 import { createCouponService } from './modules/coupon/coupon.service.js';
 import { createFeedbackService } from './modules/feedback/feedback.service.js';
@@ -61,6 +62,8 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     coupon: coupons,
     userAdmin: createUserAdminService({ logger, config }),
     chat: createChatService({ imageStorage }),
+    // The bus the REST handlers announce on; server.js attaches the socket.
+    chatEvents: createChatEvents({ logger }),
     // The dashboards read across every module, so they are wired here with the
     // services they ask rather than reaching for models on their own.
     dashboardAdmin: createDashboardAdminService({ ledger }),

@@ -162,7 +162,10 @@ export function createChatService({ imageStorage }) {
       image: kind === MESSAGE_KIND.IMAGE ? input.image : null,
     });
 
-    await Conversation.updateOne(
+    // The updated row comes back, not just an acknowledgement: the socket needs
+    // each side's own unread number, and reading it from the write that moved
+    // it is what keeps a badge from being a guess.
+    const updated = await Conversation.findOneAndUpdate(
       { _id: conversation._id },
       {
         $set: {
@@ -176,10 +179,10 @@ export function createChatService({ imageStorage }) {
         },
         $inc: { 'participants.$[peer].unread': 1 },
       },
-      { arrayFilters: [{ 'peer.user': peer.user?._id ?? peer.user }] },
+      { arrayFilters: [{ 'peer.user': peer.user?._id ?? peer.user }], new: true },
     );
 
-    return message;
+    return { message, conversation: updated ?? conversation };
   }
 
   /**
@@ -203,7 +206,7 @@ export function createChatService({ imageStorage }) {
       { $set: { 'participants.$.unread': 0, 'participants.$.lastReadAt': now } },
     );
 
-    return { read: result.modifiedCount ?? 0 };
+    return { read: result.modifiedCount ?? 0, readAt: now };
   }
 
   /** The badge: one number for every thread the caller has not opened. */

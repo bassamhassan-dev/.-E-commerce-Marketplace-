@@ -68,7 +68,10 @@ export function createRoutes({ rateLimiters, services }) {
   router.use('/reviews', createReviewRouter({ service: services.review }));
   router.use('/notifications', createNotificationRouter({ service: services.notification }));
   router.use('/feedback', createFeedbackRouter({ service: services.feedback, rateLimiters }));
-  router.use('/chat', createChatRouter({ service: services.chat, rateLimiters }));
+  router.use(
+    '/chat',
+    createChatRouter({ service: services.chat, rateLimiters, events: services.chatEvents }),
+  );
 
   // The writing service: seller and admin, its own account budget.
   router.use('/ai', createAiRouter({ service: services.ai, rateLimiters }));

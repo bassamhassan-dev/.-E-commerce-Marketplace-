@@ -16,9 +16,9 @@ import {
  * the caller's own conversations: there is no id in a URL that reaches a thread
  * the caller is not part of.
  */
-export function createChatRouter({ service, rateLimiters }) {
+export function createChatRouter({ service, rateLimiters, events = null }) {
   const router = Router();
-  const controller = createChatController(service);
+  const controller = createChatController(service, events);
 
   router.use(requireAuth);
 

@@ -49,6 +49,32 @@ export function serializeConversation(conversation, viewerId) {
 }
 
 /**
+ * One message as the wire carries it.
+ *
+ * The socket has no single viewer: the same payload goes to both sides of the
+ * thread, so it says who sent it instead of answering "is it mine", and each
+ * client decides that for itself.
+ */
+export function serializeRealtimeMessage(message) {
+  return {
+    id: String(message._id),
+    conversationId: String(message.conversation),
+    senderId: idOf(message.sender),
+    kind: message.kind,
+    body: message.body ?? null,
+    image: message.image?.url
+      ? {
+          url: message.image.url,
+          width: message.image.width ?? null,
+          height: message.image.height ?? null,
+        }
+      : null,
+    readAt: message.readAt ?? null,
+    createdAt: message.createdAt,
+  };
+}
+
+/**
  * One message as one side sees it. `read` is what turns the tick into two, and
  * `mine` is what puts the bubble on the right side of the thread.
  */
