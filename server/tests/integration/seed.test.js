@@ -31,8 +31,14 @@ describe('seed script', () => {
     expect(await User.countDocuments({ role: 'admin' })).toBe(1);
     expect(await Store.countDocuments({ status: 'active' })).toBe(13);
     expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(13);
-    expect(await Category.countDocuments({ isActive: true })).toBe(108);
-    expect(await Product.countDocuments({ status: 'published' })).toBe(172);
+    expect(await Category.countDocuments({ isActive: true })).toBe(95);
+    expect(await Product.countDocuments({ status: 'published' })).toBe(110);
+
+    // No two products may share a photo: a duplicated image means one of them
+    // is wearing the other's picture.
+    const withImages = await Product.find({ status: 'published' }).select('images');
+    const urls = withImages.map((product) => product.images[0] && product.images[0].url);
+    expect(new Set(urls).size).toBe(urls.length);
 
     // The seeded data is reachable through the API, not just present in Mongo.
     const { app } = buildTestApp();
@@ -56,7 +62,7 @@ describe('seed script', () => {
     const tree = await request(app).get('/api/v1/categories').expect(200);
     const roots = tree.body.data;
 
-    expect(roots).toHaveLength(15);
+    expect(roots).toHaveLength(13);
 
     for (const root of roots) {
       expect(root.productCount, `products under ${root.slug}`).toBeGreaterThanOrEqual(3);
@@ -93,6 +99,6 @@ describe('seed script', () => {
 
     expect(second).toMatch(/Already seeded/);
     expect(await User.countDocuments()).toBe(15);
-    expect(await Product.countDocuments()).toBe(172);
+    expect(await Product.countDocuments()).toBe(110);
   });
 });
