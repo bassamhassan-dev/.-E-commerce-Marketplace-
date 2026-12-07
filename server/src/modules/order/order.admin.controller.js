@@ -9,6 +9,7 @@ export function createAdminOrderController(service) {
       const { sellerOrders, meta } = await service.listForAdmin({
         status: req.query.status,
         paymentStatus: req.query.paymentStatus,
+        store: req.query.store,
         page: req.query.page,
         limit: req.query.limit,
       });
