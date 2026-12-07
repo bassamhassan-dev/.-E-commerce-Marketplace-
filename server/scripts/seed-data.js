@@ -977,4 +977,14 @@ export const PRODUCTS = [
     'أربعة كراسي قابلة للتكديس، بلاستيك مقاوم للشمس.', 249900, 289900, 7, 0],
   ['outdoor-supplies', 'patio-table', 'OD-TBL', 'طاولة حديقة', 'Patio table',
     'طاولة معدنية بسطح مقاوم للصدأ، لجلستين إلى أربعة.', 199900, null, 8, 1],
+
+  // ---- four more on the busiest shelves, so every visible shelf has two and the count lands on 186
+  ['mobiles', 'phone-lite-64', 'MOB-64', 'موبايل اقتصادي 64 جيجا', 'Budget phone 64GB',
+    'بطارية كبيرة وشاشة 6.5 بوصة، للمكالمات والواتساب والسوشيال.', 599900, 699900, 20, 2],
+  ['headphones', 'headphones-wired', 'HP-WR', 'سماعة رأس سلكية', 'Wired headset',
+    'كابل مجدول وميكروفون، للاجتماعات والاستخدام اليومي.', 45000, null, 25, 2],
+  ['women', 'cardigan-knit', 'W-CRD', 'كارديجان تريكو', 'Knit cardigan',
+    'تريكو خفيف يناسب الليل، بأزرار أمامية وجيوب صغيرة.', 69900, 84900, 16, 2],
+  ['appliances', 'blender-500w', 'AP-BLD', 'خلاط 500 واط', 'Blender 500W',
+    'وعاء زجاجي وشفرات ستانلس، وثلاث سرعات مع وظيفة الثلج.', 99900, null, 14, 2],
 ];

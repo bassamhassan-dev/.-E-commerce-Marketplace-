@@ -32,7 +32,7 @@ describe('seed script', () => {
     expect(await Store.countDocuments({ status: 'active' })).toBe(13);
     expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(13);
     expect(await Category.countDocuments({ isActive: true })).toBe(108);
-    expect(await Product.countDocuments({ status: 'published' })).toBe(182);
+    expect(await Product.countDocuments({ status: 'published' })).toBe(186);
 
     // The seeded data is reachable through the API, not just present in Mongo.
     const { app } = buildTestApp();
@@ -90,6 +90,6 @@ describe('seed script', () => {
 
     expect(second).toMatch(/Already seeded/);
     expect(await User.countDocuments()).toBe(15);
-    expect(await Product.countDocuments()).toBe(182);
+    expect(await Product.countDocuments()).toBe(186);
   });
 });
