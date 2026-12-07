@@ -36,6 +36,13 @@ function canonicalSlug(slug) {
   return SLUG_ALIASES[slug] || slug;
 }
 
+/* The other direction: a chip carries the design slug, the server wants its own. */
+const SERVER_SLUGS = Object.fromEntries(Object.entries(SLUG_ALIASES).map(([server, design]) => [design, server]));
+
+function serverSlug(slug) {
+  return SERVER_SLUGS[slug] || slug;
+}
+
 function flattenCategories(tree, out = new Map()) {
   for (const node of tree) {
     out.set(node.id, node);
@@ -74,24 +81,42 @@ function toCard(product, categories) {
   };
 }
 
-export async function loadGrid() {
+/**
+ * The catalogue, filtered by the server rather than in the browser.
+ *
+ * `GET /api/v1/products` takes `category` and `store` as slugs, so a chip or a
+ * store suggestion becomes a request instead of a client-side sieve: the grid
+ * shows what the server says belongs there, including products an unfiltered
+ * first page would never have contained.
+ */
+export async function loadGrid({ category, store } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
+    const params = new URLSearchParams({ limit: '24', sort: 'newest' });
+    if (category && category !== 'all') params.set('category', serverSlug(category));
+    if (store) params.set('store', store);
+
     const [products, tree] = await Promise.all([
-      getJSON('/api/v1/products?limit=24&sort=newest', controller.signal),
+      getJSON('/api/v1/products?' + params.toString(), controller.signal),
       getJSON('/api/v1/categories', controller.signal).catch(() => []),
     ]);
 
     if (!Array.isArray(products)) throw new Error('unexpected payload من /api/v1/products');
 
     const categories = flattenCategories(Array.isArray(tree) ? tree : []);
+    const chips = [];
+    for (const node of categories.values()) {
+      const slug = canonicalSlug(node.slug);
+      if (!chips.some((chip) => chip.slug === slug)) chips.push({ slug, label: (node.name && node.name.ar) || slug });
+    }
 
-    return { source: 'api', items: products.map((product) => toCard(product, categories)), error: null };
+    return { source: 'api', items: products.map((product) => toCard(product, categories)), chips, error: null };
   } catch (error) {
     return {
       source: 'sample',
       items: SAMPLE_GRID,
+      chips: [],
       error: error.name === 'AbortError' ? 'انتهت مهلة الاتصال بالـ API' : error.message,
     };
   } finally {

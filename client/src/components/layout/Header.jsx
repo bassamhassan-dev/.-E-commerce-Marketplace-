@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   Heart,
@@ -18,9 +18,11 @@ import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
+import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
 import { currentUrl, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
+import { SearchSuggestions, useSuggestionKeys } from './SearchSuggestions';
 import { ThemeToggle } from './ThemeToggle';
 
 /** The categories in the search bar's menu, in the order the shop lists them. */
@@ -38,7 +40,7 @@ const CATEGORY_OPTIONS = [
  * as the page moves. Everything collapses at 900px into: brand · delivery ·
  * actions on one row, search on its own row, nav scrolling sideways.
  */
-export function Header({ query, onQueryChange, category, onCategoryChange, onOpenCart, onOpenBrandBook, onHome }) {
+export function Header({ query, onQueryChange, category, onCategoryChange, onOpenCart, onOpenBrandBook, onHome, onPickStore }) {
   const { count, pulseKey } = useCart();
   const { show } = useToast();
   const { isSignedIn, user, signOut } = useAuth();
@@ -48,6 +50,28 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
   const [scrolled, setScrolled] = useState(false);
   const cityMenu = useHoverMenu();
   const catMenu = useHoverMenu();
+  const searchFormRef = useRef(null);
+  const suggestions = useSearchSuggestions(query);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
+  const suggestionsOpen = suggestions.open && !suggestionsDismissed;
+
+  useEffect(() => {
+    setSuggestionsDismissed(false);
+    setActiveIndex(-1);
+  }, [query]);
+
+  useEffect(() => {
+    if (!suggestionsOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (searchFormRef.current && !searchFormRef.current.contains(event.target)) {
+        setSuggestionsDismissed(true);
+        setActiveIndex(-1);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [suggestionsOpen]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -60,11 +84,62 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
     navigate('/signin?next=' + encodeURIComponent(currentUrl()));
   }
 
-  function submitSearch(event) {
-    event.preventDefault();
+  function runSearch() {
     const grid = document.getElementById('grid');
     if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  function submitSearch(event) {
+    event.preventDefault();
+    setSuggestionsDismissed(true);
+    runSearch();
+  }
+
+  function pickSuggestion(index) {
+    const item = suggestions.items[index];
+    setSuggestionsDismissed(true);
+    setActiveIndex(-1);
+    if (!item) {
+      runSearch();
+      return;
+    }
+
+    /* The typed text would otherwise stay in the box and filter the grid to
+       nothing the moment a category or a store is picked. */
+    onQueryChange('');
+
+    if (item.type === 'product') {
+      navigate('/product/' + encodeURIComponent(item.slug));
+      return;
+    }
+
+    if (item.type === 'category') {
+      onCategoryChange(item.slug);
+      runSearch();
+      return;
+    }
+
+    if (item.type === 'store' && onPickStore) {
+      onPickStore({ slug: item.slug, name: item.title });
+      return;
+    }
+
+    runSearch();
+  }
+
+  function closeSuggestions() {
+    setSuggestionsDismissed(true);
+    setActiveIndex(-1);
+  }
+
+  const onSearchKeyDown = useSuggestionKeys({
+    open: suggestionsOpen,
+    count: suggestions.items.length,
+    activeIndex,
+    setActiveIndex,
+    onPick: pickSuggestion,
+    onClose: closeSuggestions,
+  });
 
   function pickCity(next) {
     setCity(next);
@@ -162,9 +237,10 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
           </div>
 
           <form
+            ref={searchFormRef}
             role="search"
             onSubmit={submitSearch}
-            className="flex h-11 flex-1 items-stretch rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] max-[900px]:order-4 max-[900px]:h-[42px] max-[900px]:basis-full"
+            className="relative flex h-11 flex-1 items-stretch rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] max-[900px]:order-4 max-[900px]:h-[42px] max-[900px]:basis-full"
           >
             {/* The menu is a real listbox, not a native <select>: a select cannot
                 open on hover, and the panel has to live outside the field's
@@ -227,8 +303,14 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
               type="search"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
+              onKeyDown={onSearchKeyDown}
               placeholder="ابحث عن منتجات، ماركات، وفئات…"
               aria-label="ابحث في المتجر"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={suggestionsOpen}
+              aria-controls="search-suggestions"
+              aria-activedescendant={activeIndex >= 0 ? 'search-suggestion-' + activeIndex : undefined}
               className="min-w-0 flex-1 border-0 bg-transparent px-3.5 text-[15px] text-body outline-none placeholder:text-placeholder max-[560px]:px-2.5 max-[560px]:text-[13.5px]"
             />
             <button
@@ -238,6 +320,18 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
             >
               <Search className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
             </button>
+
+            <SearchSuggestions
+              id="search-suggestions"
+              open={suggestionsOpen}
+              items={suggestions.items}
+              ready={suggestions.ready}
+              loading={suggestions.loading}
+              activeIndex={activeIndex}
+              onPick={pickSuggestion}
+              onHover={setActiveIndex}
+              listLabel="اقتراحات البحث"
+            />
           </form>
 
           <nav aria-label="حسابك" className="flex shrink-0 items-center gap-1 max-[900px]:order-3 max-[900px]:ms-auto">

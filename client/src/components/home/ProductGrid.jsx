@@ -4,7 +4,9 @@ import { CATEGORY_LABELS } from '../../data/sample';
 import { cn } from '../../lib/utils';
 import { ProductCard } from './ProductCard';
 
-const FILTERS = [
+/* Used only when the API is unreachable and the grid is showing sample data;
+   with a live catalogue the chips are whatever /api/v1/categories returned. */
+const FALLBACK_FILTERS = [
   { value: 'all', label: 'الكل' },
   { value: 'electronics', label: CATEGORY_LABELS.electronics },
   { value: 'fashion', label: CATEGORY_LABELS.fashion },
@@ -17,10 +19,14 @@ const FILTERS = [
  * is unreachable it renders the prototype catalogue instead and says so in
  * small type next to the heading, so nobody mistakes sample data for live data.
  */
-export function ProductGrid({ items, source, error, loading, query, category, onCategoryChange, onOpen }) {
+export function ProductGrid({ items, chips, source, error, loading, query, category, onCategoryChange, store, onClearStore, onOpen }) {
+  const filters = chips && chips.length ? [{ value: 'all', label: 'الكل' }, ...chips.map((chip) => ({ value: chip.slug, label: chip.label }))] : FALLBACK_FILTERS;
   const needle = query.trim();
   const visible = items.filter((product) => {
-    const inCategory = category === 'all' || product.cat === category;
+    /* With a live catalogue the server already filtered by category; sieving
+       again here would drop rows whose slug is normalised differently. The
+       client-side filter is only for the sample fallback. */
+    const inCategory = source === 'api' || category === 'all' || product.cat === category;
     const inQuery =
       !needle ||
       product.title.includes(needle) ||
@@ -50,12 +56,24 @@ export function ProductGrid({ items, source, error, loading, query, category, on
           )}
         </div>
 
+        {store ? (
+          <button
+            type="button"
+            onClick={onClearStore}
+            className="inline-flex items-center gap-1.5 rounded-pill border border-gold bg-gold/15 px-3 py-[7px] text-[13px] font-bold text-body transition-colors hover:bg-gold/25"
+          >
+            بتشوف منتجات {store.name}
+            <span aria-hidden="true" className="text-[15px] leading-none">×</span>
+            <span className="sr-only">إلغاء تصفية المتجر</span>
+          </button>
+        ) : null}
+
         <div
           role="tablist"
           aria-label="تصفية حسب القسم"
           className="no-scrollbar flex flex-wrap gap-2 max-[560px]:w-full max-[560px]:flex-nowrap max-[560px]:overflow-x-auto max-[560px]:pb-1"
         >
-          {FILTERS.map((filter) => (
+          {filters.map((filter) => (
             <button
               key={filter.value}
               type="button"
