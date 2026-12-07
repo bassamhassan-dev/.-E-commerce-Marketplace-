@@ -166,7 +166,7 @@ export function BlockScreen() {
                   <ResolutionBadge resolution={row.resolution} verbose />
                 </div>
 
-                <p className="text-[11.5px] text-muted">{windowLabel(row, t, lang)}</p>
+                <p className="ms-auto text-[11.5px] text-muted">{windowLabel(row, t, lang)}</p>
 
                 <div className="ms-auto flex items-center gap-2">
                   <Toggle

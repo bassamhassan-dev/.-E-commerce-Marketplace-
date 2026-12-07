@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { getSiteSettings, saveSiteSettings } from '../../api/admin';
 import { FOOTER_COLUMNS, HERO_SLIDES, NAV_LINKS, PAY_METHODS, TRUST_ITEMS } from '../../data/sample';
 import { useCopy } from '../../lib/copy';
+import { useLanguage } from '../../stores/language';
 import { adminMessage } from '../../lib/adminError';
 import { FOOTER_ABOUT, HOME_SECTIONS } from '../../lib/site-settings';
 import { Panel } from '../backoffice/Panel';
@@ -42,8 +43,32 @@ function slideToBanner(slide) {
  * the value it already had. Nothing here is invented: it is read from the same
  * defaults the storefront falls back to.
  */
-function seed(stored) {
-  return {
+
+/**
+ * One language's words out of the site's own defaults.
+ *
+ * The storefront keeps a line of copy as a pair, {ar, en}. The admin edits one
+ * line in one language, so the pair is read down to the language the panel is
+ * in before it reaches a field. Without this a field is handed the pair itself
+ * and shows [object Object].
+ */
+function asText(value, lang) {
+  if (value === null || value === undefined) return value;
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.map((item) => asText(item, lang));
+  if (typeof value === 'object') {
+    if (typeof value.ar === 'string' || typeof value.en === 'string') {
+      return value[lang] ?? value.ar ?? value.en ?? '';
+    }
+
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, asText(item, lang)]));
+  }
+
+  return value;
+}
+
+function seed(stored, lang) {
+  const raw = {
     announcement: {
       text: stored?.announcement?.text ?? '',
       href: stored?.announcement?.href ?? '',
@@ -62,6 +87,12 @@ function seed(stored) {
     sections:
       stored?.sections ?? HOME_SECTIONS.map((section, index) => ({ ...section, isVisible: true, order: index })),
   };
+
+  /* The Arabic promise is the one block the API takes as a pair, so it keeps
+     its shape while every other line comes down to one language. */
+  const plain = asText(raw, lang);
+  plain.promise = raw.promise;
+  return plain;
 }
 
 const HREF_HINT = 'bo.ad.site.hrefHint';
@@ -98,6 +129,7 @@ function RowTools({ busy, onUp, onDown, onRemove, canUp, canDown, removeLabel })
  */
 export function SiteSettingsScreen() {
   const t = useCopy();
+  const lang = useLanguage((state) => state.lang);
   const [form, setForm] = useState(null);
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(null);
@@ -105,9 +137,9 @@ export function SiteSettingsScreen() {
 
   useEffect(() => {
     getSiteSettings()
-      .then((stored) => setForm(seed(stored)))
+      .then((stored) => setForm(seed(stored, lang)))
       .catch((error) => setProblem(error));
-  }, []);
+  }, [lang]);
 
   async function commit(block, blocks) {
     setBusy(block);
@@ -136,7 +168,7 @@ export function SiteSettingsScreen() {
 
   if (problem && !form) {
     return (
-      <AdminLayout>
+      <AdminLayout current="site-settings">
         <Panel title={t('bo.ad.site.title')} hint={t('bo.ad.site.hint')}>
           <p className="text-[13px] font-bold text-danger">{adminMessage(problem)}</p>
         </Panel>
@@ -146,7 +178,7 @@ export function SiteSettingsScreen() {
 
   if (!form) {
     return (
-      <AdminLayout>
+      <AdminLayout current="site-settings">
         <Panel title={t('bo.ad.site.title')} hint={t('bo.ad.site.hint')}>
           <p className="text-[13px] text-muted">{t('bo.ad.site.loading')}</p>
         </Panel>
@@ -162,7 +194,7 @@ export function SiteSettingsScreen() {
   ) : null;
 
   return (
-    <AdminLayout>
+    <AdminLayout current="site-settings">
       <div className="flex flex-col gap-4">
         <Panel
           title={t('bo.ad.site.copyTitle')}
