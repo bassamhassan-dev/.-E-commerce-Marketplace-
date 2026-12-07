@@ -14,6 +14,8 @@ import { Order } from './order.model.js';
 import { OrderTransition } from './order-transition.model.js';
 import { SellerOrder } from './seller-order.model.js';
 import { SHIPMENT_STATUS, Shipment } from './shipment.model.js';
+import { ShipmentEvent } from './shipment-event.model.js';
+import { assertTrackingOpen, TRACKING_OPEN_ORDER_STATUSES } from './tracking.states.js';
 import {
   PAYMENT_STATUS,
   SELLER_ORDER_STATUS,
@@ -189,7 +191,9 @@ export function createOrderService({ inventory, ledger }) {
 
     if (!order) throw new AppError('NOT_FOUND', 'Order not found');
 
-    return { order, sellerOrders, shipments, transitions };
+    const tracking = await trackingForShipments(shipments.map((shipment) => shipment._id));
+
+    return { order, sellerOrders, shipments, transitions, tracking };
   }
 
   async function replay({ order, requestHash }) {
@@ -688,6 +692,75 @@ export function createOrderService({ inventory, ledger }) {
     return loadSellerOrder(updatedId);
   }
 
+  /** Newest first: the buyer reads the last thing that happened to the parcel. */
+  async function trackingForShipments(shipmentIds) {
+    if (!shipmentIds || shipmentIds.length === 0) return [];
+
+    return ShipmentEvent.find({ shipment: { $in: shipmentIds } }).sort({ occurredAt: -1 });
+  }
+
+  /**
+   * The parcel trail. Whoever is looking at the courier's page records what it
+   * says, and that is all this does: it never writes the order status, the
+   * payment status or a ledger entry. A courier calling a parcel delivered is
+   * not cash in hand, and only the seller's own transition moves money.
+   */
+  async function recordTracking({ sellerOrderId, store, actor, role, input }) {
+    const session = await mongoose.startSession();
+
+    try {
+      await session.withTransaction(async () => {
+        const query = { _id: sellerOrderId };
+        if (store) query.store = store._id;
+
+        const sellerOrder = await SellerOrder.findOne(query).session(session);
+        if (!sellerOrder) throw new AppError('NOT_FOUND', 'Order not found');
+
+        if (!TRACKING_OPEN_ORDER_STATUSES.includes(sellerOrder.status)) {
+          throw new AppError(
+            'INVALID_STATE_TRANSITION',
+            'Tracking is recorded only while the parcel is on its way',
+          );
+        }
+
+        const shipment = await Shipment.findOne({ sellerOrder: sellerOrder._id }).session(session);
+        if (!shipment) throw new AppError('NOT_FOUND', 'Shipment not found');
+
+        assertTrackingOpen(shipment);
+
+        const occurredAt = input.occurredAt ? new Date(input.occurredAt) : new Date();
+
+        await ShipmentEvent.create(
+          [
+            {
+              shipment: shipment._id,
+              sellerOrder: sellerOrder._id,
+              store: sellerOrder.store,
+              status: input.status,
+              note: input.note,
+              location: input.location,
+              source: role === 'admin' ? 'admin' : 'seller',
+              actor: idOf(actor),
+              actorRole: role,
+              occurredAt,
+            },
+          ],
+          { session },
+        );
+
+        await Shipment.updateOne(
+          { _id: shipment._id },
+          { $set: { trackingStatus: input.status, trackingUpdatedAt: occurredAt } },
+          { session },
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    return loadSellerOrder(sellerOrderId);
+  }
+
   async function loadSellerOrder(sellerOrderId) {
     const sellerOrder = await SellerOrder.findById(sellerOrderId).populate('store', 'name slug');
     if (!sellerOrder) throw new AppError('NOT_FOUND', 'Order not found');
@@ -697,7 +770,9 @@ export function createOrderService({ inventory, ledger }) {
       OrderTransition.find({ sellerOrder: sellerOrder._id }).sort({ createdAt: 1 }),
     ]);
 
-    return { sellerOrder, shipment, transitions };
+    const tracking = shipment ? await trackingForShipments([shipment._id]) : [];
+
+    return { sellerOrder, shipment, transitions, tracking };
   }
 
   async function listMine({ user, page, limit }) {
@@ -855,6 +930,7 @@ export function createOrderService({ inventory, ledger }) {
     listForAdmin,
     getForAdmin,
     transition,
+    recordTracking,
     loadDetail,
   };
 }

@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 
+import { TRACKING_STATUS_VALUES } from './tracking.states.js';
+
 export const SHIPMENT_STATUS = Object.freeze({
   PENDING: 'pending',
   SHIPPED: 'shipped',
@@ -40,6 +42,11 @@ const shipmentSchema = new mongoose.Schema(
     // Built from the store's pattern for the chosen courier, so the buyer gets
     // one link instead of a number to search for.
     trackingUrl: { type: String, trim: true, maxlength: 400 },
+    // The parcel's own progress, kept apart from `status` above: `status` is
+    // the order's view of the shipment, this is the courier's, and it never
+    // moves money.
+    trackingStatus: { type: String, enum: TRACKING_STATUS_VALUES, index: true },
+    trackingUpdatedAt: { type: Date },
     shippedAt: { type: Date },
     deliveredAt: { type: Date },
     failedReason: { type: String, maxlength: 300 },

@@ -43,6 +43,7 @@
 | نسبة عمولة لكل بائع بتاريخ سريان، ومحفوظة على الطلب وقت الـ Checkout | ✅ |
 | `ledgerEntries` بقيد مزدوج append-only، والتصحيح بقيد عكسي | ✅ |
 | سجل تحويل شركة الشحن للبائع، ومطابقة الأدمن أو فتح نزاع | ✅ |
+| تتبع الشحنة (`shipmentEvents` append-only) وحالة الشحنة عند شركة الشحن | ✅ |
 | سداد العمولة بتحويل منفصل تسجله الإدارة | ✅ |
 | قائمة شركات الشحن عند البائع + رابط تتبع مبني من نمط الرابط | ✅ |
 | `client/` (React) | ⏳ لسه |
@@ -1011,6 +1012,24 @@ PATCH /api/v1/seller/store/shipping
 | البائع | `Seller Orders` بتاعته، وعنوان التوصيل، ورقم الـ `Parent Order` بس — مش الأجزاء التانية ولا الإجمالي الكامل |
 | الأدمن | كل حاجة، وكل تغيير بيعمله بيتسجل في `auditLogs` |
 
+### تتبع الشحنة
+
+الشحنة ليها مسارين منفصلين، وده مقصود:
+
+- `Seller Order.status` = الطلب في الشغل (اتأكد، اتجهّز، اتشحن، اتسلّم). بيتغيّر بانتقال
+  مسجّل ومين عمله، ووقت التسليم هو اللي بيكتب التحصيل والقيود.
+- `Shipment.trackingStatus` = الشحنة على الطريق عند شركة الشحن. البائع (أو الأدمن) بيسجّل
+  اللي شركة الشحن بتقوله، وكل تسجيل بيتحفظ في `shipmentEvents` **append-only** بالوقت اللي
+  قالته الشركة مش وقت الكتابة.
+
+الحالات: `picked_up` ← `in_transit` ← `out_for_delivery` ← `delivered`، وفيهم `delivery_failed`
+و`returned_to_sender`. `delivered` و`returned_to_sender` بيقفلوا المسار، وأي تسجيل بعدهم
+`409 INVALID_STATE_TRANSITION`.
+
+**قاعدة مهمة:** تسجيل «تم التسليم» عند شركة الشحن **مش** بيعمل تسليم ولا تحصيل ولا قيد.
+الكاش ما بيتحسبش إلا لما البائع نفسه يسجّل التسليم ويحدد المبلغ اللي اتحصّل، لأن ده اللحظة
+اللي الفلوس بتبقى موجودة فيها فعلًا.
+
 | Method | Path | إيه اللي بيعمله |
 | --- | --- | --- |
 | POST | `/api/v1/orders` | الـ Checkout |
@@ -1020,6 +1039,7 @@ PATCH /api/v1/seller/store/shipping
 | GET | `/api/v1/seller/orders` | طلبات متجري (فلترة بالحالة) |
 | GET | `/api/v1/seller/orders/:id` | طلب واحد من متجري |
 | POST | `/api/v1/seller/orders/:id/transitions` | `{ to, reason?, shippingCompany?, trackingNumber?, collectedAmount? }` |
+| POST | `/api/v1/seller/orders/:id/shipment/events` | `{ status, note?, location?, occurredAt? }` — تسجيل مسار الشحنة |
 | GET | `/api/v1/admin/orders` | كل الـ `Seller Orders` |
 | GET | `/api/v1/admin/orders/:id` | طلب واحد + العميل والعنوان |
 | POST | `/api/v1/admin/orders/:id/transitions` | تعديل أدمن + قيد تدقيق |

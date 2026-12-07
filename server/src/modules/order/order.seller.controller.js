@@ -30,14 +30,14 @@ export function createSellerOrderController(service) {
     }),
 
     get: asyncHandler(async (req, res) => {
-      const { sellerOrder, shipment, transitions, order } = await service.getForStore({
+      const { sellerOrder, shipment, tracking, transitions, order } = await service.getForStore({
         store: req.store,
         sellerOrderId: req.params.id,
       });
 
       return sendSuccess(res, {
         order: {
-          ...serializeSellerOrder(sellerOrder, shipment),
+          ...serializeSellerOrder(sellerOrder, shipment, tracking),
           parentOrder: order
             ? { id: String(order._id), number: order.number, note: order.note ?? null }
             : null,
@@ -47,7 +47,7 @@ export function createSellerOrderController(service) {
     }),
 
     transition: asyncHandler(async (req, res) => {
-      const { sellerOrder, shipment, transitions } = await service.transition({
+      const { sellerOrder, shipment, tracking, transitions } = await service.transition({
         sellerOrderId: req.params.id,
         to: req.body.to,
         actor: req.user,
@@ -63,10 +63,31 @@ export function createSellerOrderController(service) {
 
       return sendSuccess(res, {
         order: {
-          ...serializeSellerOrder(sellerOrder, shipment),
+          ...serializeSellerOrder(sellerOrder, shipment, tracking),
           timeline: serializeTimeline(transitions),
         },
       });
+    }),
+
+    recordTracking: asyncHandler(async (req, res) => {
+      const { sellerOrder, shipment, tracking, transitions } = await service.recordTracking({
+        sellerOrderId: req.params.id,
+        store: req.store,
+        actor: req.user,
+        role: 'seller',
+        input: req.body,
+      });
+
+      return sendSuccess(
+        res,
+        {
+          order: {
+            ...serializeSellerOrder(sellerOrder, shipment, tracking),
+            timeline: serializeTimeline(transitions),
+          },
+        },
+        { status: 201 },
+      );
     }),
   };
 }
