@@ -5,6 +5,7 @@ import { requireAuth } from './auth.middleware.js';
 import { createAuthController } from './auth.controller.js';
 import {
   changePasswordSchema,
+  verifyEmailSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
@@ -19,6 +20,18 @@ export function createAuthRouter({ service, rateLimiters }) {
   router.post('/login', rateLimiters.auth, validate(loginSchema), controller.login);
   router.post('/refresh', rateLimiters.refresh, controller.refresh);
   router.post('/logout', controller.logout);
+  router.post(
+    '/verify-email',
+    rateLimiters.auth,
+    validate(verifyEmailSchema),
+    controller.verifyEmail,
+  );
+  router.post(
+    '/verify-email/resend',
+    requireAuth,
+    rateLimiters.auth,
+    controller.resendVerification,
+  );
   router.post(
     '/forgot-password',
     rateLimiters.auth,

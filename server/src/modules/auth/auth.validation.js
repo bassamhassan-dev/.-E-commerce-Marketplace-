@@ -29,6 +29,10 @@ export const loginSchema = z.object({
   }),
 });
 
+export const verifyEmailSchema = z.object({
+  body: z.object({ token: z.string().min(20, 'Confirmation token is invalid').max(200) }),
+});
+
 export const forgotPasswordSchema = z.object({
   body: z.object({ email }),
 });

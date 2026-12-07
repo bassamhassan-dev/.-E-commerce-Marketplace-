@@ -16,8 +16,15 @@ export async function createUser({
   email = uniqueEmail(),
   role = 'customer',
   password = PASSWORD,
+  emailVerified = false,
 } = {}) {
-  return User.create({ name, email, role, passwordHash: await hashPassword(password, 4) });
+  return User.create({
+    name,
+    email,
+    role,
+    passwordHash: await hashPassword(password, 4),
+    ...(emailVerified ? { emailVerifiedAt: new Date() } : {}),
+  });
 }
 
 export async function register(app, overrides = {}) {
@@ -48,6 +55,13 @@ export function refreshCookieFrom(response) {
   const cookie = cookies.find((value) => value.startsWith('refresh_token='));
   if (!cookie) return null;
   return cookie.split(';')[0];
+}
+
+/** The token out of the last confirmation email. */
+export function verificationTokenFrom(mailer) {
+  const mail = [...mailer.outbox].reverse().find((message) => message.subject.includes('تأكيد'));
+  const match = mail?.text.match(/token=([A-Za-z0-9_-]+)/);
+  return match?.[1];
 }
 
 export function refreshTokenValue(cookie) {

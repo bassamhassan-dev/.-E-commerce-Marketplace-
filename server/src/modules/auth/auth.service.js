@@ -14,6 +14,7 @@ import {
 } from './auth.tokens.js';
 
 const ACTIVE_STATUSES = ['active', 'rotated'];
+const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 
 function passwordResetMessage({ link, ttlMinutes }) {
   const text = [
@@ -31,6 +32,28 @@ function passwordResetMessage({ link, ttlMinutes }) {
       <p>الرابط ده صالح لمدة ${ttlMinutes} دقيقة:</p>
       <p><a href="${link}">تعيين كلمة مرور جديدة</a></p>
       <p>لو مش إنت اللي طلبت ده، تجاهل الرسالة وكلمة المرور هتفضل زي ما هي.</p>
+    </div>
+  `.trim();
+
+  return { text, html };
+}
+
+function emailVerificationMessage({ link }) {
+  const text = [
+    'أهلاً بيك.',
+    '',
+    'افتح الرابط ده عشان تأكد إن الإيميل ده بتاعك (صالح لمدة 24 ساعة):',
+    link,
+    '',
+    'لو مش إنت اللي عملت الحساب، تجاهل الرسالة.',
+  ].join('\n');
+
+  const html = `
+    <div dir="rtl" style="font-family: system-ui, sans-serif; line-height: 1.7">
+      <p>أهلاً بيك.</p>
+      <p>افتح الرابط ده عشان تأكد إن الإيميل ده بتاعك (صالح لمدة 24 ساعة):</p>
+      <p><a href="${link}">تأكيد الإيميل</a></p>
+      <p>لو مش إنت اللي عملت الحساب، تجاهل الرسالة.</p>
     </div>
   `.trim();
 
@@ -92,6 +115,15 @@ export function createAuthService({ config, logger, mailer }) {
     }
 
     const { refreshToken } = await startSession({ user, ip, userAgent });
+
+    // A mail server hiccup must not fail a signup: the account exists and the
+    // confirmation email can be resent from inside the app.
+    await sendVerificationEmail(user).catch((error) => {
+      logger.error(
+        { err: error, userId: String(user._id) },
+        'could not send the email confirmation message',
+      );
+    });
 
     return { user, refreshToken, ...accessTokenFor(user) };
   }
@@ -183,6 +215,46 @@ export function createAuthService({ config, logger, mailer }) {
     return { loggedOut: true };
   }
 
+  async function sendVerificationEmail(user) {
+    const { secret, hash } = generateRefreshSecret();
+
+    user.emailVerificationTokenHash = hash;
+    user.emailVerificationExpiresAt = new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS);
+    await user.save();
+
+    const link = `${config.clientUrl}/verify-email?token=${encodeURIComponent(secret)}`;
+    const { text, html } = emailVerificationMessage({ link });
+
+    await mailer.send({ to: user.email, subject: 'تأكيد الإيميل', text, html });
+  }
+
+  async function verifyEmail({ token }) {
+    const user = await User.findOne({
+      emailVerificationTokenHash: hashToken(token),
+      emailVerificationExpiresAt: { $gt: new Date() },
+    }).select('+emailVerificationTokenHash +emailVerificationExpiresAt');
+
+    if (!user) throw new AppError('EMAIL_VERIFICATION_INVALID');
+
+    user.emailVerifiedAt = new Date();
+    user.emailVerificationTokenHash = undefined;
+    user.emailVerificationExpiresAt = undefined;
+    await user.save();
+
+    return { verified: true, email: user.email };
+  }
+
+  async function resendVerificationEmail({ user }) {
+    const account = await User.findById(user._id);
+
+    if (!account) throw new AppError('UNAUTHENTICATED');
+    if (account.emailVerifiedAt) throw new AppError('EMAIL_ALREADY_VERIFIED');
+
+    await sendVerificationEmail(account);
+
+    return { sent: true };
+  }
+
   async function requestPasswordReset({ email }) {
     const user = await User.findOne({ email });
 
@@ -256,6 +328,8 @@ export function createAuthService({ config, logger, mailer }) {
     login,
     refresh,
     logout,
+    verifyEmail,
+    resendVerificationEmail,
     requestPasswordReset,
     resetPassword,
     changePassword,

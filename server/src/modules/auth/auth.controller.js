@@ -71,6 +71,18 @@ export function createAuthController(service) {
       return sendSuccess(res, result);
     }),
 
+    verifyEmail: asyncHandler(async (req, res) => {
+      const result = await service.verifyEmail({ token: req.body.token });
+
+      return sendSuccess(res, result);
+    }),
+
+    resendVerification: asyncHandler(async (req, res) => {
+      const result = await service.resendVerificationEmail({ user: req.user });
+
+      return sendSuccess(res, result);
+    }),
+
     forgotPassword: asyncHandler(async (req, res) => {
       const result = await service.requestPasswordReset({ email: req.body.email });
 

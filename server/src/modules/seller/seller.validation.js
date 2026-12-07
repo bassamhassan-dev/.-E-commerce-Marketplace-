@@ -1,0 +1,95 @@
+import { z } from 'zod';
+
+import { APPLICATION_STATUS_VALUES, STORE_STATUS_VALUES } from './seller.states.js';
+
+const objectId = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id');
+
+const phone = z
+  .string()
+  .trim()
+  .regex(/^01[0125]\d{8}$/, 'Enter an Egyptian mobile number, like 01012345678');
+
+const payoutMethod = z.object({
+  type: z.enum(['wallet', 'bank']),
+  accountName: z.string().trim().min(2).max(80),
+  accountNumber: z.string().trim().min(6).max(34),
+});
+
+const storeName = z.string().trim().min(3, 'Store name must be at least 3 characters').max(60);
+
+const storeDescription = z
+  .string()
+  .trim()
+  .min(20, 'Describe the store in at least 20 characters')
+  .max(1000);
+
+const pagination = {
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+};
+
+export const submitApplicationSchema = z.object({
+  body: z.object({
+    storeName,
+    storeDescription,
+    phone,
+    payoutMethod,
+    termsAccepted: z
+      .boolean()
+      .refine((value) => value === true, { message: 'You must accept the seller terms' }),
+  }),
+});
+
+export const updateApplicationSchema = z.object({
+  body: z
+    .object({
+      storeName: storeName.optional(),
+      storeDescription: storeDescription.optional(),
+      phone: phone.optional(),
+      payoutMethod: payoutMethod.optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' }),
+});
+
+export const updateStoreSchema = z.object({
+  body: z
+    .object({
+      name: storeName.optional(),
+      description: z.string().trim().max(1000).optional(),
+      phone: phone.optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' }),
+});
+
+export const listApplicationsSchema = z.object({
+  query: z.object({ status: z.enum(APPLICATION_STATUS_VALUES).optional(), ...pagination }),
+});
+
+export const listStoresSchema = z.object({
+  query: z.object({ status: z.enum(STORE_STATUS_VALUES).optional(), ...pagination }),
+});
+
+export const applicationIdSchema = z.object({ params: z.object({ id: objectId }) });
+
+export const storeIdSchema = z.object({ params: z.object({ id: objectId }) });
+
+export const rejectApplicationSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({
+    reason: z.string().trim().min(10, 'Give a reason of at least 10 characters').max(500),
+  }),
+});
+
+export const requestInformationSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({
+    message: z.string().trim().min(10, 'Write at least 10 characters').max(500),
+  }),
+});
+
+export const suspendStoreSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({
+    reason: z.string().trim().min(5, 'Give a reason of at least 5 characters').max(500),
+  }),
+});

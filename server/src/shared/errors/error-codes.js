@@ -23,6 +23,31 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 409,
     message: 'An account with this email already exists',
   },
+  EMAIL_NOT_VERIFIED: {
+    status: 403,
+    message: 'Confirm your email address first',
+  },
+  EMAIL_ALREADY_VERIFIED: { status: 409, message: 'This email address is already confirmed' },
+  EMAIL_VERIFICATION_INVALID: {
+    status: 400,
+    message: 'This confirmation link is invalid or has expired',
+  },
+  SELLER_APPLICATION_EXISTS: {
+    status: 409,
+    message: 'You already have a seller application',
+  },
+  SELLER_NOT_APPROVED: {
+    status: 403,
+    message: 'Your seller account is not approved yet',
+  },
+  STORE_NOT_ACTIVE: {
+    status: 403,
+    message: 'Your store is not active, selling is paused',
+  },
+  INVALID_STATE_TRANSITION: {
+    status: 409,
+    message: 'This change is not allowed from the current state',
+  },
   DUPLICATE_KEY: { status: 409, message: 'This value is already taken' },
   RATE_LIMITED: { status: 429, message: 'Too many requests, try again later' },
   INTERNAL_ERROR: { status: 500, message: 'Something went wrong' },

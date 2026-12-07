@@ -19,6 +19,10 @@ const userSchema = new mongoose.Schema(
       index: true,
     },
     lastLoginAt: { type: Date },
+    emailVerifiedAt: { type: Date },
+    // Single active email-confirmation token; only its SHA-256 hash is stored.
+    emailVerificationTokenHash: { type: String, select: false },
+    emailVerificationExpiresAt: { type: Date, select: false },
     // Single active password-reset token; only its SHA-256 hash is stored.
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpiresAt: { type: Date, select: false },

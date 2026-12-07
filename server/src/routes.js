@@ -1,6 +1,8 @@
 import { Router } from 'express';
 
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createSellerRouter } from './modules/seller/seller.routes.js';
+import { createSellerAdminRouter } from './modules/seller/seller.admin.routes.js';
 
 /**
  * Everything under the API prefix lives here.
@@ -14,6 +16,8 @@ export function createRoutes({ rateLimiters, services }) {
   });
 
   router.use('/auth', createAuthRouter({ service: services.auth, rateLimiters }));
+  router.use('/seller', createSellerRouter({ service: services.seller }));
+  router.use('/admin', createSellerAdminRouter({ service: services.seller }));
 
   return router;
 }
