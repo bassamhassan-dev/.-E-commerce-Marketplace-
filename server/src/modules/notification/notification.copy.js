@@ -1,5 +1,7 @@
 import { formatMoney } from '../../shared/money/index.js';
 
+const isolate = (value) => (value === null || value === undefined || value === '' ? '' : `\u2066${value}\u2069`);
+
 /**
  * The Arabic wording of one notification, composed once for the email.
  *
@@ -13,74 +15,74 @@ const ORDER_STATUS = {
   pending: {
     title: 'وصلنا طلبك',
     body: (data) =>
-      `استلمنا طلب ${data.sellerOrderNumber} من ${data.storeName}، ومستنيين تأكيد المتجر.`,
+      `استلمنا طلب ${isolate(data.sellerOrderNumber)} من ${data.storeName}، ومستنيين تأكيد المتجر.`,
   },
   confirmed: {
     title: 'المتجر أكد طلبك',
-    body: (data) => `أكد ${data.storeName} طلب ${data.sellerOrderNumber}، وجاي يجهّزه.`,
+    body: (data) => `أكد ${data.storeName} طلب ${isolate(data.sellerOrderNumber)}، وهيبدأ يجهّزه.`,
   },
   processing: {
     title: 'طلبك بيتجهّز',
-    body: (data) => `${data.storeName} بدأ يجهّز طلب ${data.sellerOrderNumber}.`,
+    body: (data) => `${data.storeName} بدأ يجهّز طلب ${isolate(data.sellerOrderNumber)}.`,
   },
   shipped: {
     title: 'طلبك في الطريق',
     body: (data) =>
-      `${data.storeName} سلّم طلب ${data.sellerOrderNumber} لـ${data.shippingCompany || 'شركة الشحن'}.` +
-      (data.trackingNumber ? ` رقم التتبع ${data.trackingNumber}.` : ''),
+      `${data.storeName} سلّم طلب ${isolate(data.sellerOrderNumber)} لشركة الشحن.` +
+      (data.trackingNumber ? ` رقم التتبع ${isolate(data.trackingNumber)}.` : ''),
   },
   delivered: {
     title: 'طلبك وصل',
     body: (data) =>
-      `تم تسليم طلب ${data.sellerOrderNumber}. نتمنى يكون عجبك، ويسعدنا تقييمك.`,
+      `تم تسليم طلب ${isolate(data.sellerOrderNumber)}. نتمنى يكون عجبك، ويسعدنا تقييمك.`,
   },
   cancelled: {
     title: 'طلبك اتلغى',
     body: (data) =>
-      `اتلغى طلب ${data.sellerOrderNumber}${data.reason ? `: ${data.reason}` : '.'}`,
+      `اتلغى طلب ${isolate(data.sellerOrderNumber)}${data.reason ? `: ${data.reason}` : '.'}`,
   },
   delivery_failed: {
     title: 'محاولة التسليم ما نجحتش',
     body: (data) =>
-      `شركة الشحن ما قدرتش تسلّم طلب ${data.sellerOrderNumber}. هيتواصلوا معاك تاني.`,
+      `شركة الشحن ما قدرتش تسلّم طلب ${isolate(data.sellerOrderNumber)}. هيتواصلوا معاك تاني.`,
   },
   returned: {
     title: 'الطلب رجع للمتجر',
-    body: (data) => `رجع طلب ${data.sellerOrderNumber} لـ${data.storeName}.`,
+    body: (data) => `رجع طلب ${isolate(data.sellerOrderNumber)} للمتجر ${data.storeName}.`,
   },
 };
 
 const SHIPMENT_STATUS = {
   picked_up: {
     title: 'شركة الشحن استلمت الشحنة',
-    body: (data) => `شحنة ${data.sellerOrderNumber} بقت مع ${data.shippingCompany || 'شركة الشحن'}.`,
+    body: (data) => `شحنة ${isolate(data.sellerOrderNumber)} بقت مع شركة الشحن.`,
   },
   in_transit: {
     title: 'شحنتك في الطريق',
-    body: (data) => `شحنة ${data.sellerOrderNumber} اتحركت وفي الطريق ليك.`,
+    body: (data) => `شحنة ${isolate(data.sellerOrderNumber)} اتحركت وفي الطريق ليك.`,
   },
   out_for_delivery: {
     title: 'الشحنة مع المندوب',
-    body: (data) => `شحنة ${data.sellerOrderNumber} خرجت للتسليم النهارده.`,
+    body: (data) => `شحنة ${isolate(data.sellerOrderNumber)} خرجت للتسليم النهارده.`,
   },
   delivered: {
     title: 'الشحنة وصلت',
-    body: (data) => `شركة الشحن بتقول إن شحنة ${data.sellerOrderNumber} وصلت.`,
+    body: (data) => `شركة الشحن بتقول إن شحنة ${isolate(data.sellerOrderNumber)} وصلت.`,
   },
   delivery_failed: {
     title: 'محاولة تسليم ما نجحتش',
-    body: (data) => `شركة الشحن ما قدرتش تسلّم شحنة ${data.sellerOrderNumber}.`,
+    body: (data) => `شركة الشحن ما قدرتش تسلّم شحنة ${isolate(data.sellerOrderNumber)}.`,
   },
   returned_to_sender: {
     title: 'الشحنة رجعت للمتجر',
-    body: (data) => `شحنة ${data.sellerOrderNumber} رجعت لـ${data.storeName}.`,
+    body: (data) => `شحنة ${isolate(data.sellerOrderNumber)} رجعت للمتجر ${data.storeName}.`,
   },
 };
 
 function compose(table, data, fallbackTitle) {
   const entry = table[data.status] ?? {
     title: fallbackTitle,
-    body: () => `في تحديث على طلب ${data.sellerOrderNumber ?? ''}.`.trim(),
+    body: () => `في تحديث على طلب ${isolate(data.sellerOrderNumber)}.`.trim(),
   };
 
   return { title: entry.title, body: entry.body(data) };
@@ -97,7 +99,7 @@ function emailHtml({ title, body, orderNumber }) {
     <div dir="rtl" style="font-family: system-ui, sans-serif; line-height: 1.8">
       <h2 style="margin: 0 0 8px">${title}</h2>
       <p style="margin: 0 0 8px">${body}</p>
-      <p style="margin: 0; color: #5f665e">رقم الطلب ${orderNumber ?? ''}</p>
+      <p style="margin: 0; color: #5f665e">رقم الطلب ${isolate(orderNumber)}</p>
     </div>
   `.trim();
 }

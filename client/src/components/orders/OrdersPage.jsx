@@ -18,6 +18,7 @@ function StatusBadge({ status }) {
         'inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 font-head text-[11.5px] font-extrabold',
         info.tone === 'gold' && 'bg-gold text-ink',
         info.tone === 'link' && 'bg-link-tint text-link-deep',
+        info.tone === 'transit' && 'bg-ink text-paper',
         info.tone === 'done' && 'bg-link text-white',
         info.tone === 'danger' && 'bg-danger-tint text-danger',
         info.tone === 'muted' && 'bg-surface2 text-muted',

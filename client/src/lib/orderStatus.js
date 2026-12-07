@@ -1,5 +1,7 @@
 import { piastresToPounds, money, toArabicDigits } from './format';
 
+const isolate = (value) => (value === null || value === undefined || value === '' ? '' : `\u2066${value}\u2069`);
+
 /**
  * The Arabic copy of every order state, and the order the states happen in.
  *
@@ -11,7 +13,7 @@ export const ORDER_STATUS = {
   pending: { label: 'بانتظار تأكيد المتجر', short: 'اتعمل', tone: 'gold', step: 1 },
   confirmed: { label: 'المتجر أكد الطلب', short: 'اتأكد', tone: 'link', step: 2 },
   processing: { label: 'بيتجهّز', short: 'بيتجهّز', tone: 'link', step: 3 },
-  shipped: { label: 'في الطريق', short: 'اتشحن', tone: 'link', step: 4 },
+  shipped: { label: 'في الطريق', short: 'اتشحن', tone: 'transit', step: 4 },
   delivered: { label: 'اتسلّم', short: 'اتسلّم', tone: 'done', step: 5 },
   cancelled: { label: 'اتلغى', short: 'اتلغى', tone: 'danger', step: 0 },
   delivery_failed: { label: 'محاولة التسليم ما نجحتش', short: 'التسليم فشل', tone: 'danger', step: 4 },
@@ -93,69 +95,69 @@ export function notificationCopy(notification) {
     const shipment = {
       picked_up: {
         title: 'شركة الشحن استلمت الشحنة',
-        body: `شحنة ${number} بقت مع ${data.shippingCompany || 'شركة الشحن'}.`,
+        body: `شحنة ${isolate(number)} بقت مع شركة الشحن.`,
       },
       in_transit: {
         title: 'شحنتك في الطريق',
-        body: `شحنة ${number} اتحركت وفي الطريق ليك.`,
+        body: `شحنة ${isolate(number)} اتحركت وفي الطريق ليك.`,
       },
       out_for_delivery: {
         title: 'الشحنة مع المندوب',
-        body: `شحنة ${number} خرجت للتسليم النهارده.`,
+        body: `شحنة ${isolate(number)} خرجت للتسليم النهارده.`,
       },
       delivered: {
         title: 'الشحنة وصلت',
-        body: `شركة الشحن بتقول إن شحنة ${number} وصلت.`,
+        body: `شركة الشحن بتقول إن شحنة ${isolate(number)} وصلت.`,
       },
       delivery_failed: {
         title: 'محاولة تسليم ما نجحتش',
-        body: `شركة الشحن ما قدرتش تسلّم شحنة ${number}. هيتواصلوا معاك تاني.`,
+        body: `شركة الشحن ما قدرتش تسلّم شحنة ${isolate(number)}. هيتواصلوا معاك تاني.`,
       },
       returned_to_sender: {
         title: 'الشحنة رجعت للمتجر',
-        body: `شحنة ${number} رجعت لـ${store}.`,
+        body: `شحنة ${isolate(number)} رجعت للمتجر ${store}.`,
       },
     };
 
-    return shipment[data.status] ?? { title: 'تحديث على شحنتك', body: `في تحديث على شحنة ${number}.` };
+    return shipment[data.status] ?? { title: 'تحديث على شحنتك', body: `في تحديث على شحنة ${isolate(number)}.` };
   }
 
   const order = {
     pending: {
       title: 'وصلنا طلبك',
-      body: `استلمنا طلب ${number} من ${store}، ومستنيين تأكيد المتجر.`,
+      body: `استلمنا طلب ${isolate(number)} من ${store}، ومستنيين تأكيد المتجر.`,
     },
     confirmed: {
       title: 'المتجر أكد طلبك',
-      body: `أكد ${store} طلب ${number}، وجاي يجهّزه.`,
+      body: `أكد ${store} طلب ${isolate(number)}، وهيبدأ يجهّزه.`,
     },
     processing: {
       title: 'طلبك بيتجهّز',
-      body: `${store} بدأ يجهّز طلب ${number}.`,
+      body: `${store} بدأ يجهّز طلب ${isolate(number)}.`,
     },
     shipped: {
       title: 'طلبك في الطريق',
       body:
-        `${store} سلّم طلب ${number} لـ${data.shippingCompany || 'شركة الشحن'}.` +
-        (data.trackingNumber ? ` رقم التتبع ${data.trackingNumber}.` : ''),
+        `${store} سلّم طلب ${isolate(number)} لشركة الشحن.` +
+        (data.trackingNumber ? ` رقم التتبع ${isolate(data.trackingNumber)}.` : ''),
     },
     delivered: {
       title: 'طلبك وصل',
-      body: `تم تسليم طلب ${number}. نتمنى يكون عجبك، ويسعدنا تقييمك.`,
+      body: `تم تسليم طلب ${isolate(number)}. نتمنى يكون عجبك، ويسعدنا تقييمك.`,
     },
     cancelled: {
       title: 'طلبك اتلغى',
-      body: `اتلغى طلب ${number}${data.reason ? `: ${data.reason}` : '.'}`,
+      body: `اتلغى طلب ${isolate(number)}${data.reason ? `: ${data.reason}` : '.'}`,
     },
     delivery_failed: {
       title: 'محاولة التسليم ما نجحتش',
-      body: `شركة الشحن ما قدرتش تسلّم طلب ${number}. هيتواصلوا معاك تاني.`,
+      body: `شركة الشحن ما قدرتش تسلّم طلب ${isolate(number)}. هيتواصلوا معاك تاني.`,
     },
     returned: {
       title: 'الطلب رجع للمتجر',
-      body: `رجع طلب ${number} لـ${store}.`,
+      body: `رجع طلب ${isolate(number)} للمتجر ${store}.`,
     },
   };
 
-  return order[data.status] ?? { title: 'تحديث على طلبك', body: `في تحديث على طلب ${number}.` };
+  return order[data.status] ?? { title: 'تحديث على طلبك', body: `في تحديث على طلب ${isolate(number)}.` };
 }
