@@ -221,11 +221,10 @@ export function createMerchService({ logger, imageStorage }) {
       if (!store) continue;
 
       const scope = { ...filter, store: store._id };
-      const [count, cheapest, dearest, newest] = await Promise.all([
+      const [count, cheapest, dearest] = await Promise.all([
         Product.countDocuments(scope),
         Product.findOne(scope).sort({ priceFrom: 1, _id: 1 }).select('priceFrom'),
         Product.findOne(scope).sort({ priceFrom: -1, _id: -1 }).select('priceFrom'),
-        Product.findOne(scope).sort({ publishedAt: -1, createdAt: -1 }).select('images'),
       ]);
 
       if (count === 0) continue;
@@ -236,7 +235,9 @@ export function createMerchService({ logger, imageStorage }) {
         productCount: count,
         priceFrom: cheapest?.priceFrom ?? null,
         priceTo: dearest?.priceFrom ?? null,
-        image: newest?.images?.[0]?.url ? { url: newest.images[0].url, alt: null } : null,
+        // No photo: a shop is not a product, and borrowing whichever product it
+        // published last says nothing about the shop. The name carries the card.
+        image: null,
       });
     }
 

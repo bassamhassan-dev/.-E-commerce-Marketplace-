@@ -1,14 +1,21 @@
-import { ArrowLeft, Store as StoreIcon } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 import { money, toArabicDigits } from '../../lib/format';
 
+/** The letter a shop is recognised by until it has a logo of its own. */
+function monogram(name) {
+  const trimmed = String(name || '').trim();
+  return trimmed ? trimmed[0] : '؟';
+}
+
 /**
- * Shape three: a grid of shops, not products and not category tiles.
+ * Shape three: shops, not products and not category tiles.
  *
- * Each card is a store the admin put on the shelf: its name, the real spread of
- * its published prices and how many products it holds, all resolved by the
- * server. A store with nothing published never arrives here. The card opens the
- * catalogue filtered to that shop (?store=slug), which is a page that exists.
+ * A card is the shop's name, its real published product count and the real
+ * spread of its prices, all resolved by the server. It carries no photo: a shop
+ * is not a product, and whichever product it happened to publish last says
+ * nothing about it, so the name and its first letter do the work until real
+ * logos exist. A shop with nothing published never becomes a card.
  */
 export function StoreCards({ title, stores, seeAllLabel = 'شوف الكل', onPick, onSeeAll }) {
   if (!stores || stores.length === 0) return null;
@@ -35,7 +42,7 @@ export function StoreCards({ title, stores, seeAllLabel = 'شوف الكل', onP
 
       <ul
         aria-label={title}
-        className="grid grid-cols-3 gap-3 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1"
+        className="grid grid-cols-4 gap-3 max-[1024px]:grid-cols-3 max-[760px]:grid-cols-2 max-[420px]:grid-cols-1"
       >
         {stores.map((store) => (
           <li key={store.slug}>
@@ -46,29 +53,27 @@ export function StoreCards({ title, stores, seeAllLabel = 'شوف الكل', onP
                 event.preventDefault();
                 onPick({ slug: store.slug, name: store.name });
               }}
-              className="group/store flex h-full items-center gap-3 rounded-md border border-line bg-surface p-3 shadow-1 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:border-line-strong hover:shadow-2"
+              className="group/store flex h-full flex-col gap-2.5 rounded-md border border-line bg-surface p-3.5 shadow-1 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:border-line-strong hover:shadow-2"
             >
-              <span className="relative grid h-[64px] w-[64px] shrink-0 place-items-center overflow-hidden rounded-sm bg-surface2">
-                {store.image ? (
-                  <img
-                    src={store.image.url}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-[520ms] ease-out-soft group-hover/store:scale-[1.08]"
-                  />
-                ) : (
-                  <StoreIcon className="h-6 w-6 text-muted" strokeWidth={1.6} aria-hidden="true" />
-                )}
+              <span className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-sm bg-ink font-head text-[19px] font-extrabold text-gold transition-colors duration-300 group-hover/store:bg-gold group-hover/store:text-ink"
+                >
+                  {monogram(store.name)}
+                </span>
+                <strong className="min-w-0 flex-1 truncate text-[15px] font-extrabold">
+                  {store.name}
+                </strong>
               </span>
 
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate text-[15px] font-extrabold">{store.name}</strong>
-                <span className="mt-0.5 block text-[12.5px] text-muted">
+              <span className="mt-auto flex items-baseline justify-between gap-2 border-t border-line pt-2.5">
+                <span className="text-[12.5px] text-muted">
                   {toArabicDigits(store.productCount)} منتج
                 </span>
                 {store.priceFrom !== null && store.priceTo !== null ? (
-                  <span className="mt-1 block text-[12.5px] font-bold text-link">
-                    من {money(Math.round(store.priceFrom.amount / 100))} لـ{' '}
+                  <span className="text-[12.5px] font-bold text-link" dir="rtl">
+                    {money(Math.round(store.priceFrom.amount / 100))} —{' '}
                     {money(Math.round(store.priceTo.amount / 100))}
                   </span>
                 ) : null}
