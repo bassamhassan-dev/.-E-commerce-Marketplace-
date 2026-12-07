@@ -12,7 +12,7 @@ import {
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
 import { BrandWindow } from './components/home/BrandWindow';
-import { ShopFront } from './components/home/ShopFront';
+import { ShopDoor } from './components/home/ShopDoor';
 
 /* The line under the mark: the shop's door, then the customer's. */
 const PORTAL_LINE = 'من باب الدكان لباب بيتك';
@@ -84,8 +84,9 @@ export default function App() {
   /* الشارع takes the same slot as الشباك, and until it has been seen and
      approved it only appears when it is asked for by address. */
   const [street, setStreet] = useState([]);
-  // Off unless the build asks for it: `VITE_PORTAL=on npm run build:client`.
-  const portalOn = import.meta.env.VITE_PORTAL === 'on';
+  // The shop door is the section now. The old brand window stays in the tree
+  // behind its own flag: `VITE_LEGACY_WINDOW=on npm run build:client`.
+  const legacyWindow = import.meta.env.VITE_LEGACY_WINDOW === 'on';
   const [promos, setPromos] = useState(null);
   const [strip, setStrip] = useState(null);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
@@ -375,8 +376,8 @@ export default function App() {
           {/* The window sits between the shelves and the offers: the store has
               shown what it sells, now it says what it is. Fixed here, not a shelf. */}
           {brandWindow ? (
-            portalOn && street.length ? (
-              <ShopFront doors={street} line={PORTAL_LINE} />
+            !legacyWindow && street.length ? (
+              <ShopDoor doors={street} line={PORTAL_LINE} />
             ) : (
               <BrandWindow line={brandWindow.line} photos={brandWindow.photos} />
             )
