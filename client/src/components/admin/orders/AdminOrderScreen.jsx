@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { loadAdminOrder } from '../../../api/admin';
 import { loadGovernorates } from '../../../api/orders';
-import { formatMoney, nameOf, timeAgo, toDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, formatMoney, nameOf, timeAgo } from '../../../lib/format';
 import { navigate } from '../../../lib/router';
 import { orderStatus } from '../../../lib/orderStatus';
 import { StatusTrail } from '../../orders/StatusTrail';
@@ -20,6 +21,7 @@ import { AdminLayout } from '../AdminLayout';
  * stories about the same order.
  */
 export function AdminOrderScreen({ orderId }) {
+  const t = useCopy();
   const [order, setOrder] = useState(null);
   const [governorates, setGovernorates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -53,12 +55,16 @@ export function AdminOrderScreen({ orderId }) {
   return (
     <AdminLayout
       current="orders"
-      title={order ? `طلب ${order.number}` : 'طلب'}
-      subtitle={order ? `${nameOf(order.store?.name) || 'متجر'} · ${info?.label ?? ''}` : 'بنقرا الطلب…'}
+      title={order ? t('bo.ad.ord.one', { number: order.number }) : t('bo.ad.ord.single')}
+      subtitle={
+        order
+          ? `${nameOf(order.store?.name) || t('bo.ad.ord.storeFallback')} · ${info?.label ?? ''}`
+          : t('bo.ad.ord.reading')
+      }
       action={
         <Button type="button" size="sm" variant="outline" onClick={() => navigate('/admin/orders')}>
           <ArrowRight className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          كل الطلبات
+          {t('bo.ad.ord.allOrders')}
         </Button>
       }
     >
@@ -66,8 +72,8 @@ export function AdminOrderScreen({ orderId }) {
         <Panel>
           <Empty
             Icon={PackageSearch}
-            title="الطلب مش راضي ييجي"
-            hint={error.message || 'جرّب تفتحه تاني من القائمة.'}
+            title={t('bo.ad.ord.loadErrorTitle')}
+            hint={error.message || t('bo.ad.ord.loadErrorHint')}
           />
         </Panel>
       ) : loading || !order ? (
@@ -77,14 +83,14 @@ export function AdminOrderScreen({ orderId }) {
         </div>
       ) : (
         <div className="grid gap-4">
-          <Panel title="الطلب" hint={`اتعمل ${timeAgo(order.createdAt)}`}>
+          <Panel title={t('bo.ad.ord.panelTitle')} hint={t('bo.ad.ord.made', { ago: timeAgo(order.createdAt) })}>
             <dl className="grid gap-3 sm:grid-cols-4">
               <div>
-                <dt className="text-[11.5px] text-muted">المتجر</dt>
+                <dt className="text-[11.5px] text-muted">{t('bo.ad.ord.store')}</dt>
                 <dd className="text-[13.5px] text-body">{nameOf(order.store?.name) || '—'}</dd>
               </div>
               <div>
-                <dt className="text-[11.5px] text-muted">العميل</dt>
+                <dt className="text-[11.5px] text-muted">{t('bo.ad.ord.customer')}</dt>
                 <dd className="text-[13.5px] text-body">
                   {order.parentOrder?.customer?.name || '—'}
                   {order.parentOrder?.customer?.email ? (
@@ -95,13 +101,13 @@ export function AdminOrderScreen({ orderId }) {
                 </dd>
               </div>
               <div>
-                <dt className="text-[11.5px] text-muted">الطلب الأصلي</dt>
+                <dt className="text-[11.5px] text-muted">{t('bo.ad.ord.original')}</dt>
                 <dd className="font-latin text-[13.5px] text-body">
                   {order.parentOrder?.number || '—'}
                 </dd>
               </div>
               <div>
-                <dt className="text-[11.5px] text-muted">الإجمالي</dt>
+                <dt className="text-[11.5px] text-muted">{t('bo.ad.ord.total')}</dt>
                 <dd className="font-latin text-[13.5px] font-semibold text-body">
                   {formatMoney(order.total)}
                 </dd>
@@ -111,7 +117,7 @@ export function AdminOrderScreen({ orderId }) {
 
           <StatusTrail order={order} />
 
-          <Panel title="المنتجات" hint={`${toDigits(order.items?.length ?? 0)} سطر`}>
+          <Panel title={t('bo.ad.ord.items')} hint={t('bo.ad.ord.lines', { count: order.items?.length ?? 0 })}>
             <div className="grid gap-2">
               {(order.items ?? []).map((line) => (
                 <div
@@ -125,7 +131,7 @@ export function AdminOrderScreen({ orderId }) {
                     ) : null}
                   </span>
                   <span className="font-latin text-[12.5px] text-muted">
-                    {toDigits(line.quantity)} × {formatMoney(line.unitPrice ?? line.price)}
+                    {formatCount(line.quantity)} × {formatMoney(line.unitPrice ?? line.price)}
                   </span>
                 </div>
               ))}
@@ -133,13 +139,18 @@ export function AdminOrderScreen({ orderId }) {
           </Panel>
 
           {address ? (
-            <Panel title="عنوان التسليم">
+            <Panel title={t('bo.ad.ord.address')}>
               <p className="text-[13px] leading-relaxed text-body">
                 {address.recipientName} · {address.phone}
                 <br />
-                {[address.street, address.building && `عمارة ${address.building}`, address.city, governorateName]
+                {[
+                  address.street,
+                  address.building && t('bo.ad.ord.building', { n: address.building }),
+                  address.city,
+                  governorateName,
+                ]
                   .filter(Boolean)
-                  .join('، ')}
+                  .join(t('bo.ad.ord.join'))}
               </p>
             </Panel>
           ) : null}

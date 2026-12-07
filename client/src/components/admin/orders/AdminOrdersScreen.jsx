@@ -2,7 +2,8 @@ import { PackageSearch, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { listAdminOrders, listAdminStores } from '../../../api/admin';
-import { formatMoney, nameOf, timeAgo, toDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatMoney, nameOf, timeAgo } from '../../../lib/format';
 import { navigate } from '../../../lib/router';
 import { orderStatus } from '../../../lib/orderStatus';
 import { cn } from '../../../lib/utils';
@@ -21,14 +22,14 @@ const CHIP = {
 
 /** The same ladder the seller sees, in the order an admin chases it. */
 const FILTERS = [
-  { key: 'all', label: 'الكل' },
-  { key: 'pending', label: 'مستني تأكيد' },
-  { key: 'confirmed', label: 'اتأكد' },
-  { key: 'processing', label: 'بيتجهّز' },
-  { key: 'shipped', label: 'في الطريق' },
-  { key: 'delivered', label: 'اتسلّم' },
-  { key: 'cancelled', label: 'اتلغى' },
-  { key: 'delivery_failed', label: 'التسليم فشل' },
+  { key: 'all', label: 'bo.ad.ord.all' },
+  { key: 'pending', status: 'pending' },
+  { key: 'confirmed', status: 'confirmed' },
+  { key: 'processing', status: 'processing' },
+  { key: 'shipped', status: 'shipped' },
+  { key: 'delivered', status: 'delivered' },
+  { key: 'cancelled', status: 'cancelled' },
+  { key: 'delivery_failed', status: 'delivery_failed' },
 ];
 
 /**
@@ -39,6 +40,7 @@ const FILTERS = [
  * stuck order is chasing one of them.
  */
 export function AdminOrdersScreen() {
+  const t = useCopy();
   const [status, setStatus] = useState('all');
   const [storeId, setStoreId] = useState('');
   const [stores, setStores] = useState([]);
@@ -92,17 +94,17 @@ export function AdminOrdersScreen() {
   return (
     <AdminLayout
       current="orders"
-      title="الطلبات"
-      subtitle="طلبات كل المتاجر في مكان واحد: حالاتها، ومين بيستنى إيه، ومين ورا الطلب."
+      title={t('bo.ad.ord.title')}
+      subtitle={t('bo.ad.ord.subtitle')}
       action={
         <Button type="button" size="sm" variant="outline" onClick={reload}>
           <RefreshCw className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          تحديث
+          {t('bo.ad.ord.refresh')}
         </Button>
       }
     >
       <div className="grid gap-4">
-        <Panel title="الفلترة" hint="الحالة، والمتجر، والاتنين مع بعض.">
+        <Panel title={t('bo.ad.ord.filters')} hint={t('bo.ad.ord.filtersHint')}>
           <div className="flex flex-wrap items-center gap-2">
             {FILTERS.map((filter) => (
               <button
@@ -117,13 +119,13 @@ export function AdminOrdersScreen() {
                     : 'border-line bg-surface2 text-muted hover:text-body',
                 )}
               >
-                {filter.label}
+                {filter.label ? t(filter.label) : orderStatus(filter.status).label}
               </button>
             ))}
           </div>
           <div className="mt-3 max-w-[320px]">
             <label className="mb-1.5 block font-head text-[12px] font-extrabold text-muted" htmlFor="storeFilter">
-              المتجر
+              {t('bo.ad.ord.store')}
             </label>
             <select
               id="storeFilter"
@@ -131,7 +133,7 @@ export function AdminOrdersScreen() {
               onChange={(event) => setStoreId(event.target.value)}
               className="h-[40px] w-full rounded-sm border border-line bg-surface2 px-3 text-[13.5px] text-body outline-none focus:border-gold"
             >
-              <option value="">كل المتاجر</option>
+              <option value="">{t('bo.ad.ord.allStores')}</option>
               {stores.map((store) => (
                 <option key={store.id} value={store.id}>
                   {nameOf(store.name)}
@@ -142,14 +144,14 @@ export function AdminOrdersScreen() {
         </Panel>
 
         <Panel
-          title="طلبات المتاجر"
-          hint={loading ? 'بنقرا…' : `${toDigits(total)} طلب`}
+          title={t('bo.ad.ord.list')}
+          hint={loading ? t('bo.ad.ord.loading') : t('bo.count.orders', { count: total })}
         >
           {error ? (
             <Empty
               Icon={PackageSearch}
-              title="الطلبات مش راضية تيجي"
-              hint={error.message || 'جرّب تحديث تاني.'}
+              title={t('bo.ad.ord.errorTitle')}
+              hint={error.message || t('bo.ad.ord.errorHint')}
             />
           ) : loading ? (
             <div className="grid gap-2">
@@ -160,8 +162,8 @@ export function AdminOrdersScreen() {
           ) : rows.length === 0 ? (
             <Empty
               Icon={PackageSearch}
-              title="مفيش طلبات هنا"
-              hint="لو الفلتر ضيّق، جرّب الكل أو غيّر المتجر."
+              title={t('bo.ad.ord.emptyTitle')}
+              hint={t('bo.ad.ord.emptyHint')}
             />
           ) : (
             <div className="grid gap-2">
