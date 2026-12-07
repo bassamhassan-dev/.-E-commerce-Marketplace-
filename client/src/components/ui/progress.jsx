@@ -1,6 +1,6 @@
 import { cn } from '../../lib/utils';
 
-/** A plain progress bar: the free-shipping meter in the cart. */
+/** A plain progress bar. */
 export function Progress({ value, isFree, className }) {
   const clamped = Math.max(0, Math.min(100, value));
   return (
