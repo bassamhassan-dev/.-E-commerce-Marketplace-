@@ -313,6 +313,104 @@
   animation: pulse-count 620ms var(--ease-out-soft);
 }
 
+/* --- الشباك: the store window -------------------------------------------
+   The arch draws itself, the goods pass through the opening, the arch settles
+   into the mark, and the line arrives last. Nothing here loops: a permanent
+   animation burns a phone's battery and stops being charming in ten seconds.
+   Under prefers-reduced-motion every rule is off and the block is the resting
+   composition, which is what some people will always see, so it has to look
+   finished that way. */
+.window-door path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.window.is-in .window-door path {
+  animation: window-draw 1050ms var(--ease-out-soft) forwards;
+}
+.window-track {
+  transform: translate(0, 0);
+}
+.window.is-in .window-track {
+  /* One pass through the opening, then the window settles into the mark. */
+  animation: window-pass 5200ms linear 800ms forwards;
+}
+.window.is-paused .window-track {
+  animation-play-state: paused;
+}
+.window.is-in .window-door {
+  animation: window-fade-out 420ms var(--ease-out-soft) 5900ms forwards;
+}
+.window-lockup {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.window.is-in .window-lockup {
+  animation: window-lockup-in 520ms var(--ease-out-soft) 6100ms forwards;
+}
+.window-rule {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.window-line {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.window.is-in .window-rule {
+  animation: rise-in 520ms var(--ease-out-soft) 6600ms forwards;
+}
+.window.is-in .window-line {
+  animation: rise-in 700ms var(--ease-out-soft) 6740ms forwards;
+}
+
+@keyframes window-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes window-pass {
+  to {
+    transform: translate(-440px, 0);
+  }
+}
+@keyframes window-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes window-lockup-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window-door,
+  .window.is-in .window-door {
+    opacity: 0;
+    animation: none !important;
+  }
+  .window-track,
+  .window.is-in .window-track {
+    animation: none !important;
+    transform: none;
+  }
+  .window-lockup,
+  .window.is-in .window-lockup {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+  .window-rule,
+  .window-line,
+  .window.is-in .window-rule,
+  .window.is-in .window-line {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+}
+
 /* --- helpers --- */
 .no-scrollbar {
   scrollbar-width: none;

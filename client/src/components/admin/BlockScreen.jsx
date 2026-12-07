@@ -9,6 +9,7 @@ import { navigate } from '../../lib/router';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { AdminLayout } from './AdminLayout';
+import { BrandWindowPanel } from './BrandWindowPanel';
 import { Toggle } from './fields';
 import { ResolutionBadge } from './ResolutionBadge';
 import { SortableRows } from './SortableRows';
@@ -85,6 +86,10 @@ export function BlockScreen() {
         </Button>
       }
     >
+      {/* The one block on the homepage that is not a row: its place is fixed, so
+          it is edited here rather than dragged around in the list below. */}
+      <BrandWindowPanel />
+
       {error ? (
         <div className="rounded-md border border-danger/40 bg-danger-tint p-4 text-[13px] font-bold text-danger">
           {error}

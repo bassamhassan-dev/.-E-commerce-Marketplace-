@@ -9,6 +9,7 @@ import { createGovernoratesRouter } from './modules/geo/governorates.routes.js';
 import { createLedgerAdminRouter } from './modules/ledger/ledger.admin.routes.js';
 import { createLedgerSellerRouter } from './modules/ledger/ledger.seller.routes.js';
 import {
+  createBrandWindowAdminRouter,
   createDealBlockAdminRouter,
   createPromoAdminRouter,
 } from './modules/merch/merch.admin.routes.js';
@@ -66,6 +67,7 @@ export function createRoutes({ rateLimiters, services }) {
   router.use('/admin/orders', createAdminOrderRouter({ service: services.order }));
   router.use('/admin/promos', createPromoAdminRouter({ service: services.merch }));
   router.use('/admin/merch/blocks', createDealBlockAdminRouter({ service: services.merch }));
+  router.use('/admin/merch/window', createBrandWindowAdminRouter({ service: services.merch }));
   router.use('/admin', createLedgerAdminRouter({ service: services.ledger }));
 
   return router;

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { BRAND } from './brand';
-import { loadGridUpTo, loadSections } from './api/catalog';
+import { loadBrandWindow, loadGridUpTo, loadSections } from './api/catalog';
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
+import { BrandWindow } from './components/home/BrandWindow';
 import { CategoryTiles } from './components/home/CategoryTiles';
 import { FlashDeals } from './components/home/FlashDeals';
 import { HeroSlider } from './components/home/HeroSlider';
@@ -68,6 +69,7 @@ export default function App() {
      "see all" on a shelf lands on a real page and a reload keeps it. */
   const [sort, setSort] = useState(() => readQuery().get('sort') || null);
   const [sections, setSections] = useState([]);
+  const [brandWindow, setBrandWindow] = useState(null);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
   const [grid, setGrid] = useState({
     items: [],
@@ -91,6 +93,19 @@ export default function App() {
     let alive = true;
     loadSections().then((next) => {
       if (alive) setSections(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  /* الشباك is the one block on the page that is not a shelf, so it is read on its
+     own: a switch and one line, and the photos behind the arch resolved from the
+     live catalogue. If it is off or unreachable, the page is complete without it. */
+  useEffect(() => {
+    let alive = true;
+    loadBrandWindow().then((next) => {
+      if (alive) setBrandWindow(next);
     });
     return () => {
       alive = false;
@@ -329,6 +344,10 @@ export default function App() {
               />
             ) : null,
           )}
+          {/* The window sits between the shelves and the offers: the store has
+              shown what it sells, now it says what it is. Fixed here, not a shelf. */}
+          {brandWindow ? <BrandWindow line={brandWindow.line} photos={brandWindow.photos} /> : null}
+
           <PromoSlider onPick={pickCategory} />
           <FlashDeals onOpen={openProduct} />
           <ProductGrid

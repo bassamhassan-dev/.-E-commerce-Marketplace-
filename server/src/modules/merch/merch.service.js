@@ -12,6 +12,11 @@ import {
   MAX_PRODUCTS_PER_BLOCK,
   MIN_PRODUCTS_PER_BLOCK,
 } from './deal-block.model.js';
+import {
+  BrandWindow,
+  BRAND_WINDOW_DEFAULT_LINE,
+  BRAND_WINDOW_KEY,
+} from './brand-window.model.js';
 import { Promo } from './promo.model.js';
 
 function clamp(value, min, max) {
@@ -633,9 +638,66 @@ export function createMerchService({ logger, imageStorage }) {
     return listDealBlocks();
   }
 
+  /**
+   * الشباك for the storefront: the one line it says, and the real products that
+   * pass behind the arch.
+   *
+   * The photos are the newest published products in active stores, read at
+   * request time, so the window follows the catalogue and can never show a
+   * product that was taken down. A window the admin switched off returns
+   * nothing at all rather than an empty frame.
+   */
+  async function brandWindow({ limit = 14 } = {}) {
+    const settings = await BrandWindow.findOne({ key: BRAND_WINDOW_KEY });
+
+    if (settings && settings.isActive === false) {
+      return { isActive: false, line: null, products: [] };
+    }
+
+    const filter = await publicProductFilter();
+    // A product with no photo cannot pass behind an arch.
+    filter['images.0'] = { $exists: true };
+
+    const products = await Product.find(filter)
+      .sort({ publishedAt: -1, createdAt: -1 })
+      .limit(clamp(limit, 4, 24))
+      .select('slug name images');
+
+    return {
+      isActive: true,
+      line: settings?.line?.ar ? settings.line : BRAND_WINDOW_DEFAULT_LINE,
+      products,
+    };
+  }
+
+  /** The admin's side of it: the switch and the line, and nothing else. */
+  async function saveBrandWindow({ admin, data }) {
+    const update = {};
+    if (data.isActive !== undefined) update.isActive = data.isActive;
+    if (data.line !== undefined) update.line = data.line;
+
+    const settings = await BrandWindow.findOneAndUpdate(
+      { key: BRAND_WINDOW_KEY },
+      { $set: update },
+      { new: true, upsert: true, setDefaultsOnInsert: true },
+    );
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'brandWindow.save',
+      resourceType: 'BrandWindow',
+      resourceId: settings._id,
+      metadata: { isActive: settings.isActive, line: settings.line?.ar ?? null },
+    });
+
+    return settings;
+  }
+
   return {
     promos,
     sections,
+    brandWindow,
+    saveBrandWindow,
     listPromos,
     createPromo,
     updatePromo,
