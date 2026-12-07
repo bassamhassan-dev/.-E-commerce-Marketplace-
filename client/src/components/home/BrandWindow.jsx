@@ -2,28 +2,43 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { cn } from '../../lib/utils';
+import { BRAND } from '../../brand';
+import { BrandMark } from '../BrandMark';
 
 /**
  * The doorway the mark is built around, drawn on its own: two jambs and a round
- * head, one continuous stroke, standing open at the floor. It is drawn rather
- * than filled so the goods are seen through the door instead of behind a gold
- * slab, which is the whole point of the block.
+ * head, one continuous stroke, standing open at the floor. It is the opening of
+ * the window, so it does two jobs: it is drawn as a frame, and it is the shape
+ * the goods are seen through.
  */
 const ARCH_PATH = 'M30 212 V110 A70 70 0 0 1 170 110 V212';
+
+/** Where the opening is, in the drawing's own units. */
+const DOOR_TOP = 20;
+const DOOR_HEIGHT = 200;
+const PHOTO_WIDTH = 80;
+const PHOTO_PITCH = 88;
+const PHOTO_COUNT = 5;
+
+const CLIP_ID = 'dokkan-window-door';
 
 /**
  * الشباك: the store introducing itself, once, between the shelves.
  *
  * A brand block, not a shelf: its place on the page is fixed, and it carries no
- * rule and no order. As it comes into view the arch draws itself in gold, the
- * real products of the catalogue pass behind it, and the line arrives last. The
- * pass runs once and comes to rest as a still row of goods: a permanent
- * animation burns a phone's battery and stops being charming in ten seconds.
+ * rule and no order. It is a shop window, so the goods are seen *through* it and
+ * nowhere else: the band is ink, the arch is the frame, and the real products of
+ * the catalogue pass clipped to the opening. Nothing is drawn outside the door.
+ *
+ * The sequence, once, as it comes into view: the arch draws itself in gold, the
+ * products pass through the opening, the arch settles into the mark with دكان
+ * under it, and the line arrives last. It ends on the brand rather than on a
+ * moving picture, because a permanent animation burns a phone's battery and
+ * stops being charming in ten seconds.
  *
  * With prefers-reduced-motion this is the same composition at rest, not a
- * degraded one: arch fully drawn, products still, line visible. The height is
- * reserved by the fixed heights below, so nothing on the page moves when the
- * block arrives.
+ * degraded one: the mark, the wordmark and the line, still. The heights are
+ * reserved, so nothing on the page moves when the block arrives.
  */
 export function BrandWindow({ line, photos = [] }) {
   const reduced = useReducedMotion();
@@ -56,9 +71,10 @@ export function BrandWindow({ line, photos = [] }) {
 
   if (!line) return null;
 
-  // Two copies side by side: the pass ends exactly where it started, so the band
-  // rests as a full row of products instead of stopping half empty.
-  const track = photos.length ? [...photos, ...photos] : [];
+  // Two copies of the same short run of goods, so the pass can travel its own
+  // width and the opening never shows a gap at either end.
+  const run = photos.slice(0, PHOTO_COUNT);
+  const strip = run.length ? [...run, ...run] : [];
 
   return (
     <section
@@ -70,57 +86,62 @@ export function BrandWindow({ line, photos = [] }) {
         phase === 'paused' && 'is-paused',
       )}
     >
-      <div className="relative h-[232px] w-full overflow-hidden max-[900px]:h-[198px] max-[560px]:h-[168px]">
-        {track.length ? (
-          <div className="absolute inset-0 flex items-center overflow-hidden" aria-hidden="true">
-            <div className="window-track flex w-max items-center gap-3 max-[560px]:gap-2">
-              {track.map((photo, index) => (
-                <span
-                  key={`${photo.slug}-${index}`}
-                  className="block h-[136px] w-[172px] shrink-0 overflow-hidden rounded-sm bg-ink2 max-[900px]:h-[116px] max-[900px]:w-[148px] max-[560px]:h-[94px] max-[560px]:w-[120px]"
-                >
-                  <img
-                    src={photo.image.url}
-                    alt=""
-                    /* eager: half of the row starts off screen, and a lazy
-                       photo there arrives as an empty tile in the window. */
-                    loading="eager"
-                    className="h-full w-full object-cover"
+      <div className="relative mx-auto flex h-[380px] w-full max-w-[1180px] items-center justify-center px-5 max-[900px]:h-[330px] max-[560px]:h-[380px] max-[560px]:px-3.5">
+        {/* The window itself: the goods are clipped to the opening, and the frame
+            is the only thing drawn outside them. */}
+        <svg
+          viewBox="0 0 200 220"
+          fill="none"
+          aria-hidden="true"
+          className="window-door absolute h-[380px] w-[345px] max-[900px]:h-[330px] max-[900px]:w-[300px] max-[560px]:h-[380px] max-[560px]:w-[345px]"
+        >
+          <defs>
+            <clipPath id={CLIP_ID}>
+              <path d={ARCH_PATH} />
+            </clipPath>
+          </defs>
+
+          <g clipPath={`url(#${CLIP_ID})`}>
+            {strip.length ? (
+              <g className="window-track">
+                {strip.map((photo, index) => (
+                  <image
+                    key={`${photo.slug}-${index}`}
+                    href={photo.image.url}
+                    x={30 + index * PHOTO_PITCH}
+                    y={DOOR_TOP}
+                    width={PHOTO_WIDTH}
+                    height={DOOR_HEIGHT}
+                    preserveAspectRatio="xMidYMid slice"
                   />
-                </span>
-              ))}
-            </div>
-          </div>
-        ) : null}
+                ))}
+              </g>
+            ) : null}
+            {/* The scrim sits inside the opening, so the frame reads over the
+                goods without the goods being hidden by anything outside them. */}
+            <rect x="0" y="0" width="200" height="220" fill="#0F1E1B" opacity="0.3" />
+          </g>
 
-        {/* The goods come out of the dark at one edge and go back into it at the
-            other, and sit under a scrim so the gold door reads over them. */}
-        <div
-          className="pointer-events-none absolute inset-y-0 left-0 w-[16%] bg-gradient-to-r from-ink to-transparent"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-y-0 right-0 w-[16%] bg-gradient-to-l from-ink to-transparent"
-          aria-hidden="true"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-ink/45" aria-hidden="true" />
+          <path
+            d={ARCH_PATH}
+            pathLength="1"
+            stroke="currentColor"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-gold"
+          />
+        </svg>
 
-        <div className="relative flex h-full items-center justify-center px-5 max-[560px]:px-3.5">
-          <svg
-            viewBox="0 0 200 220"
-            fill="none"
-            aria-hidden="true"
-            className="window-arch h-[224px] w-[204px] text-gold max-[900px]:h-[192px] max-[900px]:w-[175px] max-[560px]:h-[162px] max-[560px]:w-[148px]"
-          >
-            <path
-              d={ARCH_PATH}
-              pathLength="1"
-              stroke="currentColor"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+        {/* What the window settles into: the mark he asked to see, and the name. */}
+        <div className="window-lockup absolute inset-0 flex flex-col items-center justify-end gap-2 pb-1">
+          <BrandMark className="h-[78px] w-[78px]" />
+          <span className="font-head text-[34px] font-extrabold leading-none text-white">
+            {BRAND.name}
+          </span>
+          <span className="mt-1 font-latin text-[9.5px] font-semibold uppercase leading-none tracking-[0.38em] text-gold [text-indent:0.38em]">
+            {BRAND.latin}
+          </span>
         </div>
       </div>
 
