@@ -281,19 +281,19 @@ export const HERO_SLIDES = [
 ];
 
 export const CITIES = [
-  'القاهرة، مصر',
-  'الجيزة، مصر',
-  'الإسكندرية، مصر',
-  'المنصورة، مصر',
-  'أسيوط، مصر',
-  'الرياض، السعودية',
+  { ar: 'القاهرة، مصر', en: 'Cairo, Egypt' },
+  { ar: 'الجيزة، مصر', en: 'Giza, Egypt' },
+  { ar: 'الإسكندرية، مصر', en: 'Alexandria, Egypt' },
+  { ar: 'المنصورة، مصر', en: 'Mansoura, Egypt' },
+  { ar: 'أسيوط، مصر', en: 'Asyut, Egypt' },
+  { ar: 'الرياض، السعودية', en: 'Riyadh, Saudi Arabia' },
 ];
 
 export const NAV_LINKS = [
-  { label: 'إلكترونيات', href: '#grid', cat: 'electronics' },
-  { label: 'الأزياء والموضة', href: '#grid', cat: 'fashion' },
-  { label: 'المنزل والمطبخ', href: '#grid', cat: 'home' },
-  { label: 'ألعاب الفيديو', href: '#grid', cat: 'gaming' },
+  { label: { ar: 'إلكترونيات', en: 'Electronics' }, href: '#grid', cat: 'electronics' },
+  { label: { ar: 'الأزياء والموضة', en: 'Fashion' }, href: '#grid', cat: 'fashion' },
+  { label: { ar: 'المنزل والمطبخ', en: 'Home and kitchen' }, href: '#grid', cat: 'home' },
+  { label: { ar: 'ألعاب الفيديو', en: 'Video games' }, href: '#grid', cat: 'gaming' },
 ];
 
 /**
@@ -311,48 +311,79 @@ export const NAV_LINKS = [
  * team. None of the three existed.
  */
 export const TRUST_ITEMS = [
-  { icon: 'undo', title: 'إرجاع خلال ١٤ يوم', text: 'من يوم التوصيل، والمحل بيراجع الطلب' },
-  { icon: 'truck', title: 'التوصيل من المحل', text: 'كل محل بيحدد شركة الشحن ومدته' },
-  { icon: 'check', title: 'الدفع عند الاستلام', text: 'بتدفع لما الطلب يوصلك' },
-  { icon: 'heart', title: 'محلات مراجَعة', text: 'كل محل بيوافق عليه دكان قبل ما يبيع' },
+  {
+    icon: 'undo',
+    title: { ar: 'إرجاع خلال ١٤ يوم', en: 'Returns within 14 days' },
+    text: {
+      ar: 'من يوم التوصيل، والمحل بيراجع الطلب',
+      en: 'From the delivery day, and the shop reviews the order',
+    },
+  },
+  {
+    icon: 'truck',
+    title: { ar: 'التوصيل من المحل', en: 'Delivery by the shop' },
+    text: {
+      ar: 'كل محل بيحدد شركة الشحن ومدته',
+      en: 'Each shop sets its own carrier and timing',
+    },
+  },
+  {
+    icon: 'check',
+    title: { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
+    text: { ar: 'بتدفع لما الطلب يوصلك', en: 'You pay when the order reaches you' },
+  },
+  {
+    icon: 'heart',
+    title: { ar: 'محلات مراجَعة', en: 'Reviewed shops' },
+    text: {
+      ar: 'كل محل بيوافق عليه دكان قبل ما يبيع',
+      en: 'Dokkan approves every shop before it sells',
+    },
+  },
 ];
 
 export const FOOTER_COLUMNS = [
   {
-    title: 'اعرف المزيد عنا',
+    title: { ar: 'اعرف المزيد عنا', en: 'More about us' },
     links: [
-      { label: 'من نحن' },
-      { label: 'الوظائف' },
-      { label: 'مدونة {brand}' },
-      { label: 'برنامج الشركاء' },
+      { label: { ar: 'من نحن', en: 'About us' } },
+      { label: { ar: 'الوظائف', en: 'Careers' } },
+      { label: { ar: 'مدونة {brand}', en: '{brand} blog' } },
+      { label: { ar: 'برنامج الشركاء', en: 'Partner programme' } },
     ],
   },
   {
-    title: 'تسوق بثقة',
+    title: { ar: 'تسوق بثقة', en: 'Shop with confidence' },
     links: [
-      { label: 'سياسة الإرجاع' },
-      { label: 'الشحن والتوصيل' },
-      { label: 'الدفع الآمن' },
-      { label: 'الضمان والصيانة' },
+      { label: { ar: 'سياسة الإرجاع', en: 'Returns policy' } },
+      { label: { ar: 'الشحن والتوصيل', en: 'Shipping and delivery' } },
+      { label: { ar: 'الدفع الآمن', en: 'Secure payment' } },
+      { label: { ar: 'الضمان والصيانة', en: 'Warranty and service' } },
     ],
   },
   {
-    title: 'كن شريكنا معنا',
+    title: { ar: 'كن شريكنا معنا', en: 'Partner with us' },
     links: [
-      { label: 'بِع على {brand}' },
-      { label: '{brand} للأعمال' },
-      { label: 'برنامج العمولة' },
-      { label: 'الإعلان معنا' },
+      { label: { ar: 'بِع على {brand}', en: 'Sell on {brand}' } },
+      { label: { ar: '{brand} للأعمال', en: '{brand} for business' } },
+      { label: { ar: 'برنامج العمولة', en: 'Affiliate programme' } },
+      { label: { ar: 'الإعلان معنا', en: 'Advertise with us' } },
     ],
   },
   {
-    title: 'نظام التصميم (UI/UX)',
+    title: { ar: 'نظام التصميم (UI/UX)', en: 'Design system (UI/UX)' },
     links: [
-      { label: 'مكتبة المكوّنات' },
-      { label: 'الألوان والخطوط' },
-      { label: 'إرشادات الحركة' },
+      { label: { ar: 'مكتبة المكوّنات', en: 'Component library' } },
+      { label: { ar: 'الألوان والخطوط', en: 'Colours and type' } },
+      { label: { ar: 'إرشادات الحركة', en: 'Motion guidelines' } },
     ],
   },
 ];
 
-export const PAY_METHODS = ['VISA', 'Mastercard', 'ميزة', 'Apple Pay', 'الدفع عند الاستلام'];
+export const PAY_METHODS = [
+  'VISA',
+  'Mastercard',
+  { ar: 'ميزة', en: 'Meeza' },
+  'Apple Pay',
+  { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
+];
