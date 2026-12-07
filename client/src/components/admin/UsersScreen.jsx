@@ -11,49 +11,41 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage } from '../../lib/adminError';
-import { toDigits } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { AdminLayout } from './AdminLayout';
 import { Chips, Field } from './fields';
 
 const ROLES = [
-  { value: 'customer', label: 'مشتري' },
-  { value: 'seller', label: 'بائع' },
-  { value: 'admin', label: 'مشرف' },
+  { value: 'customer', label: 'bo.ad.users.roleCustomer' },
+  { value: 'seller', label: 'bo.ad.users.roleSeller' },
+  { value: 'admin', label: 'bo.ad.users.roleAdmin' },
 ];
 
 const ROLE_LABEL = Object.fromEntries(ROLES.map((role) => [role.value, role.label]));
 
 const STATUSES = [
-  { value: 'all', label: 'الكل' },
-  { value: 'active', label: 'نشط' },
-  { value: 'suspended', label: 'موقوف' },
-  { value: 'deleted', label: 'محذوف' },
+  { value: 'all', label: 'bo.ad.users.all' },
+  { value: 'active', label: 'bo.ad.users.active' },
+  { value: 'suspended', label: 'bo.ad.users.suspended' },
+  { value: 'deleted', label: 'bo.ad.users.deleted' },
 ];
 
 const MESSAGES = {
-  SELF_TARGET_FORBIDDEN: 'مش مسموح تعمل ده على حسابك إنت',
-  LAST_ADMIN: 'ده آخر مشرف في السوق، لازم يفضل مشرف',
-  USER_HAS_OPEN_ORDERS: 'الحساب ده لسه عليه طلبات مفتوحة، أوقفه بدل ما تمسحه',
-  ACCOUNT_DELETED: 'الحساب ده اتمسح خلاص',
+  SELF_TARGET_FORBIDDEN: 'bo.ad.users.selfForbidden',
+  LAST_ADMIN: 'bo.ad.users.lastAdmin',
+  USER_HAS_OPEN_ORDERS: 'bo.ad.users.openOrders',
+  ACCOUNT_DELETED: 'bo.ad.users.deletedAlready',
 };
 
-const messageFor = (problem) => MESSAGES[problem?.code] ?? adminMessage(problem);
-
-/** Arabic counts three to ten with a plural, and eleven up with the singular. */
-function accountsText(count) {
-  if (count === 1) return 'حساب واحد في آخر تحميل.';
-  if (count === 2) return 'حسابان في آخر تحميل.';
-  if (count >= 3 && count <= 10) return `${toDigits(count)} حسابات في آخر تحميل.`;
-
-  return `${toDigits(count)} حسابًا في آخر تحميل.`;
-}
+const messageFor = (problem, t) =>
+  MESSAGES[problem?.code] ? t(MESSAGES[problem.code]) : adminMessage(problem);
 
 const STATUS_BADGE = {
-  active: { kind: 'tint', label: 'نشط' },
-  suspended: { kind: 'gold', label: 'موقوف' },
-  deleted: { kind: 'muted', label: 'محذوف' },
+  active: { kind: 'tint', label: 'bo.ad.users.active' },
+  suspended: { kind: 'gold', label: 'bo.ad.users.suspended' },
+  deleted: { kind: 'muted', label: 'bo.ad.users.deleted' },
 };
 
 /**
@@ -64,6 +56,7 @@ const STATUS_BADGE = {
  * the ledger still point at it.
  */
 export function UsersScreen() {
+  const t = useCopy();
   /* The list is the cache's. A write answers with the row it changed, so the
      screen patches that row in place instead of re-reading the whole list. */
   const queryClient = useQueryClient();
@@ -111,7 +104,7 @@ export function UsersScreen() {
       replace(updated);
       toast.show(done);
     } catch (problem) {
-      toast.show(messageFor(problem));
+      toast.show(messageFor(problem, t));
     } finally {
       setBusy(false);
       setConfirming(null);
@@ -123,20 +116,21 @@ export function UsersScreen() {
   return (
     <AdminLayout
       current="users"
-      title="الحسابات"
-      subtitle="كل حساب في السوق: دوره وحالته. الإيقاف بيمنعه من الدخول ومتجره بيقف، والمسح بيسيب الطلبات زي ما هي."
+      title={t('bo.ad.users.title')}
+      subtitle={t('bo.ad.users.subtitle')}
     >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="w-full max-w-[320px]">
           <Field
             id="search"
-            label="بحث"
+            label={t('bo.ad.users.search')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="اسم أو بريد"
+            placeholder={t('bo.ad.users.searchPlaceholder')}
           />
         </div>
-        <Chips value={status} onChange={setStatus} options={STATUSES} label="الحالة" />
+        <Chips value={status} onChange={setStatus} options={STATUSES.map((row) => ({ ...row, label: t(row.label) }))}
+          label={t('bo.ad.users.state')} />
       </div>
 
       {error ? (
@@ -145,44 +139,44 @@ export function UsersScreen() {
         </div>
       ) : null}
 
-      {rows === null && !error ? <p className="text-[13px] text-muted">بنحمّل الحسابات…</p> : null}
+      {rows === null && !error ? <p className="text-[13px] text-muted">{t('bo.ad.users.loading')}</p> : null}
 
       {rows !== null && visible.length === 0 ? (
         <div className="rounded-md border border-line bg-surface p-8 text-center shadow-1">
-          <p className="font-head text-[15px] font-extrabold text-body">مفيش حسابات بالفلتر ده</p>
-          <p className="mt-1.5 text-[12.5px] text-muted">جرّب كلمة بحث تانية أو حالة تانية.</p>
+          <p className="font-head text-[15px] font-extrabold text-body">{t('bo.ad.users.emptyTitle')}</p>
+          <p className="mt-1.5 text-[12.5px] text-muted">{t('bo.ad.users.emptyHint')}</p>
         </div>
       ) : null}
 
       {suspending ? (
         <section className="mb-3 rounded-md border border-line bg-surface2 p-3.5">
           <p className="font-head text-[13px] font-extrabold text-body">
-            إيقاف {rows.find((row) => row.id === suspending)?.name}
+            {t('bo.ad.users.suspendTitle', { name: rows.find((row) => row.id === suspending)?.name })}
           </p>
           <p className="mt-1 text-[11.5px] text-muted">
-            هيتمنع من الدخول، ومتجره هيقف لحد ما ترجّعه. السبب اختياري وبيظهر في القائمة.
+            {t('bo.ad.users.suspendBody')}
           </p>
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <Field
               id="reason"
               className="min-w-[220px] flex-1"
-              label="سبب الإيقاف"
+              label={t('bo.ad.users.reason')}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="اختياري"
+              placeholder={t('bo.ad.users.optional')}
             />
             <Button
               type="button"
               size="sm"
               disabled={busy}
               onClick={() =>
-                act(() => suspendUser(suspending, reason.trim() || undefined), 'الحساب اتوقف')
+                act(() => suspendUser(suspending, reason.trim() || undefined), t('bo.ad.users.suspendedToast'))
               }
             >
-              تأكيد الإيقاف
+              {t('bo.ad.users.confirmSuspend')}
             </Button>
             <Button type="button" variant="quiet" size="sm" onClick={() => setSuspending(null)}>
-              إلغاء
+              {t('bo.ad.users.cancel')}
             </Button>
           </div>
         </section>
@@ -204,14 +198,16 @@ export function UsersScreen() {
                     {row.email}
                   </p>
                   {row.suspensionReason ? (
-                    <p className="mt-0.5 text-[11px] text-muted">سبب الإيقاف: {row.suspensionReason}</p>
+                    <p className="mt-0.5 text-[11px] text-muted">
+                      {t('bo.ad.users.reasonShown', { reason: row.suspensionReason })}
+                    </p>
                   ) : null}
                 </div>
 
-                <Badge kind={badge.kind}>{badge.label}</Badge>
+                <Badge kind={badge.kind}>{t(badge.label)}</Badge>
 
                 <label className="flex items-center gap-2 text-[11.5px] text-muted">
-                  <span className="sr-only">دور {row.name}</span>
+                  <span className="sr-only">{t('bo.ad.users.roleAria', { name: row.name })}</span>
                   <select
                     className="h-[34px] rounded-sm border border-line bg-surface2 px-2 text-[12px] font-bold text-body"
                     value={row.role}
@@ -219,13 +215,13 @@ export function UsersScreen() {
                     onChange={(event) =>
                       act(
                         () => changeUserRole(row.id, event.target.value),
-                        `الدور اتغيّر لـ ${ROLE_LABEL[event.target.value]}`,
+                        t('bo.ad.users.roleChanged', { role: t(ROLE_LABEL[event.target.value]) }),
                       )
                     }
                   >
                     {ROLES.map((role) => (
                       <option key={role.value} value={role.value}>
-                        {role.label}
+                        {t(role.label)}
                       </option>
                     ))}
                   </select>
@@ -238,9 +234,9 @@ export function UsersScreen() {
                       variant="outline"
                       size="sm"
                       disabled={busy || row.id === me?.id}
-                      onClick={() => act(() => reactivateUser(row.id), 'الحساب رجع يشتغل')}
+                      onClick={() => act(() => reactivateUser(row.id), t('bo.ad.users.reactivatedToast'))}
                     >
-                      تفعيل
+                      {t('bo.ad.users.activate')}
                     </Button>
                   ) : (
                     <Button
@@ -250,7 +246,7 @@ export function UsersScreen() {
                       disabled={busy || row.id === me?.id}
                       onClick={() => askSuspend(row)}
                     >
-                      إيقاف
+                      {t('bo.ad.users.suspend')}
                     </Button>
                   )}
 
@@ -260,9 +256,9 @@ export function UsersScreen() {
                         type="button"
                         size="sm"
                         disabled={busy}
-                        onClick={() => act(() => deleteUser(row.id), 'الحساب اتمسح')}
+                        onClick={() => act(() => deleteUser(row.id), t('bo.ad.users.deletedToast'))}
                       >
-                        تأكيد المسح
+                        {t('bo.ad.users.confirmDelete')}
                       </Button>
                       <Button
                         type="button"
@@ -270,7 +266,7 @@ export function UsersScreen() {
                         size="sm"
                         onClick={() => setConfirming(null)}
                       >
-                        إلغاء
+                        {t('bo.ad.users.cancel')}
                       </Button>
                     </>
                   ) : (
@@ -281,7 +277,7 @@ export function UsersScreen() {
                       disabled={busy || row.status === 'deleted' || row.id === me?.id}
                       onClick={() => setConfirming(row.id)}
                     >
-                      مسح
+                      {t('bo.ad.users.delete')}
                     </Button>
                   )}
                 </div>
@@ -292,7 +288,7 @@ export function UsersScreen() {
       ) : null}
 
       {rows !== null ? (
-        <p className="mt-3 text-[11.5px] text-muted">{accountsText(rows.length)}</p>
+        <p className="mt-3 text-[11.5px] text-muted">{t('bo.ad.users.count', { count: rows.length })}</p>
       ) : null}
     </AdminLayout>
   );
