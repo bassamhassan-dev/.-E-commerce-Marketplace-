@@ -21,7 +21,7 @@ export function ThemeToggle() {
       aria-label={isDark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'}
       aria-pressed={isDark}
       title={isDark ? 'الوضع الداكن — اضغط للفاتح' : 'الوضع الفاتح — اضغط للداكن'}
-      className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10"
+      className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10 max-[1023px]:min-h-[44px] max-[1023px]:px-2.5"
     >
       <span
         className={cn(
