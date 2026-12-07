@@ -17,10 +17,11 @@
     "dev:client": "npm run dev --workspace client",
     "build:client": "npm run build --workspace client",
     "start": "npm run start --workspace server",
-    "test": "npm run test --workspace server",
+    "test": "npm run test --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "format": "npm run format --workspace server",
-    "format:check": "npm run format:check --workspaces --if-present"
+    "format:check": "npm run format:check --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspace client"
   },
   "devDependencies": {
     "puppeteer-core": "^26.0.0"

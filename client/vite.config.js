@@ -47,6 +47,16 @@ function contentSecurityPolicy() {
 
 /** The client is a separate app from `server/`, so it runs on its own port. */
 export default defineConfig({
+  // The client's own tests: jsdom, the real components, and the same aliases the
+  // app uses. Playwright is for the browser; this is for what a component
+  // decides, which is where the copy and the money formatting live.
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: './src/test/setup.js',
+    include: ['src/**/*.test.{js,jsx}'],
+    css: false,
+  },
   plugins: [react(), tailwindcss(), contentSecurityPolicy()],
   server: { port: 5173, strictPort: false },
   preview: { port: 4173 },
