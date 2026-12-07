@@ -561,6 +561,12 @@ export const OPERATIONS = {
     description: 'Refuses to demote the last active admin.',
     returns: 'the account with its new role.',
   },
+  'PATCH /admin/users/{id}/permissions': {
+    summary: "Replace an account's own capability list",
+    description:
+      'The list sits on top of what the role already grants. Names come from the permission catalogue; an unknown name is refused.',
+    returns: 'the account with the capabilities it now holds.',
+  },
   'DELETE /admin/users/{id}': {
     summary: 'Delete an account',
     description: 'A soft delete: the row stays because orders and the ledger point at it.',

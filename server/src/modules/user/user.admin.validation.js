@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ROLE_VALUES } from '../../shared/constants/index.js';
+import { PERMISSION_VALUES, ROLE_VALUES } from '../../shared/constants/index.js';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Not a valid id');
 
@@ -19,6 +19,15 @@ export const userIdSchema = z.object({ params: z.object({ id: objectId }) });
 export const suspendUserSchema = z.object({
   params: z.object({ id: objectId }),
   body: z.object({ reason: z.string().trim().max(300).optional() }).default({}),
+});
+
+/**
+ * The account's own capabilities. Only names from the catalogue are accepted:
+ * a typo is a 422, not a permission nothing enforces.
+ */
+export const setPermissionsSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({ permissions: z.array(z.enum(PERMISSION_VALUES)).max(60) }),
 });
 
 export const changeRoleSchema = z.object({

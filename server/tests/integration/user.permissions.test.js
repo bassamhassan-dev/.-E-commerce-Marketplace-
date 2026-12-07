@@ -1,10 +1,11 @@
 import request from 'supertest';
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { User } from '../../src/modules/user/user.model.js';
 import { buildTestApp } from '../helpers/app.js';
 import { authHeader } from '../helpers/auth.js';
 import { customer } from '../helpers/checkout.js';
+import { approvedSeller } from '../helpers/seller.js';
 
 /**
  * OPEN-15: the capabilities live on the account, not only on the role.
@@ -39,6 +40,37 @@ describe('the permission list on the account', () => {
 
     await User.updateOne({ _id: buyer.id }, { $set: { permissions: [] } });
     await request(app).get('/api/v1/admin/orders').set(authHeader(buyer.accessToken)).expect(403);
+  });
+
+  it('lets an admin grant a capability from the panel', async () => {
+    const { app, mailer } = buildTestApp();
+    const { admin } = await approvedSeller(app, mailer);
+    const buyer = await customer(app);
+
+    const granted = await request(app)
+      .patch(`/api/v1/admin/users/${buyer.id}/permissions`)
+      .set(authHeader(admin.accessToken))
+      .send({ permissions: ['admin.orders:read'] })
+      .expect(200);
+
+    expect(granted.body.data.user.permissions).toEqual(['admin.orders:read']);
+
+    await request(app)
+      .get('/api/v1/admin/orders')
+      .set(authHeader(buyer.accessToken))
+      .expect(200);
+  });
+
+  it('refuses a permission name the catalogue does not have', async () => {
+    const { app, mailer } = buildTestApp();
+    const { admin } = await approvedSeller(app, mailer);
+    const buyer = await customer(app);
+
+    await request(app)
+      .patch(`/api/v1/admin/users/${buyer.id}/permissions`)
+      .set(authHeader(admin.accessToken))
+      .send({ permissions: ['admin.everything:do'] })
+      .expect(422);
   });
 
   it('ignores a permission name that is not in the catalogue', async () => {

@@ -7,6 +7,7 @@ import { createUserAdminController } from './user.admin.controller.js';
 import {
   changeRoleSchema,
   listUsersSchema,
+  setPermissionsSchema,
   suspendUserSchema,
   userIdSchema,
 } from './user.admin.validation.js';
@@ -27,6 +28,12 @@ export function createUserAdminRouter({ service }) {
     requirePermission(PERMISSIONS.USERS_READ),
     validate(listUsersSchema),
     controller.list,
+  );
+  router.patch(
+    '/:id/permissions',
+    requirePermission(PERMISSIONS.USERS_ROLES),
+    validate(setPermissionsSchema),
+    controller.setPermissions,
   );
   router.post(
     '/:id/suspend',
