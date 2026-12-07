@@ -37,32 +37,58 @@ export function ShopFront({ doors = [], line }) {
       aria-label="باب دكان"
       className={cn('front relative overflow-hidden py-6 max-[560px]:py-5', reduced && 'is-still')}
     >
-      <div className="front-stage relative mx-auto w-full max-w-[1240px] h-[600px] max-[900px]:h-[540px] max-[560px]:h-[500px]">
-        {/* The wall: tone behind the door, so this is a shopfront on a street
-            and not a rectangle floating in black. */}
-        <div className="front-wall absolute inset-0" aria-hidden="true" />
+      <div className="front-stage relative mx-auto w-full max-w-[1240px] h-[740px] max-[900px]:h-[720px] max-[560px]:h-[790px]">
         <div className="front-glow pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
-          <div className="h-[520px] w-[560px] rounded-full max-[900px]:h-[460px] max-[900px]:w-[460px] max-[560px]:h-[360px] max-[560px]:w-[340px]" />
+          <div className="h-[640px] w-[680px] rounded-full max-[900px]:h-[600px] max-[900px]:w-[560px] max-[560px]:h-[700px] max-[560px]:w-[420px]" />
         </div>
 
         <div className="pointer-events-none absolute inset-0 grid place-items-center pb-[46px] max-[560px]:pb-[40px]">
           <div className="flex flex-col items-center gap-3">
             {/* The sign: a board with a frame, a thickness and a shadow,
                 mounted over the door. */}
-            <div className="front-board relative rounded-[3px] px-4 py-1.5 max-[560px]:px-3 max-[560px]:py-1">
-              <span className="front-board-text relative font-head text-[15px] font-extrabold leading-[1.6] max-[900px]:text-[14px] max-[560px]:text-[12px]">
-                {door.store.name}
+            {/* Our door, so the board carries our name, set the way the mark
+                sets it. A customer's name here would tell the visitor they are
+                entering that shop. */}
+            <div className="front-board relative flex items-center justify-center gap-2.5 rounded-[3px] px-6 py-2 max-[560px]:px-5 max-[560px]:py-2">
+              <BrandMark className="h-[19px] w-[19px] max-[560px]:h-[21px] max-[560px]:w-[21px]" />
+              <span className="front-board-text relative font-head text-[20px] font-extrabold leading-[1.6] max-[900px]:text-[20px] max-[560px]:text-[21px]">
+                دكان
               </span>
             </div>
 
             {/* The door: casing, glazed top, timber bottom. */}
-            <div className="front-casing relative h-[470px] w-[196px] rounded-t-[8px] p-[8px] max-[900px]:h-[430px] max-[900px]:w-[180px] max-[560px]:h-[404px] max-[560px]:w-[168px] max-[560px]:p-[6px]">
+            <div className="front-casing relative h-[600px] w-[240px] rounded-t-[10px] p-[10px] max-[900px]:h-[600px] max-[900px]:w-[240px] max-[560px]:h-[640px] max-[560px]:w-[256px] max-[560px]:p-[9px]">
               <div className="flex h-full w-full flex-col overflow-hidden rounded-t-[4px]">
                 {/* The glazed half: warm light behind, a reflection across it. */}
                 <div className="front-glass relative h-[54%] w-full overflow-hidden">
                   <div className="front-glass-light absolute inset-0" aria-hidden="true" />
                   <div className="front-glass-depth absolute inset-0" aria-hidden="true" />
                   <div className="front-glass-reflection absolute inset-0" aria-hidden="true" />
+                  {/* What is behind the glass: lit niches, one product each,
+                      so the closed door already promises something. Three at
+                      phone width, five at desktop. */}
+                  <div className="front-niches absolute inset-x-[7%] bottom-[12px] flex items-end justify-center gap-[5px] max-[560px]:bottom-[9px]">
+                    {doors.slice(0, 5).map((entry, index) => (
+                      <div
+                        key={`${entry.store.slug}-niche-${index}`}
+                        className={cn(
+                          'front-niche relative overflow-hidden rounded-t-full',
+                          index > 2 && 'max-[560px]:hidden',
+                        )}
+                      >
+                        <img
+                          src={entry.product.image.url}
+                          alt=""
+                          aria-hidden="true"
+                          loading="eager"
+                          decoding="async"
+                          className="front-niche-photo h-full w-full object-cover"
+                        />
+                        <div className="front-niche-warm absolute inset-0" aria-hidden="true" />
+                      </div>
+                    ))}
+                  </div>
+
                   <div className="front-muntin absolute inset-x-0 bottom-0 h-[6px]" aria-hidden="true" />
                 </div>
 
@@ -77,7 +103,7 @@ export function ShopFront({ doors = [], line }) {
                     aria-hidden="true"
                   >
                     {GRAIN.map((d) => (
-                      <path key={d} d={d} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                      <path key={d} d={d} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
                     ))}
                   </svg>
 
@@ -86,9 +112,9 @@ export function ShopFront({ doors = [], line }) {
 
                   {/* A vertical brass pull at the edge, not a knob. */}
                   <div className="front-pull absolute end-[10%] top-[58%] flex flex-col items-center">
-                    <div className="front-pull-bracket h-[5px] w-[14px] rounded-full" />
-                    <div className="front-pull-bar h-[46px] w-[6px] rounded-full max-[560px]:h-[38px]" />
-                    <div className="front-pull-bracket h-[5px] w-[14px] rounded-full" />
+                    <div className="front-pull-bracket h-[7px] w-[20px] rounded-full" />
+                    <div className="front-pull-bar h-[72px] w-[8px] rounded-full max-[560px]:h-[78px]" />
+                    <div className="front-pull-bracket h-[7px] w-[20px] rounded-full" />
                   </div>
                 </div>
               </div>
@@ -101,16 +127,12 @@ export function ShopFront({ doors = [], line }) {
 
         {/* The step: the surface the ending will land on. */}
         <div className="front-step absolute inset-x-0 bottom-[34px] max-[560px]:bottom-[28px]" aria-hidden="true">
-          <div className="mx-auto w-[320px] max-[900px]:w-[286px] max-[560px]:w-[224px]">
+          <div className="mx-auto w-[380px] max-[900px]:w-[360px] max-[560px]:w-[330px]">
             <div className="front-step-top h-[8px] rounded-t-[5px]" />
             <div className="front-step-front h-[14px] rounded-b-[4px] max-[560px]:h-[12px]" />
           </div>
         </div>
 
-        <div className="front-lockup absolute inset-x-0 bottom-1 flex items-center justify-center gap-2">
-          <BrandMark className="h-[24px] w-[24px]" />
-          <span className="front-wordmark font-head text-[17px] font-extrabold leading-none">دكان</span>
-        </div>
       </div>
 
       <p className="front-line relative mx-auto mt-3 max-w-[560px] px-5 text-center font-head text-[24px] font-extrabold leading-[1.5] max-[900px]:text-[21px] max-[560px]:text-[18px]">
