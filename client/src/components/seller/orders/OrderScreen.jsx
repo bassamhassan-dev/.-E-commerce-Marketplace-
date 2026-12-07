@@ -31,15 +31,15 @@ const CHIP = {
 const MOVES = {
   pending: [
     { to: 'confirmed', label: 'اقبل الطلب', tone: 'primary' },
-    { to: 'cancelled', label: 'الغِ الطلب', tone: 'quiet', needs: 'reason' },
+    { to: 'cancelled', label: 'إلغاء الطلب', tone: 'quiet', needs: 'reason' },
   ],
   confirmed: [
     { to: 'processing', label: 'ابدأ التجهيز', tone: 'primary' },
-    { to: 'cancelled', label: 'الغِ الطلب', tone: 'quiet', needs: 'reason' },
+    { to: 'cancelled', label: 'إلغاء الطلب', tone: 'quiet', needs: 'reason' },
   ],
   processing: [
     { to: 'shipped', label: 'سجّل الشحن', tone: 'primary', needs: 'shipping' },
-    { to: 'cancelled', label: 'الغِ الطلب', tone: 'quiet', needs: 'reason' },
+    { to: 'cancelled', label: 'إلغاء الطلب', tone: 'quiet', needs: 'reason' },
   ],
   shipped: [
     { to: 'delivered', label: 'اتسلّم والكاش اتحصّل', tone: 'primary', needs: 'collected' },

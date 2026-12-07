@@ -32,7 +32,7 @@ const THREAD_POLL_MS = 4000;
  * host's proxy.
  */
 export function ChatPage({ conversationId }) {
-  const { isSignedIn, status } = useAuth();
+  const { isSignedIn, status, user } = useAuth();
   const { show } = useToast();
   const [conversations, setConversations] = useState(null);
   const [listError, setListError] = useState(false);
@@ -321,8 +321,9 @@ export function ChatPage({ conversationId }) {
                     اختار محادثة تبدأ منها
                   </p>
                   <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
-                    كل رسايلك مع البائعين هنا، والرسايل الجديدة بتيجي لوحدها من غير ما تعمل
-                    تحديث.
+                    {user?.role === 'seller'
+                      ? 'كل رسايلك مع العملاء هنا، والرسايل الجديدة بتيجي لوحدها من غير ما تعمل تحديث.'
+                      : 'كل رسايلك مع البائعين هنا، والرسايل الجديدة بتيجي لوحدها من غير ما تعمل تحديث.'}
                   </p>
                 </div>
               </div>
