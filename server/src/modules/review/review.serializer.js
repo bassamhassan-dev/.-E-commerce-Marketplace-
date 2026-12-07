@@ -56,7 +56,8 @@ export function serializeAdminReview(review) {
     author: review.customer?.name ?? null,
     email: review.customer?.email ?? null,
     orderNumber: review.orderNumber,
-    itemsCount: review.itemsCount,
+    // What the review is about: the products that arrived, not a count of lines.
+    products: review.products ?? [],
     storeNames: review.storeNames ?? [],
     status: review.status,
     hiddenReason: review.hiddenReason ?? null,

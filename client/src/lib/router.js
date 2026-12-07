@@ -93,6 +93,10 @@ const ROUTES = [
     match: (path) => (path === '/admin/orders' || path === '/admin/orders/' ? {} : null),
   },
   {
+    name: 'seller-returns',
+    match: (path) => (path === '/seller/returns' || path === '/seller/returns/' ? {} : null),
+  },
+  {
     name: 'seller-settings',
     match: (path) => (path === '/seller/settings' || path === '/seller/settings/' ? {} : null),
   },
