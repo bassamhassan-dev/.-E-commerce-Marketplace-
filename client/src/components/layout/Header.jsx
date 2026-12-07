@@ -15,6 +15,7 @@ import { CITIES, NAV_LINKS } from '../../data/sample';
 import { useCart } from '../../context/CartContext';
 import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
+import { FREE_SHIPPING_ARABIC } from '../../lib/shipping';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
 import { ThemeToggle } from './ThemeToggle';
@@ -346,14 +347,14 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
 
           <p className="hidden shrink-0 items-center gap-[7px] ps-3 text-[13.5px] font-bold text-gold min-[1025px]:flex">
             <Truck className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
-            توصيل مجاني سريع للطلبات فوق ٥٠٠ ج.م
+            توصيل مجاني سريع للطلبات فوق {FREE_SHIPPING_ARABIC} ج.م
           </p>
         </div>
 
         {/* the same line, as its own row, once the header collapses */}
         <p className="hidden items-center justify-center gap-[7px] border-t border-ink-line py-2 text-[13.5px] font-bold text-gold max-[900px]:flex">
           <Truck className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
-          توصيل مجاني سريع للطلبات فوق ٥٠٠ ج.م
+          توصيل مجاني سريع للطلبات فوق {FREE_SHIPPING_ARABIC} ج.م
         </p>
       </div>
     </header>

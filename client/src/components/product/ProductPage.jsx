@@ -19,6 +19,7 @@ import { BRAND } from '../../brand';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { discountPercent } from '../../lib/format';
+import { freeShippingNote } from '../../lib/shipping';
 import { cn } from '../../lib/utils';
 import { ProductCard } from '../home/ProductCard';
 import { Reveal } from '../Reveal';
@@ -51,7 +52,7 @@ function Money({ value, className }) {
 }
 
 const PROMISES = [
-  { icon: Truck, title: 'توصيل سريع', note: 'مجاني للطلبات فوق ٥٠٠ ج.م' },
+  { icon: Truck, title: 'توصيل سريع', note: freeShippingNote() },
   { icon: RotateCcw, title: 'إرجاع خلال ١٤ يوم', note: 'لو المنتج مش زي المتوقع' },
   { icon: Wallet, title: 'الدفع عند الاستلام', note: 'أو بالبطاقة لو تحب' },
 ];
