@@ -1,6 +1,20 @@
+/**
+ * The two currencies, one per language.
+ *
+ * Arabic keeps the shop's own mark and the digits it has always used. English
+ * uses the code and Latin numerals, because a page in English that prints
+ * Arabic-Indic digits reads as Arabic wearing a coat.
+ */
+const CURRENCY_AR = ' ج.م';
+const CURRENCY_EN = ' EGP';
+
 /** Prices in this app are whole Egyptian pounds, shown the way the design does. */
 export function money(value) {
-  return Number(value || 0).toLocaleString('en-US') + ' ج.م';
+  return Number(value || 0).toLocaleString('en-US') + currencyMark();
+}
+
+function currencyMark() {
+  return currentLanguage === 'en' ? CURRENCY_EN : CURRENCY_AR;
 }
 
 /** The strikethrough price is only shown when there is a real discount. */
@@ -28,7 +42,7 @@ export function moneyFromMinor(value) {
     pounds.toLocaleString('en-US', {
       minimumFractionDigits: fraction,
       maximumFractionDigits: 2,
-    }) + ' ج.م'
+    }) + currencyMark()
   );
 }
 
@@ -47,15 +61,36 @@ export function toArabicDigits(value) {
 export function formatMoney(value, { compact = false } = {}) {
   const pounds = Number(value?.amount ?? 0) / 100;
 
-  if (compact && pounds >= 1_000_000) return `${trimToTenth(pounds / 1_000_000)} مليون ج.م`;
-  if (compact && pounds >= 10_000) return `${trimToTenth(pounds / 1_000)} ألف ج.م`;
+  if (compact && pounds >= 1_000_000) {
+    const size = trimToTenth(pounds / 1_000_000);
+    return currentLanguage === 'en' ? `${size}M EGP` : `${size} مليون ج.م`;
+  }
 
-  return pounds.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' ج.م';
+  if (compact && pounds >= 10_000) {
+    const size = trimToTenth(pounds / 1_000);
+    return currentLanguage === 'en' ? `${size}k EGP` : `${size} ألف ج.م`;
+  }
+
+  return pounds.toLocaleString('en-US', { maximumFractionDigits: 0 }) + currencyMark();
 }
 
 /** A count in the digits the copy uses, grouped so four figures stay readable. */
 export function formatCount(value) {
-  return toArabicDigits(Number(value || 0).toLocaleString('en-US'));
+  const grouped = Number(value || 0).toLocaleString('en-US');
+  return currentLanguage === 'en' ? grouped : toArabicDigits(grouped);
+}
+
+/**
+ * A counted noun, agreeing with its number in the language being read.
+ *
+ * Arabic keeps the four forms it has always used; English needs only the two it
+ * actually has. Both are given at the call site so the pair stays readable.
+ */
+export function countText(value, { ar, en }) {
+  const count = Number(value || 0);
+  if (currentLanguage !== 'en') return arabicCount(count, ar);
+
+  return `${count.toLocaleString('en-US')} ${count === 1 ? en.one : en.many}`;
 }
 
 function trimToTenth(value) {
@@ -79,30 +114,67 @@ export function timeAgo(iso, now = Date.now()) {
   if (Number.isNaN(then)) return '';
 
   const minutes = Math.max(0, Math.floor((now - then) / 60_000));
-  if (minutes < 1) return 'دلوقتي';
-  if (minutes < 60)
-    return `من ${arabicCount(minutes, { one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' })}`;
+  if (minutes < 1) return currentLanguage === 'en' ? 'just now' : 'دلوقتي';
+  if (minutes < 60) {
+    return currentLanguage === 'en'
+      ? `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`
+      : `من ${arabicCount(minutes, { one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' })}`;
+  }
 
   const hours = Math.floor(minutes / 60);
-  if (hours < 24)
-    return `من ${arabicCount(hours, { one: 'ساعة', two: 'ساعتين', few: 'ساعات', many: 'ساعة' })}`;
+  if (hours < 24) {
+    return currentLanguage === 'en'
+      ? `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
+      : `من ${arabicCount(hours, { one: 'ساعة', two: 'ساعتين', few: 'ساعات', many: 'ساعة' })}`;
+  }
 
   const days = Math.floor(hours / 24);
-  if (days < 30)
-    return `من ${arabicCount(days, { one: 'يوم', two: 'يومين', few: 'أيام', many: 'يوم' })}`;
+  if (days < 30) {
+    return currentLanguage === 'en'
+      ? `${days} ${days === 1 ? 'day' : 'days'} ago`
+      : `من ${arabicCount(days, { one: 'يوم', two: 'يومين', few: 'أيام', many: 'يوم' })}`;
+  }
 
   const months = Math.floor(days / 30);
+  if (currentLanguage === 'en') return `${months} ${months === 1 ? 'month' : 'months'} ago`;
+
   return `من ${arabicCount(months, { one: 'شهر', two: 'شهرين', few: 'شهور', many: 'شهر' })}`;
 }
 
-/** A day on a chart axis: "٧ ديسمبر". */
+/** A day on a chart axis: "٧ ديسمبر", or "7 December" in English. */
 export function shortDay(iso) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
 
+  if (currentLanguage === 'en') {
+    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  }
+
   return toArabicDigits(
     date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', timeZone: 'UTC' }),
   );
+}
+
+/** A full date, the way the language writes one. */
+export function fullDate(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+
+  if (currentLanguage === 'en') {
+    return date.toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
+
+  return new Intl.DateTimeFormat('ar-EG', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
 }
 
 
