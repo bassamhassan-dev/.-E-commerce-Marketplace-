@@ -5,7 +5,7 @@ import { serializeCategory, serializeCategoryTree } from './category.serializer.
 export function createCategoryController(service) {
   return {
     tree: asyncHandler(async (_req, res) => {
-      const nodes = await service.tree();
+      const nodes = await service.tree({ withCounts: true });
 
       return sendSuccess(res, serializeCategoryTree(nodes));
     }),

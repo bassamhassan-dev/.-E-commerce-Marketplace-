@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { AuditLog } from '../../src/modules/audit/audit-log.model.js';
 import { buildTestApp } from '../helpers/app.js';
 import { authHeader } from '../helpers/auth.js';
-import { createCategory, createProduct } from '../helpers/catalog.js';
+import { addImage, addVariant, createCategory, createProduct } from '../helpers/catalog.js';
 import { approvedSeller, createAdmin } from '../helpers/seller.js';
 
 async function setup() {
@@ -223,5 +223,52 @@ describe('categories', () => {
       'category.delete',
     ]);
     expect(entries.every((entry) => entry.actorRole === 'admin')).toBe(true);
+  });
+});
+
+describe('category product counts', () => {
+  it('counts published products in the whole subtree, and nothing else', async () => {
+    const { app, mailer, admin } = await setup();
+    const { seller } = await approvedSeller(app, mailer);
+
+    const parent = await createCategory(app, admin.accessToken, { name: { ar: 'إلكترونيات' } });
+    const child = await createCategory(app, admin.accessToken, {
+      name: { ar: 'سماعات' },
+      parentId: parent.id,
+    });
+
+    // Two published products under the child, one draft that must not count.
+    for (const sku of ['COUNT-ONE', 'COUNT-TWO']) {
+      const created = await createProduct(app, seller.accessToken, child.id).expect(201);
+      const id = created.body.data.product.id;
+
+      await addVariant(app, seller.accessToken, id, { sku, price: 90_000 }).expect(201);
+      await addImage(app, seller.accessToken, id).expect(201);
+      await request(app)
+        .post(`/api/v1/seller/products/${id}/publish`)
+        .set(authHeader(seller.accessToken))
+        .expect(200);
+    }
+
+    await createProduct(app, seller.accessToken, child.id).expect(201);
+
+    const tree = await request(app).get('/api/v1/categories').expect(200);
+    const root = tree.body.data.find((node) => node.id === parent.id);
+    const leaf = root.children.find((node) => node.id === child.id);
+
+    expect(root.productCount).toBe(2);
+    expect(leaf.productCount).toBe(2);
+    expect(root.children[0].productCount).toBe(2);
+  });
+
+  it('reports zero for a category nobody can buy anything in', async () => {
+    const { app, admin } = await setup();
+
+    await createCategory(app, admin.accessToken, { name: { ar: 'أقسام فاضية' } });
+
+    const tree = await request(app).get('/api/v1/categories').expect(200);
+
+    expect(tree.body.data).toHaveLength(1);
+    expect(tree.body.data[0].productCount).toBe(0);
   });
 });

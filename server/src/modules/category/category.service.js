@@ -3,6 +3,10 @@ import { randomBytes } from 'node:crypto';
 import { AppError } from '../../shared/errors/app-error.js';
 import { slugify } from '../../shared/utils/slug.js';
 import { recordAuditEntry } from '../audit/audit-log.service.js';
+import { Product } from '../product/product.model.js';
+import { PRODUCT_STATUS } from '../product/product.states.js';
+import { STORE_STATUS } from '../seller/seller.states.js';
+import { Store } from '../seller/store.model.js';
 import { Category, MAX_CATEGORY_DEPTH } from './category.model.js';
 
 function idsOf(values) {
@@ -183,8 +187,25 @@ export function createCategoryService({ logger, productsInCategory }) {
     return Category.find(filter).sort({ depth: 1, sortOrder: 1, 'name.ar': 1 });
   }
 
+  /**
+   * How many published products sit under each category: counted where the
+   * products are, then rolled up through `ancestors` so a parent carries its
+   * whole subtree. A category nobody can buy anything in has no business in the
+   * nav, so the menu reads this instead of guessing from `isActive`.
+   */
+  async function publishedProductCounts() {
+    const activeStores = await Store.distinct('_id', { status: STORE_STATUS.ACTIVE });
+
+    const rows = await Product.aggregate([
+      { $match: { status: PRODUCT_STATUS.PUBLISHED, store: { $in: activeStores } } },
+      { $group: { _id: '$category', count: { $sum: 1 } } },
+    ]);
+
+    return new Map(rows.map((row) => [String(row._id), row.count]));
+  }
+
   /** The same rows as `list`, nested for a menu. */
-  async function tree() {
+  async function tree({ withCounts = false } = {}) {
     const categories = await list();
     const byId = new Map(
       categories.map((category) => [
@@ -199,6 +220,30 @@ export function createCategoryService({ logger, productsInCategory }) {
       if (parent) parent.children.push(node);
       else roots.push(node);
     }
+
+    if (!withCounts) return roots;
+
+    const own = await publishedProductCounts();
+    const totals = new Map();
+
+    for (const category of categories) {
+      const count = own.get(String(category._id)) ?? 0;
+      if (count === 0) continue;
+
+      for (const id of [category._id, ...category.ancestors]) {
+        const key = String(id);
+        totals.set(key, (totals.get(key) ?? 0) + count);
+      }
+    }
+
+    const attach = (nodes) => {
+      for (const node of nodes) {
+        node.productCount = totals.get(String(node._id)) ?? 0;
+        attach(node.children);
+      }
+    };
+
+    attach(roots);
 
     return roots;
   }

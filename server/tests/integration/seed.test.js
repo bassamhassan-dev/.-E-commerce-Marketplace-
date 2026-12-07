@@ -27,19 +27,19 @@ describe('seed script', () => {
     const output = runSeed();
 
     expect(output).toMatch(/Seeded:/);
-    expect(await User.countDocuments()).toBe(3);
+    expect(await User.countDocuments()).toBe(6);
     expect(await User.countDocuments({ role: 'admin' })).toBe(1);
-    expect(await Store.countDocuments({ status: 'active' })).toBe(1);
-    expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(1);
-    expect(await Category.countDocuments({ isActive: true })).toBe(4);
-    expect(await Product.countDocuments({ status: 'published' })).toBe(12);
+    expect(await Store.countDocuments({ status: 'active' })).toBe(4);
+    expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(4);
+    expect(await Category.countDocuments({ isActive: true })).toBe(52);
+    expect(await Product.countDocuments({ status: 'published' })).toBe(40);
 
     // The seeded data is reachable through the API, not just present in Mongo.
     const { app } = buildTestApp();
-    const catalog = await request(app).get('/api/v1/products').expect(200);
+    const catalog = await request(app).get('/api/v1/products?limit=50').expect(200);
     const products = catalog.body.data;
 
-    expect(products).toHaveLength(12);
+    expect(products).toHaveLength(40);
 
     // A homepage grid needs every product to have a photo and a price.
     for (const product of products) {
@@ -48,14 +48,17 @@ describe('seed script', () => {
       expect(product.variants[0].price).toBe(product.price.from);
     }
 
-    // Four categories, and no category left thin enough to look broken.
-    const perCategory = products.reduce((counts, product) => {
-      counts[product.categoryId] = (counts[product.categoryId] ?? 0) + 1;
-      return counts;
-    }, {});
+    // Ten root categories, every one of them with enough behind it to open on a
+    // full grid. This is the number the nav filters on.
+    const tree = await request(app).get('/api/v1/categories').expect(200);
+    const roots = tree.body.data;
 
-    expect(Object.keys(perCategory)).toHaveLength(4);
-    expect(Object.values(perCategory).every((count) => count >= 2)).toBe(true);
+    expect(roots).toHaveLength(10);
+
+    for (const root of roots) {
+      expect(root.productCount, `products under ${root.slug}`).toBeGreaterThanOrEqual(3);
+      expect(root.children.length).toBeGreaterThanOrEqual(3);
+    }
 
     // The crossed-out price a discount badge is built from is a real field.
     const discounted = products.filter(
@@ -79,7 +82,7 @@ describe('seed script', () => {
     const second = runSeed();
 
     expect(second).toMatch(/Already seeded/);
-    expect(await User.countDocuments()).toBe(3);
-    expect(await Product.countDocuments()).toBe(12);
+    expect(await User.countDocuments()).toBe(6);
+    expect(await Product.countDocuments()).toBe(40);
   });
 });

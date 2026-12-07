@@ -10,6 +10,9 @@ export function serializeCategory(category) {
     depth: category.depth,
     isActive: category.isActive,
     sortOrder: category.sortOrder,
+    // Only present on the public tree, where it says whether the category has
+    // anything to sell.
+    productCount: Number.isFinite(category.productCount) ? category.productCount : null,
     createdAt: category.createdAt,
     updatedAt: category.updatedAt,
   };

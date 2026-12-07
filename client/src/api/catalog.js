@@ -37,7 +37,9 @@ function canonicalSlug(slug) {
 }
 
 /* The other direction: a chip carries the design slug, the server wants its own. */
-const SERVER_SLUGS = Object.fromEntries(Object.entries(SLUG_ALIASES).map(([server, design]) => [design, server]));
+const SERVER_SLUGS = Object.fromEntries(
+  Object.entries(SLUG_ALIASES).map(([server, design]) => [design, server]),
+);
 
 function serverSlug(slug) {
   return SERVER_SLUGS[slug] || slug;
@@ -51,9 +53,20 @@ function flattenCategories(tree, out = new Map()) {
   return out;
 }
 
+/**
+ * The top-level category a node hangs under. The chip row and a product's label
+ * both point at the root, because that is the level a buyer shops at.
+ */
+function rootOf(node, categories) {
+  const rootId = node.ancestors && node.ancestors.length ? node.ancestors[0] : node.id;
+
+  return categories.get(rootId) || node;
+}
+
 /** One API product -> the shape the product card renders. */
 function toCard(product, categories) {
   const category = categories.get(product.categoryId);
+  const root = category ? rootOf(category, categories) : null;
   const variants = product.variants || [];
   const prices = variants.map((variant) => variant.price).filter(Number.isFinite);
   const from = Number.isFinite(product.price && product.price.from)
@@ -67,10 +80,13 @@ function toCard(product, categories) {
     id: product.id,
     slug: product.slug || product.id,
     title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
-    cat: category ? canonicalSlug(category.slug) : 'all',
+    cat: root ? canonicalSlug(root.slug) : 'all',
     catLabel: category ? category.name.ar : (product.store && product.store.name) || 'متجر',
     store: product.store ? product.store.name : null,
-    img: product.images && product.images[0] && product.images[0].url ? product.images[0].url : '/img/p-headphones.jpg',
+    img:
+      product.images && product.images[0] && product.images[0].url
+        ? product.images[0].url
+        : '/img/p-headphones.jpg',
     price: piastresToPounds(from),
     old: compareAt.length ? piastresToPounds(Math.max(...compareAt)) : null,
     rating: null,
@@ -105,13 +121,22 @@ export async function loadGrid({ category, store } = {}) {
     if (!Array.isArray(products)) throw new Error('unexpected payload من /api/v1/products');
 
     const categories = flattenCategories(Array.isArray(tree) ? tree : []);
+    // The chip row is the top level of the tree, and only the roots that have
+    // something behind them: a chip that opens an empty grid is a dead end.
     const chips = [];
-    for (const node of categories.values()) {
+    for (const node of Array.isArray(tree) ? tree : []) {
+      if (typeof node.productCount === 'number' && node.productCount === 0) continue;
       const slug = canonicalSlug(node.slug);
-      if (!chips.some((chip) => chip.slug === slug)) chips.push({ slug, label: (node.name && node.name.ar) || slug });
+      if (!chips.some((chip) => chip.slug === slug))
+        chips.push({ slug, label: (node.name && node.name.ar) || slug });
     }
 
-    return { source: 'api', items: products.map((product) => toCard(product, categories)), chips, error: null };
+    return {
+      source: 'api',
+      items: products.map((product) => toCard(product, categories)),
+      chips,
+      error: null,
+    };
   } catch (error) {
     return {
       source: 'sample',
@@ -154,7 +179,7 @@ function toDetail(product, categories) {
     id: product.id,
     slug: product.slug || product.id,
     title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
-    cat: category ? canonicalSlug(category.slug) : 'all',
+    cat: root ? canonicalSlug(root.slug) : 'all',
     catLabel: category ? category.name.ar : (product.store && product.store.name) || 'متجر',
     store: product.store ? product.store.name : null,
     storeSlug: product.store ? product.store.slug : null,
@@ -175,8 +200,10 @@ function toDetail(product, categories) {
  * sample catalogue, and the page labels it as such.
  */
 const SAMPLE_COPY = {
-  electronics: 'قطعة إلكترونية مختارة بعناية، بضمان سنة كاملة على كل عيب في التصنيع وتوصيل سريع داخل القاهرة والجيزة.',
-  fashion: 'قطعة من تشكيلة الموسم بخامات مريحة ومقاسات متاحة، ويمكن استبدالها أو إرجاعها خلال ١٤ يوم من الاستلام.',
+  electronics:
+    'قطعة إلكترونية مختارة بعناية، بضمان سنة كاملة على كل عيب في التصنيع وتوصيل سريع داخل القاهرة والجيزة.',
+  fashion:
+    'قطعة من تشكيلة الموسم بخامات مريحة ومقاسات متاحة، ويمكن استبدالها أو إرجاعها خلال ١٤ يوم من الاستلام.',
   home: 'قطعة عملية للمنزل والمطبخ، سهلة التنظيف وتتحمل الاستخدام اليومي.',
   gaming: 'قطعة مخصصة للاعبين، متوافقة مع الأجهزة الشائعة وبضمان سنة كاملة.',
 };
@@ -213,7 +240,10 @@ export async function loadProduct(slug) {
   const sample = SAMPLE_GRID.find((item) => item.id === slug) || null;
 
   try {
-    const payload = await getJSON('/api/v1/products/' + encodeURIComponent(slug), controller.signal);
+    const payload = await getJSON(
+      '/api/v1/products/' + encodeURIComponent(slug),
+      controller.signal,
+    );
     const product = payload && payload.product ? payload.product : payload;
     if (!product || !product.id) throw new Error('unexpected payload من /api/v1/products/' + slug);
 
