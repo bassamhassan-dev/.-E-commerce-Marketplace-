@@ -21,6 +21,7 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
+import { useCopy } from '../../lib/copy';
 import { useLanguage } from '../../stores/language';
 import { toArabicDigits } from '../../lib/format';
 import { useSiteSettings } from '../../lib/site-settings';
@@ -80,6 +81,7 @@ export function Header({
   const firstName = user && user.name ? user.name.trim().split(/\s+/)[0] : '';
   const [city, setCity] = useState(CITIES[0]);
   const { lang, toggle: toggleLang } = useLanguage();
+  const t = useCopy();
   const [scrolled, setScrolled] = useState(false);
   const cityMenu = useHoverMenu();
   const catMenu = useHoverMenu();
@@ -370,7 +372,7 @@ export function Header({
             <button
               type="button"
               onClick={toggleLang}
-              aria-label="تغيير اللغة"
+              aria-label={t('lang.switch')}
               className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10"
             >
               <span
