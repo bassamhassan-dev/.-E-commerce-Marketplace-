@@ -632,7 +632,7 @@ export function BlockEditor({ blockId }) {
             )}
           </section>
 
-          <div className="sticky bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface p-3 shadow-2">
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface p-3 shadow-2">
             <p className="text-[11.5px] text-muted">{t('bo.ad.be.saveHint')}</p>
             <div className="flex gap-2">
               <Button
