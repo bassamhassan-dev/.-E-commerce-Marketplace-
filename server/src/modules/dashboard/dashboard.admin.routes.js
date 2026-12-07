@@ -1,8 +1,8 @@
 import { Router } from 'express';
 
-import { ROLES } from '../../shared/constants/index.js';
+import { PERMISSIONS } from '../../shared/constants/index.js';
 import { validate } from '../../shared/middleware/validate.js';
-import { requireAuth, requireRole } from '../auth/auth.middleware.js';
+import { requireAuth, requirePermission } from '../auth/auth.middleware.js';
 import { createDashboardAdminController } from './dashboard.admin.controller.js';
 import { dashboardQuerySchema } from './dashboard.validation.js';
 
@@ -11,9 +11,14 @@ export function createDashboardAdminRouter({ service }) {
   const router = Router();
   const controller = createDashboardAdminController(service);
 
-  router.use(requireAuth, requireRole(ROLES.ADMIN));
+  router.use(requireAuth);
 
-  router.get('/', validate(dashboardQuerySchema), controller.overview);
+  router.get(
+    '/',
+    requirePermission(PERMISSIONS.DASHBOARD_READ),
+    validate(dashboardQuerySchema),
+    controller.overview,
+  );
 
   return router;
 }

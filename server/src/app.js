@@ -7,7 +7,7 @@ import { createHttpLogger } from './infrastructure/logger/index.js';
 import { requestId } from './shared/middleware/request-id.js';
 import { errorHandler, notFoundHandler } from './shared/middleware/error-handler.js';
 import { createRateLimiters } from './shared/middleware/rate-limit.js';
-import { createRoutes } from './routes.js';
+import { createRouteTable, mountRouteTable } from './routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 /**
@@ -69,7 +69,12 @@ export function createApp({
   // person's budget and a limiter can never make the app look down.
   app.use('/health', healthRouter);
   app.use(config.apiPrefix, rateLimiters.api);
-  app.use(config.apiPrefix, createRoutes({ rateLimiters, services }));
+
+  // The table is kept on the app: the API document is built from it, and the
+  // tests walk it to prove every admin route is guarded and documented.
+  const routeTable = createRouteTable({ config, rateLimiters, services });
+  app.locals.routeTable = routeTable;
+  app.use(config.apiPrefix, mountRouteTable(routeTable));
 
   // Test-only mount points. Empty in every real run.
   for (const router of extraRouters) app.use(router.path, router.handler);
