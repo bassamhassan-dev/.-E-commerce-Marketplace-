@@ -2,6 +2,8 @@ import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { createSellerProduct, loadCategories, loadSellerProduct } from '../../../api/seller';
+import { useCopy } from '../../../lib/copy';
+import { nameOf } from '../../../lib/format';
 import { navigate } from '../../../lib/router';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
@@ -18,6 +20,7 @@ const toPiastres = (value) => Math.round(Number(value) * 100);
 
 /** A new product starts as a draft with its name, its category and, if they have it, one variant. */
 function NewProduct({ categories }) {
+  const t = useCopy();
   const [name, setName] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [description, setDescription] = useState('');
@@ -59,8 +62,8 @@ function NewProduct({ categories }) {
     <SellerLayout
       current="products"
       narrow
-      title="منتج جديد"
-      subtitle="الاسم والفئة الأول، وبعدها الصور والخيارات والنشر."
+      title={t('bo.ed.newProduct')}
+      subtitle={t('bo.ed.newSubtitle')}
     >
       <div className="flex w-full flex-col gap-3">
         <button
@@ -69,25 +72,25 @@ function NewProduct({ categories }) {
           className="inline-flex w-fit items-center gap-1.5 rounded-sm px-1 py-1 font-head text-[12px] font-extrabold text-muted transition-colors hover:text-body"
         >
           <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
-          كل المنتجات
+          {t('bo.ed.allProducts')}
         </button>
 
-        <Panel title="بيانات المنتج" hint="تقدر تعدّل أي حاجة منها بعدين من صفحة المنتج.">
+        <Panel title={t('bo.ed.details')} hint={t('bo.ed.canEditLater')}>
           <form onSubmit={submit} className="flex flex-col gap-3">
             <div className="grid gap-3 min-[720px]:grid-cols-2">
               <Field
                 id="new-name-ar"
-                label="الاسم بالعربي"
+                label={t('bo.ed.nameAr')}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="سماعة بلوتوث"
+                placeholder={t('bo.ed.namePlaceholder')}
                 required
                 minLength={2}
                 maxLength={120}
               />
               <Field
                 id="new-name-en"
-                label="الاسم بالإنجليزي (اختياري)"
+                label={t('bo.ed.nameEn')}
                 value={nameEn}
                 onChange={(event) => setNameEn(event.target.value)}
                 placeholder="Bluetooth headphones"
@@ -97,10 +100,10 @@ function NewProduct({ categories }) {
 
             <Area
               id="new-description"
-              label="الوصف بالعربي"
+              label={t('bo.ed.descAr')}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="اكتب اللي العميل محتاج يعرفه: الخامة، المقاسات، الضمان..."
+              placeholder={t('bo.ed.descPlaceholder')}
               required
               minLength={2}
               maxLength={5000}
@@ -108,12 +111,12 @@ function NewProduct({ categories }) {
 
             <Picker
               id="new-category"
-              label="الفئة"
+              label={t('bo.ed.category')}
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
               required
             >
-              <option value="">اختار الفئة</option>
+              <option value="">{t('bo.ed.pickCategory')}</option>
               {categoryOptions(categories).map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
@@ -124,7 +127,7 @@ function NewProduct({ categories }) {
             <div className="grid gap-3 min-[720px]:grid-cols-3">
               <Field
                 id="new-sku"
-                label="كود أول خيار (اختياري)"
+                label={t('bo.ed.firstCode')}
                 value={sku}
                 onChange={(event) => setSku(event.target.value)}
                 placeholder="SKU-1"
@@ -133,7 +136,7 @@ function NewProduct({ categories }) {
               />
               <Field
                 id="new-price"
-                label="السعر بالجنيه"
+                label={t('bo.ed.priceEgp')}
                 value={price}
                 onChange={(event) => setPrice(event.target.value)}
                 type="number"
@@ -144,7 +147,7 @@ function NewProduct({ categories }) {
               />
               <Field
                 id="new-stock"
-                label="المخزون"
+                label={t('bo.ed.stockLabel')}
                 value={stock}
                 onChange={(event) => setStock(event.target.value)}
                 type="number"
@@ -156,14 +159,14 @@ function NewProduct({ categories }) {
             </div>
 
             <p className="text-[11px] leading-relaxed text-muted">
-              لو سبت الكود فاضي، المنتج هيتعمل كمسودة، وتقدر تزوّد الخيارات من صفحته.
+              {t('bo.ed.draftNote')}
             </p>
 
             <Problem error={problem} />
 
             <div className="flex items-center gap-2">
               <Button type="submit" size="sm" disabled={busy}>
-                {busy ? 'بنعمل المنتج…' : 'اعمل المنتج'}
+                {busy ? t('bo.ed.creating') : t('bo.ed.create')}
               </Button>
               <Button
                 type="button"
@@ -172,7 +175,7 @@ function NewProduct({ categories }) {
                 onClick={() => navigate('/seller/products')}
                 disabled={busy}
               >
-                إلغاء
+                {t('bo.ed.cancel')}
               </Button>
             </div>
           </form>
@@ -183,6 +186,7 @@ function NewProduct({ categories }) {
 }
 
 export function ProductEditorScreen({ productId }) {
+  const t = useCopy();
   const [product, setProduct] = useState(null);
   const [categories, setCategories] = useState([]);
   const [error, setError] = useState(null);
@@ -217,8 +221,8 @@ export function ProductEditorScreen({ productId }) {
   return (
     <SellerLayout
       current="products"
-      title={product ? product.name.ar : 'المنتج'}
-      subtitle="بيانات المنتج وصوره وخياراته، والنشر من هنا."
+      title={product ? nameOf(product.name) : t('bo.ed.productTitle')}
+      subtitle={t('bo.ed.productSubtitle')}
       action={
         product ? (
           <Button
@@ -227,14 +231,14 @@ export function ProductEditorScreen({ productId }) {
             variant="outline"
             onClick={() => navigate('/seller/products')}
           >
-            كل المنتجات
+            {t('bo.ed.allProducts')}
           </Button>
         ) : null
       }
     >
       {error ? (
-        <Panel title="مش عارفين نجيب المنتج دلوقتي">
-          <p className="text-[13px] text-muted">جرّب ترجع للمنتجات وتفتحه تاني.</p>
+        <Panel title={t('bo.ed.loadFailed')}>
+          <p className="text-[13px] text-muted">{t('bo.ed.loadFailedHint')}</p>
         </Panel>
       ) : !product ? (
         <div className="flex flex-col gap-2">
