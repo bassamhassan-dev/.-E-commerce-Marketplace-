@@ -42,8 +42,9 @@ const ROUTES = [
   { name: 'admin-promos', match: (path) => adminParams(ADMIN_PROMOS.exec(path)) },
   { name: 'admin-blocks', match: (path) => adminParams(ADMIN_BLOCKS.exec(path)) },
   {
-    name: 'admin-promos',
-    match: (path) => (path === '/admin' || path === '/admin/' ? {} : null),
+    name: 'admin-dashboard',
+    match: (path) =>
+      path === '/admin' || path === '/admin/' || path === '/admin/dashboard' ? {} : null,
   },
   {
     name: 'order',

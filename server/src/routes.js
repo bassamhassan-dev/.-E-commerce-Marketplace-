@@ -6,6 +6,8 @@ import { createCartRouter } from './modules/cart/cart.routes.js';
 import { createCategoryAdminRouter } from './modules/category/category.admin.routes.js';
 import { createCategoryRouter } from './modules/category/category.routes.js';
 import { createFeedbackRouter } from './modules/feedback/feedback.routes.js';
+import { createDashboardAdminRouter } from './modules/dashboard/dashboard.admin.routes.js';
+import { createDashboardSellerRouter } from './modules/dashboard/dashboard.seller.routes.js';
 import { createGovernoratesRouter } from './modules/geo/governorates.routes.js';
 import { createLedgerAdminRouter } from './modules/ledger/ledger.admin.routes.js';
 import { createLedgerSellerRouter } from './modules/ledger/ledger.seller.routes.js';
@@ -64,11 +66,17 @@ export function createRoutes({ rateLimiters, services }) {
   router.use('/seller/returns', createSellerReturnRouter({ service: services.return }));
   router.use('/admin/returns', createAdminReturnRouter({ service: services.return }));
 
+  // The dashboards first, so each panel's own routes stay one line each below.
+  router.use(
+    '/seller/dashboard',
+    createDashboardSellerRouter({ service: services.dashboardSeller }),
+  );
   router.use('/seller', createSellerRouter({ service: services.seller }));
   router.use('/seller/products', createProductRouter({ service: services.product }));
   router.use('/seller/orders', createSellerOrderRouter({ service: services.order }));
   router.use('/seller', createLedgerSellerRouter({ service: services.ledger }));
 
+  router.use('/admin/dashboard', createDashboardAdminRouter({ service: services.dashboardAdmin }));
   router.use('/admin', createSellerAdminRouter({ service: services.seller }));
   router.use('/admin/categories', createCategoryAdminRouter({ service: services.category }));
   router.use('/admin/products', createProductAdminRouter({ service: services.product }));

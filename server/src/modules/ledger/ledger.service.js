@@ -6,7 +6,7 @@ import { SellerOrder } from '../order/seller-order.model.js';
 import { CodRemittance, REMITTANCE_STATUS } from './cod-remittance.model.js';
 import { CommissionPayment } from './commission-payment.model.js';
 import { CommissionRate } from './commission-rate.model.js';
-import { LEDGER_ACCOUNT, LEDGER_ENTRY_TYPE } from './ledger.accounts.js';
+import { LEDGER_ACCOUNT, LEDGER_ACCOUNTS, LEDGER_ENTRY_TYPE } from './ledger.accounts.js';
 import { buildDues } from './ledger.dues.js';
 import { LedgerEntry } from './ledger-entry.model.js';
 import { assertBalanced, balanceOf, commissionFor } from './ledger.rules.js';
@@ -808,6 +808,38 @@ export function createLedgerService({ defaultRateBps }) {
     };
   }
 
+  /**
+   * Every account's balance in one pass over the entries, read on its own normal
+   * side: an asset is debits minus credits, a liability and revenue are credits
+   * minus debits. Every number the dashboard shows is then positive when it is
+   * healthy, instead of a revenue line that reads as a debt.
+   *
+   * The admin dashboard reads the platform's side of the books from here, so the
+   * screen never has to know an account name or repeat the arithmetic itself.
+   */
+  async function balances() {
+    const rows = await LedgerEntry.aggregate([
+      { $unwind: '$lines' },
+      {
+        $group: {
+          _id: '$lines.account',
+          debits: { $sum: '$lines.debit' },
+          credits: { $sum: '$lines.credit' },
+        },
+      },
+    ]);
+
+    const result = Object.fromEntries(Object.values(LEDGER_ACCOUNT).map((account) => [account, 0]));
+
+    for (const row of rows) {
+      const normalSide = LEDGER_ACCOUNTS[row._id]?.normalSide ?? 'debit';
+      const signed = (row.debits ?? 0) - (row.credits ?? 0);
+      result[row._id] = normalSide === 'credit' ? -signed : signed;
+    }
+
+    return result;
+  }
+
   async function sellerStatement({ seller }) {
     const [entries, rate, receivable] = await Promise.all([
       LedgerEntry.find({ seller }).sort({ createdAt: -1 }).limit(100),
@@ -834,6 +866,7 @@ export function createLedgerService({ defaultRateBps }) {
     duesBySeller,
     list,
     summary,
+    balances,
     reconciliation,
     sellerStatement,
   };

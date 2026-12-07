@@ -1,25 +1,124 @@
-import { piastresToPounds, money, toArabicDigits } from './format';
+import {
+  Ban,
+  CircleCheck,
+  Hourglass,
+  PackageCheck,
+  PackageOpen,
+  RotateCcw,
+  Truck,
+  Undo2,
+} from 'lucide-react';
 
-const isolate = (value) => (value === null || value === undefined || value === '' ? '' : `\u2066${value}\u2069`);
+import { money, piastresToPounds, toArabicDigits } from './format';
 
 /**
- * The Arabic copy of every order state, and the order the states happen in.
+ * One vocabulary for orders and money, shared by every panel screen.
  *
- * The server sends the code, never a sentence: `pending`, `confirmed`,
- * `shipped`. The words live here, once, so the badge, the timeline and the
- * notification all say the same thing about the same order.
+ * The server speaks in codes (`shipped`, `collected`); people read words and
+ * pictures. Every screen that shows an order reads its label, its icon and its
+ * colour from here, so the dashboard, the order desk and the seller's list can
+ * never call the same state by two different names.
+ *
+ * `flow` is the order the states happen in, which is also the order a pipeline
+ * reads in: a dashboard that sorts alphabetically puts "cancelled" before
+ * "pending" and stops telling a story.
  */
-export const ORDER_STATUS = {
-  pending: { label: 'بانتظار تأكيد المتجر', short: 'اتعمل', tone: 'gold', step: 1 },
-  confirmed: { label: 'المتجر أكد الطلب', short: 'اتأكد', tone: 'link', step: 2 },
-  processing: { label: 'بيتجهّز', short: 'بيتجهّز', tone: 'link', step: 3 },
-  shipped: { label: 'في الطريق', short: 'اتشحن', tone: 'transit', step: 4 },
-  delivered: { label: 'اتسلّم', short: 'اتسلّم', tone: 'done', step: 5 },
-  cancelled: { label: 'اتلغى', short: 'اتلغى', tone: 'danger', step: 0 },
-  delivery_failed: { label: 'محاولة التسليم ما نجحتش', short: 'التسليم فشل', tone: 'danger', step: 4 },
-  returned: { label: 'رجع للمتجر', short: 'رجع', tone: 'muted', step: 5 },
-  closed: { label: 'مقفول', short: 'مقفول', tone: 'muted', step: 5 },
-};
+export const ORDER_STATUS = Object.freeze({
+  pending: {
+    label: 'مستني تأكيد',
+    short: 'مستني',
+    tone: 'gold',
+    Icon: Hourglass,
+    hint: 'الطلب لسه محتاج حد يقبله',
+  },
+  confirmed: {
+    label: 'اتأكد',
+    short: 'اتأكد',
+    tone: 'tint',
+    Icon: CircleCheck,
+    hint: 'البائع قبل الطلب',
+  },
+  processing: {
+    label: 'بيتجهّز',
+    short: 'بيتجهّز',
+    tone: 'tint',
+    Icon: PackageOpen,
+    hint: 'اتغلف ومستني شركة الشحن',
+  },
+  shipped: {
+    label: 'في الطريق',
+    short: 'في الطريق',
+    tone: 'ink',
+    Icon: Truck,
+    hint: 'مع شركة الشحن',
+  },
+  delivered: {
+    label: 'اتسلّم',
+    short: 'اتسلّم',
+    tone: 'link',
+    Icon: PackageCheck,
+    hint: 'وصل للعميل والكاش اتحصّل',
+  },
+  cancelled: {
+    label: 'اتلغى',
+    short: 'اتلغى',
+    tone: 'muted',
+    Icon: Ban,
+    hint: 'اتوقف قبل التسليم',
+  },
+  delivery_failed: {
+    label: 'التوصيل فشل',
+    short: 'فشل',
+    tone: 'crimson',
+    Icon: Undo2,
+    hint: 'رجع مع شركة الشحن',
+  },
+  returned: {
+    label: 'رجع',
+    short: 'رجع',
+    tone: 'crimson',
+    Icon: RotateCcw,
+    hint: 'العميل رجّع الطلب',
+  },
+});
+
+/** The order the states happen in: what a pipeline should read left to right. */
+export const ORDER_FLOW = Object.freeze([
+  'pending',
+  'confirmed',
+  'processing',
+  'shipped',
+  'delivered',
+]);
+
+/** The states that are not on the happy path, shown after it and quieter. */
+export const ORDER_OFF_FLOW = Object.freeze(['cancelled', 'delivery_failed', 'returned']);
+
+export const PAYMENT_STATUS = Object.freeze({
+  not_collected: { label: 'لسه متحصّلش', tone: 'muted' },
+  collected: { label: 'الكاش اتحصّل', tone: 'gold' },
+  remitted: { label: 'اتحوّل للبائع', tone: 'tint' },
+  reconciled: { label: 'اتطابق', tone: 'link' },
+  disputed: { label: 'متنازع عليه', tone: 'crimson' },
+  reversed: { label: 'اترد', tone: 'crimson' },
+  adjustment_required: { label: 'محتاج تعديل', tone: 'crimson' },
+});
+
+export function orderStatus(status) {
+  return (
+    ORDER_STATUS[status] ?? {
+      label: status,
+      short: status,
+      tone: 'muted',
+      Icon: Hourglass,
+      hint: '',
+    }
+  );
+}
+
+export function paymentStatus(status) {
+  return PAYMENT_STATUS[status] ?? { label: status, tone: 'muted' };
+}
 
 /** The five steps every normal order walks, in order. */
 export const TRAIL = [
@@ -30,9 +129,16 @@ export const TRAIL = [
   { status: 'delivered', label: 'وصل ليك' },
 ];
 
+const STEP_OF = new Map(ORDER_FLOW.map((status, index) => [status, index + 1]));
+
+/**
+ * The panel vocabulary plus the step number the buyer's trail counts with, so
+ * one state has one name and one position on both sides of the app.
+ */
 export function statusInfo(status) {
-  return ORDER_STATUS[status] ?? { label: status ?? '', short: status ?? '', tone: 'muted', step: 0 };
+  return { ...orderStatus(status), step: STEP_OF.get(status) ?? 0 };
 }
+
 
 /** A money object from the API, as the design shows money. */
 export function orderMoney(value) {
@@ -86,6 +192,9 @@ export function timeAgo(value) {
  * the only place the sentence exists - the same reason error codes are turned
  * into copy in the client rather than in the API.
  */
+const isolate = (value) =>
+  value === null || value === undefined || value === '' ? '' : `\u2066${value}\u2069`;
+
 export function notificationCopy(notification) {
   const data = notification.data ?? {};
   const store = data.storeName || 'المتجر';

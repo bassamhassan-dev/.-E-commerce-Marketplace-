@@ -308,11 +308,11 @@ export async function loadPromos(placement = 'rail') {
           : null,
         category: row.target && row.target.kind === 'category' ? row.target.slug : null,
       }));
-  } catch {
-    return null;
   } finally {
     clearTimeout(timer);
   }
+  /* No catch: a rail that failed is not a rail with no offers. The page says so
+     and offers a retry instead of falling back to sample cards. */
 }
 
 export async function loadBrandWindow() {
@@ -436,11 +436,14 @@ export async function loadGrid({ category, store, q, page = 1, sort } = {}) {
       error: null,
     };
   } catch (error) {
+    /* No sample catalogue standing in for a failed read: the page says the
+       grid did not load and offers a retry, rather than showing products that
+       cannot be bought. */
     return {
-      source: 'sample',
-      items: SAMPLE_GRID,
+      source: 'error',
+      items: [],
       chips: [],
-      total: SAMPLE_GRID.length,
+      total: 0,
       page: 1,
       pages: 1,
       storeName: null,
