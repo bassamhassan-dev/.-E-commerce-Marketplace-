@@ -78,7 +78,7 @@ export function requirePermission(...permissions) {
   const guard = (req, _res, next) => {
     if (!req.user) return next(new AppError('UNAUTHENTICATED'));
 
-    const held = permissionsFor(req.user.role);
+    const held = permissionsFor(req.user.role, req.user.permissions);
     const missing = needed.filter((permission) => !held.includes(permission));
 
     if (missing.length > 0) {

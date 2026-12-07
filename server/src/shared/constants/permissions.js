@@ -72,11 +72,21 @@ export const ROLE_PERMISSIONS = Object.freeze({
 });
 
 /** The permissions a role holds. An unknown role holds none. */
-export function permissionsFor(role) {
-  return ROLE_PERMISSIONS[role] ?? [];
+export function permissionsFor(role, extra = []) {
+  const base = ROLE_PERMISSIONS[role] ?? [];
+  if (!Array.isArray(extra) || extra.length === 0) return base;
+
+  // Only names from the catalogue count: a string written into the database by
+  // hand must not become a capability nothing here knows about.
+  const held = new Set(base);
+  for (const permission of extra) {
+    if (PERMISSION_VALUES.includes(permission)) held.add(permission);
+  }
+
+  return [...held];
 }
 
-/** Whether this account holds this permission. */
+/** Whether this account holds this permission, by role and by its own list. */
 export function hasPermission(user, permission) {
-  return permissionsFor(user?.role).includes(permission);
+  return permissionsFor(user?.role, user?.permissions).includes(permission);
 }
