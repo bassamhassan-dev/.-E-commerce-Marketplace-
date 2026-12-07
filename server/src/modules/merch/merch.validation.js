@@ -141,6 +141,19 @@ export const updateDealBlockSchema = z.object({
 
 export const dealBlockIdSchema = z.object({ params: z.object({ id: objectId }) });
 
+/** The list the admin sends is the order; each id has to be one of the rows. */
+export const reorderSchema = z.object({
+  body: z.object({
+    ids: z.array(objectId).min(1, 'Send at least one id').max(200),
+  }),
+});
+
+/** A switch is its own action, so it cannot be confused with an edit. */
+export const toggleActiveSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({ isActive: z.boolean() }),
+});
+
 export const publicPromoListSchema = z.object({
   query: z.object({ placement: z.enum(PROMO_PLACEMENT_VALUES).optional() }),
 });
