@@ -1,6 +1,6 @@
 import { API_BASE, request } from '../lib/api';
 import { SAMPLE_GRID } from '../data/sample';
-import { piastresToPounds } from '../lib/format';
+import { nameOf, piastresToPounds } from '../lib/format';
 
 /**
  * The one place the client talks to the API.
@@ -131,10 +131,10 @@ function toCard(product, categories) {
        through nameOf, and the flat string stays for what needs one string (a
        search match, a document title). */
     name: product.name || null,
-    title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
+    title: nameOf(product.name) || nameOf({ ar: 'منتج', en: 'Product' }),
     cat: root ? canonicalSlug(root.slug) : 'all',
     catName: category ? category.name : null,
-    catLabel: category ? category.name.ar : (product.store && product.store.name) || 'متجر',
+    catLabel: category ? nameOf(category.name) : (product.store && product.store.name) || nameOf({ ar: 'متجر', en: 'Shop' }),
     store: product.store ? product.store.name : null,
     img:
       product.images && product.images[0] && product.images[0].url
@@ -144,7 +144,7 @@ function toCard(product, categories) {
     old: compareAt.length ? piastresToPounds(Math.max(...compareAt)) : null,
     rating: null,
     reviews: null,
-    badge: product.inStock === false ? 'نفدت الكمية' : null,
+    badge: product.inStock === false ? nameOf({ ar: 'نفدت الكمية', en: 'Sold out' }) : null,
     badgeKind: 'ink',
     live: true,
   };
@@ -167,9 +167,9 @@ function shelfProductToCard(product) {
        through nameOf, and the flat string stays for what needs one string (a
        search match, a document title). */
     name: product.name || null,
-    title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
+    title: nameOf(product.name) || nameOf({ ar: 'منتج', en: 'Product' }),
     cat: 'all',
-    catLabel: (product.store && product.store.name) || 'متجر',
+    catLabel: (product.store && product.store.name) || nameOf({ ar: 'متجر', en: 'Shop' }),
     store: product.store ? product.store.name : null,
     img:
       product.image && product.image.url ? product.image.url : '/img/p-headphones.jpg',
@@ -177,7 +177,7 @@ function shelfProductToCard(product) {
     old: product.compareAtPrice ? piastresToPounds(product.compareAtPrice.amount) : null,
     rating: null,
     reviews: null,
-    badge: product.inStock === false ? 'نفدت الكمية' : null,
+    badge: product.inStock === false ? nameOf({ ar: 'نفدت الكمية', en: 'Sold out' }) : null,
     badgeKind: 'ink',
     live: true,
   };
@@ -278,13 +278,13 @@ export async function loadPromos(placement = 'rail') {
         tone: row.tone || 'ink',
         image: row.image && row.image.url,
         alt: (row.image && row.image.alt) || '',
-        kicker: (row.kicker && (row.kicker.ar || row.kicker.en)) || '',
-        title: row.title.ar || row.title.en,
-        sub: (row.sub && (row.sub.ar || row.sub.en)) || '',
+        kicker: nameOf(row.kicker),
+        title: nameOf(row.title),
+        sub: nameOf(row.sub),
         offer: row.offer
           ? {
-              label: (row.offer.label && (row.offer.label.ar || row.offer.label.en)) || '',
-              value: (row.offer.value && (row.offer.value.ar || row.offer.value.en)) || '',
+              label: nameOf(row.offer.label),
+              value: nameOf(row.offer.value),
             }
           : null,
         category: row.target && row.target.kind === 'category' ? row.target.slug : null,
@@ -304,7 +304,7 @@ export async function loadBrandWindow() {
     const row = await getJSON('/api/v1/merch/window', controller.signal);
     if (!row || row.isActive === false) return null;
 
-    const line = (row.line && (row.line.ar || row.line.en)) || null;
+    const line = nameOf(row.line) || null;
     const photos = (row.products || []).filter((product) => product.image && product.image.url);
     if (!line) return null;
 
@@ -332,7 +332,7 @@ export async function loadSections() {
         id: section.id,
         key: section.key,
         kind: section.kind || 'products',
-        title: (section.title && (section.title.ar || section.title.en)) || 'مختارات',
+        title: nameOf(section.title) || nameOf({ ar: 'مختارات', en: 'Picks' }),
         products: (section.products || []).map(shelfProductToCard),
         stores: (section.stores || []).map((card) => ({
           slug: card.slug,
@@ -399,7 +399,7 @@ export async function loadGrid({ category, store, q, page = 1, sort } = {}) {
       if (typeof node.productCount === 'number' && node.productCount === 0) continue;
       const slug = canonicalSlug(node.slug);
       if (!chips.some((chip) => chip.slug === slug))
-        chips.push({ slug, label: (node.name && node.name.ar) || slug });
+        chips.push({ slug, label: node.name || { ar: slug, en: slug } });
     }
 
     return {
@@ -467,13 +467,13 @@ function toDetail(product, categories) {
        through nameOf, and the flat string stays for what needs one string (a
        search match, a document title). */
     name: product.name || null,
-    title: (product.name && (product.name.ar || product.name.en)) || 'منتج',
+    title: nameOf(product.name) || nameOf({ ar: 'منتج', en: 'Product' }),
     cat: root ? canonicalSlug(root.slug) : 'all',
     catName: category ? category.name : null,
-    catLabel: category ? category.name.ar : (product.store && product.store.name) || 'متجر',
+    catLabel: category ? nameOf(category.name) : (product.store && product.store.name) || nameOf({ ar: 'متجر', en: 'Shop' }),
     store: product.store ? product.store.name : null,
     storeSlug: product.store ? product.store.slug : null,
-    description: (product.description && product.description.ar) || '',
+    description: nameOf(product.description),
     images: (product.images || []).map((image) => image.url).filter(Boolean),
     price: from,
     old: variants.length ? Math.max(...variants.map((v) => v.old || 0)) || null : null,

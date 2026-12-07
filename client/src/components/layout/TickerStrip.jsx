@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react';
 
 import { useCopy } from '../../lib/copy';
-import { toDigits } from '../../lib/format';
+import { nameOf, toDigits } from '../../lib/format';
 import { cn } from '../../lib/utils';
 
 /**
@@ -35,7 +35,7 @@ export function TickerStrip({ products = [], counts, className }) {
   }
 
   products.slice(0, 8).forEach((product) => {
-    const name = product.name && (product.name.ar || product.name.en);
+    const name = nameOf(product.name);
     if (name) items.push({ key: `p-${product.id}`, text: name, fresh: true });
   });
 

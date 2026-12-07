@@ -49,7 +49,7 @@ export function WishlistPage() {
             {t('header.wishlist')}
           </h1>
           <p className="mt-1 text-[13px] text-muted">
-            اللي حافظه لبعدين. السعر بيتحدّث مع المتجر، والحاجة اللي اتشالت من المتجر بتختفي لوحدها.
+            {t('wishlist.subtitle')}
           </p>
         </div>
       </header>
@@ -61,24 +61,24 @@ export function WishlistPage() {
           <Heart className="mx-auto h-8 w-8 text-muted" strokeWidth={1.6} aria-hidden="true" />
           <p className="mt-3 font-head text-[17px] font-extrabold text-body">
             {signedOut
-              ? 'سجّل دخولك عشان تشوف مفضلتك'
+              ? t('wishlist.signedOutTitle')
               : failed
-                ? 'مش عارفين نجيب المفضلة دلوقتي'
-                : 'المفضلة فاضية'}
+                ? t('wishlist.failedTitle')
+                : t('wishlist.emptyTitle')}
           </p>
           <p className="mt-1 text-[13px] text-muted">
             {signedOut
-              ? 'المفضلة بتتحفظ على حسابك، فسجّل دخولك وارجع تاني.'
+              ? t('wishlist.signedOutBody')
               : failed
-                ? 'جرّب تحدّد الصفحة تاني.'
-                : 'اضغط القلب على أي منتج وهتلاقيه هنا في المرة الجاية.'}
+                ? t('wishlist.failedBody')
+                : t('wishlist.emptyBody')}
           </p>
           {signedOut ? (
             <a
               href="/signin"
               className="mt-4 inline-flex rounded-pill bg-gold px-4 py-2 text-[13px] font-bold text-ink"
             >
-              تسجيل الدخول
+              {t('wishlist.signIn')}
             </a>
           ) : null}
         </div>

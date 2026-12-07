@@ -4,7 +4,7 @@ import { ArrowLeft, Package, Star } from 'lucide-react';
 import { loadOrders } from '../../api/account';
 import { useAuth } from '../../context/AuthContext';
 import { useCopy } from '../../lib/copy';
-import { toDigits } from '../../lib/format';
+import { nameOf, toDigits } from '../../lib/format';
 import { formatDate, orderMoney, statusInfo } from '../../lib/orderStatus';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
@@ -46,7 +46,7 @@ function figures(order) {
 
 function OrderRow({ order, onOpen }) {
   const t = useCopy();
-  const stores = (order.stores ?? []).map((store) => store.name?.ar ?? store.name).filter(Boolean);
+  const stores = (order.stores ?? []).map((store) => nameOf(store.name)).filter(Boolean);
   const { pieces, total } = figures(order);
 
   return (

@@ -94,7 +94,7 @@ export function SearchSuggestions({
                     {item.title}
                   </span>
                   {item.sub ? (
-                    <span className="block truncate text-[11.5px] text-muted">{item.sub}</span>
+                    <span className="block truncate text-[11.5px] text-muted">{t(item.sub)}</span>
                   ) : null}
                 </span>
               </button>

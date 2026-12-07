@@ -188,7 +188,7 @@ export function CheckoutPage() {
   const governorateName = useCallback(
     (slug) => {
       const found = governorates.find((row) => row.code === slug);
-      if (found) return found.name.ar || found.name.en;
+      if (found) return nameOf(found.name);
       const saved = (addresses ?? []).find((row) => row.governorate === slug);
       return saved ? saved.governorate : slug;
     },

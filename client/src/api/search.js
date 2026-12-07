@@ -21,10 +21,11 @@
  * the same as "no results" and must not be shown as such.
  */
 import { request } from '../lib/api';
+import { nameOf } from '../lib/format';
 
 export const SUGGESTIONS_ENDPOINT = '/api/v1/search/suggestions?q=';
 
-const KIND = { product: 'منتج', category: 'قسم', store: 'متجر' };
+const KIND = { product: 'suggest.product', category: 'suggest.category', store: 'suggest.store' };
 
 export async function fetchSuggestions(query, { signal } = {}) {
   const data = await request(SUGGESTIONS_ENDPOINT + encodeURIComponent(query), {
@@ -37,7 +38,7 @@ export async function fetchSuggestions(query, { signal } = {}) {
 
 function toSuggestion(row) {
   const label = row && row.label;
-  const title = (label && (label.ar || label.en)) || '';
+  const title = nameOf(label);
   if (!row || !row.type || !row.slug || !title) return null;
 
   return {

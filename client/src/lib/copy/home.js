@@ -80,4 +80,24 @@ export const home = {
   'shelf.bestSellers': { ar: 'الأكثر مبيعاً', en: 'Best sellers' },
   'window.label': { ar: 'شباك دكان', en: 'The Dokkan window' },
   'door.label': { ar: 'باب دكان', en: 'The Dokkan door' },
+  'wishlist.subtitle': {
+    ar: 'اللي حافظه لبعدين. السعر بيتحدّث مع المتجر، والحاجة اللي اتشالت من المتجر بتختفي لوحدها.',
+    en: 'What you kept for later. The price follows the shop, and something the shop drops disappears on its own.',
+  },
+  'wishlist.signedOutTitle': { ar: 'سجّل دخولك عشان تشوف مفضلتك', en: 'Sign in to see your wishlist' },
+  'wishlist.failedTitle': { ar: 'مش عارفين نجيب المفضلة دلوقتي', en: 'We cannot load the wishlist right now' },
+  'wishlist.emptyTitle': { ar: 'المفضلة فاضية', en: 'Your wishlist is empty' },
+  'wishlist.signedOutBody': {
+    ar: 'المفضلة بتتحفظ على حسابك، فسجّل دخولك وارجع تاني.',
+    en: 'The wishlist is kept on your account, so sign in and come back.',
+  },
+  'wishlist.failedBody': { ar: 'جرّب تحدّد الصفحة تاني.', en: 'Try loading the page again.' },
+  'wishlist.emptyBody': {
+    ar: 'اضغط القلب على أي منتج وهتلاقيه هنا في المرة الجاية.',
+    en: 'Tap the heart on any product and you will find it here next time.',
+  },
+  'wishlist.signIn': { ar: 'تسجيل الدخول', en: 'Sign in' },
+  'suggest.product': { ar: 'منتج', en: 'Product' },
+  'suggest.category': { ar: 'قسم', en: 'Section' },
+  'suggest.store': { ar: 'متجر', en: 'Shop' },
 };

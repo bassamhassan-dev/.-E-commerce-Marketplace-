@@ -1,4 +1,5 @@
 import { useCopy } from '../../lib/copy';
+import { nameOf } from '../../lib/format';
 import { useEffect, useRef, useState } from 'react';
 
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -242,7 +243,7 @@ export function ShopDoor({ doors = [], line }) {
 
   if (!ready) return null;
 
-  const heroName = heroProduct.name.ar || heroProduct.name.en;
+  const heroName = nameOf(heroProduct.name);
 
   return (
     <section
@@ -294,7 +295,7 @@ export function ShopDoor({ doors = [], line }) {
                       >
                         <img
                           src={imageUrl(entry.product.image.url, 'card')}
-                          alt={entry.product.name.ar || entry.product.name.en}
+                          alt={nameOf(entry.product.name)}
                           loading="eager"
                           decoding="async"
                           className="front-niche-photo h-full w-full object-cover"

@@ -1,5 +1,5 @@
 import { useCopy } from '../../lib/copy';
-import { toDigits } from '../../lib/format';
+import { nameOf, toDigits } from '../../lib/format';
 import { Section, SeeAll } from './Section';
 
 /**
@@ -36,7 +36,7 @@ export function CategoryTiles({ title, categories, seeAllLabel, onPick, onSeeAll
                 {category.image ? (
                   <img
                     src={category.image.url}
-                    alt={category.image.alt || (category.name && category.name.ar) || ''}
+                    alt={category.image.alt || nameOf(category.name)}
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-[620ms] ease-out-soft group-hover/tile:scale-[1.07]"
                   />
@@ -49,7 +49,7 @@ export function CategoryTiles({ title, categories, seeAllLabel, onPick, onSeeAll
                 />
                 <span className="absolute inset-x-0 bottom-0 flex items-baseline justify-between gap-2 px-3 pb-2.5 text-white">
                   <strong className="text-[14.5px] font-extrabold max-[560px]:text-[13.5px]">
-                    {(category.name && category.name.ar) || category.slug}
+                    {nameOf(category.name) || category.slug}
                   </strong>
                   <small className="shrink-0 text-[11.5px] text-[#D8E0EA]">
                     {t('count.products', { count: toDigits(category.productCount) })}
