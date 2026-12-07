@@ -240,6 +240,7 @@ function ReviewsPanel({ rows, busy, reason, reasonFor, onReason, onOpenReason, o
                         key={index}
                         className="h-3.5 w-3.5 text-gold"
                         strokeWidth={2}
+                        fill="currentColor"
                         aria-hidden="true"
                       />
                     ))}
