@@ -877,7 +877,11 @@ export function createOrderService({ inventory, ledger, notifier }) {
   }
 
   async function loadSellerOrder(sellerOrderId) {
-    const sellerOrder = await SellerOrder.findById(sellerOrderId).populate('store', 'name slug');
+    // The buyer rides along: a seller handling an order is exactly who needs to
+    // reach them, and the thread is started from this screen.
+    const sellerOrder = await SellerOrder.findById(sellerOrderId)
+      .populate('store', 'name slug')
+      .populate({ path: 'order', select: 'customer', populate: { path: 'customer', select: 'name' } });
     if (!sellerOrder) throw new AppError('NOT_FOUND', 'Order not found');
 
     const [shipment, transitions] = await Promise.all([

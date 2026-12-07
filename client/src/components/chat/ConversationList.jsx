@@ -29,9 +29,18 @@ function previewOf(lastMessage) {
   return lastMessage.body || '';
 }
 
+/** Whose name the thread goes by, from the side that is reading it. */
+export function peerTitle(peer) {
+  // A buyer is looking at a shop, so the shop names the thread. A seller is
+  // looking at a person, so the person does and the shop is only context.
+  if (peer?.role === 'customer') return peer?.name || 'عميل';
+
+  return peer?.store?.name || peer?.name || 'محادثة';
+}
+
 function ConversationRow({ conversation, active, onPick }) {
   const { peer, lastMessage, unread } = conversation;
-  const title = peer?.store?.name || peer?.name || 'محادثة';
+  const title = peerTitle(peer);
 
   return (
     <li>
@@ -90,7 +99,7 @@ export function ConversationList({ conversations, activeId, onPick, loading }) {
     if (!needle) return list;
 
     return list.filter((row) => {
-      const title = row.peer?.store?.name || row.peer?.name || '';
+      const title = peerTitle(row.peer);
       const preview = row.lastMessage?.body || '';
       return (title + ' ' + preview).toLowerCase().includes(needle.toLowerCase());
     });
@@ -123,7 +132,7 @@ export function ConversationList({ conversations, activeId, onPick, loading }) {
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
             {query
               ? 'جرّب اسم تاني، أو امسح البحث.'
-              : 'أول ما تسأل بائع عن منتج من صفحة المنتج، المحادثة هتلاقيها هنا.'}
+              : 'أول ما تسأل بائع عن أي منتج، المحادثة هتلاقيها هنا.'}
           </p>
         </div>
       ) : (

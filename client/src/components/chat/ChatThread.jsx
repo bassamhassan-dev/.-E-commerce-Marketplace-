@@ -3,7 +3,7 @@ import { ArrowRight, Check, CheckCheck, ImagePlus, Send } from 'lucide-react';
 
 import { shortDay, toArabicDigits } from '../../lib/format';
 import { cn } from '../../lib/utils';
-import { PeerAvatar } from './ConversationList';
+import { PeerAvatar, peerTitle } from './ConversationList';
 
 const ROLE_LABEL = {
   seller: 'بائع',
@@ -33,7 +33,9 @@ function Bubble({ message }) {
       <div
         className={cn(
           'max-w-[78%] rounded-lg px-3 py-2 shadow-1 max-[560px]:max-w-[85%]',
-          message.mine ? 'bg-gold text-ink' : 'bg-surface2 text-body',
+          // The thread's own background is surface2, so an incoming bubble is
+          // surface with a hairline: a different plane in both themes.
+          message.mine ? 'bg-gold text-ink' : 'border border-line bg-surface text-body',
         )}
       >
         {message.kind === 'image' && message.image ? (
@@ -102,11 +104,12 @@ export function ChatThread({
   const fileRef = useRef(null);
   const atBottom = useRef(true);
 
-  const title = peer?.store?.name || peer?.name || 'محادثة';
+  const title = peerTitle(peer);
   const roleLabel = ROLE_LABEL[peer?.role] || '';
-  // The shop's name is already the title; the line under it says who answers.
-  const subtitle =
-    peer?.name && peer.name !== title ? [roleLabel, peer.name].filter(Boolean).join(' · ') : roleLabel;
+  // The title already names them; the line under it says what they are, and the
+  // shop only when the title is a person's name.
+  const context = peer?.store?.name && peer.store.name !== title ? peer.store.name : null;
+  const subtitle = [roleLabel, context].filter(Boolean).join(' · ');
 
   useEffect(() => {
     setDraft('');
