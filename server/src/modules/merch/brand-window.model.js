@@ -47,4 +47,7 @@ const brandWindowSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-export const BrandWindow = mongoose.model('BrandWindow', brandWindowSchema);
+// Registered once: the validation schema imports this file too, and a second
+// registration in the same process throws.
+export const BrandWindow =
+  mongoose.models.BrandWindow || mongoose.model('BrandWindow', brandWindowSchema);
