@@ -1,5 +1,33 @@
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import rateLimit from 'express-rate-limit';
 import { AppError } from '../errors/app-error.js';
+
+/**
+ * The address a limiter counts on.
+ *
+ * Express hands us `req.ip`, which for IPv6 is one of billions inside a /64 that
+ * a single machine can rotate for free. Counting the /64 is what makes an
+ * address limit mean anything, and it is what express-rate-limit does in the
+ * versions that ship the helper. 7.5.1 does not export that helper, so the
+ * normalising is done here rather than taking a dependency upgrade for it.
+ */
+function addressKey(ip) {
+  if (!ip) return 'unknown';
+
+  // IPv4 written the IPv6 way: ::ffff:1.2.3.4 is the plain address.
+  const plain = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
+  if (!plain.includes(':')) return plain;
+
+  const [head, tail] = plain.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = [
+    ...left,
+    ...Array.from({ length: Math.max(0, 8 - left.length - right.length) }, () => '0'),
+    ...right,
+  ];
+
+  return `${groups.slice(0, 4).join(':')}::/64`;
+}
 
 /**
  * Who is guessing: the account being tried, not the wire it comes from.
@@ -12,7 +40,7 @@ import { AppError } from '../errors/app-error.js';
 function accountKey(req) {
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
 
-  return email ? `account:${email}` : `ip:${ipKeyGenerator(req.ip)}`;
+  return email ? `account:${email}` : `ip:${addressKey(req.ip)}`;
 }
 
 function createLimiter({ windowMs, limit, name, enabled, keyGenerator }) {
@@ -56,7 +84,7 @@ export function createRateLimiters(config) {
       limit: aiMax,
       name: 'ai',
       enabled,
-      keyGenerator: (req) => `user:${req.user?.id ?? ipKeyGenerator(req.ip)}`,
+      keyGenerator: (req) => `user:${req.user?.id ?? addressKey(req.ip)}`,
     }),
   };
 }
