@@ -32,6 +32,9 @@ const SORT_SPECS = {
   newest: { createdAt: -1 },
   price_asc: { priceFrom: 1, createdAt: -1 },
   price_desc: { priceFrom: -1, createdAt: -1 },
+  // The shelf the storefront fills by itself: what actually sold, newest first
+  // when two are tied.
+  best_selling: { soldCount: -1, createdAt: -1 },
 };
 
 function meta(page, limit, total) {
@@ -650,6 +653,10 @@ export function createProductService({ logger, inventory, imageStorage }) {
         limit,
       });
     }
+
+    // The best-sellers shelf is only what actually sold: a product with no
+    // delivery behind it has no place in a list that claims to rank sales.
+    if (sort === 'best_selling') filter.soldCount = { $gt: 0 };
 
     const [items, total] = await Promise.all([
       Product.find(filter)

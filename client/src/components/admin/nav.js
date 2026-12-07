@@ -1,4 +1,4 @@
-import { LayoutDashboard, LayoutGrid, Tag, Ticket, Users } from 'lucide-react';
+import { LayoutDashboard, LayoutGrid, PenLine, Store, Tag, Ticket, Users } from 'lucide-react';
 
 /**
  * The panel's map: every screen, in the order an admin thinks about them.
@@ -44,6 +44,24 @@ export const ADMIN_NAV = Object.freeze([
         Icon: Ticket,
         title: 'كوبونات الخصم',
         subtitle: 'أكواد بتخصم من إجمالي الطلب، بشروطها وحدود استخدامها.',
+      },
+      {
+        key: 'site-settings',
+        route: 'admin-settings',
+        href: '/admin/settings',
+        label: 'محتوى الموقع',
+        Icon: PenLine,
+        title: 'محتوى الموقع',
+        subtitle: 'كلام المتجر ولينكاته، البانرات، وترتيب أقسام الصفحة الرئيسية.',
+      },
+      {
+        key: 'brand-window',
+        route: 'admin-window',
+        href: '/admin/merch/window',
+        label: 'شباك دكان',
+        Icon: Store,
+        title: 'شباك دكان',
+        subtitle: 'الجملة اللي المتجر بيعرّف نفسه بيها، وشكل الشباك في الصفحة الرئيسية.',
       },
       {
         key: 'blocks',

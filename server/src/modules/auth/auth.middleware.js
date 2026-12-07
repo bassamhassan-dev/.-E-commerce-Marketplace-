@@ -1,4 +1,5 @@
 import { AppError } from '../../shared/errors/app-error.js';
+import { permissionsFor } from '../../shared/constants/index.js';
 import { asyncHandler } from '../../shared/utils/async-handler.js';
 import { User } from '../user/user.model.js';
 import { verifyAccessToken } from './auth.tokens.js';
@@ -32,6 +33,10 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
   next();
 });
 
+// Read by the API docs generator, which builds the document from the routes
+// themselves instead of a second list that could drift.
+requireAuth.docs = { auth: 'bearer' };
+
 /**
  * Roles are the first gate only. A seller who passes this check still has to
  * pass an ownership check on the resource itself (see shared/middleware/ownership).
@@ -39,7 +44,7 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
 export function requireRole(...roles) {
   const allowed = roles.flat();
 
-  return (req, _res, next) => {
+  const guard = (req, _res, next) => {
     if (!req.user) return next(new AppError('UNAUTHENTICATED'));
 
     if (!allowed.includes(req.user.role)) {
@@ -53,6 +58,43 @@ export function requireRole(...roles) {
 
     return next();
   };
+
+  guard.docs = { roles: allowed };
+  return guard;
+}
+
+/**
+ * The gate the admin surface uses. A route names the capability it needs, and
+ * the role-to-permission map in shared/constants/permissions.js decides who
+ * holds it, so a new staff role never means touching the route files.
+ *
+ * A missing permission answers with the same ROLE_FORBIDDEN a wrong role
+ * always did: from outside, "your account is not allowed to do this" is the
+ * same answer either way, and it does not tell a caller which role would work.
+ */
+export function requirePermission(...permissions) {
+  const needed = permissions.flat();
+
+  const guard = (req, _res, next) => {
+    if (!req.user) return next(new AppError('UNAUTHENTICATED'));
+
+    const held = permissionsFor(req.user.role);
+    const missing = needed.filter((permission) => !held.includes(permission));
+
+    if (missing.length > 0) {
+      return next(
+        new AppError(
+          'ROLE_FORBIDDEN',
+          `This action needs ${missing.length === 1 ? 'the permission' : 'the permissions'}: ${missing.join(', ')}`,
+        ),
+      );
+    }
+
+    return next();
+  };
+
+  guard.docs = { permissions: needed };
+  return guard;
 }
 
 /**
@@ -64,7 +106,7 @@ export function requireRole(...roles) {
  * A token that is present but invalid is ignored rather than rejected: the
  * visitor can still send the message, and it is stored without an account.
  */
-export const attachUserIfSignedIn = asyncHandler(async (req, _res, next) => {
+const attachUser = asyncHandler(async (req, _res, next) => {
   const header = req.get('authorization') ?? '';
   const [scheme, token] = header.split(' ');
 
@@ -80,3 +122,8 @@ export const attachUserIfSignedIn = asyncHandler(async (req, _res, next) => {
 
   return next();
 });
+
+// Optional auth: the route works signed out, and a token is read when present.
+attachUser.docs = { authOptional: true };
+
+export const attachUserIfSignedIn = attachUser;

@@ -13,7 +13,7 @@ const TARGETS = ['params', 'query', 'body'];
 export function validate(schema) {
   const shape = schema?.shape ?? {};
 
-  return (req, _res, next) => {
+  const middleware = (req, _res, next) => {
     const details = [];
     const parsed = {};
 
@@ -50,4 +50,9 @@ export function validate(schema) {
     if (details.length > 0) return next(AppError.validation(details));
     return next();
   };
+
+  // The schema itself is the API documentation for this request: the docs
+  // generator reads it off the middleware rather than a copy that could drift.
+  middleware.docs = { schema };
+  return middleware;
 }

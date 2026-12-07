@@ -125,7 +125,7 @@ export const publicListSchema = z.object({
     q: z.string().trim().max(80).optional(),
     minPrice: z.coerce.number().int().min(0).max(100_000_000).optional(),
     maxPrice: z.coerce.number().int().min(0).max(100_000_000).optional(),
-    sort: z.enum(['newest', 'price_asc', 'price_desc', 'discount']).optional(),
+    sort: z.enum(['newest', 'price_asc', 'price_desc', 'discount', 'best_selling']).optional(),
     // A discount is a percentage read off a variant's own compareAtPrice. Out of
     // range is refused rather than clamped: 300 is a typo, not 90.
     minDiscount: z.coerce.number().int().min(0).max(90).optional(),

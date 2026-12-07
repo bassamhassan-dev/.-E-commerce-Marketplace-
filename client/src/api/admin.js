@@ -102,3 +102,10 @@ export const loadBrandWindow = () =>
 
 export const saveBrandWindow = (body) =>
   request('/api/v1/admin/merch/window', { method: 'PATCH', body }).then((data) => data.window);
+
+/** The site's own words: one row, read and written whole. */
+export const getSiteSettings = () =>
+  request('/api/v1/admin/settings').then((data) => data.settings);
+
+export const saveSiteSettings = (blocks) =>
+  request('/api/v1/admin/settings', { method: 'PUT', body: blocks }).then((data) => data.settings);

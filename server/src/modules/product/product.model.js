@@ -65,6 +65,10 @@ const productSchema = new mongoose.Schema(
     },
     // Denormalized from the variants so the catalog can filter and sort by
     // price without unwinding an array on every query.
+    // How many units of this product have actually reached a customer. It is
+    // the whole of the best-sellers shelf, so it is written by the order
+    // lifecycle and never by hand: see modules/product/sold-count.js.
+    soldCount: { type: Number, default: 0, min: 0, index: true },
     priceFrom: { type: Number, min: 0, default: 0, index: true },
     priceTo: { type: Number, min: 0, default: 0 },
     status: {
