@@ -16,14 +16,24 @@ import { SignInPage } from './components/auth/SignInPage';
 import { ProductPage } from './components/product/ProductPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
-import { back, currentPath, matchRoute, navigate, productPath, searchParam, useRoute } from './lib/router';
+import {
+  back,
+  currentPath,
+  matchRoute,
+  navigate,
+  productPath,
+  searchParam,
+  useRoute,
+} from './lib/router';
 
 function NotFound() {
   return (
     <main className="mx-auto w-full max-w-[1280px] px-5 py-16 max-[560px]:px-3.5">
       <div className="mx-auto max-w-[520px] rounded-lg border border-line bg-surface p-7 text-center shadow-2">
         <h1 className="text-[20px] font-extrabold">الصفحة مش موجودة</h1>
-        <p className="mt-2 text-[14px] text-muted">الرابط اللي فتحته مش من صفحات دكان. تعال نبدأ من الأول.</p>
+        <p className="mt-2 text-[14px] text-muted">
+          الرابط اللي فتحته مش من صفحات دكان. تعال نبدأ من الأول.
+        </p>
         <button
           type="button"
           onClick={() => navigate('/')}
@@ -42,7 +52,13 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [brandBookOpen, setBrandBookOpen] = useState(false);
-  const [grid, setGrid] = useState({ items: [], chips: [], source: null, error: null, loading: true });
+  const [grid, setGrid] = useState({
+    items: [],
+    chips: [],
+    source: null,
+    error: null,
+    loading: true,
+  });
   const [storeFilter, setStoreFilter] = useState(null);
   const { open: openCart } = useCart();
   const { message } = useToast();
@@ -51,19 +67,32 @@ export default function App() {
     if (route.name !== 'product') document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
   }, [route.name]);
 
-  /* The server does the filtering: a chip or a store suggestion is a request,
-     not a sieve over the first page. */
+  /* The server does the filtering: a chip, a store suggestion or a search is a
+     request, not a sieve over the first page. Typing is debounced so the grid
+     asks once the word has settled, not once per letter. */
   useEffect(() => {
     let alive = true;
     setGrid((current) => ({ ...current, loading: true }));
-    loadGrid({ category, store: storeFilter ? storeFilter.slug : undefined }).then((result) => {
-      if (!alive) return;
-      setGrid({ ...result, loading: false });
-    });
+
+    const timer = setTimeout(
+      () => {
+        loadGrid({
+          category,
+          store: storeFilter ? storeFilter.slug : undefined,
+          q: query,
+        }).then((result) => {
+          if (!alive) return;
+          setGrid({ ...result, loading: false });
+        });
+      },
+      query ? 300 : 0,
+    );
+
     return () => {
       alive = false;
+      clearTimeout(timer);
     };
-  }, [category, storeFilter]);
+  }, [category, storeFilter, query]);
 
   const openProduct = useCallback((productSlug) => {
     navigate(productPath(productSlug));
@@ -134,6 +163,11 @@ export default function App() {
             query={query}
             category={category}
             onCategoryChange={setCategory}
+            onClearSearch={() => {
+              setQuery('');
+              setCategory('all');
+              setStoreFilter(null);
+            }}
             onOpen={openProduct}
           />
           <TrustStrip />
