@@ -167,27 +167,46 @@ export function createLedgerService({ defaultRateBps }) {
           );
         }
 
-        const amount = data.amount ?? sellerOrder.collectedAmount;
+        // What the courier still holds is what was collected minus what has
+        // already been recorded as arrived. A short transfer leaves the rest
+        // outstanding on the order instead of being refused or hidden.
+        const [remitted] = await LedgerEntry.aggregate([
+          {
+            $match: {
+              sellerOrder: sellerOrder._id,
+              type: LEDGER_ENTRY_TYPE.COD_REMITTANCE,
+            },
+          },
+          { $group: { _id: null, total: { $sum: '$amount' } } },
+        ]).session(session);
 
-        if (amount !== sellerOrder.collectedAmount) {
+        const outstanding = sellerOrder.collectedAmount - (remitted?.total ?? 0);
+
+        if (outstanding <= 0) {
+          throw new AppError(
+            'REMITTANCE_ALREADY_RECORDED',
+            'Everything collected on this order is already recorded as remitted',
+          );
+        }
+
+        const amount = data.amount ?? outstanding;
+
+        if (amount > outstanding) {
           throw new AppError(
             'REMITTANCE_AMOUNT_INVALID',
-            'The remitted amount must match what the courier collected',
+            'The remitted amount is more than the courier still holds on this order',
             {
               details: [
                 {
                   field: 'amount',
-                  message: `The courier collected ${sellerOrder.collectedAmount} piasters on this order`,
+                  message: `The courier still holds ${outstanding} piasters on this order`,
                 },
               ],
             },
           );
         }
 
-        const existing = await CodRemittance.findOne({ sellerOrder: sellerOrder._id }).session(
-          session,
-        );
-        if (existing) throw new AppError('REMITTANCE_ALREADY_RECORDED');
+        const shortfall = outstanding - amount;
 
         const [remittance] = await CodRemittance.create(
           [
@@ -198,6 +217,7 @@ export function createLedgerService({ defaultRateBps }) {
               store: sellerOrder.store,
               amount,
               collectedAmount: sellerOrder.collectedAmount,
+              shortfall,
               reference: data.reference,
               remittedAt: data.remittedAt ?? new Date(),
               recordedBy: idOf(user),
@@ -206,13 +226,18 @@ export function createLedgerService({ defaultRateBps }) {
           { session },
         );
 
-        assertPaymentMove(sellerOrder.paymentStatus, PAYMENT_STATUS.REMITTED, 'seller');
+        // Only a transfer that clears the order moves the payment status. A
+        // short one leaves the order collected, so the remainder keeps showing as
+        // money the courier still holds.
+        if (shortfall === 0) {
+          assertPaymentMove(sellerOrder.paymentStatus, PAYMENT_STATUS.REMITTED, 'seller');
 
-        await SellerOrder.updateOne(
-          { _id: sellerOrder._id, paymentStatus: sellerOrder.paymentStatus },
-          { $set: { paymentStatus: PAYMENT_STATUS.REMITTED } },
-          { session },
-        );
+          await SellerOrder.updateOne(
+            { _id: sellerOrder._id, paymentStatus: sellerOrder.paymentStatus },
+            { $set: { paymentStatus: PAYMENT_STATUS.REMITTED } },
+            { session },
+          );
+        }
 
         await post({
           type: LEDGER_ENTRY_TYPE.COD_REMITTANCE,

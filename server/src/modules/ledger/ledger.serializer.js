@@ -82,6 +82,7 @@ export function serializeRemittance(remittance) {
     order: String(remittance.order),
     amount: money(remittance.amount),
     collectedAmount: money(remittance.collectedAmount),
+    shortfall: money(remittance.shortfall ?? 0),
     reference: remittance.reference,
     remittedAt: remittance.remittedAt,
     status: remittance.status,

@@ -16,17 +16,22 @@ export const REMITTANCE_STATUS_VALUES = Object.freeze(Object.values(REMITTANCE_S
  */
 const codRemittanceSchema = new mongoose.Schema(
   {
+    // An order can be paid back in instalments, so this is an index and not a
+    // unique key: the ledger entry per remittance is what keeps them apart.
     sellerOrder: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'SellerOrder',
       required: true,
-      unique: true,
+      index: true,
     },
     order: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true, index: true },
     seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     store: { type: mongoose.Schema.Types.ObjectId, ref: 'Store', required: true, index: true },
     amount: { type: Number, required: true, min: 1 },
     collectedAmount: { type: Number, required: true, min: 1 },
+    // What the courier still held after this transfer. Zero means it settled the
+    // order; anything above zero is money still owed, and the admin sees it.
+    shortfall: { type: Number, required: true, min: 0, default: 0 },
     reference: { type: String, required: true, trim: true, maxlength: 120 },
     remittedAt: { type: Date, required: true },
     status: {
