@@ -2,7 +2,8 @@ import { Banknote, HandCoins, ShoppingBag, TrendingUp } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { loadSellerDashboard } from '../../../api/dashboard';
-import { formatCount, formatMoney, toDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, formatMoney } from '../../../lib/format';
 import { AttentionStrip } from '../../backoffice/AttentionStrip';
 import { RangeSwitch, UpdatedAt } from '../../backoffice/DashboardControls';
 import { KpiCard } from '../../backoffice/KpiCard';
@@ -44,6 +45,7 @@ function Loading() {
  * and cannot disagree with each other while the page is open.
  */
 export function SellerDashboardScreen() {
+  const t = useCopy();
   const [days, setDays] = useState(14);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -84,13 +86,10 @@ export function SellerDashboardScreen() {
   if (error) {
     return (
       <SellerLayout current="dashboard" action={controls}>
-        <Panel title="الأرقام مش راضية تيجي">
-          <p className="text-[13px] leading-relaxed text-muted">
-            الشاشة دي بتقرا من متجرك، ولو المتجر لسه مستني موافقة الإدارة مش هيكون فيه
-            حاجة تتقرا. جرّب تاني، ولو المشكلة فضلت كلّم الإدارة.
-          </p>
+        <Panel title={t('bo.dash.error')}>
+          <p className="text-[13px] leading-relaxed text-muted">{t('bo.dash.errorBody')}</p>
           <Button type="button" className="mt-4" onClick={reload}>
-            جرّب تاني
+            {t('bo.dash.retry')}
           </Button>
         </Panel>
       </SellerLayout>
@@ -114,36 +113,36 @@ export function SellerDashboardScreen() {
   return (
     <SellerLayout current="dashboard" action={controls}>
       <div className="flex flex-col gap-3">
-        <AttentionStrip items={sellerAttention(data)} />
+        <AttentionStrip items={sellerAttention(data, t)} />
 
         <div className="grid grid-cols-4 gap-3 max-[1180px]:grid-cols-2 max-[560px]:grid-cols-1">
           <KpiCard
-            label="طلبات النهارده"
+            label={t('bo.kpi.today')}
             value={formatCount(data.today.orders)}
-            unit="طلب"
-            hint={`امبارح ${formatCount(yesterday.orders)} طلب`}
+            unit={t('bo.kpi.todayUnit')}
+            hint={t('bo.kpi.yesterday', { count: formatCount(yesterday.orders) })}
             delta={orderDelta === null ? null : { value: orderDelta }}
             Icon={ShoppingBag}
             tone="gold"
           />
           <KpiCard
-            label={`مبيعات آخر ${toDigits(days)} يوم`}
+            label={t('bo.kpi.sales', { days: formatCount(days) })}
             value={formatMoney(data.totals.value, { compact: true })}
-            hint={`من ${formatCount(data.totals.pricedOrders)} طلب`}
+            hint={t('bo.kpi.fromOrders', { count: formatCount(data.totals.pricedOrders) })}
             Icon={TrendingUp}
             tone="link"
           />
           <KpiCard
-            label="كاش اتحصّل"
+            label={t('bo.kpi.collected')}
             value={formatMoney(data.totals.collected, { compact: true })}
-            hint={`${formatCount(data.totals.collectedOrders)} طلب اتحصّل`}
+            hint={t('bo.kpi.collectedHint', { count: formatCount(data.totals.collectedOrders) })}
             Icon={Banknote}
             tone="ink"
           />
           <KpiCard
-            label="عمولة مستحقة للمنصة"
+            label={t('bo.kpi.commission')}
             value={formatMoney(data.totals.commissionOwed, { compact: true })}
-            hint="مديونية عليك، من الدفتر"
+            hint={t('bo.kpi.commissionHint')}
             Icon={HandCoins}
             tone="gold"
           />

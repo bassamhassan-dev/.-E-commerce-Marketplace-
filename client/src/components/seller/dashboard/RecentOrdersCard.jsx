@@ -1,6 +1,7 @@
 import { ShoppingBag } from 'lucide-react';
 
-import { formatMoney, nameOf, timeAgo, toDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatMoney, nameOf, timeAgo } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { orderStatus } from '../../../lib/orderStatus';
 import { Empty, Panel } from '../../backoffice/Panel';
@@ -16,13 +17,18 @@ const CHIP = {
 
 /** The last few orders, because the next thing a seller does is usually about one of them. */
 export function RecentOrdersCard({ orders }) {
+  const t = useCopy();
+
   return (
-    <Panel title="آخر الطلبات" hint={orders.length ? 'أحدث الطلبات في متجرك' : null}>
+    <Panel
+      title={t('bo.dash.recent')}
+      hint={orders.length ? t('bo.dash.recentHint') : null}
+    >
       {orders.length === 0 ? (
         <Empty
           Icon={ShoppingBag}
-          title="مفيش طلبات لسه"
-          hint="أول طلب يتم في متجرك هيظهر هنا بكل تفاصيله."
+          title={t('bo.dash.recentEmpty')}
+          hint={t('bo.dash.recentEmptyHint')}
         />
       ) : (
         <ul className="flex flex-col">
@@ -39,8 +45,8 @@ export function RecentOrdersCard({ orders }) {
                     {order.number}
                   </p>
                   <p className="mt-0.5 truncate text-[10.5px] text-muted">
-                    {nameOf(order.customer) || 'عميل'} — {toDigits(order.items)} قطعة —{' '}
-                    {timeAgo(order.createdAt)}
+                    {nameOf(order.customer) || t('bo.dash.customer')} —{' '}
+                    {t('bo.dash.pieces', { count: order.items })} — {timeAgo(order.createdAt)}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">

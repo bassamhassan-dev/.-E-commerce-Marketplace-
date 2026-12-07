@@ -1,0 +1,306 @@
+/**
+ * The back office: the seller panel and the admin panel.
+ *
+ * The storefront has spoken both languages since its copy layer landed. These
+ * screens never did: their words were typed straight into the components, so a
+ * seller who reads English still gets an Arabic rail and an Arabic page title.
+ *
+ * Arabic is copied character for character from the screens it came from, so
+ * nothing changes for the Arabic reader while the English is filled in beside
+ * it. The keys are grouped by where the words appear: `rail` for the switch
+ * itself, `panel` for the mark at the top of the rail, `group` for the heading
+ * over a set of screens, and `nav` for one screen's label, page title and the
+ * line under it.
+ */
+export const backoffice = {
+  'bo.rail.label': { ar: 'شاشات اللوحة', en: 'Panel screens' },
+  'bo.panel.seller': { ar: 'لوحة البائع', en: 'Seller panel' },
+  'bo.panel.admin': { ar: 'لوحة الإدارة', en: 'Admin panel' },
+  'bo.panel.store': { ar: 'المتجر', en: 'The shop' },
+  'bo.panel.logout': { ar: 'خروج', en: 'Sign out' },
+  'bo.panel.logoutAsk': { ar: 'تسجيل الخروج؟', en: 'Sign out?' },
+  'bo.panel.logoutBody': {
+    ar: 'هتخرج من لوحة التحكم وترجع للمتجر كزائر.',
+    en: 'You will leave the panel and go back to the shop as a visitor.',
+  },
+  'bo.panel.logoutConfirm': { ar: 'تسجيل الخروج', en: 'Sign out' },
+  'bo.panel.sellerTitle': { ar: 'لوحة بائع دكان', en: 'Dokkan seller panel' },
+  'bo.panel.sellerRole': { ar: 'بائع', en: 'Seller' },
+  'bo.rail.seller': { ar: 'أقسام لوحة البائع', en: 'Seller panel sections' },
+  'bo.skip.top': { ar: 'فوق', en: 'Top of the page' },
+
+  'bo.group.overview': { ar: 'نظرة عامة', en: 'Overview' },
+
+  'bo.nav.dashboard': { ar: 'لوحة التحكم', en: 'Dashboard' },
+  'bo.sub.dashboard': {
+    ar: 'متجرك في شاشة واحدة: اللي بيحصل النهارده، واللي مستني منك.',
+    en: 'Your shop on one screen: what is happening today, and what is waiting for you.',
+  },
+  'bo.nav.orders': { ar: 'الطلبات', en: 'Orders' },
+  'bo.sub.orders': {
+    ar: 'طلبات متجرك بحالتها، ومن هنا تقبلها وتشحنها وتسلّمها.',
+    en: "Your shop's orders with their status: accept, ship and deliver them from here.",
+  },
+  'bo.nav.import': { ar: 'رفع بملف', en: 'Import a file' },
+  'bo.nav.importTitle': { ar: 'ارفع منتجاتك بملف', en: 'Upload your products by file' },
+  'bo.sub.import': {
+    ar: 'شيت فيه منتجاتك، بنقراه ونسود لك الوصف، وانت بتراجع قبل النشر.',
+    en: 'A sheet of your products: we read it and draft the description, and you review before anything is published.',
+  },
+  'bo.nav.returns': { ar: 'المرتجعات', en: 'Returns' },
+  'bo.sub.returns': {
+    ar: 'الطلبات اللي العملاء عايزين يرجّعوها، وقرارك في كل واحدة.',
+    en: 'Orders customers want to send back, and your decision on each one.',
+  },
+  'bo.nav.products': { ar: 'المنتجات', en: 'Products' },
+  'bo.sub.products': {
+    ar: 'كل منتجات متجرك وحالة كل واحد فيها، والنشر بإيدك.',
+    en: 'Every product in your shop with the state it is in, and publishing stays in your hands.',
+  },
+  'bo.nav.settings': { ar: 'الإعدادات', en: 'Settings' },
+  'bo.sub.settings': {
+    ar: 'بيانات متجرك، وأسعار الشحن، وشركات الشحن، وحساب التحصيل.',
+    en: 'Your shop details, shipping rates, couriers and the payout account.',
+  },
+  'bo.nav.messages': { ar: 'الرسائل', en: 'Messages' },
+  'bo.sub.messages': {
+    ar: 'أسئلة العملاء عن منتجاتك، وردودك عليهم في مكان واحد.',
+    en: 'Customer questions about your products, and your replies, in one place.',
+  },
+
+  /* Counted lines. The Arabic is the shop's own plural set, the English keeps a
+     single form beside it, so a count of one never reads "1 orders". */
+  'bo.count.orders': {
+    ar: { one: 'طلب واحد', two: 'طلبين', few: 'طلبات', many: 'طلب' },
+    en: '{count} orders',
+    enOne: '{count} order',
+  },
+  'bo.count.waitingMove': {
+    ar: {
+      one: 'طلب واحد محتاج حركة',
+      two: 'طلبين محتاجين حركة',
+      few: 'طلبات محتاجين حركة',
+      many: 'طلب محتاج حركة',
+    },
+    en: '{count} orders are waiting on you',
+    enOne: '{count} order is waiting on you',
+  },
+  'bo.count.published': {
+    ar: {
+      one: 'منتج منشور واحد',
+      two: 'منتجين منشورين',
+      few: 'منتجات منشورة',
+      many: 'منتج منشور',
+    },
+    en: '{count} published products',
+    enOne: '{count} published product',
+  },
+  'bo.count.outOfStock': {
+    ar: {
+      one: 'منتج خلص مخزونه',
+      two: 'منتجين خلص مخزونهم',
+      few: 'منتجات خلص مخزونها',
+      many: 'منتج خلص مخزونه',
+    },
+    en: '{count} out of stock',
+    enOne: '{count} out of stock',
+  },
+  'bo.count.almostOut': {
+    ar: { one: 'واحد قرب يخلص', two: 'اتنين قربوا يخلصوا', few: 'قربوا يخلصوا', many: 'واحد قرب يخلص' },
+    en: '{count} about to run out',
+    enOne: '{count} about to run out',
+  },
+  'bo.count.outShort': {
+    ar: { one: 'منتج خلص', two: 'منتجين خلصوا', few: 'منتجات خلصت', many: 'منتج خلص' },
+    en: '{count} out of stock',
+    enOne: '{count} out of stock',
+  },
+
+  /* The dashboard's cards. */
+  'bo.dash.ordersWhere': { ar: 'الطلبات فين دلوقتي', en: 'Where the orders are standing' },
+  'bo.dash.ordersMove': {
+    ar: '{waiting} من {total}',
+    en: '{waiting}, out of {total}',
+  },
+  'bo.dash.ordersNone': { ar: 'مفيش طلبات مسجلة لسه', en: 'No orders recorded yet' },
+  'bo.dash.ordersEmpty': { ar: 'لسه مفيش طلبات', en: 'No orders yet' },
+  'bo.dash.ordersEmptyHint': {
+    ar: 'أول ما حد يشتري من متجرك، الطلبات هتظهر هنا بحالتها.',
+    en: 'The moment someone buys from your shop, the orders show up here with their status.',
+  },
+  'bo.dash.offFlow': {
+    ar: 'برّا المسار: {cancelled} اتلغى، {failed} التوصيل فشل، {returned} رجع.',
+    en: 'Off the track: {cancelled} cancelled, {failed} delivery failed, {returned} returned.',
+  },
+  'bo.dash.recent': { ar: 'آخر الطلبات', en: 'Latest orders' },
+  'bo.dash.recentHint': { ar: 'أحدث الطلبات في متجرك', en: 'The newest orders in your shop' },
+  'bo.dash.recentEmpty': { ar: 'مفيش طلبات لسه', en: 'No orders yet' },
+  'bo.dash.recentEmptyHint': {
+    ar: 'أول طلب يتم في متجرك هيظهر هنا بكل تفاصيله.',
+    en: 'The first order in your shop shows up here with all its details.',
+  },
+  'bo.dash.customer': { ar: 'عميل', en: 'Customer' },
+  'bo.dash.pieces': { ar: '{count} قطعة', en: '{count} pcs', enOne: '{count} pc' },
+  'bo.dash.topProducts': { ar: 'أكتر منتجات بتبيع', en: 'Best selling products' },
+  'bo.dash.topHint': {
+    ar: 'بترتيب الكمية في آخر {days} يوم',
+    en: 'By units sold over the last {days} days',
+  },
+  'bo.dash.topEmpty': { ar: 'مفيش مبيعات لسه', en: 'No sales yet' },
+  'bo.dash.topEmptyHint': {
+    ar: 'أول طلب يتم، المنتجات اللي فيه هتظهر هنا.',
+    en: 'On the first order, the products in it show up here.',
+  },
+  'bo.dash.stock': { ar: 'المخزون', en: 'Stock' },
+  'bo.dash.stockOutOf': {
+    ar: '{out} من {published}',
+    en: '{out}, out of {published}',
+  },
+  'bo.dash.stockLow': {
+    ar: '{published}، و{almost}',
+    en: '{published}, and {almost}',
+  },
+  'bo.dash.stockAllGood': {
+    ar: '{published}، وكلهم ليهم مخزون',
+    en: '{published}, all of them in stock',
+  },
+  'bo.dash.stockEmpty': {
+    ar: 'كل المنتجات المنشورة ليها مخزون',
+    en: 'Every published product has stock',
+  },
+  'bo.dash.stockEmptyHint': {
+    ar: 'مفيش منتج باقي فيه {three} قطع أو أقل.',
+    en: 'No product is down to {three} pieces or fewer.',
+  },
+  'bo.dash.stockLeft': { ar: 'باقي {count}', en: '{count} left' },
+
+  /* Money, from the books. */
+  'bo.money.title': { ar: 'الفلوس', en: 'Money' },
+  'bo.money.hint': {
+    ar: 'من الدفتر نفسه، مش محسوبة تاني على الشاشة',
+    en: 'Straight from the books, not recalculated on this screen',
+  },
+  'bo.money.owed': { ar: 'مستحق ليك عند شركة الشحن', en: 'Owed to you by the courier' },
+  'bo.count.collected': {
+    ar: { one: 'طلب واحد اتحصّل', two: 'طلبين اتحصلوا', few: 'طلبات اتحصلوا', many: 'طلب اتحصّل' },
+    en: '{count} orders collected',
+    enOne: '{count} order collected',
+  },
+  'bo.money.owedNone': { ar: 'مفيش كاش متحصّل لسه', en: 'No cash collected yet' },
+  'bo.money.disputed': { ar: 'متنازع عليه', en: 'In dispute' },
+  'bo.count.onHold': {
+    ar: { one: 'طلب واحد موقوف', two: 'طلبين موقوفين', few: 'طلبات موقوفة', many: 'طلب موقوف' },
+    en: '{count} orders on hold',
+    enOne: '{count} order on hold',
+  },
+  'bo.money.disputedNone': { ar: 'مفيش خلاف على أي تحويل', en: 'No transfer is in dispute' },
+  'bo.money.commission': { ar: 'عمولة مستحقة للمنصة', en: 'Commission owed to the platform' },
+  'bo.money.commissionHint': { ar: 'مديونية عليك، من الدفتر', en: 'A debt you owe, from the books' },
+  'bo.money.last': { ar: 'آخر تحويل', en: 'Last transfer' },
+  'bo.money.lastLine': { ar: '{time} — {state}', en: '{time}, {state}' },
+  'bo.money.matched': { ar: 'اتطابق', en: 'matched' },
+  'bo.money.awaitingMatch': { ar: 'مستني مطابقة', en: 'awaiting a match' },
+  'bo.money.noTransfer': { ar: 'مفيش تحويل مسجّل لسه', en: 'No transfer recorded yet' },
+
+  /* The strip of what is waiting on the seller. */
+  'bo.attention.aria': { ar: 'مستني قرارك', en: 'Waiting on you' },
+  'bo.attention.none': {
+    ar: 'مفيش حاجة مستنية قرارك دلوقتي. السوق ماشي، والفلوس متطابقة.',
+    en: 'Nothing is waiting on you right now. The market is moving and the money matches.',
+  },
+  'bo.count.toConfirm': {
+    ar: {
+      one: 'طلب مستني تأكيدك',
+      two: 'طلبين مستنيين تأكيدك',
+      few: 'طلبات مستنيين تأكيدك',
+      many: 'طلب مستني تأكيدك',
+    },
+    en: '{count} orders waiting for your confirmation',
+    enOne: '{count} order waiting for your confirmation',
+  },
+  'bo.att.confirmDetail': {
+    ar: 'اقبله أو ارفضه، والعميل مستني',
+    en: 'Accept it or refuse it, the customer is waiting',
+  },
+  'bo.count.toShip': {
+    ar: { one: 'طلب جاهز للشحن', two: 'طلبين جاهزين للشحن', few: 'طلبات جاهزة للشحن', many: 'طلب جاهز للشحن' },
+    en: '{count} orders ready to ship',
+    enOne: '{count} order ready to ship',
+  },
+  'bo.att.shipDetail': {
+    ar: 'اختار شركة الشحن وسجّل رقم التتبع',
+    en: 'Pick the courier and record the tracking number',
+  },
+  'bo.count.returnDecision': {
+    ar: {
+      one: 'استرجاع مستني قرارك',
+      two: 'استرجاعين مستنيين قرارك',
+      few: 'استرجاعات مستنية قرارك',
+      many: 'استرجاع مستني قرارك',
+    },
+    en: '{count} returns waiting for your decision',
+    enOne: '{count} return waiting for your decision',
+  },
+  'bo.att.returnDetail': {
+    ar: 'العميل طلبه ومستني رد',
+    en: 'The customer asked and is waiting for an answer',
+  },
+  'bo.att.disputed': { ar: 'مبلغ متنازع عليه', en: 'A disputed amount' },
+  'bo.att.disputedDetail': { ar: 'مع الإدارة، محتاج مراجعة', en: 'With the admin, needs a review' },
+  'bo.count.publishedOut': {
+    ar: {
+      one: 'منتج منشور وخلص مخزونه',
+      two: 'منتجين منشورين وخلص مخزونهم',
+      few: 'منتجات منشورة وخلص مخزونها',
+      many: 'منتج منشور وخلص مخزونه',
+    },
+    en: '{count} published products are out of stock',
+    enOne: '{count} published product is out of stock',
+  },
+  'bo.att.stockDetail': { ar: 'بيظهر للعميل ومش بيتشترى', en: 'It shows to the customer and cannot be bought' },
+
+  /* The dashboard's controls and its numbers. */
+  'bo.range.aria': { ar: 'المدة اللي الشاشة بتحسبها', en: 'The period this screen counts' },
+  'bo.range.days': {
+    ar: { one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم' },
+    en: '{count} days',
+    enOne: '{count} day',
+  },
+  'bo.updated': { ar: 'آخر تحديث {time}', en: 'Updated {time}' },
+  'bo.refresh': { ar: 'تحديث الأرقام', en: 'Refresh the numbers' },
+  'bo.dash.error': { ar: 'الأرقام مش راضية تيجي', en: 'The numbers will not come through' },
+  'bo.dash.errorBody': {
+    ar: 'الشاشة دي بتقرا من متجرك، ولو المتجر لسه مستني موافقة الإدارة مش هيكون فيه حاجة تتقرا. جرّب تاني، ولو المشكلة فضلت كلّم الإدارة.',
+    en: 'This screen reads from your shop. A shop still waiting for the admin to approve it has nothing to read yet. Try again, and if it keeps failing, contact the admin.',
+  },
+  'bo.dash.retry': { ar: 'جرّب تاني', en: 'Try again' },
+  'bo.kpi.today': { ar: 'طلبات النهارده', en: 'Orders today' },
+  'bo.kpi.todayUnit': { ar: 'طلب', en: 'orders' },
+  'bo.kpi.yesterday': { ar: 'امبارح {count} طلب', en: 'Yesterday {count} orders' },
+  'bo.kpi.sales': { ar: 'مبيعات آخر {days} يوم', en: 'Sales over the last {days} days' },
+  'bo.kpi.fromOrders': { ar: 'من {count} طلب', en: 'From {count} orders' },
+  'bo.kpi.collected': { ar: 'كاش اتحصّل', en: 'Cash collected' },
+  'bo.kpi.collectedHint': { ar: '{count} طلب اتحصّل', en: '{count} orders collected' },
+  'bo.kpi.commission': { ar: 'عمولة مستحقة للمنصة', en: 'Commission owed to the platform' },
+  'bo.kpi.commissionHint': { ar: 'مديونية عليك، من الدفتر', en: 'A debt you owe, from the books' },
+
+  'bo.count.ordersShort': {
+    ar: { one: 'طلب واحد', two: 'طلبين', few: 'طلبات', many: 'طلب' },
+    en: '{count} orders',
+    enOne: '{count} order',
+  },
+  'bo.trend.title': { ar: 'الحركة يوم بيوم', en: 'Movement, day by day' },
+  'bo.trend.hint': {
+    ar: 'آخر {days} يوم، الأحدث على اليمين',
+    en: 'The last {days} days, newest on the right',
+  },
+  'bo.trend.metricAria': { ar: 'إيه اللي الرسمة بتعرضه', en: 'What the chart shows' },
+  'bo.trend.value': { ar: 'القيمة', en: 'Value' },
+  'bo.trend.orders': { ar: 'الطلبات', en: 'Orders' },
+  'bo.trend.busiest': { ar: 'أحسن يوم: {day} بـ {value}', en: 'Best day: {day} at {value}' },
+  'bo.trend.empty': { ar: 'مفيش حركة في الفترة دي', en: 'No movement in this period' },
+  'bo.trend.summary': {
+    ar: 'حركة آخر {days} يوم: الإجمالي {total}',
+    en: 'Movement over the last {days} days: {total} in total',
+  },
+};
