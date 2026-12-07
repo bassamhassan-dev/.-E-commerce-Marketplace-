@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { startConversation } from '../../../api/chat';
 import { loadSellerOrder, loadSellerStore, transitionSellerOrder } from '../../../api/seller';
-import { formatMoney, nameOf, timeAgo, toArabicDigits } from '../../../lib/format';
+import { formatMoney, nameOf, timeAgo, toDigits } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { messagesPath, navigate } from '../../../lib/router';
 import { orderStatus, paymentStatus } from '../../../lib/orderStatus';
@@ -61,9 +61,9 @@ function addressLine(address) {
 
   return [
     address.street,
-    address.building ? `عمارة ${toArabicDigits(address.building)}` : null,
-    address.floor ? `دور ${toArabicDigits(address.floor)}` : null,
-    address.apartment ? `شقة ${toArabicDigits(address.apartment)}` : null,
+    address.building ? `عمارة ${toDigits(address.building)}` : null,
+    address.floor ? `دور ${toDigits(address.floor)}` : null,
+    address.apartment ? `شقة ${toDigits(address.apartment)}` : null,
     city,
     sameArea ? null : area,
   ]
@@ -337,7 +337,7 @@ export function OrderScreen({ orderId }) {
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <dt className="text-muted">
-                        عمولة المنصة ({toArabicDigits((order.commissionRateBps ?? 0) / 100)}%)
+                        عمولة المنصة ({toDigits((order.commissionRateBps ?? 0) / 100)}%)
                       </dt>
                       <dd className="font-bold text-body">{formatMoney(order.commissionAmount)}</dd>
                     </div>
@@ -356,7 +356,7 @@ export function OrderScreen({ orderId }) {
                         {nameOf(item.name)}
                       </p>
                       <p className="mt-0.5 text-[10.5px] text-muted" dir="ltr">
-                        {item.sku} — {toArabicDigits(item.quantity)} × {formatMoney(item.unitPrice)}
+                        {item.sku} — {toDigits(item.quantity)} × {formatMoney(item.unitPrice)}
                       </p>
                     </div>
                     <p className="shrink-0 font-head text-[12px] font-extrabold text-body">

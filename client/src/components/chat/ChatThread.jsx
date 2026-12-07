@@ -2,7 +2,7 @@ import { useCopy } from '../../lib/copy';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, CheckCheck, ImagePlus, Send } from 'lucide-react';
 
-import { shortDay, toArabicDigits } from '../../lib/format';
+import { shortDay, toDigits } from '../../lib/format';
 import { cn } from '../../lib/utils';
 import { PeerAvatar, peerTitle } from './ConversationList';
 
@@ -20,7 +20,7 @@ function clockOf(value) {
   const minutes = date.getMinutes();
   const pad = (number) => String(number).padStart(2, '0');
 
-  return toArabicDigits(pad(hours) + ':' + pad(minutes));
+  return toDigits(pad(hours) + ':' + pad(minutes));
 }
 
 function dayOf(value) {

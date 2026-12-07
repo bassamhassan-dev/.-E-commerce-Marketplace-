@@ -1,4 +1,4 @@
-import { toArabicDigits } from '../../lib/format';
+import { toDigits } from '../../lib/format';
 import { Badge } from '../ui/badge';
 
 const REASONS = {
@@ -31,7 +31,7 @@ export function ResolutionBadge({ resolution, verbose = false }) {
     return (
       <div>
         <Badge kind="gold" size="md">
-          بيظهر · {toArabicDigits(resolution.products)} منتجات
+          بيظهر · {toDigits(resolution.products)} منتجات
         </Badge>
         {verbose && resolution.promo ? (
           <p className="mt-1.5 text-[11.5px] text-muted">

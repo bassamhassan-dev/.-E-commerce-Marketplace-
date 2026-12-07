@@ -2,7 +2,7 @@ import { PackageSearch, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { listAdminOrders, listAdminStores } from '../../../api/admin';
-import { formatMoney, nameOf, timeAgo, toArabicDigits } from '../../../lib/format';
+import { formatMoney, nameOf, timeAgo, toDigits } from '../../../lib/format';
 import { navigate } from '../../../lib/router';
 import { orderStatus } from '../../../lib/orderStatus';
 import { cn } from '../../../lib/utils';
@@ -143,7 +143,7 @@ export function AdminOrdersScreen() {
 
         <Panel
           title="طلبات المتاجر"
-          hint={loading ? 'بنقرا…' : `${toArabicDigits(total)} طلب`}
+          hint={loading ? 'بنقرا…' : `${toDigits(total)} طلب`}
         >
           {error ? (
             <Empty

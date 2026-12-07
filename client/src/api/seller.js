@@ -107,6 +107,9 @@ export const loadCategories = () =>
 /** The shop's own record: the store and the application that created it. */
 export const loadSellerApplication = () => request('/api/v1/seller/application');
 
+export const updateSellerApplication = (body) =>
+  request('/api/v1/seller/application', { method: 'PATCH', body });
+
 export const updateSellerStore = (body) =>
   request('/api/v1/seller/store', { method: 'PATCH', body }).then((data) => data.store);
 

@@ -2,7 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { addSellerVariant, removeSellerVariant, updateSellerVariant } from '../../../api/seller';
-import { arabicCount, formatMoney, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatMoney, toDigits } from '../../../lib/format';
 import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
 import { Field } from './fields';
@@ -264,7 +264,7 @@ export function VariantsPanel({ product, onSaved }) {
                       </div>
 
                       <p className="shrink-0 font-head text-[11.5px] font-extrabold text-body">
-                        {toArabicDigits(variant.stock)} في المخزن
+                        {toDigits(variant.stock)} في المخزن
                       </p>
 
                       <span

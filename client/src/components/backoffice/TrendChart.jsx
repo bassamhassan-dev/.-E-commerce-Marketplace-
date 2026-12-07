@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { formatCount, formatMoney, shortDay, toArabicDigits } from '../../lib/format';
+import { formatCount, formatMoney, shortDay, toDigits } from '../../lib/format';
 import { cn } from '../../lib/utils';
 import { Panel } from './Panel';
 
@@ -70,7 +70,7 @@ export function TrendChart({ series, rangeDays }) {
   return (
     <Panel
       title="الحركة يوم بيوم"
-      hint={`آخر ${toArabicDigits(rangeDays)} يوم، الأحدث على اليمين`}
+      hint={`آخر ${toDigits(rangeDays)} يوم، الأحدث على اليمين`}
       action={
         <div
           role="group"
@@ -113,7 +113,7 @@ export function TrendChart({ series, rangeDays }) {
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="h-auto w-full"
         role="img"
-        aria-label={`حركة آخر ${toArabicDigits(rangeDays)} يوم: الإجمالي ${metric === 'value' ? formatMoney({ amount: total * 100 }) : `${formatCount(total)} طلب`}`}
+        aria-label={`حركة آخر ${toDigits(rangeDays)} يوم: الإجمالي ${metric === 'value' ? formatMoney({ amount: total * 100 }) : `${formatCount(total)} طلب`}`}
       >
         <defs>
           <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">

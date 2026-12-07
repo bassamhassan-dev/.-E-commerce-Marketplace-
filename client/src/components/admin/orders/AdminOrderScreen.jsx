@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { loadAdminOrder } from '../../../api/admin';
 import { loadGovernorates } from '../../../api/orders';
-import { formatMoney, nameOf, timeAgo } from '../../../lib/format';
+import { formatMoney, nameOf, timeAgo, toDigits } from '../../../lib/format';
 import { navigate } from '../../../lib/router';
 import { orderStatus } from '../../../lib/orderStatus';
 import { StatusTrail } from '../../orders/StatusTrail';
@@ -111,7 +111,7 @@ export function AdminOrderScreen({ orderId }) {
 
           <StatusTrail order={order} />
 
-          <Panel title="المنتجات" hint={`${order.items?.length ?? 0} سطر`}>
+          <Panel title="المنتجات" hint={`${toDigits(order.items?.length ?? 0)} سطر`}>
             <div className="grid gap-2">
               {(order.items ?? []).map((line) => (
                 <div
@@ -125,7 +125,7 @@ export function AdminOrderScreen({ orderId }) {
                     ) : null}
                   </span>
                   <span className="font-latin text-[12.5px] text-muted">
-                    {line.quantity} × {formatMoney(line.unitPrice ?? line.price)}
+                    {toDigits(line.quantity)} × {formatMoney(line.unitPrice ?? line.price)}
                   </span>
                 </div>
               ))}

@@ -1,6 +1,6 @@
 import { Boxes, PackageX, Store } from 'lucide-react';
 
-import { arabicCount, formatCount, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatCount, toDigits } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
 
 function Stat({ label, value, Icon, tone }) {
@@ -66,7 +66,7 @@ export function CatalogHealth({ catalog, stores }) {
                   {product.name?.ar ?? product.name?.en ?? product.slug}
                 </span>
                 <span className="shrink-0 rounded-pill bg-danger-tint px-1.5 py-0.5 font-head text-[10px] font-extrabold text-danger">
-                  باقي {toArabicDigits(product.stock)}
+                  باقي {toDigits(product.stock)}
                 </span>
               </li>
             ))}

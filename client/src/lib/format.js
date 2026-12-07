@@ -10,7 +10,7 @@ const CURRENCY_EN = ' EGP';
 
 /** Prices in this app are whole Egyptian pounds, shown the way the design does. */
 export function money(value) {
-  return Number(value || 0).toLocaleString('en-US') + currencyMark();
+  return toDigits(Number(value || 0).toLocaleString('en-US')) + currencyMark();
 }
 
 function currencyMark() {
@@ -39,10 +39,12 @@ export function moneyFromMinor(value) {
   const fraction = Number.isInteger(pounds) ? 0 : 2;
 
   return (
-    pounds.toLocaleString('en-US', {
-      minimumFractionDigits: fraction,
-      maximumFractionDigits: 2,
-    }) + currencyMark()
+    toDigits(
+      pounds.toLocaleString('en-US', {
+        minimumFractionDigits: fraction,
+        maximumFractionDigits: 2,
+      }),
+    ) + currencyMark()
   );
 }
 
@@ -63,15 +65,15 @@ export function formatMoney(value, { compact = false } = {}) {
 
   if (compact && pounds >= 1_000_000) {
     const size = trimToTenth(pounds / 1_000_000);
-    return currentLanguage === 'en' ? `${size}M EGP` : `${size} مليون ج.م`;
+    return currentLanguage === 'en' ? `${size}M EGP` : `${toDigits(size)} مليون ج.م`;
   }
 
   if (compact && pounds >= 10_000) {
     const size = trimToTenth(pounds / 1_000);
-    return currentLanguage === 'en' ? `${size}k EGP` : `${size} ألف ج.م`;
+    return currentLanguage === 'en' ? `${size}k EGP` : `${toDigits(size)} ألف ج.م`;
   }
 
-  return pounds.toLocaleString('en-US', { maximumFractionDigits: 0 }) + currencyMark();
+  return toDigits(pounds.toLocaleString('en-US', { maximumFractionDigits: 0 })) + currencyMark();
 }
 
 /** A count in the digits the copy uses, grouped so four figures stay readable. */

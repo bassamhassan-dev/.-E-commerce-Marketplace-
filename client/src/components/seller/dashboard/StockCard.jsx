@@ -1,6 +1,6 @@
 import { PackageCheck, PackageX } from 'lucide-react';
 
-import { arabicCount, formatCount, nameOf, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatCount, nameOf, toDigits } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
 
 /** What is about to stop selling, before it stops. */
@@ -22,7 +22,7 @@ export function StockCard({ catalog, products }) {
         <Empty
           Icon={PackageCheck}
           title="كل المنتجات المنشورة ليها مخزون"
-          hint={`مفيش منتج باقي فيه ${toArabicDigits(3)} قطع أو أقل.`}
+          hint={`مفيش منتج باقي فيه ${toDigits(3)} قطع أو أقل.`}
         />
       ) : (
         <ul className="flex flex-wrap gap-2">
@@ -44,7 +44,7 @@ export function StockCard({ catalog, products }) {
               className="inline-flex items-center gap-1.5 rounded-pill border border-gold/45 bg-gold-tint px-2.5 py-1 font-head text-[11px] font-extrabold text-gold-deep"
             >
               <span className="max-w-[220px] truncate">{nameOf(product.name)}</span>
-              <span className="shrink-0 opacity-70">باقي {toArabicDigits(product.stock)}</span>
+              <span className="shrink-0 opacity-70">باقي {toDigits(product.stock)}</span>
             </li>
           ))}
         </ul>

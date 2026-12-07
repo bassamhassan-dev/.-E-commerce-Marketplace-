@@ -1,6 +1,6 @@
 import { Package } from 'lucide-react';
 
-import { formatCount, formatMoney, nameOf, toArabicDigits } from '../../../lib/format';
+import { formatCount, formatMoney, nameOf, toDigits } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
 import { imageUrl } from '../../../lib/image';
 
@@ -9,7 +9,7 @@ export function TopProductsCard({ rows, rangeDays }) {
   return (
     <Panel
       title="أكتر منتجات بتبيع"
-      hint={rows.length ? `بترتيب الكمية في آخر ${toArabicDigits(rangeDays)} يوم` : null}
+      hint={rows.length ? `بترتيب الكمية في آخر ${toDigits(rangeDays)} يوم` : null}
     >
       {rows.length === 0 ? (
         <Empty

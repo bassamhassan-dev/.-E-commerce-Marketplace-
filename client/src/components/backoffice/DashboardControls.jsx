@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 
-import { toArabicDigits } from '../../lib/format';
+import { toDigits } from '../../lib/format';
 import { cn } from '../../lib/utils';
 
 const RANGES = [
@@ -44,7 +44,7 @@ export function RangeSwitch({ value, onChange, disabled }) {
 /** When this screen was read, and the way to read it again. */
 export function UpdatedAt({ at, loading, onRefresh }) {
   const time = at
-    ? toArabicDigits(
+    ? toDigits(
         new Date(at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
       )
     : null;

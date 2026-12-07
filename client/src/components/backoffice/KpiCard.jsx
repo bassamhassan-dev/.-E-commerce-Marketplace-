@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
-import { toArabicDigits } from '../../lib/format';
+import { toDigits } from '../../lib/format';
 import { cn } from '../../lib/utils';
 
 const TONES = {
@@ -51,7 +51,7 @@ export function KpiCard({ label, value, unit, hint, Icon, tone = 'gold', delta =
             ) : (
               <ArrowDownRight className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
             )}
-            {toArabicDigits(Math.abs(delta.value))}%
+            {toDigits(Math.abs(delta.value))}%
           </span>
         ) : null}
         {hint ? (
