@@ -32,7 +32,7 @@ describe('seed script', () => {
     expect(await Store.countDocuments({ status: 'active' })).toBe(13);
     expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(13);
     expect(await Category.countDocuments({ isActive: true })).toBe(95);
-    expect(await Product.countDocuments({ status: 'published' })).toBe(110);
+    expect(await Product.countDocuments({ status: 'published' })).toBe(109);
 
     // No two products may share a photo: a duplicated image means one of them
     // is wearing the other's picture.
@@ -99,6 +99,6 @@ describe('seed script', () => {
 
     expect(second).toMatch(/Already seeded/);
     expect(await User.countDocuments()).toBe(15);
-    expect(await Product.countDocuments()).toBe(110);
+    expect(await Product.countDocuments()).toBe(109);
   });
 });

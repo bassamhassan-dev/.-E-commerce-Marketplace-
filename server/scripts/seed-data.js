@@ -793,8 +793,6 @@ export const PRODUCTS = [
     'هيدفون استوديو بكابل قابل للفك.', 225000, null, 23, 'https://cdn.stocksnap.io/img-thumbs/960w/headphones-desk_KKOQ2ZWHO1.jpg'],
   ['laptops', 'metal-laptop', 'METAL-LAPTOP', 'لاب توب معدني', 'Metal laptop',
     'لاب توب معدني ١٣ بوصة ببطارية طويلة.', 1720000, null, 24, 'https://cdn.stocksnap.io/img-thumbs/960w/top-workspace_95I2IUOQ8A.jpg'],
-  ['mobile-accessories', 'desk-keyboard', 'DESK-KEYBOARD', 'لوحة مفاتيح مكتبية', 'Desk keyboard',
-    'لوحة مفاتيح سلكية بمفاتيح منخفضة الصوت.', 42000, 52500, 25, 'https://cdn.stocksnap.io/img-thumbs/960w/computer-power_R8N7JNCDF6.jpg'],
   ['mobiles', 'smartphone-with-wireless-charger', 'SMARTPHONE-WIT-2', 'موبايل بشاحن لاسلكي', 'Smartphone with wireless charger',
     'موبايل ٢٥٦ جيجا مع شاحن لاسلكي في العلبة.', 1150000, null, 26, 'https://cdn.stocksnap.io/img-thumbs/960w/iphone-device_KRMOSAYCZ4.jpg'],
   ['mobiles', 'smartphone-128-gb', 'SMARTPHONE-128', 'موبايل ١٢٨ جيجا', 'Smartphone, 128 GB',
