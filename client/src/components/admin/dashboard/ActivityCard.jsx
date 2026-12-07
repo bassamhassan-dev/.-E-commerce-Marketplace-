@@ -14,7 +14,8 @@ import {
   Undo2,
 } from 'lucide-react';
 
-import { timeAgo } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { nameOf, timeAgo } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { Empty, Panel } from '../../backoffice/Panel';
 
@@ -28,59 +29,59 @@ import { Empty, Panel } from '../../backoffice/Panel';
  * that hides rows is worse than one that reads plainly.
  */
 const ACTIONS = {
-  'seller.application.approve': { label: 'قبل طلب بائع', Icon: BadgeCheck, tone: 'link' },
-  'seller.application.reject': { label: 'رفض طلب بائع', Icon: CircleSlash, tone: 'danger' },
+  'seller.application.approve': { label: { ar: 'قبل طلب بائع', en: 'Approved a seller application' }, Icon: BadgeCheck, tone: 'link' },
+  'seller.application.reject': { label: { ar: 'رفض طلب بائع', en: 'Rejected a seller application' }, Icon: CircleSlash, tone: 'danger' },
   'seller.application.request-information': {
-    label: 'طلب بيانات إضافية من بائع',
+    label: { ar: 'طلب بيانات إضافية من بائع', en: 'Asked a seller for more details' },
     Icon: TriangleAlert,
     tone: 'gold',
   },
-  'store.suspend': { label: 'وقف متجر', Icon: Ban, tone: 'danger' },
-  'store.reactivate': { label: 'رجّع متجر للعمل', Icon: Store, tone: 'link' },
-  'product.hide': { label: 'خفى منتج من المتجر', Icon: EyeOff, tone: 'gold' },
-  'product.restore': { label: 'رجّع منتج للمتجر', Icon: Eye, tone: 'link' },
-  'commissionRate.create': { label: 'ظبط نسبة عمولة', Icon: Percent, tone: 'ink' },
-  'commissionPayment.create': { label: 'سجّل سداد عمولة', Icon: HandCoins, tone: 'ink' },
-  'remittance.reconcile': { label: 'طابق تحويل من شركة شحن', Icon: Scale, tone: 'link' },
-  'remittance.dispute': { label: 'فتح نزاع على تحويل', Icon: TriangleAlert, tone: 'danger' },
-  'ledgerEntry.reverse': { label: 'عمل قيد عكسي', Icon: Undo2, tone: 'gold' },
-  'category.create': { label: 'أضاف تصنيف', Icon: Shapes, tone: 'muted' },
-  'category.update': { label: 'عدّل تصنيف', Icon: Shapes, tone: 'muted' },
-  'category.delete': { label: 'حذف تصنيف', Icon: Shapes, tone: 'muted' },
-  'promo.create': { label: 'أضاف كارت عرض', Icon: Tag, tone: 'muted' },
-  'promo.update': { label: 'عدّل كارت عرض', Icon: Tag, tone: 'muted' },
+  'store.suspend': { label: { ar: 'وقف متجر', en: 'Suspended a shop' }, Icon: Ban, tone: 'danger' },
+  'store.reactivate': { label: { ar: 'رجّع متجر للعمل', en: 'Put a shop back to work' }, Icon: Store, tone: 'link' },
+  'product.hide': { label: { ar: 'خفى منتج من المتجر', en: 'Hid a product from the shop' }, Icon: EyeOff, tone: 'gold' },
+  'product.restore': { label: { ar: 'رجّع منتج للمتجر', en: 'Put a product back in the shop' }, Icon: Eye, tone: 'link' },
+  'commissionRate.create': { label: { ar: 'ظبط نسبة عمولة', en: 'Set a commission rate' }, Icon: Percent, tone: 'ink' },
+  'commissionPayment.create': { label: { ar: 'سجّل سداد عمولة', en: 'Recorded a commission payment' }, Icon: HandCoins, tone: 'ink' },
+  'remittance.reconcile': { label: { ar: 'طابق تحويل من شركة شحن', en: 'Reconciled a courier remittance' }, Icon: Scale, tone: 'link' },
+  'remittance.dispute': { label: { ar: 'فتح نزاع على تحويل', en: 'Opened a dispute on a remittance' }, Icon: TriangleAlert, tone: 'danger' },
+  'ledgerEntry.reverse': { label: { ar: 'عمل قيد عكسي', en: 'Posted a reversing entry' }, Icon: Undo2, tone: 'gold' },
+  'category.create': { label: { ar: 'أضاف تصنيف', en: 'Added a category' }, Icon: Shapes, tone: 'muted' },
+  'category.update': { label: { ar: 'عدّل تصنيف', en: 'Edited a category' }, Icon: Shapes, tone: 'muted' },
+  'category.delete': { label: { ar: 'حذف تصنيف', en: 'Deleted a category' }, Icon: Shapes, tone: 'muted' },
+  'promo.create': { label: { ar: 'أضاف كارت عرض', en: 'Added a promo card' }, Icon: Tag, tone: 'muted' },
+  'promo.update': { label: { ar: 'عدّل كارت عرض', en: 'Edited a promo card' }, Icon: Tag, tone: 'muted' },
 };
 
 const VERBS = {
-  create: 'أضاف',
-  update: 'عدّل',
-  delete: 'حذف',
-  reorder: 'رتّب',
-  approve: 'قبل',
-  reject: 'رفض',
-  requestInformation: 'طلب بيانات لـ',
-  suspend: 'وقف',
-  reactivate: 'رجّع',
-  hide: 'خفى',
-  restore: 'رجّع',
-  reverse: 'عكس',
-  reconcile: 'طابق',
-  dispute: 'فتح نزاع على',
-  save: 'حفظ',
+  create: { ar: 'أضاف', en: 'added' },
+  update: { ar: 'عدّل', en: 'edited' },
+  delete: { ar: 'حذف', en: 'deleted' },
+  reorder: { ar: 'رتّب', en: 'reordered' },
+  approve: { ar: 'قبل', en: 'approved' },
+  reject: { ar: 'رفض', en: 'rejected' },
+  requestInformation: { ar: 'طلب بيانات لـ', en: 'asked for details on' },
+  suspend: { ar: 'وقف', en: 'suspended' },
+  reactivate: { ar: 'رجّع', en: 'restored' },
+  hide: { ar: 'خفى', en: 'hid' },
+  restore: { ar: 'رجّع', en: 'restored' },
+  reverse: { ar: 'عكس', en: 'reversed' },
+  reconcile: { ar: 'طابق', en: 'reconciled' },
+  dispute: { ar: 'فتح نزاع على', en: 'disputed' },
+  save: { ar: 'حفظ', en: 'saved' },
 };
 
 const NOUNS = {
-  category: 'تصنيف',
-  product: 'منتج',
-  promo: 'كارت عرض',
-  dealBlock: 'رف عروض',
-  brandWindow: 'الشباك',
-  'seller.application': 'طلب بائع',
-  store: 'متجر',
-  ledgerEntry: 'قيد',
-  remittance: 'تحويل',
-  commissionRate: 'نسبة عمولة',
-  commissionPayment: 'سداد عمولة',
+  category: { ar: 'تصنيف', en: 'a category' },
+  product: { ar: 'منتج', en: 'a product' },
+  promo: { ar: 'كارت عرض', en: 'a promo card' },
+  dealBlock: { ar: 'رف عروض', en: 'a deal shelf' },
+  brandWindow: { ar: 'الشباك', en: 'the window' },
+  'seller.application': { ar: 'طلب بائع', en: 'a seller application' },
+  store: { ar: 'متجر', en: 'a shop' },
+  ledgerEntry: { ar: 'قيد', en: 'an entry' },
+  remittance: { ar: 'تحويل', en: 'a remittance' },
+  commissionRate: { ar: 'نسبة عمولة', en: 'a commission rate' },
+  commissionPayment: { ar: 'سداد عمولة', en: 'a commission payment' },
 };
 
 const TONE = {
@@ -95,21 +96,23 @@ function describe(action) {
   if (ACTIONS[action]) return ACTIONS[action];
 
   const parts = String(action || '').split('.');
-  const verb = VERBS[parts.pop()] ?? 'إجراء على';
-  const noun = NOUNS[parts.join('.')] ?? NOUNS[parts[parts.length - 1]] ?? '';
+  const verb = VERBS[parts.pop()] ?? { ar: 'إجراء على', en: 'action on' };
+  const noun = NOUNS[parts.join('.')] ?? NOUNS[parts[parts.length - 1]] ?? { ar: '', en: '' };
 
-  return { label: `${verb} ${noun}`.trim(), Icon: CircleSlash, tone: 'muted' };
+  return { label: { ar: `${verb.ar} ${noun.ar}`.trim(), en: `${verb.en} ${noun.en}`.trim() }, Icon: CircleSlash, tone: 'muted' };
 }
 
 /** The admin's own trail: decisions, in the order they were taken. */
 export function ActivityCard({ rows }) {
+  const t = useCopy();
+
   return (
-    <Panel title="آخر قرارات الإدارة" hint="من سجل التدقيق، بترتيب الوقت">
+    <Panel title={t('bo.ad.activity.title')} hint={t('bo.ad.activity.hint')}>
       {rows.length === 0 ? (
         <Empty
           Icon={BadgeCheck}
-          title="مفيش قرارات لسه"
-          hint="أول قرار أدمن (اعتماد بائع، تعليق متجر، عمولة) هيظهر هنا."
+          title={t('bo.ad.activity.emptyTitle')}
+          hint={t('bo.ad.activity.emptyHint')}
         />
       ) : (
         <ul className="flex flex-col">
@@ -134,7 +137,7 @@ export function ActivityCard({ rows }) {
 
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-head text-[12px] font-extrabold text-body">
-                    {meta.label}
+                    {nameOf(meta.label)}
                   </p>
                   <p className="truncate text-[10.5px] text-muted">
                     {row.actor ? `${row.actor} · ` : ''}

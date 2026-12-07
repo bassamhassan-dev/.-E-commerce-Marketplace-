@@ -1,20 +1,19 @@
-import { toDigits } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
+import { formatCount } from '../../lib/format';
 import { Badge } from '../ui/badge';
 
 const REASONS = {
-  no_products:
-    'مفيش منتجات منشورة مطابقة للشروط دي. جرّب تقلّل أقل خصم، أو تشيل شرط المتجر، أو توسّع القسم.',
-  empty_scope:
-    'القسم أو المتجر اللي في القاعدة لسه مفيش فيه منتجات منشورة. المشكلة مش في القاعدة، المكان نفسه لسه فاضي.',
-  unknown_scope: 'القسم أو المتجر اللي في القاعدة مش موجود. راجع الـ slug اللي كتبته.',
-  too_few_products: 'القاعدة بترجع منتج واحد بس، والرف محتاج اتنين على الأقل.',
-  inactive: 'الرف مقفول، فمش بيظهر على المتجر حتى لو فيه منتجات.',
-  out_of_window: 'الرف بره المدة، فمش بيظهر في التوقيت ده.',
+  no_products: 'bo.ad.res.noProducts',
+  empty_scope: 'bo.ad.res.emptyScope',
+  unknown_scope: 'bo.ad.res.unknownScope',
+  too_few_products: 'bo.ad.res.tooFew',
+  inactive: 'bo.ad.res.inactive',
+  out_of_window: 'bo.ad.res.outOfWindow',
 };
 
 const PROMO_NOTES = {
-  missing: 'الكارت المرتبط بالرف مش موجود، فالرف هيظهر من غير كارت.',
-  not_live: 'الكارت المرتبط بالرف مش شغّال دلوقتي، فالرف هيظهر من غير كارت.',
+  missing: 'bo.ad.res.missing',
+  not_live: 'bo.ad.res.notLive',
 };
 
 /**
@@ -25,19 +24,21 @@ const PROMO_NOTES = {
  * without this the admin sees a saved shelf and a storefront that ignores it.
  */
 export function ResolutionBadge({ resolution, verbose = false }) {
+  const t = useCopy();
+
   if (!resolution) return null;
 
   if (resolution.renders) {
     return (
       <div>
         <Badge kind="gold" size="md">
-          بيظهر · {toDigits(resolution.products)} منتجات
+          {t('bo.ad.res.renders', { n: formatCount(resolution.products) })}
         </Badge>
         {verbose && resolution.promo ? (
           <p className="mt-1.5 text-[11.5px] text-muted">
             {resolution.promo === 'live'
-              ? 'والكارت المرتبط بيه شغّال.'
-              : PROMO_NOTES[resolution.promo]}
+              ? t('bo.ad.res.live')
+              : t(PROMO_NOTES[resolution.promo] ?? 'bo.ad.res.notLive')}
           </p>
         ) : null}
       </div>
@@ -47,10 +48,10 @@ export function ResolutionBadge({ resolution, verbose = false }) {
   return (
     <div>
       <Badge kind="crimson" size="md">
-        مش بيظهر
+        {t('bo.ad.res.hidden')}
       </Badge>
       {verbose ? (
-        <p className="mt-1.5 text-[11.5px] font-bold text-danger">{REASONS[resolution.reason]}</p>
+        <p className="mt-1.5 text-[11.5px] font-bold text-danger">{t(REASONS[resolution.reason] ?? 'bo.ad.res.noProducts')}</p>
       ) : null}
     </div>
   );
