@@ -104,6 +104,15 @@ describe('the API document', () => {
     expect(init.text).toContain('/api/v1/docs/openapi.json');
   });
 
+  it("gives the docs page its own policy, and leaves the API's as narrow as it was", async () => {
+    const docs = await request(app).get('/api/v1/docs/').expect(200);
+    const api = await request(app).get('/api/v1/products').expect(200);
+
+    expect(docs.headers['content-security-policy']).toContain("default-src 'self'");
+    expect(docs.headers['content-security-policy']).toContain("script-src 'self' 'unsafe-inline'");
+    expect(api.headers['content-security-policy']).toContain("default-src 'none'");
+  });
+
   it('answers 404 for the docs when they are switched off', async () => {
     const { app: quiet } = buildTestApp({ env: { DOCS_ENABLED: 'false' } });
 
