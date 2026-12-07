@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 
 import { AppError } from '../../shared/errors/app-error.js';
+import { slugify } from '../../shared/utils/slug.js';
 import { recordAuditEntry } from '../audit/audit-log.service.js';
 import { SellerProfile } from './seller-profile.model.js';
 import { Store } from './store.model.js';
@@ -16,13 +17,8 @@ import {
 } from './seller.states.js';
 
 /** A store slug from a latin name, or a random one when the name is Arabic. */
-function slugify(name) {
-  const base = name
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
+function storeSlugFrom(name) {
+  const base = slugify(name);
 
   return base.length >= 3 ? base : `store-${randomBytes(3).toString('hex')}`;
 }
@@ -54,7 +50,7 @@ export function createSellerService({ logger, payoutEncryption }) {
   }
 
   async function uniqueSlug(name) {
-    const base = slugify(name);
+    const base = storeSlugFrom(name);
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const candidate = attempt === 0 ? base : `${base}-${randomBytes(2).toString('hex')}`;

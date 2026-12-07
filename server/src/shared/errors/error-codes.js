@@ -48,6 +48,37 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 409,
     message: 'This change is not allowed from the current state',
   },
+  CATEGORY_DEPTH_EXCEEDED: {
+    status: 409,
+    message: 'Categories are limited to three levels',
+  },
+  CATEGORY_MOVE_NOT_ALLOWED: {
+    status: 409,
+    message: 'A category cannot be moved under itself or one of its children',
+  },
+  CATEGORY_HAS_CHILDREN: {
+    status: 409,
+    message: 'This category still has subcategories',
+  },
+  CATEGORY_HAS_PRODUCTS: {
+    status: 409,
+    message: 'This category still has products',
+  },
+  PRODUCT_NOT_PUBLISHABLE: {
+    status: 409,
+    message: 'This product is not ready to be published',
+  },
+  PRODUCT_LOCKED: {
+    status: 409,
+    message: 'An admin hid this product, so the seller cannot change it',
+  },
+  SKU_TAKEN: { status: 409, message: 'This SKU is already used by another product' },
+  IMAGE_UPLOAD_UNAVAILABLE: {
+    status: 503,
+    message: 'Image uploads are not configured on this server yet',
+  },
+  IMAGE_LIMIT_REACHED: { status: 409, message: 'This product already has the maximum images' },
+  STOCK_CONFLICT: { status: 409, message: 'The stock changed meanwhile, try again' },
   DUPLICATE_KEY: { status: 409, message: 'This value is already taken' },
   RATE_LIMITED: { status: 429, message: 'Too many requests, try again later' },
   INTERNAL_ERROR: { status: 500, message: 'Something went wrong' },

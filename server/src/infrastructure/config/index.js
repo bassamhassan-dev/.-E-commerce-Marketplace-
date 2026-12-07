@@ -79,6 +79,10 @@ const envSchema = z.object({
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
+  CLOUDINARY_CLOUD_NAME: optionalString,
+  CLOUDINARY_API_KEY: optionalString,
+  CLOUDINARY_API_SECRET: optionalString,
+
   SMTP_HOST: optionalString,
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_SECURE: bool.default(false),
@@ -144,6 +148,15 @@ function toConfig(values) {
       authMax: values.RATE_LIMIT_AUTH_MAX,
       refreshMax: values.RATE_LIMIT_REFRESH_MAX,
     },
+
+    cloudinary:
+      values.CLOUDINARY_CLOUD_NAME && values.CLOUDINARY_API_KEY && values.CLOUDINARY_API_SECRET
+        ? {
+            cloudName: values.CLOUDINARY_CLOUD_NAME,
+            apiKey: values.CLOUDINARY_API_KEY,
+            apiSecret: values.CLOUDINARY_API_SECRET,
+          }
+        : null,
 
     mail: {
       from: values.MAIL_FROM ?? 'Marketplace <no-reply@localhost>',

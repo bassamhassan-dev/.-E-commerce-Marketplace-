@@ -1,4 +1,6 @@
-import { AppError } from '../../shared/errors/app-error.js';
+import { assertTransition, canTransition } from '../../shared/utils/state-machine.js';
+
+export { assertTransition, canTransition };
 
 /**
  * Two separate state machines, on purpose:
@@ -60,16 +62,3 @@ export const OPEN_APPLICATION_STATUSES = Object.freeze([
   APPLICATION_STATUS.PENDING,
   APPLICATION_STATUS.MORE_INFORMATION_REQUIRED,
 ]);
-
-export function canTransition(transitions, from, to) {
-  return (transitions[from] ?? []).includes(to);
-}
-
-export function assertTransition(transitions, from, to, subject) {
-  if (!canTransition(transitions, from, to)) {
-    throw new AppError(
-      'INVALID_STATE_TRANSITION',
-      `${subject} cannot move from "${from}" to "${to}"`,
-    );
-  }
-}

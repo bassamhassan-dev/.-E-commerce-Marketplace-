@@ -57,6 +57,32 @@ export function approveApplication(app, accessToken, applicationId) {
     .set(authHeader(accessToken));
 }
 
+/** A second (or third) approved seller, for tests that need two stores. */
+export async function registerApprovedSeller(app, mailer, admin, { email, storeName } = {}) {
+  const seller = await registerVerifiedSeller(app, mailer, { email });
+  const application = await submitApplication(app, seller.accessToken, {
+    storeName: storeName ?? 'Second Store',
+    storeDescription: 'متجر تاني للاختبار، بوصف كافي لتحقق القواعد',
+    payoutMethod: {
+      type: 'wallet',
+      accountName: storeName ?? 'Second',
+      accountNumber: '01098765432',
+    },
+  }).expect(201);
+
+  const approved = await approveApplication(
+    app,
+    admin.accessToken,
+    application.body.data.application.id,
+  ).expect(200);
+
+  return {
+    seller,
+    applicationId: application.body.data.application.id,
+    storeId: approved.body.data.store.id,
+  };
+}
+
 /** The whole happy path: seller applies, admin approves, store exists. */
 export async function approvedSeller(app, mailer) {
   const seller = await registerVerifiedSeller(app, mailer);

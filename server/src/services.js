@@ -1,6 +1,11 @@
 import { createAuthService } from './modules/auth/auth.service.js';
-import { createFieldEncryptor } from './shared/crypto/field-encryption.js';
+import { createCategoryService } from './modules/category/category.service.js';
+import { createInventoryService } from './modules/inventory/inventory.service.js';
+import { createImageStorage } from './modules/product/image.storage.js';
+import { Product } from './modules/product/product.model.js';
+import { createProductService } from './modules/product/product.service.js';
 import { createSellerService } from './modules/seller/seller.service.js';
+import { createFieldEncryptor } from './shared/crypto/field-encryption.js';
 
 /**
  * One place where every module's service is built with its dependencies.
@@ -8,9 +13,16 @@ import { createSellerService } from './modules/seller/seller.service.js';
  */
 export function createServices({ config, logger, mailer }) {
   const payoutEncryption = createFieldEncryptor({ key: config.payout.encryptionKey });
+  const inventory = createInventoryService();
+  const imageStorage = createImageStorage({ config, logger });
 
   return {
     auth: createAuthService({ config, logger, mailer }),
     seller: createSellerService({ logger, payoutEncryption }),
+    category: createCategoryService({
+      logger,
+      productsInCategory: (categoryId) => Product.exists({ category: categoryId }),
+    }),
+    product: createProductService({ logger, inventory, imageStorage }),
   };
 }
