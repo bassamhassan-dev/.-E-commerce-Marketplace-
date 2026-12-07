@@ -277,7 +277,7 @@ export function Header({
             ref={searchFormRef}
             role="search"
             onSubmit={submitSearch}
-            className="relative flex h-11 flex-1 items-stretch rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] max-[900px]:order-4 max-[900px]:basis-full"
+            className="relative flex h-11 flex-1 items-stretch rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] min-[1180px]:min-w-[340px] max-[900px]:order-4 max-[900px]:basis-full"
           >
             {/* The menu is a real listbox, not a native <select>: a select cannot
                 open on hover, and the panel has to live outside the field's
@@ -458,8 +458,16 @@ export function Header({
               }
               className="flex flex-col rounded-sm px-2.5 py-1.5 text-start leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
             >
-              <span className="text-[11.5px] text-[#B9C4D2]">{t('header.returns')}</span>
-              <span className="text-[13.5px] font-bold">{t('header.orders')}</span>
+              {lang === 'en' ? (
+                <span className="whitespace-nowrap text-[12.5px] font-bold">
+                  {t('header.ordersOneLine')}
+                </span>
+              ) : (
+                <>
+                  <span className="text-[11.5px] text-[#B9C4D2]">{t('header.returns')}</span>
+                  <span className="text-[13.5px] font-bold">{t('header.orders')}</span>
+                </>
+              )}
             </button>
 
             <button

@@ -14,7 +14,7 @@ export const header = {
   'header.category': { ar: 'الفئة', en: 'Category' },
   'header.searchPlaceholder': {
     ar: 'ابحث عن منتجات، ماركات، وفئات…',
-    en: 'Search products, brands and categories…',
+    en: 'Search products…',
   },
   'header.searchLabel': { ar: 'ابحث في المتجر', en: 'Search the shop' },
   'header.search': { ar: 'بحث', en: 'Search' },
@@ -33,6 +33,7 @@ export const header = {
   'header.accountMenu': { ar: 'الحساب والقوائم', en: 'Account and lists' },
   'header.returns': { ar: 'الإرجاع', en: 'Returns' },
   'header.orders': { ar: 'والطلبات', en: 'and orders' },
+  'header.ordersOneLine': { ar: 'الإرجاع والطلبات', en: 'Returns and orders' },
   'header.signIn': { ar: 'تسجيل الدخول', en: 'Sign in' },
   'header.messages': { ar: 'الرسائل', en: 'Messages' },
   'header.messagesNew': {
