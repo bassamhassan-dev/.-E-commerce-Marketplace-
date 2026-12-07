@@ -14,6 +14,23 @@ const AuthContext = createContext(null);
  * out for doing nothing wrong. One promise is shared until it settles.
  */
 let bootRequest = null;
+let primed = false;
+
+/**
+ * The stored token, in place before the first screen's effect runs.
+ *
+ * React runs a child's effect before its provider's, so a page that asks for
+ * its data on mount used to call the API before the session had been restored
+ * and read the 401 as an empty list: the checkout showed no saved address.
+ * This is idempotent and never renews anything; the refresh stays in boot.
+ */
+function primeStoredToken() {
+  if (primed) return;
+  primed = true;
+
+  const stored = readStoredSession();
+  if (stored?.accessToken) setAccessToken(stored.accessToken);
+}
 
 function bootSession() {
   if (bootRequest) return bootRequest;
@@ -55,6 +72,8 @@ function bootSession() {
  * ever putting the refresh token in JavaScript.
  */
 export function AuthProvider({ children }) {
+  primeStoredToken();
+
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState('loading');
 
