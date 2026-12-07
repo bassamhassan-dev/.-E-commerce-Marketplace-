@@ -67,7 +67,10 @@ export function CartDrawer() {
                 <div className="flex shrink-0 flex-col items-end justify-between gap-2">
                   <button
                     type="button"
-                    onClick={() => remove(line.id)}
+                    onClick={() => {
+                      remove(line.id);
+                      show('اتشال من العربة');
+                    }}
                     aria-label="احذف من العربة"
                     className="text-muted transition-colors hover:text-danger"
                   >

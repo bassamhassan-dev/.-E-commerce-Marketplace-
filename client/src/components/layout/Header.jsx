@@ -15,6 +15,7 @@ import {
 import { CITIES, NAV_LINKS } from '../../data/sample';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
@@ -51,6 +52,18 @@ export function Header({
   const { count, pulseKey } = useCart();
   const { show } = useToast();
   const { isSignedIn, user, signOut } = useAuth();
+  const confirm = useConfirm();
+
+  /* Signing out is the one thing in the header a person cannot take back by
+     looking at the page, so it asks first. */
+  const askSignOut = async () => {
+    const ok = await confirm({
+      title: 'تسجيل الخروج؟',
+      body: 'هتخرج من حسابك، والعربة اللي فيها هتفضل زي ما هي.',
+      confirmLabel: 'تسجيل الخروج',
+    });
+    if (ok) await signOut();
+  };
   const firstName = user && user.name ? user.name.trim().split(/\s+/)[0] : '';
   const [city, setCity] = useState(CITIES[0]);
   const [lang, setLang] = useState('ar');
@@ -378,7 +391,7 @@ export function Header({
                 </span>
                 <button
                   type="button"
-                  onClick={signOut}
+                  onClick={askSignOut}
                   aria-label="تسجيل الخروج"
                   title="تسجيل الخروج"
                   className="ms-1 grid h-7 w-7 place-items-center rounded-full text-[#B9C4D2] transition-colors hover:bg-white/10 hover:text-white"
@@ -406,7 +419,7 @@ export function Header({
 
             <button
               type="button"
-              onClick={isSignedIn ? signOut : goToSignIn}
+              onClick={isSignedIn ? askSignOut : goToSignIn}
               aria-label={isSignedIn ? 'تسجيل الخروج' : 'تسجيل الدخول'}
               title={isSignedIn ? 'تسجيل الخروج' : 'تسجيل الدخول'}
               className="grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10 min-[1181px]:hidden"

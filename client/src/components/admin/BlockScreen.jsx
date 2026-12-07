@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 
 import { listBlocks, reorderBlocks, setBlockActive } from '../../api/admin';
+import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage } from '../../lib/adminError';
 import { stateBadge, windowLabel } from '../../lib/adminStatus';
@@ -42,6 +43,7 @@ export function BlockScreen() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const confirm = useConfirm();
 
   const load = useCallback(() => {
     setError(null);
@@ -53,6 +55,15 @@ export function BlockScreen() {
   useEffect(load, [load]);
 
   async function toggle(row) {
+    if (row.isActive) {
+      const ok = await confirm({
+        title: 'تقفل الرف؟',
+        body: 'الرف هيختفي من المتجر على طول. تقدر تشغّله تاني في أي وقت.',
+        confirmLabel: 'اقفل الرف',
+        countdown: 3,
+      });
+      if (!ok) return;
+    }
     setBusy(true);
     try {
       const updated = await setBlockActive(row.id, !row.isActive);
