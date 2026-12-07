@@ -5,6 +5,7 @@ import path from 'node:path';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
+import { Category } from '../../src/modules/category/category.model.js';
 import { Product } from '../../src/modules/product/product.model.js';
 import { SellerProfile } from '../../src/modules/seller/seller-profile.model.js';
 import { Store } from '../../src/modules/seller/store.model.js';
@@ -30,12 +31,38 @@ describe('seed script', () => {
     expect(await User.countDocuments({ role: 'admin' })).toBe(1);
     expect(await Store.countDocuments({ status: 'active' })).toBe(1);
     expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(1);
-    expect(await Product.countDocuments({ status: 'published' })).toBe(2);
+    expect(await Category.countDocuments({ isActive: true })).toBe(4);
+    expect(await Product.countDocuments({ status: 'published' })).toBe(12);
 
     // The seeded data is reachable through the API, not just present in Mongo.
     const { app } = buildTestApp();
     const catalog = await request(app).get('/api/v1/products').expect(200);
-    expect(catalog.body.data).toHaveLength(2);
+    const products = catalog.body.data;
+
+    expect(products).toHaveLength(12);
+
+    // A homepage grid needs every product to have a photo and a price.
+    for (const product of products) {
+      expect(product.images[0]?.url).toMatch(/^https:\/\//);
+      expect(product.price.from).toBeGreaterThan(0);
+      expect(product.variants[0].price).toBe(product.price.from);
+    }
+
+    // Four categories, and no category left thin enough to look broken.
+    const perCategory = products.reduce((counts, product) => {
+      counts[product.categoryId] = (counts[product.categoryId] ?? 0) + 1;
+      return counts;
+    }, {});
+
+    expect(Object.keys(perCategory)).toHaveLength(4);
+    expect(Object.values(perCategory).every((count) => count >= 2)).toBe(true);
+
+    // The crossed-out price a discount badge is built from is a real field.
+    const discounted = products.filter(
+      (product) => product.variants[0].compareAtPrice > product.variants[0].price,
+    );
+
+    expect(discounted.length).toBeGreaterThan(0);
 
     const login = await request(app)
       .post('/api/v1/auth/login')
@@ -53,5 +80,6 @@ describe('seed script', () => {
 
     expect(second).toMatch(/Already seeded/);
     expect(await User.countDocuments()).toBe(3);
+    expect(await Product.countDocuments()).toBe(12);
   });
 });
