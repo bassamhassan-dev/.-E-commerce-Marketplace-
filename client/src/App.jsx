@@ -13,6 +13,11 @@ import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
 import { Header } from './components/layout/Header';
 import { SignInPage } from './components/auth/SignInPage';
+import { AdminGate } from './components/admin/AdminGate';
+import { BlockEditor } from './components/admin/BlockEditor';
+import { BlockScreen } from './components/admin/BlockScreen';
+import { PromoEditor } from './components/admin/PromoEditor';
+import { PromoScreen } from './components/admin/PromoScreen';
 import { ProductPage } from './components/product/ProductPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
@@ -174,6 +179,30 @@ export default function App() {
     setPage(1);
     if (matchRoute(currentPath()).name !== 'home') navigate('/', { replace: true });
   }, []);
+
+  /* The admin panel is a second surface: its own header and nav, and none of the
+     storefront chrome around it. */
+  if (route.name.startsWith('admin')) {
+    return (
+      <AdminGate>
+        {route.name === 'admin-blocks' ? (
+          route.create ? (
+            <BlockEditor />
+          ) : route.id ? (
+            <BlockEditor blockId={route.id} />
+          ) : (
+            <BlockScreen />
+          )
+        ) : route.create ? (
+          <PromoEditor />
+        ) : route.id ? (
+          <PromoEditor promoId={route.id} />
+        ) : (
+          <PromoScreen />
+        )}
+      </AdminGate>
+    );
+  }
 
   return (
     <div id="top">
