@@ -77,6 +77,19 @@ export const updateShippingSchema = z.object({
       z.enum(GOVERNORATE_SLUGS),
       z.coerce.number().int().min(0, 'Shipping cannot be negative').max(100_000),
     ),
+    // What the buyer is told at checkout: how long the parcel takes, and the
+    // courier this store ships with unless the seller picks another per order
+    // (OPEN-07). Both are optional, and `defaultCompany: null` clears it.
+    duration: z
+      .object({
+        minDays: z.coerce.number().int().min(0).max(60),
+        maxDays: z.coerce.number().int().min(0).max(60),
+      })
+      .refine((value) => value.minDays <= value.maxDays, {
+        message: 'The shortest duration cannot be longer than the longest',
+      })
+      .optional(),
+    defaultCompany: z.string().trim().max(80).nullable().optional(),
   }),
 });
 

@@ -1,0 +1,83 @@
+import { request } from '../lib/api';
+
+/**
+ * The buyer's own paths: the cart, the addresses, the quote and the orders.
+ *
+ * One module so the screens never build a URL themselves, and so the two rules
+ * that matter are in one place: the cart lives on the server, and a checkout
+ * carries an Idempotency-Key so a retry cannot make a second order.
+ */
+
+export function loadCart() {
+  return request('/api/v1/cart').then((data) => data.cart);
+}
+
+export function addToCart({ productId, variantId, quantity = 1 }) {
+  return request('/api/v1/cart/items', {
+    method: 'POST',
+    body: { productId, variantId, quantity },
+  }).then((data) => data.cart);
+}
+
+export function updateCartLine(itemId, quantity) {
+  return request('/api/v1/cart/items/' + itemId, {
+    method: 'PATCH',
+    body: { quantity },
+  }).then((data) => data.cart);
+}
+
+export function removeCartLine(itemId) {
+  return request('/api/v1/cart/items/' + itemId, { method: 'DELETE' }).then((data) => data.cart);
+}
+
+export function clearCart() {
+  return request('/api/v1/cart', { method: 'DELETE' }).then((data) => data.cart);
+}
+
+export function loadAddresses() {
+  return request('/api/v1/addresses').then((data) => data.addresses);
+}
+
+export function createAddress(body) {
+  return request('/api/v1/addresses', { method: 'POST', body }).then((data) => data.address);
+}
+
+export function loadGovernorates() {
+  return request('/api/v1/governorates', { auth: false }).then((data) => data.governorates);
+}
+
+/** The cart priced for one governorate: the fee and the wait per store. */
+export function quoteCart(governorate) {
+  return request('/api/v1/orders/quote', {
+    method: 'POST',
+    body: { governorate },
+    timeout: 15000,
+  }).then((data) => data.quote);
+}
+
+/**
+ * The checkout. The key is the caller's, and the same key must come back with a
+ * retry: that is what makes "the connection dropped, press again" safe.
+ */
+export function placeOrder({ addressId, address, contactPhone, note, idempotencyKey }) {
+  // The API takes either a saved address or a full one, never both and never a
+  // null in the other slot: the key is left out rather than sent empty.
+  const body = { contactPhone, note };
+  if (addressId) body.addressId = addressId;
+  if (address) body.address = address;
+
+  return request('/api/v1/orders', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+    body,
+    timeout: 20000,
+  }).then((data) => data.order);
+}
+
+export function cancelOrder(orderId, reason) {
+  return request('/api/v1/orders/' + orderId + '/cancel', {
+    method: 'POST',
+    body: { reason },
+    timeout: 15000,
+  }).then((data) => data.order);
+}

@@ -2,8 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, ExternalLink, MapPin, Phone, Truck } from 'lucide-react';
 
 import { loadOrder } from '../../api/account';
+import { cancelOrder } from '../../api/orders';
 import { toArabicDigits } from '../../lib/format';
-import { formatDateTime, orderMoney, statusInfo } from '../../lib/orderStatus';
+import {
+  deliveryText,
+  formatDateTime,
+  isCancellable,
+  orderMoney,
+  statusInfo,
+} from '../../lib/orderStatus';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { ReviewBlock } from './ReviewBlock';
@@ -86,6 +93,10 @@ function SellerCard({ seller }) {
           <span>الشحن</span>
           <span>{orderMoney(seller.shippingFee)}</span>
         </div>
+        <div className="flex items-center justify-between text-muted">
+          <span>المدة</span>
+          <span>{deliveryText(seller.deliveryDuration)}</span>
+        </div>
         <div className="flex items-center justify-between font-bold">
           <span>إجمالي المتجر</span>
           <span className="font-head text-[14px]">{orderMoney(seller.total)}</span>
@@ -96,7 +107,11 @@ function SellerCard({ seller }) {
             <p className="flex items-center gap-1.5 font-head text-[12.5px] font-extrabold">
               <Truck className="h-4 w-4 text-gold-deep" strokeWidth={2} aria-hidden="true" />
               {shipment?.shippingCompany ?? 'شركة الشحن'}
-              {tracking ? <span className="font-bold text-muted">— {TRACKING_LABEL[tracking] ?? tracking}</span> : null}
+              {tracking ? (
+                <span className="font-bold text-muted">
+                  — {TRACKING_LABEL[tracking] ?? tracking}
+                </span>
+              ) : null}
             </p>
             {shipment?.trackingNumber ? (
               <p className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted">
@@ -132,7 +147,13 @@ function AddressCard({ order }) {
       </h2>
       <p className="text-[13.5px] font-bold">{address.recipientName}</p>
       <p className="mt-1 text-[13px] leading-[1.8] text-muted">
-        {[address.street, address.building && `عمارة ${address.building}`, address.floor && `دور ${address.floor}`, address.apartment && `شقة ${address.apartment}`, address.city]
+        {[
+          address.street,
+          address.building && `عمارة ${address.building}`,
+          address.floor && `دور ${address.floor}`,
+          address.apartment && `شقة ${address.apartment}`,
+          address.city,
+        ]
           .filter(Boolean)
           .join('، ')}
       </p>
@@ -142,7 +163,96 @@ function AddressCard({ order }) {
           {order.contactPhone}
         </p>
       ) : null}
-      {address.notes ? <p className="mt-1.5 text-[12.5px] text-muted">ملاحظة: {address.notes}</p> : null}
+      {address.notes ? (
+        <p className="mt-1.5 text-[12.5px] text-muted">ملاحظة: {address.notes}</p>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * Cancelling is the buyer's while the store has not started preparing: Pending
+ * or Confirmed. The sentence says which state the order is in, that it can be
+ * stopped now, and where that stops. The reason is optional.
+ */
+function CancelPanel({ order, onDone }) {
+  const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState(null);
+
+  if (!isCancellable(order.status)) return null;
+
+  const submit = async () => {
+    setFailure(null);
+    setBusy(true);
+
+    try {
+      await cancelOrder(order.id, reason.trim() || undefined);
+      setConfirming(false);
+      setReason('');
+      onDone();
+    } catch (error) {
+      setFailure(
+        error.code === 'ORDER_NOT_CANCELLABLE'
+          ? 'المتجر بدأ يجهّز الطلب، فمش هينفع يتلغى من هنا. ساعتها ترفض الاستلام لما يوصل.'
+          : error.message || 'مش قادرين نلغي الطلب دلوقتي.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="rounded-lg border border-line bg-surface p-4 shadow-1">
+      {confirming ? (
+        <div className="flex flex-col gap-3">
+          <p className="text-[13.5px] font-extrabold">متأكد إنك عايز تلغي الطلب؟</p>
+          <p className="text-[12.5px] leading-[1.8] text-muted">
+            الإلغاء بيرجّع المنتجات للمتجر، ومفيش فلوس هتتحصّل لأن الدفع عند الاستلام.
+          </p>
+          <label className="flex flex-col gap-1 text-[12.5px] font-bold">
+            سبب الإلغاء (اختياري)
+            <textarea
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              rows={2}
+              maxLength={300}
+              className="w-full rounded-sm border border-line bg-surface2 px-3 py-2 text-[13px] font-normal text-body outline-none transition-colors duration-200 placeholder:text-placeholder focus:border-gold focus:ring-2 focus:ring-gold/25"
+              placeholder="مثال: غيّرت رأيي، أو الطلب اتأخر"
+            />
+          </label>
+          {failure ? (
+            <p className="rounded-sm bg-danger-tint px-3 py-2 text-[12.5px] font-bold text-danger">
+              {failure}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setConfirming(false)}>
+              رجوع
+            </Button>
+            <Button
+              size="sm"
+              variant="dark"
+              disabled={busy}
+              onClick={submit}
+              aria-busy={busy || undefined}
+            >
+              {busy ? 'بنلغي…' : 'أكد الإلغاء'}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[13px] text-muted">
+            الطلب دلوقتي «{statusInfo(order.status).label}»، وتقدر تلغيه من هنا. أول ما المتجر يبدأ
+            يجهّزه، مش هينفع تلغيه، وساعتها ترفض الاستلام.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
+            إلغاء الطلب
+          </Button>
+        </div>
+      )}
     </section>
   );
 }
@@ -211,6 +321,14 @@ export function OrderPage({ orderId, onBack }) {
 
   const order = state.order;
 
+  // A fully cancelled order keeps what was ordered on its seller orders; the
+  // parent's own total follows the parts still running and reads zero (OPEN-08).
+  const cancelled = order.status === 'cancelled';
+  const orderedTotal = order.sellers.reduce((sum, seller) => sum + (seller.total?.amount ?? 0), 0);
+  const shownTotal = cancelled
+    ? { amount: orderedTotal, currency: order.currency }
+    : order.grandTotal;
+
   return (
     <main className="mx-auto w-full max-w-[920px] px-5 py-8 max-[560px]:px-3.5">
       <button
@@ -235,7 +353,7 @@ export function OrderPage({ orderId, onBack }) {
           <p className="text-[13px] text-muted">
             الإجمالي{' '}
             <strong className="font-head text-[16px] font-extrabold text-body">
-              {orderMoney(order.grandTotal)}
+              {orderMoney(shownTotal)}
             </strong>
           </p>
         </div>
@@ -243,6 +361,7 @@ export function OrderPage({ orderId, onBack }) {
 
       <div className="grid gap-4">
         <StatusTrail order={order} />
+        <CancelPanel order={order} onDone={load} />
         <ReviewBlock order={order} onSaved={load} />
 
         <div className="grid gap-3">
