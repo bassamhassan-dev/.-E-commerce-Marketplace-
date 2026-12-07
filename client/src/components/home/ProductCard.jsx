@@ -72,12 +72,10 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
           className="h-full w-full object-cover transition-transform duration-[620ms] ease-out-soft group-hover:scale-[1.07]"
         />
 
-        <a
-          href={href}
-          onClick={open}
-          aria-label={'افتح صفحة ' + product.title}
-          className="absolute inset-0 z-[1]"
-        />
+        {/* The click target over the photo. The title below is the link the
+            keyboard and a screen reader use, so this one stays out of the tab
+            order and out of the accessibility tree. */}
+        <a href={href} onClick={open} tabIndex={-1} aria-hidden="true" className="absolute inset-0 z-[1]" />
 
         {isFlash && off ? (
           <span className="pointer-events-none absolute start-2 top-2 rounded-pill bg-danger-bg px-2 py-0.5 font-head text-[10.5px] font-extrabold text-white">

@@ -70,7 +70,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
   const [variantId, setVariantId] = useState(null);
   const [qty, setQty] = useState(1);
   const [related, setRelated] = useState([]);
-  const { add, open: openCart } = useCart();
+  const { add } = useCart();
   const { show } = useToast();
 
   useEffect(() => {
@@ -108,14 +108,11 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
 
   const variants = product && product.variants ? product.variants : [];
   const selectable = variants.filter((variant) => variant.isActive);
-  const selected = useMemo(() => {
-    if (!selectable.length) return null;
-    return (
-      selectable.find((variant) => variant.id === variantId) ||
+  const selected = selectable.length
+    ? selectable.find((variant) => variant.id === variantId) ||
       selectable.find((variant) => variant.inStock) ||
       selectable[0]
-    );
-  }, [selectable, variantId]);
+    : null;
 
   const price = selected ? selected.price : product ? product.price : 0;
   const old = selected ? selected.old : product ? product.old : null;
@@ -144,7 +141,6 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
       qty,
     );
     show('أُضيف إلى العربة: ' + product.title);
-    openCart();
   }
 
   if (state.loading) {
@@ -341,7 +337,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
           ) : null}
 
           <div className="flex flex-wrap items-stretch gap-2.5">
-            <div className="flex items-center rounded-pill border border-line bg-surface2 p-1">
+            <div role="group" aria-label="الكمية" className="flex items-center rounded-pill border border-line bg-surface2 p-1">
               <button
                 type="button"
                 onClick={() => setQty((value) => Math.max(1, value - 1))}

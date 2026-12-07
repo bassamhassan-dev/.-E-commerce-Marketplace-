@@ -14,10 +14,29 @@ import { Header } from './components/layout/Header';
 import { ProductPage } from './components/product/ProductPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
-import { back, currentPath, matchProduct, navigate, onRouteChange, productPath } from './lib/router';
+import { back, currentPath, matchRoute, navigate, productPath, useRoute } from './lib/router';
+
+function NotFound() {
+  return (
+    <main className="mx-auto w-full max-w-[1280px] px-5 py-16 max-[560px]:px-3.5">
+      <div className="mx-auto max-w-[520px] rounded-lg border border-line bg-surface p-7 text-center shadow-2">
+        <h1 className="text-[20px] font-extrabold">الصفحة مش موجودة</h1>
+        <p className="mt-2 text-[14px] text-muted">الرابط اللي فتحته مش من صفحات دكان. تعال نبدأ من الأول.</p>
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="mt-5 inline-flex min-h-[42px] items-center justify-center rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.98]"
+        >
+          الرئيسية
+        </button>
+      </div>
+    </main>
+  );
+}
 
 export default function App() {
-  const [path, setPath] = useState(currentPath);
+  const path = useRoute();
+  const route = matchRoute(path);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [brandBookOpen, setBrandBookOpen] = useState(false);
@@ -25,13 +44,9 @@ export default function App() {
   const { open: openCart } = useCart();
   const { message } = useToast();
 
-  const slug = matchProduct(path);
-
-  useEffect(() => onRouteChange(() => setPath(currentPath())), []);
-
   useEffect(() => {
-    if (!slug) document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
-  }, [slug]);
+    if (route.name !== 'product') document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
+  }, [route.name]);
 
   useEffect(() => {
     let alive = true;
@@ -48,10 +63,12 @@ export default function App() {
     navigate(productPath(productSlug));
   }, []);
 
+  /* Picking a category from a product page goes home and lands on the grid,
+     not at the top of the page. */
   const pickCategory = useCallback((next) => {
     setCategory(next);
-    if (matchProduct(currentPath())) {
-      navigate('/');
+    if (matchRoute(currentPath()).name !== 'home') {
+      navigate('/#grid');
       return;
     }
     const section = document.getElementById('grid');
@@ -62,7 +79,7 @@ export default function App() {
      query applied; replace, so the browser history is not one entry per key. */
   const changeQuery = useCallback((value) => {
     setQuery(value);
-    if (matchProduct(currentPath())) navigate('/', { replace: true });
+    if (matchRoute(currentPath()).name !== 'home') navigate('/', { replace: true });
   }, []);
 
   return (
@@ -77,15 +94,15 @@ export default function App() {
         onHome={() => navigate('/')}
       />
 
-      {slug ? (
+      {route.name === 'product' ? (
         <ProductPage
-          slug={slug}
+          slug={route.slug}
           onOpen={openProduct}
           onBack={() => back('/')}
           onHome={() => navigate('/')}
           onPickCategory={pickCategory}
         />
-      ) : (
+      ) : route.name === 'home' ? (
         <main>
           <HeroSlider />
           <CategoryCards onPick={pickCategory} onOpenBrandBook={() => setBrandBookOpen(true)} />
@@ -102,6 +119,8 @@ export default function App() {
           />
           <TrustStrip />
         </main>
+      ) : (
+        <NotFound />
       )}
 
       <Footer onOpenBrandBook={() => setBrandBookOpen(true)} />
