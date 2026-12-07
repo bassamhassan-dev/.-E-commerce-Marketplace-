@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { BRAND } from './brand';
-import { loadBrandWindow, loadGridUpTo, loadSections } from './api/catalog';
+import { loadBrandWindow, loadGridUpTo, loadPromos, loadSections } from './api/catalog';
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
 import { BrandWindow } from './components/home/BrandWindow';
@@ -70,6 +70,7 @@ export default function App() {
   const [sort, setSort] = useState(() => readQuery().get('sort') || null);
   const [sections, setSections] = useState([]);
   const [brandWindow, setBrandWindow] = useState(null);
+  const [promos, setPromos] = useState(null);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
   const [grid, setGrid] = useState({
     items: [],
@@ -106,6 +107,9 @@ export default function App() {
     let alive = true;
     loadBrandWindow().then((next) => {
       if (alive) setBrandWindow(next);
+    });
+    loadPromos().then((next) => {
+      if (alive && next) setPromos(next);
     });
     return () => {
       alive = false;
@@ -348,7 +352,7 @@ export default function App() {
               shown what it sells, now it says what it is. Fixed here, not a shelf. */}
           {brandWindow ? <BrandWindow line={brandWindow.line} photos={brandWindow.photos} /> : null}
 
-          <PromoSlider onPick={pickCategory} />
+          <PromoSlider cards={promos ?? undefined} onPick={pickCategory} />
           <FlashDeals onOpen={openProduct} />
           <ProductGrid
             items={grid.items}
