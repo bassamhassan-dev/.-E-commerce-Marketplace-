@@ -59,6 +59,7 @@ export function serializeDealBlockAdmin(block) {
     kind: block.kind ?? 'products',
     source: block.source,
     categorySlugs: block.categorySlugs ?? [],
+    storeSlugs: block.storeSlugs ?? [],
     categoryImages: (block.categoryImages ?? []).map((row) => ({
       slug: row.slug,
       url: row.url,
@@ -126,12 +127,30 @@ export function serializeCategoryTile(tile) {
   };
 }
 
+/** One store card: the shop, its price spread and how much it holds. */
+export function serializeStoreCard(card) {
+  return {
+    slug: card.slug,
+    name: card.name,
+    productCount: card.productCount,
+    priceFrom: card.priceFrom === null ? null : money(card.priceFrom),
+    priceTo: card.priceTo === null ? null : money(card.priceTo),
+    image: card.image ? { url: card.image.url, alt: card.image.alt ?? null } : null,
+  };
+}
+
 /**
  * A shelf: its label, what it is made of, the card beside it when the card is
  * live, and its items. `kind` says which of `products` or `categories` the
  * client should paint; the other is empty.
  */
-export function serializeDealSection({ block, products = [], categories = [], promo }) {
+export function serializeDealSection({
+  block,
+  products = [],
+  categories = [],
+  stores = [],
+  promo,
+}) {
   return {
     id: String(block._id),
     key: block.key,
@@ -140,5 +159,6 @@ export function serializeDealSection({ block, products = [], categories = [], pr
     promo: serializePromo(promo),
     products: products.map(serializeDealProduct).filter(Boolean),
     categories: categories.map(serializeCategoryTile).filter(Boolean),
+    stores: stores.map(serializeStoreCard).filter(Boolean),
   };
 }

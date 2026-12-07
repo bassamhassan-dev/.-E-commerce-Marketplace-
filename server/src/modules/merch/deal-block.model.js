@@ -80,6 +80,15 @@ const dealBlockSchema = new mongoose.Schema(
         message: `A shelf holds at most ${MAX_PRODUCTS_PER_BLOCK} categories`,
       },
     },
+    // A shelf of stores names the shops it shows, in the admin's order.
+    storeSlugs: {
+      type: [{ type: String, trim: true, maxlength: 60 }],
+      default: [],
+      validate: {
+        validator: (slugs) => slugs.length <= MAX_PRODUCTS_PER_BLOCK,
+        message: `A shelf holds at most ${MAX_PRODUCTS_PER_BLOCK} stores`,
+      },
+    },
     categoryImages: {
       type: [{ slug: { type: String, trim: true }, url: { type: String, trim: true } }],
       default: [],
