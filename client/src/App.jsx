@@ -11,10 +11,11 @@ import { ProductGrid } from './components/home/ProductGrid';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
 import { Header } from './components/layout/Header';
+import { SignInPage } from './components/auth/SignInPage';
 import { ProductPage } from './components/product/ProductPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
-import { back, currentPath, matchRoute, navigate, productPath, useRoute } from './lib/router';
+import { back, currentPath, matchRoute, navigate, productPath, searchParam, useRoute } from './lib/router';
 
 function NotFound() {
   return (
@@ -102,6 +103,8 @@ export default function App() {
           onHome={() => navigate('/')}
           onPickCategory={pickCategory}
         />
+      ) : route.name === 'signin' ? (
+        <SignInPage next={searchParam('next') || '/'} />
       ) : route.name === 'home' ? (
         <main>
           <HeroSlider />

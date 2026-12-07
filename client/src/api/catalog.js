@@ -1,3 +1,4 @@
+import { API_BASE } from '../lib/api';
 import { SAMPLE_GRID } from '../data/sample';
 import { piastresToPounds } from '../lib/format';
 
@@ -13,10 +14,10 @@ import { piastresToPounds } from '../lib/format';
  * CORS, timeout) `loadGrid()` falls back to the prototype's sample catalogue so
  * the homepage still renders, and says so through `source` + `error`.
  */
-const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/+$/, '');
+const BASE = API_BASE;
 const TIMEOUT_MS = 5000;
 
-export const API_BASE = BASE;
+export { API_BASE };
 
 async function getJSON(path, signal) {
   const response = await fetch(BASE + path, { signal, headers: { Accept: 'application/json' } });
