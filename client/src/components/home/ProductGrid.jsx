@@ -58,6 +58,18 @@ export function ProductGrid({
           return inCategory && inQuery;
         });
 
+  /* The heading agrees with what the grid is showing: a search is not a pick for
+     you, and a store or a category names itself. */
+  const categoryLabel = (chips || []).find((chip) => chip.slug === category)?.label || null;
+  const heading = needle
+    ? `نتائج البحث عن «${needle}»`
+    : store
+      ? `منتجات متجر ${store.name}`
+      : category !== 'all'
+        ? categoryLabel || 'منتجات القسم'
+        : 'مختارات لك';
+  const showSourceBadge = !needle && !store && category === 'all';
+
   /* What to say when there is nothing to show. The word comes back to the
      customer, so they can see what was searched and change it. */
   const emptyTitle = needle
@@ -83,12 +95,14 @@ export function ProductGrid({
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3.5">
         <div className="flex flex-wrap items-baseline gap-3">
           <h2 id="grid-title" className="text-[22px] font-extrabold max-[760px]:text-[19px]">
-            مختارات لك
+            {heading}
           </h2>
           {source === 'api' ? (
-            <span className="rounded-pill bg-link-tint px-2.5 py-0.5 font-head text-[11px] font-extrabold text-link-deep">
-              مباشر من الـ API
-            </span>
+            showSourceBadge ? (
+              <span className="rounded-pill bg-link-tint px-2.5 py-0.5 font-head text-[11px] font-extrabold text-link-deep">
+                مباشر من الـ API
+              </span>
+            ) : null
           ) : (
             <span
               className="rounded-pill bg-danger-tint px-2.5 py-0.5 font-head text-[11px] font-extrabold text-danger"
