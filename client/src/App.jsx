@@ -28,11 +28,7 @@ import { Footer } from './components/layout/Footer';
 import { TickerStrip } from './components/layout/TickerStrip';
 import { Header } from './components/layout/Header';
 import { SignInPage } from './components/auth/SignInPage';
-import { AdminGate } from './components/admin/AdminGate';
-import { BlockEditor } from './components/admin/BlockEditor';
-import { BlockScreen } from './components/admin/BlockScreen';
-import { PromoEditor } from './components/admin/PromoEditor';
-import { PromoScreen } from './components/admin/PromoScreen';
+import { AdminSurface } from './components/admin/AdminSurface';
 import { ProductPage } from './components/product/ProductPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
@@ -145,7 +141,9 @@ export default function App() {
   const { message } = useToast();
 
   useEffect(() => {
-    if (route.name !== 'product') document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
+    // The panel titles its own tabs; the storefront's title would overwrite it.
+    if (route.name !== 'product' && !route.name.startsWith('admin'))
+      document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
     /* The guide has its own address and opens itself there, so it can be shown
        to someone without putting a button in a shopper's way. */
     if (route.name === 'brand-book') setBrandBookOpen(true);
@@ -265,28 +263,11 @@ export default function App() {
     if (matchRoute(currentPath()).name !== 'home') navigate('/', { replace: true });
   }, []);
 
-  /* The admin panel is a second surface: its own header and nav, and none of the
-     storefront chrome around it. */
+  /* The admin panel is a second surface: its own chrome, its own screens, and
+     none of the storefront around it. Which screen inside it is `AdminSurface`'s
+     decision, so this file never grows another branch per panel page. */
   if (route.name.startsWith('admin')) {
-    return (
-      <AdminGate>
-        {route.name === 'admin-blocks' ? (
-          route.create ? (
-            <BlockEditor />
-          ) : route.id ? (
-            <BlockEditor blockId={route.id} />
-          ) : (
-            <BlockScreen />
-          )
-        ) : route.create ? (
-          <PromoEditor />
-        ) : route.id ? (
-          <PromoEditor promoId={route.id} />
-        ) : (
-          <PromoScreen />
-        )}
-      </AdminGate>
-    );
+    return <AdminSurface route={route} />;
   }
 
   return (

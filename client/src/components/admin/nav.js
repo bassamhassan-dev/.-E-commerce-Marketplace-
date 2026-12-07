@@ -1,0 +1,60 @@
+import { LayoutDashboard, LayoutGrid, Tag } from 'lucide-react';
+
+/**
+ * The panel's map: every screen, in the order an admin thinks about them.
+ *
+ * It is data rather than markup so the sidebar, the page heading and the
+ * browser title can all read one list. A screen that is not in here has no
+ * navigation, which is the honest state for a screen that does not exist yet.
+ */
+export const ADMIN_NAV = Object.freeze([
+  {
+    id: 'overview',
+    label: 'نظرة عامة',
+    items: [
+      {
+        key: 'dashboard',
+        route: 'admin-dashboard',
+        href: '/admin',
+        label: 'لوحة التحكم',
+        Icon: LayoutDashboard,
+        title: 'لوحة التحكم',
+        subtitle: 'السوق كله في شاشة واحدة: اللي بيحصل دلوقتي، واللي مستني قرارك.',
+      },
+    ],
+  },
+  {
+    id: 'storefront',
+    label: 'واجهة المتجر',
+    items: [
+      {
+        key: 'promos',
+        route: 'admin-promos',
+        href: '/admin/promos',
+        label: 'كروت العروض',
+        Icon: Tag,
+        title: 'كروت العروض',
+        subtitle: 'الكروت اللي بيشوفها العميل في الشريط ومكان العروض، بترتيبها.',
+      },
+      {
+        key: 'blocks',
+        route: 'admin-blocks',
+        href: '/admin/merch/blocks',
+        label: 'أرفف العروض',
+        Icon: LayoutGrid,
+        title: 'أرفف العروض',
+        subtitle: 'أقسام الصفحة الرئيسية: كل رف بقاعدته وترتيبه.',
+      },
+    ],
+  },
+]);
+
+/** The item that owns a route (or a screen key), with its group. */
+export function adminNavItem(value) {
+  for (const group of ADMIN_NAV) {
+    const item = group.items.find((entry) => entry.route === value || entry.key === value);
+    if (item) return { ...item, group: group.label };
+  }
+
+  return null;
+}

@@ -11,6 +11,7 @@ const badgeVariants = cva('inline-flex items-center gap-1 rounded-pill font-head
       gold: 'bg-gold text-ink',
       crimson: 'bg-danger-bg text-white',
       tint: 'bg-link-tint text-link-deep',
+      muted: 'border border-line bg-surface2 text-muted',
     },
     size: {
       sm: 'px-2 py-0.5 text-[10.5px]',
