@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { inlineAddress } from '../address/address.validation.js';
 import { SELLER_ORDER_STATUS_VALUES } from './order.states.js';
+import { TRACKING_STATUS_VALUES } from './tracking.states.js';
 
 const objectId = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id');
 
@@ -47,6 +48,20 @@ export const transitionSchema = z.object({
     shippingCompany: z.string().trim().max(80).optional(),
     trackingNumber: z.string().trim().max(60).optional(),
     collectedAmount: z.coerce.number().int().min(0).max(100_000_000).optional(),
+  }),
+});
+
+/**
+ * One tracking row. `occurredAt` is what the courier says, which can be earlier
+ * than the moment the seller types it in, so it is a date the caller sends.
+ */
+export const trackingEventSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({
+    status: z.enum(TRACKING_STATUS_VALUES),
+    note: z.string().trim().max(300).optional(),
+    location: z.string().trim().max(120).optional(),
+    occurredAt: z.coerce.date().optional(),
   }),
 });
 

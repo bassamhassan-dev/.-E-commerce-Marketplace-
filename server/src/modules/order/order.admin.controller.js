@@ -34,13 +34,13 @@ export function createAdminOrderController(service) {
     }),
 
     get: asyncHandler(async (req, res) => {
-      const { sellerOrder, shipment, transitions, order } = await service.getForAdmin({
+      const { sellerOrder, shipment, tracking, transitions, order } = await service.getForAdmin({
         sellerOrderId: req.params.id,
       });
 
       return sendSuccess(res, {
         order: {
-          ...serializeSellerOrder(sellerOrder, shipment),
+          ...serializeSellerOrder(sellerOrder, shipment, tracking),
           parentOrder: order
             ? {
                 id: String(order._id),
@@ -63,7 +63,7 @@ export function createAdminOrderController(service) {
 
     /** An admin change is a bypass, so it is recorded: one audit entry per transition. */
     transition: asyncHandler(async (req, res) => {
-      const { sellerOrder, shipment, transitions } = await service.transition({
+      const { sellerOrder, shipment, tracking, transitions } = await service.transition({
         sellerOrderId: req.params.id,
         to: req.body.to,
         actor: req.user,
@@ -90,7 +90,7 @@ export function createAdminOrderController(service) {
 
       return sendSuccess(res, {
         order: {
-          ...serializeSellerOrder(sellerOrder, shipment),
+          ...serializeSellerOrder(sellerOrder, shipment, tracking),
           timeline: serializeTimeline(transitions),
         },
       });

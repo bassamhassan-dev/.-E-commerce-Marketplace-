@@ -32,7 +32,18 @@ function serializeItem(item) {
   };
 }
 
-export function serializeShipment(shipment) {
+export function serializeTrackingEvent(event) {
+  return {
+    id: String(event._id),
+    status: event.status,
+    note: event.note ?? null,
+    location: event.location ?? null,
+    source: event.source,
+    occurredAt: event.occurredAt,
+  };
+}
+
+export function serializeShipment(shipment, tracking = []) {
   if (!shipment) return null;
 
   return {
@@ -43,6 +54,9 @@ export function serializeShipment(shipment) {
     shippingCompany: shipment.shippingCompany ?? null,
     trackingNumber: shipment.trackingNumber ?? null,
     trackingUrl: shipment.trackingUrl ?? null,
+    trackingStatus: shipment.trackingStatus ?? null,
+    trackingUpdatedAt: shipment.trackingUpdatedAt ?? null,
+    tracking: tracking.map(serializeTrackingEvent),
     shippedAt: shipment.shippedAt ?? null,
     deliveredAt: shipment.deliveredAt ?? null,
     failedReason: shipment.failedReason ?? null,
@@ -50,7 +64,7 @@ export function serializeShipment(shipment) {
 }
 
 /** One seller's part of the order, as that seller (and the buyer) sees it. */
-export function serializeSellerOrder(sellerOrder, shipment = null) {
+export function serializeSellerOrder(sellerOrder, shipment = null, tracking = []) {
   return {
     id: String(sellerOrder._id),
     number: sellerOrder.number,
@@ -74,7 +88,7 @@ export function serializeSellerOrder(sellerOrder, shipment = null) {
     shippingAddress: sellerOrder.shippingAddress
       ? serializeAddress(sellerOrder.shippingAddress)
       : null,
-    shipment: serializeShipment(shipment),
+    shipment: serializeShipment(shipment, tracking),
     cancelledBy: sellerOrder.cancelledBy ?? null,
     cancelReason: sellerOrder.cancelReason ?? null,
     collectedAmount: money(sellerOrder.collectedAmount ?? 0),
@@ -88,10 +102,17 @@ export function serializeSellerOrder(sellerOrder, shipment = null) {
  * The parent order carries the computed status, never a stored one, so it can
  * never disagree with the parts it is made of.
  */
-export function serializeOrder({ order, sellerOrders = [], shipments = [] }) {
+export function serializeOrder({ order, sellerOrders = [], shipments = [], tracking = [] }) {
   const shipmentBySellerOrder = new Map(
     shipments.map((shipment) => [String(shipment.sellerOrder), shipment]),
   );
+
+  const trackingByShipment = new Map();
+
+  for (const event of tracking) {
+    const key = String(event.shipment);
+    trackingByShipment.set(key, [...(trackingByShipment.get(key) ?? []), event]);
+  }
 
   return {
     id: String(order._id),
@@ -106,9 +127,15 @@ export function serializeOrder({ order, sellerOrders = [], shipments = [] }) {
     currency: order.currency,
     address: serializeAddress(order.address),
     note: order.note ?? null,
-    sellers: sellerOrders.map((sellerOrder) =>
-      serializeSellerOrder(sellerOrder, shipmentBySellerOrder.get(String(sellerOrder._id))),
-    ),
+    sellers: sellerOrders.map((sellerOrder) => {
+      const shipment = shipmentBySellerOrder.get(String(sellerOrder._id));
+
+      return serializeSellerOrder(
+        sellerOrder,
+        shipment,
+        shipment ? (trackingByShipment.get(String(shipment._id)) ?? []) : [],
+      );
+    }),
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };
