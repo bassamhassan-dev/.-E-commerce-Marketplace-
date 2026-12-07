@@ -27,7 +27,7 @@ export function DialogCloseButton({ className, ...props }) {
   return (
     <DialogPrimitive.Close
       className={cn(
-        'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface text-body shadow-1 transition-colors hover:bg-ink hover:text-gold',
+        'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface text-body shadow-1 transition-colors hover:bg-hover-solid hover:text-hover-solid-text',
         className,
       )}
       {...props}

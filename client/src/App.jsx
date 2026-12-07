@@ -79,7 +79,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[26px] start-1/2 z-110 flex translate-x-1/2 items-center gap-2 rounded-pill bg-ink px-5 py-2.5 text-[13.5px] font-bold text-white shadow-3 max-[560px]:inset-x-3.5 max-[560px]:translate-x-0"
+          className="fixed bottom-[26px] start-1/2 z-110 flex translate-x-1/2 items-center gap-2 rounded-pill bg-toast-bg px-5 py-2.5 text-[13.5px] font-bold text-white shadow-3 ring-1 ring-toast-ring max-[560px]:inset-x-3.5 max-[560px]:translate-x-0"
         >
           <span className="h-2 w-2 rounded-full bg-gold" aria-hidden="true" />
           {message}

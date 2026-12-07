@@ -42,7 +42,7 @@ export function ProductGrid({ items, source, error, loading, query, category, on
             </span>
           ) : (
             <span
-              className="rounded-pill bg-blush px-2.5 py-0.5 font-head text-[11px] font-extrabold text-crimson"
+              className="rounded-pill bg-danger-tint px-2.5 py-0.5 font-head text-[11px] font-extrabold text-danger"
               title={error || ''}
             >
               بيانات تجريبية — الـ API مش متاح
@@ -63,8 +63,8 @@ export function ProductGrid({ items, source, error, loading, query, category, on
               aria-selected={category === filter.value}
               onClick={() => onCategoryChange(filter.value)}
               className={cn(
-                'shrink-0 rounded-pill border border-line bg-surface px-3.5 py-[7px] text-[13.5px] font-bold text-muted transition-all duration-200 ease-out-soft hover:-translate-y-px hover:border-line-strong hover:text-body max-[560px]:px-3 max-[560px]:text-[12.5px]',
-                category === filter.value && 'border-ink bg-ink text-gold hover:border-ink hover:text-gold',
+                'shrink-0 rounded-pill border border-line bg-chip px-3.5 py-[7px] text-[13.5px] font-bold text-muted transition-all duration-200 ease-out-soft hover:-translate-y-px hover:border-line-strong hover:text-body max-[560px]:px-3 max-[560px]:text-[12.5px]',
+                category === filter.value && 'border-chip-on bg-chip-on text-chip-on-text hover:border-chip-on hover:text-chip-on-text',
               )}
             >
               {filter.label}

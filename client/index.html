@@ -9,6 +9,26 @@
       name="description"
       content="دكان — سوق إلكتروني عربي متعدد البائعين: إلكترونيات، أزياء، منزل ومطبخ، ألعاب فيديو، بعروض خاطفة وتوصيل سريع."
     />
+    <!-- Theme before the first paint: no flash of the wrong one. The stored
+         choice wins; with none, the operating system decides. The same logic
+         runs in src/hooks/useTheme.js once React is up. -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('dokkan-theme');
+          var dark =
+            stored === 'dark' ||
+            (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.dataset.theme = dark ? 'dark' : 'light';
+          root.style.colorScheme = dark ? 'dark' : 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#0F1E1B' : '#F7F3EA');
+        } catch (error) {
+          /* storage blocked: the CSS default (light) still applies */
+        }
+      })();
+    </script>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F1E1B'/%3E%3Cpath d='M24.5 10H15.5C11.6 10 8.5 13.1 8.5 17C8.5 20.9 11.6 24 15.5 24H18.5C21.5 24 24 21.5 24 18.5' fill='none' stroke='%23EAA634' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E"

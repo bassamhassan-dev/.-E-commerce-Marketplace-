@@ -29,8 +29,8 @@ export function CartDrawer() {
         <SheetCloseButton aria-label="إغلاق العربة" />
       </header>
 
-      <div className={cn('border-b border-line bg-surface2 px-[18px] pb-3.5 pt-3', isFree && 'text-link')}>
-        <p className={cn('mb-2 text-[12.5px] font-bold text-body', isFree && 'text-link')}>
+      <div className={cn('border-b border-line bg-surface2 px-[18px] pb-3.5 pt-3', isFree && 'text-link-text')}>
+        <p className={cn('mb-2 text-[12.5px] font-bold text-body', isFree && 'text-link-text')}>
           {isFree
             ? 'مبروك — توصيل مجاني على هذا الطلب'
             : 'أضف منتجات بقيمة ' + remaining.toLocaleString('en-US') + ' ج.م للحصول على توصيل مجاني'}
@@ -82,7 +82,7 @@ export function CartDrawer() {
                     type="button"
                     onClick={() => remove(line.id)}
                     aria-label="احذف من العربة"
-                    className="text-muted transition-colors hover:text-crimson"
+                    className="text-muted transition-colors hover:text-danger"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                   </button>

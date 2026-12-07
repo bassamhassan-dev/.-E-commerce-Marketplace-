@@ -50,7 +50,7 @@ function CategoryLink({ label, cat, onPick }) {
         event.preventDefault();
         onPick(cat);
       }}
-      className="mt-auto inline-flex items-center gap-1 text-[13.5px] font-bold text-link transition-all duration-200 ease-out-soft hover:gap-2.5 hover:text-link-deep"
+      className="mt-auto inline-flex items-center gap-1 text-[13.5px] font-bold text-link-text transition-all duration-200 ease-out-soft hover:gap-2.5 hover:text-link-deep"
     >
       {label}
       <ChevronLeft className="h-[15px] w-[15px]" strokeWidth={2} aria-hidden="true" />
@@ -128,7 +128,7 @@ export function CategoryCards({ onPick, onOpenBrandBook }) {
       <Reveal as="article" delay={2} className={cardClass}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-extrabold">إلكترونيات</h2>
-          <span className="font-head text-[11.5px] font-extrabold text-link">جديد</span>
+          <span className="font-head text-[11.5px] font-extrabold text-link-text">جديد</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           <Tile img="/img/cat-e1b.jpg" label="سماعات" cat="electronics" onPick={onPick} />
@@ -142,7 +142,7 @@ export function CategoryCards({ onPick, onOpenBrandBook }) {
       <Reveal as="article" delay={3} className={cardClass}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-extrabold">ألعاب الفيديو</h2>
-          <span className="font-head text-[11.5px] font-extrabold text-crimson">خصم ٤٠٪</span>
+          <span className="font-head text-[11.5px] font-extrabold text-danger">خصم ٤٠٪</span>
         </div>
         <Tile img="/img/cat-g1.jpg" label="معدات ألعاب فيديو" cat="gaming" onPick={onPick} hero />
         <CategoryLink label="تسوّق معدات الألعاب" cat="gaming" onPick={onPick} />

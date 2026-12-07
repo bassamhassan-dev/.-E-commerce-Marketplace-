@@ -17,6 +17,7 @@ import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
+import { ThemeToggle } from './ThemeToggle';
 
 /** The categories in the search bar's menu, in the order the shop lists them. */
 const CATEGORY_OPTIONS = [
@@ -132,7 +133,7 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
                         onClick={() => pickCity(option)}
                         className={cn(
                           'w-full rounded-xs px-2.5 py-2 text-start text-sm transition-colors hover:bg-surface2',
-                          option === city && 'bg-link-tint font-bold text-link',
+                          option === city && 'bg-link-tint font-bold text-link-text',
                         )}
                       >
                         {option}
@@ -147,7 +148,7 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
           <form
             role="search"
             onSubmit={submitSearch}
-            className="flex h-11 flex-1 items-stretch rounded-sm bg-white transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] max-[900px]:order-4 max-[900px]:h-[42px] max-[900px]:basis-full"
+            className="flex h-11 flex-1 items-stretch rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] max-[900px]:order-4 max-[900px]:h-[42px] max-[900px]:basis-full"
           >
             {/* The menu is a real listbox, not a native <select>: a select cannot
                 open on hover, and the panel has to live outside the field's
@@ -196,7 +197,7 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
                         }}
                         className={cn(
                           'w-full rounded-xs px-2.5 py-2 text-start text-sm transition-colors hover:bg-surface2',
-                          option.value === category && 'bg-link-tint font-bold text-link',
+                          option.value === category && 'bg-link-tint font-bold text-link-text',
                         )}
                       >
                         {option.label}
@@ -212,7 +213,7 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
               onChange={(event) => onQueryChange(event.target.value)}
               placeholder="ابحث عن منتجات، ماركات، وفئات…"
               aria-label="ابحث في المتجر"
-              className="min-w-0 flex-1 border-0 bg-transparent px-3.5 text-[15px] text-body outline-none placeholder:text-[#8A97A6] max-[560px]:px-2.5 max-[560px]:text-[13.5px]"
+              className="min-w-0 flex-1 border-0 bg-transparent px-3.5 text-[15px] text-body outline-none placeholder:text-placeholder max-[560px]:px-2.5 max-[560px]:text-[13.5px]"
             />
             <button
               type="submit"
@@ -249,6 +250,8 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
               </span>
               <span className="font-bold max-[1180px]:hidden">{lang === 'en' ? 'English' : 'عربي'}</span>
             </button>
+
+            <ThemeToggle />
 
             <a
               href="#account"

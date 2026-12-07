@@ -9,7 +9,7 @@ const badgeVariants = cva('inline-flex items-center gap-1 rounded-pill font-head
       ink: 'bg-ink2 text-white',
       link: 'bg-link text-white',
       gold: 'bg-gold text-ink',
-      crimson: 'bg-crimson text-white',
+      crimson: 'bg-danger-bg text-white',
       tint: 'bg-link-tint text-link-deep',
     },
     size: {

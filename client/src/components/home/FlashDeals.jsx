@@ -33,7 +33,7 @@ export function FlashDeals() {
           </div>
 
           <div className="flex items-center gap-3 max-[760px]:w-full max-[760px]:justify-between">
-            <p className="inline-flex items-center gap-[7px] rounded-pill bg-blush px-3.5 py-[7px] font-head text-[13.5px] font-extrabold text-crimson max-[560px]:px-2.5 max-[560px]:py-1.5 max-[560px]:text-xs">
+            <p className="inline-flex items-center gap-[7px] rounded-pill bg-danger-tint px-3.5 py-[7px] font-head text-[13.5px] font-extrabold text-danger max-[560px]:px-2.5 max-[560px]:py-1.5 max-[560px]:text-xs">
               <Clock className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
               <span>ينتهي خلال:</span>
               <time dateTime={iso} className="tabular-nums tracking-[0.5px]">
@@ -46,7 +46,7 @@ export function FlashDeals() {
                 type="button"
                 onClick={() => scroll(1)}
                 aria-label="عرض المنتجات السابقة"
-                className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface2 text-body transition-colors hover:border-ink hover:bg-ink hover:text-gold"
+                className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface2 text-body transition-colors hover:border-hover-solid hover:bg-hover-solid hover:text-hover-solid-text"
               >
                 <ChevronRight className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
               </button>
@@ -54,7 +54,7 @@ export function FlashDeals() {
                 type="button"
                 onClick={() => scroll(-1)}
                 aria-label="عرض المزيد من المنتجات"
-                className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface2 text-body transition-colors hover:border-ink hover:bg-ink hover:text-gold"
+                className="grid h-10 w-10 place-items-center rounded-full border border-line bg-surface2 text-body transition-colors hover:border-hover-solid hover:bg-hover-solid hover:text-hover-solid-text"
               >
                 <ChevronLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
               </button>
