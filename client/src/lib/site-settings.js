@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { request } from './api';
 import { FOOTER_COLUMNS, HERO_SLIDES, NAV_LINKS, PAY_METHODS, TRUST_ITEMS } from '../data/sample';
@@ -95,35 +96,28 @@ export function mergeSiteSettings(stored) {
  * four times. A failure resolves to the defaults instead of rejecting: the site
  * renders, it just renders its own copy.
  */
-let inFlight = null;
+export const SITE_SETTINGS_KEY = ['site-settings'];
 
-export function loadSiteSettings() {
-  if (!inFlight) {
-    inFlight = request('/api/v1/settings', { auth: false })
-      .then((data) => mergeSiteSettings(data?.settings))
-      .catch(() => ({ ...DEFAULT_SITE_SETTINGS }));
-  }
-
-  return inFlight;
-}
-
-/** For the storefront's components: today's copy, replaced when the admin's arrives. */
+/**
+ * The admin's copy, read once and shared.
+ *
+ * Header, footer, hero and trust strip all read the same row and mount at the
+ * same moment, so this is one cached read rather than four requests. The
+ * built-in copy is the placeholder, so the first paint is the site as it looks
+ * today and the admin's words arrive over it.
+ */
 export function useSiteSettings() {
-  const [settings, setSettings] = useState(DEFAULT_SITE_SETTINGS);
+  const { data } = useQuery({
+    queryKey: SITE_SETTINGS_KEY,
+    queryFn: () =>
+      request('/api/v1/settings', { auth: false }).then((payload) =>
+        mergeSiteSettings(payload?.settings),
+      ),
+    placeholderData: DEFAULT_SITE_SETTINGS,
+    staleTime: 5 * 60 * 1000,
+  });
 
-  useEffect(() => {
-    let alive = true;
-
-    loadSiteSettings().then((next) => {
-      if (alive) setSettings(next);
-    });
-
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  return settings;
+  return data ?? DEFAULT_SITE_SETTINGS;
 }
 
 /** The homepage blocks in the admin's order, with the ones he hid left out. */
@@ -149,6 +143,7 @@ export function orderedSections(sections) {
 
 /** The admin's screen: read the row as stored, and write the blocks back. */
 export function useAdminSiteSettings() {
+  const queryClient = useQueryClient();
   const [settings, setSettings] = useState(null);
   const [problem, setProblem] = useState(null);
 
@@ -172,10 +167,10 @@ export function useAdminSiteSettings() {
 
   const save = useCallback(async (blocks) => {
     const data = await request('/api/v1/admin/settings', { method: 'PUT', body: blocks });
-    inFlight = null;
+    await queryClient.invalidateQueries({ queryKey: SITE_SETTINGS_KEY });
     setSettings(data?.settings ?? {});
     return data?.settings ?? {};
-  }, []);
+  }, [queryClient]);
 
   return { settings, problem, reload, save };
 }
