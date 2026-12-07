@@ -58,7 +58,7 @@ export const home = {
   'card.addWishlist': { ar: 'أضف إلى المفضلة', en: 'Add to the wishlist' },
   'card.addToCartLabel': { ar: 'أضف {title} إلى العربة', en: 'Add {title} to the cart' },
   'card.flash': { ar: 'عرض خاطف • كمية محدودة', en: 'Flash deal • limited stock' },
-  'card.reviews': { ar: '({count} تقييم)', en: '({count} reviews)' },
+  'card.reviews': { ar: '({count} تقييم)', en: '({count} reviews)', enOne: '({count} review)' },
   'card.currency': { ar: 'ج.م', en: 'EGP' },
   'card.addToCart': { ar: 'أضف إلى العربة', en: 'Add to the cart' },
 
@@ -68,7 +68,7 @@ export const home = {
   'section.shelvesLoading': { ar: 'رفوف بتتحمّل', en: 'Shelves loading' },
   'section.tilesLoading': { ar: 'أقسام بتتحمّل', en: 'Categories loading' },
 
-  'count.products': { ar: '{count} منتج', en: '{count} products' },
+  'count.products': { ar: '{count} منتج', en: '{count} products', enOne: '{count} product' },
 
   'promos.title': { ar: 'حاجات تستاهل تشوفها', en: 'Worth a look' },
   'promos.cards': {

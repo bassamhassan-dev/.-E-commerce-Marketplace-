@@ -84,6 +84,6 @@ export const dialogs = {
 
   'shell.pageLoading': { ar: 'بنجهّز الصفحة…', en: 'Getting the page ready…' },
   'confirm.cancel': { ar: 'لا، سيبه', en: 'No, leave it' },
-  'confirm.window': { ar: 'تقدر تلغي خلال {count} ثانية', en: 'You can cancel within {count} seconds' },
+  'confirm.window': { ar: 'تقدر تلغي خلال {count} ثانية', en: 'You can cancel within {count} seconds', enOne: 'You can cancel within {count} second' },
   'confirm.expired': { ar: 'الوقت خلص، تقدر تكمّل.', en: 'Time is up, you can carry on.' },
 };

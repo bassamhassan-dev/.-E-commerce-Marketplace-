@@ -7,8 +7,8 @@
  */
 export const shell = {
   'ticker.label': { ar: 'أحدث ما وصل على دكان', en: 'The newest at Dokkan' },
-  'ticker.products': { ar: '{count} منتج', en: '{count} products' },
-  'ticker.stores': { ar: '{count} متجر', en: '{count} shops' },
+  'ticker.products': { ar: '{count} منتج', en: '{count} products', enOne: '{count} product' },
+  'ticker.stores': { ar: '{count} متجر', en: '{count} shops', enOne: '{count} shop' },
 
   'theme.toLight': { ar: 'التبديل إلى الوضع الفاتح', en: 'Switch to the light mode' },
   'theme.toDark': { ar: 'التبديل إلى الوضع الداكن', en: 'Switch to the dark mode' },

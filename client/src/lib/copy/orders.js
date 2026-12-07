@@ -3,7 +3,7 @@
  * they leave at the end of it.
  */
 export const orders = {
-  'orders.pieces': { ar: '{count} قطعة', en: '{count} pieces' },
+  'orders.pieces': { ar: '{count} قطعة', en: '{count} pieces', enOne: '{count} piece' },
   'orders.listSep': { ar: '، ', en: ', ' },
   'orders.total': { ar: 'الإجمالي', en: 'Total' },
   'orders.awaitingReview': { ar: 'مستني تقييمك', en: 'Waiting for your review' },

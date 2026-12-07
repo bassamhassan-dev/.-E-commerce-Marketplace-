@@ -50,12 +50,25 @@ function fill(text, values) {
   );
 }
 
+/**
+ * English counts need a singular form and Arabic does not: "1 piece" is the
+ * same shape as "1 قطعة", and "1 pieces" is simply wrong. A line that counts
+ * something carries an optional `enOne` beside its `en`, used when the count is
+ * one. Arabic strings are never touched by this.
+ */
+function englishLine(row, values) {
+  const text = row.en || row.ar;
+  if (!row.enOne || !values) return text;
+
+  return String(values.count) === '1' ? row.enOne : text;
+}
+
 /** One line of copy, outside a component: for a title, a document.title, a file. */
 export function copyFor(lang, key, values) {
   const row = COPY[key];
   if (!row) return key;
 
-  return fill(lang === 'en' ? row.en || row.ar : row.ar, values);
+  return fill(lang === 'en' ? englishLine(row, values) : row.ar, values);
 }
 
 export function useCopy() {
