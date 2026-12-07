@@ -104,7 +104,7 @@ function PromoCard({ card, onPick }) {
   );
 }
 
-export function PromoSlider({ onPick }) {
+export function PromoSlider({ cards = PROMO_CARDS, onPick }) {
   const railRef = useRef(null);
   const drag = useRef({ active: false, startX: 0, startScroll: 0, moved: 0 });
   const reduced = useReducedMotion();
@@ -226,7 +226,7 @@ export function PromoSlider({ onPick }) {
           )}
           style={{ scrollBehavior: reduced ? 'auto' : undefined }}
         >
-          {PROMO_CARDS.map((card) => (
+          {cards.map((card) => (
             <li key={card.id} className="shrink-0">
               <PromoCard card={card} onPick={onPick} />
             </li>

@@ -246,12 +246,13 @@ const DEAL_BLOCKS = [
     promoKey: 'coffee',
   },
   {
-    key: 'best-discounts',
-    order: 4,
-    isActive: false,
-    title: { ar: 'أكبر خصومات الأسبوع', en: 'The biggest cuts this week' },
-    query: { minDiscountPercent: 15, sort: 'newest', limit: 8 },
-    promoKey: 'cod',
+    /* أكبر خصومات: a shelf on the rule the catalogue already answers, so the
+       ranking is the real cut on a real variant, not a list someone froze. */
+    key: 'biggest-discounts',
+    order: 3,
+    title: { ar: 'أكبر خصومات', en: 'The biggest cuts' },
+    query: { minDiscountPercent: 20, sort: 'newest', limit: 8 },
+    promoKey: null,
   },
 ];
 

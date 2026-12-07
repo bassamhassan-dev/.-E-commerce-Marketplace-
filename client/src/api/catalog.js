@@ -149,6 +149,47 @@ function shelfProductToCard(product) {
  * say, or when the API cannot be reached. A brand block that fails is absent,
  * not broken: the homepage is complete without it.
  */
+/**
+ * The promo rail, from the admin's own cards.
+ *
+ * The API returns the cards the admin wrote, in his order, with his window
+ * already applied: a card that has not started or has expired never arrives.
+ * An empty or unreachable answer returns null, so the caller keeps its fallback
+ * and the section is never a hole in the page.
+ */
+export async function loadPromos(placement = 'rail') {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const rows = await getJSON(`/api/v1/promos?placement=${placement}`, controller.signal);
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+
+    return rows
+      .filter((row) => row.title && (row.title.ar || row.title.en))
+      .map((row) => ({
+        id: row.id,
+        tone: row.tone || 'ink',
+        image: row.image && row.image.url,
+        alt: (row.image && row.image.alt) || '',
+        kicker: (row.kicker && (row.kicker.ar || row.kicker.en)) || '',
+        title: row.title.ar || row.title.en,
+        sub: (row.sub && (row.sub.ar || row.sub.en)) || '',
+        offer: row.offer
+          ? {
+              label: (row.offer.label && (row.offer.label.ar || row.offer.label.en)) || '',
+              value: (row.offer.value && (row.offer.value.ar || row.offer.value.en)) || '',
+            }
+          : null,
+        category: row.target && row.target.kind === 'category' ? row.target.slug : null,
+      }));
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function loadBrandWindow() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
