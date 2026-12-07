@@ -3,6 +3,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
 import { SellerOrder } from '../../src/modules/order/seller-order.model.js';
+import { Store } from '../../src/modules/seller/store.model.js';
 import { buildTestApp } from '../helpers/app.js';
 import { authHeader } from '../helpers/auth.js';
 import {
@@ -46,6 +47,22 @@ describe('seller order search', () => {
     expect(nothing.body.data.orders).toEqual([]);
     expect(nothing.body.meta.total).toBe(0);
     expect(other.sellerOrderId).not.toBe(placed.sellerOrderId);
+  });
+
+  it("carries the store's name and slug on every row, not a bare id", async () => {
+    const { app, mailer } = buildTestApp();
+    const mine = await sellerWithProduct(app, mailer, { price: 100_000, stock: 5 });
+
+    await placeOrder(app, mine);
+
+    const store = await Store.findById(mine.storeId).lean();
+    const row = (await search(app, mine.seller.accessToken).expect(200)).body.data.orders[0];
+
+    // The list used to send the store as an ObjectId, so the serializer wrote a
+    // null name and slug on every row: the seller's own shop, unnamed.
+    expect(row.store.id).toBe(String(store._id));
+    expect(row.store.slug).toBe(store.slug);
+    expect(row.store.name).toBe(store.name);
   });
 
   it('finds an order by the buyer name and by the number the courier calls', async () => {

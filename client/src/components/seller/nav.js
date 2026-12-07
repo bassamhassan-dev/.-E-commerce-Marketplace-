@@ -42,7 +42,7 @@ export const SELLER_NAV = [
       {
         key: 'messages',
         route: 'messages',
-        href: '/messages',
+        href: '/seller/messages',
         label: 'الرسائل',
         Icon: MessageCircle,
         title: 'الرسائل',

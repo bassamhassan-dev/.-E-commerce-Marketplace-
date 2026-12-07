@@ -1072,6 +1072,10 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
 
     const [sellerOrders, total] = await Promise.all([
       SellerOrder.find(query)
+        /* The row carries the store it belongs to, and the seller's own list is
+           where that shape is read first: without the populate the serializer
+           gets a bare ObjectId and writes a null name and slug. */
+        .populate('store', 'name slug')
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
