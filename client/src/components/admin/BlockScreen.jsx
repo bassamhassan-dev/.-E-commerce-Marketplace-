@@ -124,9 +124,6 @@ export function BlockScreen() {
                 <div className="min-w-[170px] flex-1">
                   <p className="font-head text-[13.5px] font-extrabold text-body">{row.title.ar}</p>
                   <p className="mt-0.5 text-[11.5px] text-muted">{ruleSummary(row)}</p>
-                  <p className="mt-1 text-[11px] text-muted">
-                    <span className="font-latin">{row.key}</span>
-                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">

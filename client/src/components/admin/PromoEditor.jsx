@@ -269,14 +269,14 @@ export function PromoEditor({ promoId }) {
           <Section title="النصوص" description="العربي مطلوب، والإنجليزي اختياري.">
             <Field
               id="kicker-ar"
-              label="كيكر (عربي)"
+              label="سطر علوي (عربي)"
               value={form.kicker.ar}
               onChange={(event) => update('kicker.ar', event.target.value)}
               error={errors['kicker.ar']}
             />
             <Field
               id="kicker-en"
-              label="كيكر (إنجليزي)"
+              label="سطر علوي (إنجليزي)"
               value={form.kicker.en}
               onChange={(event) => update('kicker.en', event.target.value)}
               error={errors['kicker.en']}

@@ -16,7 +16,12 @@ const MESSAGES = {
  */
 export function adminMessage(error) {
   if (!(error instanceof ApiError)) return 'حصلت مشكلة مش متوقعة. جرّب تاني.';
-  if (error.code === 'IMAGE_UPLOAD_UNAVAILABLE') return 'الصور مش متظبطة على السيرفر. ' + error.message;
+  if (error.code === 'IMAGE_UPLOAD_UNAVAILABLE') {
+    const missing = (error.details || []).map((detail) => detail.field).filter(Boolean);
+    return missing.length
+      ? `رفع الصور مش متظبط على السيرفر: ${missing.join(' و ')} مش موجودين في server/.env. حطهم واعمل ريستارت للـ API.`
+      : 'رفع الصور مش متظبط على السيرفر.';
+  }
   if (MESSAGES[error.code]) return MESSAGES[error.code];
   if (error.status === 403) return 'الحساب ده مش أدمن، فمش من حقه يفتح الصفحة دي.';
   if (error.status === 422 && error.details && error.details.length) return error.details[0].message;

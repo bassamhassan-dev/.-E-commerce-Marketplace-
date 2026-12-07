@@ -138,7 +138,7 @@ export function PromoScreen() {
                 <div className="min-w-[160px] flex-1">
                   <p className="font-head text-[13.5px] font-extrabold text-body">{row.title.ar}</p>
                   <p className="mt-0.5 text-[11.5px] text-muted">
-                    {row.kicker.ar} · <span className="font-latin">{row.key}</span>
+                    {row.kicker.ar}
                   </p>
                 </div>
 
