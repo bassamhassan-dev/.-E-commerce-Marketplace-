@@ -7,7 +7,8 @@ import {
   setSellerStock,
   unpublishSellerProduct,
 } from '../../../api/seller';
-import { arabicCount, formatMoney, nameOf, toDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, formatMoney, nameOf } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { navigate } from '../../../lib/router';
 import { Button } from '../../ui/button';
@@ -18,16 +19,16 @@ import { imageUrl } from '../../../lib/image';
 
 /** The three states a listing can be in, in the words the admin catalogue uses. */
 const STATUS = {
-  published: { label: 'منشور', tone: 'border-link/30 bg-link-tint text-link-deep' },
-  draft: { label: 'مسودة', tone: 'border-line bg-surface2 text-muted' },
-  hidden: { label: 'مخفي', tone: 'border-danger/35 bg-danger-tint text-danger' },
+  published: { label: 'bo.prod.status.published', tone: 'border-link/30 bg-link-tint text-link-deep' },
+  draft: { label: 'bo.prod.status.draft', tone: 'border-line bg-surface2 text-muted' },
+  hidden: { label: 'bo.prod.status.hidden', tone: 'border-danger/35 bg-danger-tint text-danger' },
 };
 
 const FILTERS = [
-  { key: 'all', label: 'الكل' },
-  { key: 'published', label: 'منشور' },
-  { key: 'draft', label: 'مسودة' },
-  { key: 'hidden', label: 'مخفي' },
+  { key: 'all', label: 'bo.filter.all' },
+  { key: 'published', label: 'bo.prod.status.published' },
+  { key: 'draft', label: 'bo.prod.status.draft' },
+  { key: 'hidden', label: 'bo.prod.status.hidden' },
 ];
 
 /** Where the dashboard's own stock warning starts counting from. */
@@ -77,6 +78,7 @@ function Thumb({ product }) {
 
 /** Stock is the one number that stops a sale, so it is changed on the row itself. */
 function StockEditor({ product, onSaved }) {
+  const t = useCopy();
   const [draft, setDraft] = useState({});
   const [saving, setSaving] = useState(null);
   const [problem, setProblem] = useState(null);
@@ -89,7 +91,7 @@ function StockEditor({ product, onSaved }) {
     try {
       onSaved(await setSellerStock(product.id, variant.id, Number(value)));
     } catch (error) {
-      setProblem(error.message || 'المخزون مش راضي يتحدّث دلوقتي.');
+      setProblem(error.message || t('bo.prod.inventoryFailed'));
     } finally {
       setSaving(null);
     }
@@ -97,7 +99,7 @@ function StockEditor({ product, onSaved }) {
 
   return (
     <div className="mb-3 rounded-md border border-line bg-surface2 p-2.5">
-      <p className="font-head text-[11.5px] font-extrabold text-body">المخزون</p>
+      <p className="font-head text-[11.5px] font-extrabold text-body">{t('bo.prod.stock')}</p>
 
       <ul className="mt-1.5 flex flex-col gap-1.5">
         {product.variants.map((variant) => (
@@ -113,7 +115,7 @@ function StockEditor({ product, onSaved }) {
               onChange={(event) =>
                 setDraft((current) => ({ ...current, [variant.id]: event.target.value }))
               }
-              aria-label={`مخزون ${variant.sku}`}
+              aria-label={t('bo.prod.stockAria', { sku: variant.sku })}
               className="w-[74px] rounded-sm border border-line bg-surface px-2 py-1 text-center text-[12px] font-bold text-body outline-none focus:border-gold"
             />
             <Button
@@ -123,7 +125,7 @@ function StockEditor({ product, onSaved }) {
               disabled={saving === variant.id}
               onClick={() => save(variant)}
             >
-              {saving === variant.id ? 'بنحفظ…' : 'حفظ'}
+              {saving === variant.id ? t('bo.set.saving') : t('bo.prod.save')}
             </Button>
           </li>
         ))}
@@ -131,13 +133,14 @@ function StockEditor({ product, onSaved }) {
 
       {problem ? <p className="mt-1.5 text-[11px] text-danger">{problem}</p> : null}
       <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
-        الرقم ده هو اللي هيتاح للعميل، وكل تعديل بيتسجل في حركة المخزون.
+        {t('bo.prod.stockNote')}
       </p>
     </div>
   );
 }
 
 export function ProductsScreen() {
+  const t = useCopy();
   const [status, setStatus] = useState('all');
   const [term, setTerm] = useState('');
   const [query, setQuery] = useState('');
@@ -198,11 +201,11 @@ export function ProductsScreen() {
       action={
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
-            تحديث
+            {t('bo.prod.refresh')}
           </Button>
           <Button type="button" onClick={() => navigate('/seller/products/new')}>
             <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
-            منتج جديد
+            {t('bo.prod.new')}
           </Button>
         </div>
       }
@@ -222,7 +225,7 @@ export function ProductsScreen() {
                   : 'border-line bg-surface text-muted hover:text-body',
               )}
             >
-              {filter.label}
+              {t(filter.label)}
             </button>
           ))}
 
@@ -237,17 +240,17 @@ export function ProductsScreen() {
             <input
               value={term}
               onChange={(event) => setTerm(event.target.value)}
-              placeholder="اسم المنتج أو الكود"
-              aria-label="بحث في المنتجات"
+              placeholder={t('bo.prod.searchPlaceholder')}
+              aria-label={t('bo.prod.searchAria')}
               className="w-[150px] bg-transparent py-1 text-[12px] text-body outline-none placeholder:text-muted"
             />
           </form>
         </div>
 
         {error ? (
-          <Panel title="المنتجات مش راضية تيجي">
+          <Panel title={t('bo.prod.loadFailed')}>
             <p className="text-[13px] leading-relaxed text-muted">
-              جرّب تحديث الصفحة. لو المشكلة فضلت، الإدارة تقدر تشوفها من عندها.
+              {t('bo.prod.loadFailedHint')}
             </p>
           </Panel>
         ) : data === null ? (
@@ -258,23 +261,22 @@ export function ProductsScreen() {
           </div>
         ) : (
           <Panel
-            title="منتجات متجرك"
+            title={t('bo.prod.title')}
             hint={
               products.length
-                ? `${arabicCount(products.length, {
-                    one: 'منتج واحد',
-                    two: 'منتجين',
-                    few: 'منتجات',
-                    many: 'منتج',
-                  })}${status === 'all' && !query ? '' : ' في النتيجة دي'}`
+                ? status === 'all' && !query
+                  ? t('bo.count.products', { count: products.length })
+                  : t('bo.prod.inResult', {
+                      count: t('bo.count.products', { count: products.length }),
+                    })
                 : null
             }
           >
             {products.length === 0 ? (
               <Empty
                 Icon={PackageSearch}
-                title="مفيش منتجات هنا"
-                hint="لو الفلتر أو البحث ضيّق، جرّب الكل. المنتجات اللي تنشرها تظهر هنا."
+                title={t('bo.prod.empty')}
+                hint={t('bo.prod.emptyHint')}
               />
             ) : (
               <ul className="flex flex-col">
@@ -298,12 +300,7 @@ export function ProductsScreen() {
                             {nameOf(product.name)}
                           </button>
                           <p className="mt-0.5 truncate text-[11px] text-muted">
-                            {arabicCount(product.variants.length, {
-                              one: 'خيار واحد',
-                              two: 'خيارين',
-                              few: 'خيارات',
-                              many: 'خيار',
-                            })}
+                            {t('bo.count.options', { count: product.variants.length })}
                             <span className="text-line-strong"> · </span>
                             <PriceLine price={product.price} />
                           </p>
@@ -323,14 +320,14 @@ export function ProductsScreen() {
                               low ? 'text-danger' : 'text-body',
                             )}
                           >
-                            {toDigits(stock)} في المخزن
+                            {t('bo.prod.inStock', { n: formatCount(stock) })}
                           </p>
                           <p className="mt-0.5 hidden text-[10.5px] text-muted min-[720px]:block">
                             {empty
-                              ? 'خلص من المخزن · عدّل المخزون'
+                              ? t('bo.prod.outOfStock')
                               : low
-                                ? 'قرب يخلص · عدّل المخزون'
-                                : 'متاح للبيع · عدّل المخزون'}
+                                ? t('bo.prod.lowStock')
+                                : t('bo.prod.inSale')}
                           </p>
                         </button>
 
@@ -340,11 +337,13 @@ export function ProductsScreen() {
                             meta.tone,
                           )}
                         >
-                          {meta.label}
+                          {t(meta.label)}
                         </span>
 
                         {product.status === 'hidden' ? (
-                          <span className="shrink-0 text-[10.5px] text-muted">الإدارة شالته</span>
+                          <span className="shrink-0 text-[10.5px] text-muted">
+                            {t('bo.prod.removedByAdmin')}
+                          </span>
                         ) : (
                           <Button
                             type="button"
@@ -353,7 +352,9 @@ export function ProductsScreen() {
                             disabled={busyId === product.id}
                             onClick={() => toggle(product)}
                           >
-                            {product.status === 'published' ? 'إلغاء النشر' : 'نشر'}
+                            {product.status === 'published'
+                              ? t('bo.prod.unpublish')
+                              : t('bo.prod.publish')}
                           </Button>
                         )}
                       </div>
