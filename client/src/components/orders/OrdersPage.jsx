@@ -29,8 +29,23 @@ function StatusBadge({ status }) {
   );
 }
 
+/**
+ * A cancelled order keeps the pieces and the amount it was placed with on its
+ * seller orders, while the parent's own totals follow the parts still running
+ * (OPEN-08). The row shows what the buyer ordered, and the badge says cancelled.
+ */
+function figures(order) {
+  if (order.status !== 'cancelled') return { pieces: order.itemsCount, total: order.grandTotal };
+
+  return {
+    pieces: order.orderedItemsCount ?? order.itemsCount,
+    total: order.orderedTotal ?? order.grandTotal,
+  };
+}
+
 function OrderRow({ order, onOpen }) {
   const stores = (order.stores ?? []).map((store) => store.name?.ar ?? store.name).filter(Boolean);
+  const { pieces, total } = figures(order);
 
   return (
     <li>
@@ -39,7 +54,7 @@ function OrderRow({ order, onOpen }) {
           <div className="min-w-0">
             <p className="font-head text-[15.5px] font-extrabold">{order.number}</p>
             <p className="mt-0.5 text-[13px] text-muted">
-              {formatDate(order.createdAt)} · {toArabicDigits(order.itemsCount)} قطعة
+              {formatDate(order.createdAt)} · {toArabicDigits(pieces)} قطعة
               {stores.length ? ' · ' + stores.join('، ') : ''}
             </p>
           </div>
@@ -49,15 +64,17 @@ function OrderRow({ order, onOpen }) {
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
           <div className="flex items-center gap-2">
             <span className="text-[12.5px] text-muted">الإجمالي</span>
-            <strong className="font-head text-[15px] font-extrabold">
-              {orderMoney(order.grandTotal)}
-            </strong>
+            <strong className="font-head text-[15px] font-extrabold">{orderMoney(total)}</strong>
           </div>
 
           <div className="flex items-center gap-2">
             {order.status === 'delivered' && !order.reviewed ? (
               <span className="inline-flex items-center gap-1 rounded-pill bg-gold-tint px-2.5 py-1 text-[11.5px] font-extrabold text-gold-deep">
-                <Star className="h-3.5 w-3.5 fill-gold-deep text-gold-deep" strokeWidth={0} aria-hidden="true" />
+                <Star
+                  className="h-3.5 w-3.5 fill-gold-deep text-gold-deep"
+                  strokeWidth={0}
+                  aria-hidden="true"
+                />
                 مستني تقييمك
               </span>
             ) : null}
@@ -75,7 +92,10 @@ function LoadingRows() {
   return (
     <ul className="grid gap-3" aria-hidden="true">
       {[0, 1, 2].map((row) => (
-        <li key={row} className="h-[118px] animate-pulse rounded-md border border-line bg-surface2" />
+        <li
+          key={row}
+          className="h-[118px] animate-pulse rounded-md border border-line bg-surface2"
+        />
       ))}
     </ul>
   );
@@ -99,7 +119,12 @@ export function OrdersPage() {
     loadOrders()
       .then((data) => {
         if (!alive) return;
-        setState({ loading: false, orders: data.orders ?? [], error: null, meta: data.meta ?? null });
+        setState({
+          loading: false,
+          orders: data.orders ?? [],
+          error: null,
+          meta: data.meta ?? null,
+        });
       })
       .catch((error) => {
         if (!alive) return;
@@ -128,7 +153,11 @@ export function OrdersPage() {
     return (
       <main className="mx-auto w-full max-w-[560px] px-5 py-16 max-[560px]:px-3.5">
         <div className="rounded-lg border border-line bg-surface p-7 text-center shadow-2">
-          <Package className="mx-auto h-12 w-12 text-line-strong" strokeWidth={1.4} aria-hidden="true" />
+          <Package
+            className="mx-auto h-12 w-12 text-line-strong"
+            strokeWidth={1.4}
+            aria-hidden="true"
+          />
           <h1 className="mt-3 text-[20px] font-extrabold">طلباتك محتاجة تسجيل دخول</h1>
           <p className="mt-2 text-[14px] leading-[1.8] text-muted">
             سجّل دخولك عشان تشوف طلباتك، تتابع الشحنة، وتقيّم اللي وصلك.
@@ -150,7 +179,7 @@ export function OrdersPage() {
         </div>
         <Button variant="quiet" size="sm" onClick={() => navigate('/')}>
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          كمّل تسوّق
+          كمل تسوّق
         </Button>
       </div>
 
@@ -167,7 +196,11 @@ export function OrdersPage() {
 
       {!state.loading && !state.error && state.orders.length === 0 ? (
         <div className="rounded-lg border border-line bg-surface p-8 text-center shadow-1">
-          <Package className="mx-auto h-12 w-12 text-line-strong" strokeWidth={1.4} aria-hidden="true" />
+          <Package
+            className="mx-auto h-12 w-12 text-line-strong"
+            strokeWidth={1.4}
+            aria-hidden="true"
+          />
           <p className="mt-3 font-head text-[16px] font-extrabold">مفيش طلبات لسه</p>
           <p className="mt-1.5 text-[13.5px] text-muted">
             أول ما تعمل طلب، هتلاقيه هنا بحالته وتفاصيله.

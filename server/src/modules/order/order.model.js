@@ -36,6 +36,8 @@ const orderSchema = new mongoose.Schema(
     itemsCount: { type: Number, required: true, min: 0 },
     subtotal: { type: Number, required: true, min: 0 },
     shippingTotal: { type: Number, required: true, min: 0 },
+    // Zero in Phase 1, recorded on every order from the first one (OPEN-13).
+    taxMinor: { type: Number, required: true, min: 0, default: 0 },
     grandTotal: { type: Number, required: true, min: 0 },
     currency: { type: String, required: true, default: 'EGP' },
     paymentMethod: { type: String, required: true, enum: ['cod'], default: 'cod' },

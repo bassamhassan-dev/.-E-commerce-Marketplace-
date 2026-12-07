@@ -59,6 +59,7 @@ const ROUTES = [
     },
   },
   { name: 'orders', match: (path) => (path === '/orders' || path === '/orders/' ? {} : null) },
+  { name: 'checkout', match: (path) => (/^\/checkout\/?$/.test(path) ? {} : null) },
   {
     name: 'product',
     match: (path) => {

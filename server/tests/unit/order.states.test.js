@@ -45,6 +45,12 @@ describe('seller order state machine', () => {
     expect(canMove(S.SHIPPED, S.CANCELLED, 'customer')).toBe(false);
   });
 
+  it('lets the seller cancel only while the order is still pending', () => {
+    expect(canMove(S.PENDING, S.CANCELLED, 'seller')).toBe(true);
+    expect(canMove(S.CONFIRMED, S.CANCELLED, 'seller')).toBe(false);
+    expect(canMove(S.PROCESSING, S.CANCELLED, 'seller')).toBe(false);
+  });
+
   it('keeps the seller out of the money and the customer out of the parcel', () => {
     expect(canMove(S.PROCESSING, S.SHIPPED, 'customer')).toBe(false);
     expect(canMove(S.SHIPPED, S.DELIVERED, 'customer')).toBe(false);
