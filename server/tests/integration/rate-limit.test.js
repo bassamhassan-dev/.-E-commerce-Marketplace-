@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
 import { buildTestApp } from '../helpers/app.js';
-import { login, register, uniqueEmail } from '../helpers/auth.js';
+import { PASSWORD, login, register, uniqueEmail } from '../helpers/auth.js';
 
 describe('rate limits', () => {
   it('caps the whole API and leaves the health check outside it', async () => {
@@ -39,6 +39,43 @@ describe('rate limits', () => {
     expect(firstBlocked).toBeGreaterThan(0);
     expect(statuses.slice(firstBlocked).every((status) => status === 429)).toBe(true);
     expect(blocked.body.error.message).toContain('auth');
+  });
+
+  it('stops the account that guesses, not the address it came from', async () => {
+    const { app } = buildTestApp({ env: { RATE_LIMIT_ENABLED: 'true' } });
+    const guessing = uniqueEmail('guessing');
+    const neighbour = uniqueEmail('neighbour');
+
+    await register(app, { email: guessing });
+    await register(app, { email: neighbour });
+
+    for (let i = 0; i < 10; i += 1) await login(app, { email: guessing, password: `wrong-${i}` });
+
+    const blocked = await login(app, { email: guessing, password: PASSWORD });
+
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.message).toContain('auth');
+
+    // The person sitting beside them, on the same address, is untouched.
+    const neighbourSignIn = await login(app, { email: neighbour, password: PASSWORD });
+
+    expect(neighbourSignIn.status).toBe(200);
+  });
+
+  it('stops one address spraying many accounts', async () => {
+    const { app } = buildTestApp({ env: { RATE_LIMIT_ENABLED: 'true', RATE_LIMIT_AUTH_IP_MAX: '6' } });
+
+    const statuses = [];
+    let blocked = null;
+
+    for (let i = 0; i < 9; i += 1) {
+      const attempt = await login(app, { email: uniqueEmail(`spray${i}`), password: 'wrong-password' });
+      statuses.push(attempt.status);
+      if (attempt.status === 429) blocked = attempt;
+    }
+
+    expect(statuses).toContain(429);
+    expect(blocked.body.error.message).toContain('auth-ip');
   });
 
   it('does not spend the budget on a CORS preflight', async () => {
