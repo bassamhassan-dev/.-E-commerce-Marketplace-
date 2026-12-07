@@ -1,11 +1,14 @@
 import { Router } from 'express';
 
+import { createAiRouter } from './modules/ai/ai.routes.js';
 import { createAddressRouter } from './modules/address/address.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createCartRouter } from './modules/cart/cart.routes.js';
 import { createCategoryAdminRouter } from './modules/category/category.admin.routes.js';
 import { createCategoryRouter } from './modules/category/category.routes.js';
 import { createChatRouter } from './modules/chat/chat.routes.js';
+import { createCouponAdminRouter } from './modules/coupon/coupon.admin.routes.js';
+import { createCouponRouter } from './modules/coupon/coupon.routes.js';
 import { createFeedbackRouter } from './modules/feedback/feedback.routes.js';
 import { createDashboardAdminRouter } from './modules/dashboard/dashboard.admin.routes.js';
 import { createDashboardSellerRouter } from './modules/dashboard/dashboard.seller.routes.js';
@@ -33,6 +36,7 @@ import { createSellerReturnRouter } from './modules/return/return.seller.routes.
 import { createSellerAdminRouter } from './modules/seller/seller.admin.routes.js';
 import { createSellerRouter } from './modules/seller/seller.routes.js';
 import { createStorePublicRouter } from './modules/seller/store.public.routes.js';
+import { createUserAdminRouter } from './modules/user/user.admin.routes.js';
 
 /**
  * Everything under the API prefix lives here.
@@ -56,6 +60,8 @@ export function createRoutes({ rateLimiters, services }) {
 
   router.use('/addresses', createAddressRouter({ service: services.address }));
   router.use('/cart', createCartRouter({ service: services.cart }));
+  // What a buyer asks about a code before paying; the checkout checks it again.
+  router.use('/coupons', createCouponRouter({ service: services.coupon, cart: services.cart }));
   // The order screen carries the buyer's review of it, so the order routes get
   // the review service: one read, one answer, no second request for the screen.
   router.use('/orders', createOrderRouter({ service: services.order, reviews: services.review }));
@@ -63,6 +69,9 @@ export function createRoutes({ rateLimiters, services }) {
   router.use('/notifications', createNotificationRouter({ service: services.notification }));
   router.use('/feedback', createFeedbackRouter({ service: services.feedback, rateLimiters }));
   router.use('/chat', createChatRouter({ service: services.chat, rateLimiters }));
+
+  // The writing service: seller and admin, its own account budget.
+  router.use('/ai', createAiRouter({ service: services.ai, rateLimiters }));
 
   router.use('/returns', createReturnRouter({ service: services.return }));
   router.use('/seller/returns', createSellerReturnRouter({ service: services.return }));
@@ -79,6 +88,8 @@ export function createRoutes({ rateLimiters, services }) {
   router.use('/seller', createLedgerSellerRouter({ service: services.ledger }));
 
   router.use('/admin/dashboard', createDashboardAdminRouter({ service: services.dashboardAdmin }));
+  router.use('/admin/coupons', createCouponAdminRouter({ service: services.coupon }));
+  router.use('/admin/users', createUserAdminRouter({ service: services.userAdmin }));
   router.use('/admin', createSellerAdminRouter({ service: services.seller }));
   router.use('/admin/categories', createCategoryAdminRouter({ service: services.category }));
   router.use('/admin/products', createProductAdminRouter({ service: services.product }));

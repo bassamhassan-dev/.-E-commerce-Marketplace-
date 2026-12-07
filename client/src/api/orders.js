@@ -59,12 +59,20 @@ export function quoteCart(governorate) {
  * The checkout. The key is the caller's, and the same key must come back with a
  * retry: that is what makes "the connection dropped, press again" safe.
  */
-export function placeOrder({ addressId, address, contactPhone, note, idempotencyKey }) {
+/** Does this code work on my cart, and what does it take off? Nothing is spent. */
+export function quoteCoupon(code) {
+  return request('/api/v1/coupons/quote', { method: 'POST', body: { code } }).then(
+    (data) => data.coupon,
+  );
+}
+
+export function placeOrder({ addressId, address, contactPhone, note, couponCode, idempotencyKey }) {
   // The API takes either a saved address or a full one, never both and never a
   // null in the other slot: the key is left out rather than sent empty.
   const body = { contactPhone, note };
   if (addressId) body.addressId = addressId;
   if (address) body.address = address;
+  if (couponCode) body.couponCode = couponCode;
 
   return request('/api/v1/orders', {
     method: 'POST',

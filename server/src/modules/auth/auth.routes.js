@@ -17,13 +17,17 @@ export function createAuthRouter({ service, rateLimiters }) {
   const router = Router();
   const controller = createAuthController(service);
 
-  router.post('/register', rateLimiters.auth, validate(registerSchema), controller.register);
-  router.post('/login', rateLimiters.auth, validate(loginSchema), controller.login);
-  router.post('/google', rateLimiters.auth, validate(googleSignInSchema), controller.google);
+  router.post('/register', rateLimiters.authIp,
+    rateLimiters.auth, validate(registerSchema), controller.register);
+  router.post('/login', rateLimiters.authIp,
+    rateLimiters.auth, validate(loginSchema), controller.login);
+  router.post('/google', rateLimiters.authIp,
+    rateLimiters.auth, validate(googleSignInSchema), controller.google);
   router.post('/refresh', rateLimiters.refresh, controller.refresh);
   router.post('/logout', controller.logout);
   router.post(
     '/verify-email',
+    rateLimiters.authIp,
     rateLimiters.auth,
     validate(verifyEmailSchema),
     controller.verifyEmail,
@@ -31,17 +35,20 @@ export function createAuthRouter({ service, rateLimiters }) {
   router.post(
     '/verify-email/resend',
     requireAuth,
+    rateLimiters.authIp,
     rateLimiters.auth,
     controller.resendVerification,
   );
   router.post(
     '/forgot-password',
+    rateLimiters.authIp,
     rateLimiters.auth,
     validate(forgotPasswordSchema),
     controller.forgotPassword,
   );
   router.post(
     '/reset-password',
+    rateLimiters.authIp,
     rateLimiters.auth,
     validate(resetPasswordSchema),
     controller.resetPassword,
@@ -51,6 +58,7 @@ export function createAuthRouter({ service, rateLimiters }) {
   router.patch(
     '/password',
     requireAuth,
+    rateLimiters.authIp,
     rateLimiters.auth,
     validate(changePasswordSchema),
     controller.changePassword,

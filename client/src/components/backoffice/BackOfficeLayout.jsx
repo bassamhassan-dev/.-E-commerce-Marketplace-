@@ -2,6 +2,7 @@ import { ArrowLeft, LogOut, Store } from 'lucide-react';
 import { useEffect } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { nameOf } from '../../lib/format';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
@@ -74,6 +75,19 @@ export function BackOfficeLayout({
   children,
 }) {
   const { user, signOut } = useAuth();
+  const confirm = useConfirm();
+
+  /* Both panels share this header, so both ask before signing out. */
+  const askSignOut = async () => {
+    const ok = await confirm({
+      title: 'تسجيل الخروج؟',
+      body: 'هتخرج من لوحة التحكم وترجع للمتجر كزائر.',
+      confirmLabel: 'تسجيل الخروج',
+    });
+    if (!ok) return;
+    await signOut();
+    navigate('/');
+  };
   const item = navItem(current);
   const heading = title ?? item?.title ?? 'لوحة التحكم';
   const line = subtitle ?? item?.subtitle ?? null;
@@ -141,10 +155,7 @@ export function BackOfficeLayout({
                 </button>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await signOut();
-                    navigate('/');
-                  }}
+                  onClick={askSignOut}
                   title="خروج"
                   className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[12.5px] font-bold text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                 >
@@ -164,10 +175,7 @@ export function BackOfficeLayout({
                 <ThemeToggle />
                 <button
                   type="button"
-                  onClick={async () => {
-                    await signOut();
-                    navigate('/');
-                  }}
+                  onClick={askSignOut}
                   aria-label="خروج"
                   className="rounded-sm p-2 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                 >

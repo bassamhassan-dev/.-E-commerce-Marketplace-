@@ -16,6 +16,15 @@ export default [
   },
   js.configs.recommended,
   {
+    // The build config runs in Node, not the browser: it reads process.env.
+    files: ['*.config.js'],
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: 'module',
+      globals: { ...globals.node },
+    },
+  },
+  {
     files: ['**/*.{js,jsx}'],
     languageOptions: {
       ecmaVersion: 2024,

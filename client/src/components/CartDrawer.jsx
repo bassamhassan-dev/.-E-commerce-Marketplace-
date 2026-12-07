@@ -127,7 +127,6 @@ export function CartDrawer() {
                       <p className="text-[11.5px] font-bold text-danger">{line.problem}</p>
                     ) : null}
                   </div>
-
                   <div className="flex shrink-0 flex-col items-end justify-between gap-2">
                     <button
                       type="button"
