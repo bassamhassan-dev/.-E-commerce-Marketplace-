@@ -20,6 +20,8 @@ export function createMerchPublicRouter({ service }) {
   const controller = createMerchController(service);
 
   router.get('/', controller.sections);
+  // الشباك: not a shelf, so it is its own read rather than a row in the list.
+  router.get('/window', controller.window);
 
   return router;
 }

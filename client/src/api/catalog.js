@@ -142,6 +142,33 @@ function shelfProductToCard(product) {
  * server says is there. A shelf carries its own title, its own products and the
  * key that names its shape; nothing about it is fixed in a component.
  */
+/**
+ * الشباك: one line and the products that pass behind the arch.
+ *
+ * Returns null when the block is switched off, when there is nothing true to
+ * say, or when the API cannot be reached. A brand block that fails is absent,
+ * not broken: the homepage is complete without it.
+ */
+export async function loadBrandWindow() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const row = await getJSON('/api/v1/merch/window', controller.signal);
+    if (!row || row.isActive === false) return null;
+
+    const line = (row.line && (row.line.ar || row.line.en)) || null;
+    const photos = (row.products || []).filter((product) => product.image && product.image.url);
+    if (!line) return null;
+
+    return { line, photos };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function loadSections() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);

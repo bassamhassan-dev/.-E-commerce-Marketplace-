@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { BRAND_WINDOW_LINE_MAX } from './brand-window.model.js';
 import { MAX_PRODUCTS_PER_BLOCK } from './deal-block.model.js';
 import { isHttpsUrl, PROMO_PLACEMENT_VALUES, PROMO_TONE_VALUES } from './promo.model.js';
 
@@ -167,3 +168,24 @@ export const toggleActiveSchema = z.object({
 export const publicPromoListSchema = z.object({
   query: z.object({ placement: z.enum(PROMO_PLACEMENT_VALUES).optional() }),
 });
+
+/**
+ * الشباك: a switch and one line. The line is required when it is sent, because
+ * an empty window is not a design, it is a bug the admin would never see.
+ */
+export const saveBrandWindowSchema = z
+  .object({
+    body: z
+      .object({
+        isActive: z.boolean().optional(),
+        line: z
+          .object({
+            ar: z.string().trim().min(1, 'اكتب الجملة').max(BRAND_WINDOW_LINE_MAX),
+            en: z.string().trim().max(BRAND_WINDOW_LINE_MAX).nullish(),
+          })
+          .optional(),
+      })
+      .refine((data) => data.isActive !== undefined || data.line !== undefined, {
+        message: 'Nothing to update',
+      }),
+  });

@@ -1,6 +1,10 @@
 import { asyncHandler } from '../../shared/utils/async-handler.js';
 import { sendSuccess } from '../../shared/utils/response.js';
-import { serializeDealBlockAdmin, serializePromoAdmin } from './merch.serializer.js';
+import {
+  serializeBrandWindowAdmin,
+  serializeDealBlockAdmin,
+  serializePromoAdmin,
+} from './merch.serializer.js';
 
 /** A shelf, with the answer to "would this actually show anything?" beside it. */
 function blockRow({ block, resolution }) {
@@ -94,6 +98,18 @@ export function createMerchAdminController(service) {
       const rows = await service.reorderDealBlocks({ admin: req.user, ids: req.body.ids });
 
       return sendSuccess(res, { blocks: rows.map(blockRow) });
+    }),
+
+    readWindow: asyncHandler(async (_req, res) => {
+      const row = await service.brandWindow();
+
+      return sendSuccess(res, { window: serializeBrandWindowAdmin(row) });
+    }),
+
+    saveWindow: asyncHandler(async (req, res) => {
+      const row = await service.saveBrandWindow({ admin: req.user, data: req.body });
+
+      return sendSuccess(res, { window: serializeBrandWindowAdmin(row) });
     }),
 
     promoImageSignature: asyncHandler(async (_req, res) => {

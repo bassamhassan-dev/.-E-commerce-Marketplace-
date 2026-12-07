@@ -8,6 +8,7 @@ import {
   createDealBlockSchema,
   createPromoSchema,
   reorderSchema,
+  saveBrandWindowSchema,
   toggleActiveSchema,
   updateDealBlockSchema,
   updatePromoSchema,
@@ -48,6 +49,19 @@ export function createDealBlockAdminRouter({ service }) {
   router.post('/preview', validate(createDealBlockSchema), controller.previewBlock);
   router.patch('/:id', validate(updateDealBlockSchema), controller.updateBlock);
   router.post('/:id/active', validate(toggleActiveSchema), controller.toggleBlock);
+
+  return router;
+}
+
+/** الشباك: one row, one switch, one line. There is no list and no order here. */
+export function createBrandWindowAdminRouter({ service }) {
+  const router = Router();
+  const controller = createMerchAdminController(service);
+
+  router.use(requireAuth, requireRole(ROLES.ADMIN));
+
+  router.get('/', controller.readWindow);
+  router.patch('/', validate(saveBrandWindowSchema), controller.saveWindow);
 
   return router;
 }

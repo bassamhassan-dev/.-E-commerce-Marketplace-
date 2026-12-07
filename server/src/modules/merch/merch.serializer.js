@@ -117,6 +117,28 @@ export function serializeDealProduct(product) {
   };
 }
 
+/**
+ * الشباك as the storefront paints it: one line, and the photos that pass behind
+ * the arch. A product that lost its photo on the way through is dropped rather
+ * than drawn as a hole in the line.
+ */
+export function serializeBrandWindow(row) {
+  return {
+    isActive: Boolean(row?.isActive),
+    line: row?.line ? localized(row.line) : null,
+    products: (row?.products ?? []).map(serializeDealProduct).filter((product) => product?.image),
+  };
+}
+
+/** The admin sees the same row, plus when he last changed it. */
+export function serializeBrandWindowAdmin(row) {
+  return {
+    isActive: row.isActive,
+    line: row.line ? localized(row.line) : null,
+    updatedAt: row.updatedAt ?? null,
+  };
+}
+
 /** One category tile: what it opens, what it is called and the photo on it. */
 export function serializeCategoryTile(tile) {
   return {
