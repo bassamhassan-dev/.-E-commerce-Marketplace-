@@ -2,6 +2,7 @@ import { ChevronDown, RotateCcw, SearchX } from 'lucide-react';
 
 import { CATEGORY_LABELS } from '../../data/sample';
 import { cn } from '../../lib/utils';
+import { SectionNotice } from './SectionNotice';
 import { ChipsSkeleton, ProductGridSkeleton } from '../ui/skeleton';
 import { ProductCard } from './ProductCard';
 
@@ -26,6 +27,8 @@ export function ProductGrid({
   chips,
   source,
   loading,
+  error = null,
+  onRetry,
   query,
   category,
   onCategoryChange,
@@ -151,6 +154,13 @@ export function ProductGrid({
 
       {loading ? (
         <ProductGridSkeleton count={10} />
+      ) : error && !visible.length ? (
+        /* The catalogue did not load: say it, and offer the retry, rather than
+           standing sample products in for the real ones. */
+        <SectionNotice
+          message="المنتجات مش راضية تتحمّل دلوقتي. جرّب تحمّلها تاني."
+          onRetry={onRetry}
+        />
       ) : visible.length ? (
         <ul className="grid grid-cols-5 gap-3.5 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3 max-[560px]:gap-2.5">
           {visible.map((product, index) => (
