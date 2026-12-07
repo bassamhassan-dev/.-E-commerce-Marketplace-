@@ -85,7 +85,9 @@ try {
         return true;
       });
       if (!opened) throw new Error('no cart button in the header');
-      await sleep(900);
+      // Long enough for the add-to-cart toast to clear, so the shot is the
+      // drawer and not a notification lying over the checkout button.
+      await sleep(3200);
 
       await page.screenshot({ path: path.join(OUT, 'cart.png') });
       console.log('SHOT', path.join(OUT, 'cart.png'), 'cart drawer');
@@ -98,8 +100,10 @@ try {
       // The filtered grid sits below the hero: bring the first product card into
       // view, so the shot is the catalogue and not the top of the page.
       await page.evaluate(() => {
-        const card = document.querySelector('a[href^="/product/"]');
-        if (card) card.scrollIntoView({ block: 'center', behavior: 'instant' });
+        // The grid itself, not the shelves above it: #grid is the filtered
+        // catalogue, and it carries its own scroll margin under the header.
+        const grid = document.querySelector('#grid');
+        if (grid) grid.scrollIntoView({ block: 'start', behavior: 'instant' });
       });
       await sleep(500);
     }
