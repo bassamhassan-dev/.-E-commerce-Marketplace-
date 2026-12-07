@@ -7,6 +7,7 @@ import { nameOf } from '../../lib/format';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
+import { LanguageToggle } from '../layout/LanguageToggle';
 import { ThemeToggle } from '../layout/ThemeToggle';
 
 /** The admin's own mark in the sidebar: their initial, not an icon of a person. */
@@ -142,7 +143,10 @@ export function BackOfficeLayout({
             </div>
 
             <div className="flex items-center justify-between gap-1">
-              <ThemeToggle />
+              <div className="flex items-center gap-0.5">
+                <ThemeToggle />
+                <LanguageToggle />
+              </div>
               <div className="flex items-center gap-0.5">
                 <button
                   type="button"
@@ -172,7 +176,10 @@ export function BackOfficeLayout({
             <div className="flex items-center justify-between gap-3 px-4 pt-3">
               <BrandLockup size="sm" tone="light" />
               <div className="flex items-center gap-1">
+                <div className="flex items-center gap-0.5">
                 <ThemeToggle />
+                <LanguageToggle />
+              </div>
                 <button
                   type="button"
                   onClick={askSignOut}
