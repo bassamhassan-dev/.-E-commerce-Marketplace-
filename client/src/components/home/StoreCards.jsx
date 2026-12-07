@@ -1,11 +1,11 @@
 import { useCopy } from '../../lib/copy';
-import { money, toDigits } from '../../lib/format';
+import { money, nameOf, toDigits } from '../../lib/format';
 import { Section, SeeAll } from './Section';
 
 /** The letter a shop is recognised by until it has a logo of its own. */
 function monogram(name) {
   const trimmed = String(name || '').trim();
-  return trimmed ? trimmed[0] : '؟';
+  return trimmed ? trimmed[0] : nameOf({ ar: '؟', en: '?' });
 }
 
 /**

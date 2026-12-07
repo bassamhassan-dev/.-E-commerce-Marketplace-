@@ -3,6 +3,9 @@ import { useCallback } from 'react';
 import { useLanguage } from '../../stores/language';
 import { app } from './app';
 import { cart } from './cart';
+import { chat } from './chat';
+import { dialogs } from './dialogs';
+import { checkout } from './checkout';
 import { footer } from './footer';
 import { header } from './header';
 import { home } from './home';
@@ -31,6 +34,9 @@ const COPY = {
   ...home,
   ...app,
   ...cart,
+  ...checkout,
+  ...chat,
+  ...dialogs,
   ...product,
   ...orders,
   ...signin,

@@ -189,8 +189,7 @@ export function ReviewBlock({ order, onSaved }) {
         </form>
       ) : (
         <p className="mt-2 text-[13.5px] leading-[1.8] text-muted">
-          هتقدر تقيّم الطلب وتكتب تعليق أول ما يوصل. التقييم بيبان لأصحاب المتجر ومش بيغيّر حاجة في
-          الطلب.
+          {t('review.notYet')}
         </p>
       )}
     </section>

@@ -55,7 +55,7 @@ export function HeroSlider() {
     <section
       id="hero"
       aria-roledescription="carousel"
-      aria-label="عروض مختارة"
+      aria-label={t('hero.label')}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

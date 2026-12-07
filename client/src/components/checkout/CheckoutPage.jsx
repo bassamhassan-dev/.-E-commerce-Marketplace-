@@ -12,7 +12,9 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
-import { moneyFromMinor, toArabicDigits } from '../../lib/format';
+import { copyFor, useCopy } from '../../lib/copy';
+import { moneyFromMinor, nameOf, toDigits } from '../../lib/format';
+import { readLanguage } from '../../stores/language';
 import { deliveryText } from '../../lib/orderStatus';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
@@ -22,14 +24,18 @@ const PHONE = /^(?:\+20|0020|0)?1[0125]\d{8}$/;
 
 /** Each refusal the coupon can answer with, said the way a buyer reads it. */
 const COUPON_MESSAGES = {
-  COUPON_INVALID: 'الكود ده مش موجود',
-  COUPON_INACTIVE: 'الكود ده متوقف دلوقتي',
-  COUPON_NOT_STARTED: 'الكود ده لسه ما بدأش',
-  COUPON_EXPIRED: 'الكود ده انتهت صلاحيته',
-  COUPON_MIN_ORDER: 'الطلب أقل من الحد الأدنى للكود ده',
-  COUPON_USED_UP: 'الكود ده خلص عدد استخداماته',
-  COUPON_USER_LIMIT: 'إنت استخدمت الكود ده قبل كده',
+  COUPON_INVALID: 'checkout.coupon.invalid',
+  COUPON_INACTIVE: 'checkout.coupon.inactive',
+  COUPON_NOT_STARTED: 'checkout.coupon.notStarted',
+  COUPON_EXPIRED: 'checkout.coupon.expired',
+  COUPON_MIN_ORDER: 'checkout.coupon.minOrder',
+  COUPON_USED_UP: 'checkout.coupon.usedUp',
+  COUPON_USER_LIMIT: 'checkout.coupon.userLimit',
 };
+
+/* Outside a component there is no hook to read, so these helpers ask the
+   language store directly. */
+const say = (key) => copyFor(readLanguage(), key);
 
 const EMPTY_FORM = {
   recipientName: '',
@@ -55,14 +61,14 @@ function digits(value) {
 }
 
 const MESSAGES = {
-  CART_EMPTY: 'العربة فاضية. ارجع ضيف حاجة وابدأ من جديد.',
-  OUT_OF_STOCK: 'حاجة في عربتك خلصت من المخزن قبل ما تأكد. راجع العربة.',
-  PRODUCT_UNAVAILABLE: 'حاجة في عربتك بقت مش متاحة. راجع العربة.',
-  SHIPPING_NOT_AVAILABLE: 'في متجر في عربتك مش بيشحن للمحافظة دي. جرّب محافظة تانية أو شيل منتجاته.',
-  VALIDATION_ERROR: 'في حقل محتاج تصحيح. شوف البيانات وجرّب تاني.',
-  NETWORK: 'مش قادرين نوصل بالسيرفر. جرّب تاني.',
-  TIMEOUT: 'السيرفر اتأخر في الرد. جرّب تاني.',
-  ADDRESS_LIMIT_REACHED: 'وصلت لحد العناوين المسموح بيه. اختار عنوان محفوظ بدل ما تضيف واحد.',
+  CART_EMPTY: 'checkout.err.cartEmpty',
+  OUT_OF_STOCK: 'checkout.err.outOfStock',
+  PRODUCT_UNAVAILABLE: 'checkout.err.unavailable',
+  SHIPPING_NOT_AVAILABLE: 'checkout.err.shipping',
+  VALIDATION_ERROR: 'checkout.err.validation',
+  NETWORK: 'checkout.err.network',
+  TIMEOUT: 'checkout.err.timeout',
+  ADDRESS_LIMIT_REACHED: 'checkout.err.addressLimit',
 };
 
 function messageFor(error) {
@@ -71,7 +77,7 @@ function messageFor(error) {
     return detail && error.code === 'VALIDATION_ERROR' ? detail.message : MESSAGES[error.code];
   }
 
-  return (error && error.message) || 'حصلت مشكلة. جرّب تاني.';
+  return (error && error.message) || say('checkout.err.generic');
 }
 
 function Field({ id, label, value, onChange, placeholder, hint, invalid, inputMode }) {
@@ -111,6 +117,7 @@ function Field({ id, label, value, onChange, placeholder, hint, invalid, inputMo
  * have actually seen, not one the page will discover afterwards.
  */
 export function CheckoutPage() {
+  const t = useCopy();
   const { status } = useAuth();
   const cart = useCart();
   const { show } = useToast();
@@ -261,7 +268,7 @@ export function CheckoutPage() {
       setCoupon(await quoteCoupon(code));
     } catch (problem) {
       setCoupon(null);
-      setCouponError(COUPON_MESSAGES[problem?.code] ?? 'الكود ده مش شغال على الطلب ده');
+      setCouponError(problem?.code ? say(COUPON_MESSAGES[problem.code]) : say('checkout.coupon.notForOrder'));
     } finally {
       setCouponBusy(false);
     }
@@ -302,7 +309,7 @@ export function CheckoutPage() {
       });
 
       cart.reset();
-      show('طلبك اتسجل. هتشوف حالته في طلباتي.');
+      show(t('checkout.placed'));
       navigate('/orders/' + order.id);
     } catch (error) {
       setFailure(messageFor(error));
@@ -315,7 +322,7 @@ export function CheckoutPage() {
   if (status === 'loading') {
     return (
       <main className="mx-auto w-full max-w-[1080px] px-5 py-16 max-[560px]:px-3.5">
-        <p className="text-[14px] text-muted">بنجهّز صفحة الدفع…</p>
+        <p className="text-[14px] text-muted">{t('checkout.preparing')}</p>
       </main>
     );
   }
@@ -323,12 +330,12 @@ export function CheckoutPage() {
   if (cart.items.length === 0) {
     return (
       <main className="mx-auto w-full max-w-[720px] px-5 py-16 text-center max-[560px]:px-3.5">
-        <h1 className="text-[22px] font-extrabold">مفيش حاجة تتشترى</h1>
+        <h1 className="text-[22px] font-extrabold">{t('checkout.emptyTitle')}</h1>
         <p className="mt-2 text-[14px] text-muted">
-          العربة فاضية، أو الطلب اللي لسه اتسجل شال اللي كان فيها.
+          {t('checkout.emptyBody')}
         </p>
         <Button className="mt-6" onClick={() => navigate('/')}>
-          ارجع للسوق
+          {t('checkout.backToMarket')}
         </Button>
       </main>
     );
@@ -336,18 +343,18 @@ export function CheckoutPage() {
 
   return (
     <main className="mx-auto w-full max-w-[1080px] px-5 py-10 max-[560px]:px-3.5">
-      <h1 className="text-[26px] font-extrabold">إتمام الشراء</h1>
+      <h1 className="text-[26px] font-extrabold">{t('checkout.title')}</h1>
       <p className="mt-1.5 text-[14px] text-muted">
-        العنوان الأول، وبعده السعر النهائي بالشحن لكل متجر، قبل ما تأكد الطلب.
+        {t('checkout.subtitle')}
       </p>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-4">
           <section className="rounded-lg border border-line bg-surface p-4 shadow-2">
-            <h2 className="font-head text-[15px] font-extrabold">عنوان التسليم</h2>
+            <h2 className="font-head text-[15px] font-extrabold">{t('checkout.addressTitle')}</h2>
 
             {addresses === null ? (
-              <p className="mt-3 text-[13px] text-muted">بنجيب عناوينك…</p>
+              <p className="mt-3 text-[13px] text-muted">{t('checkout.addressesLoading')}</p>
             ) : (
               <ul className="mt-3 flex flex-col gap-2">
                 {addresses.map((address) => (
@@ -367,12 +374,15 @@ export function CheckoutPage() {
                           {address.recipientName}
                         </span>
                         {address.isDefault ? (
-                          <span className="text-[11px] text-muted">افتراضي</span>
+                          <span className="text-[11px] text-muted">{t('checkout.default')}</span>
                         ) : null}
                       </span>
                       <span className="mt-1 block text-[12.5px] text-muted">
                         {address.street}
-                        {address.building ? '، عمارة ' + address.building : ''}، {address.city}،{' '}
+                        {address.building ? t('checkout.buildingPart', { n: address.building }) : ''}
+                        {t('order.listSep')}
+                        {address.city}
+                        {t('order.listSep')}
                         {governorateName(address.governorate)}
                       </span>
                       <span className="mt-0.5 block text-[12.5px] text-muted">{address.phone}</span>
@@ -404,7 +414,7 @@ export function CheckoutPage() {
                       strokeWidth={1.8}
                       aria-hidden="true"
                     />
-                    عنوان جديد
+                    {t('checkout.newAddress')}
                   </button>
                 </li>
               </ul>
@@ -414,27 +424,27 @@ export function CheckoutPage() {
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <Field
                   id="recipientName"
-                  label="اسم المستلم"
+                  label={t('checkout.field.name')}
                   value={form.recipientName}
                   onChange={editForm('recipientName')}
-                  placeholder="مين يستلم الطلب"
+                  placeholder={t('checkout.field.namePlaceholder')}
                 />
                 <Field
                   id="addressPhone"
-                  label="موبايل العنوان"
+                  label={t('checkout.field.phone')}
                   value={form.phone}
                   onChange={editForm('phone')}
                   placeholder="01xxxxxxxxx"
                   inputMode="tel"
                   invalid={Boolean(form.phone) && !PHONE.test(digits(form.phone))}
-                  hint="010 أو 011 أو 012 أو 015 و٨ أرقام."
+                  hint={t('checkout.field.phoneHint')}
                 />
                 <div>
                   <label
                     htmlFor="governorate"
                     className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted"
                   >
-                    المحافظة
+                    {t('checkout.field.governorate')}
                   </label>
                   <select
                     id="governorate"
@@ -442,7 +452,7 @@ export function CheckoutPage() {
                     onChange={editForm('governorate')}
                     className="h-[44px] w-full rounded-sm border border-line bg-surface2 px-3 text-[14px] text-body outline-none transition-colors duration-200 hover:border-line-strong focus:border-gold focus:ring-2 focus:ring-gold/25"
                   >
-                    <option value="">اختار المحافظة</option>
+                    <option value="">{t('checkout.field.chooseGovernorate')}</option>
                     {governorates.map((row) => (
                       <option key={row.code} value={row.code}>
                         {row.name.ar || row.name.en}
@@ -452,41 +462,41 @@ export function CheckoutPage() {
                 </div>
                 <Field
                   id="city"
-                  label="المدينة أو المركز"
+                  label={t('checkout.field.city')}
                   value={form.city}
                   onChange={editForm('city')}
-                  placeholder="مثال: سموحة"
+                  placeholder={t('checkout.field.cityPlaceholder')}
                 />
                 <div className="sm:col-span-2">
                   <Field
                     id="street"
-                    label="الشارع"
+                    label={t('checkout.field.street')}
                     value={form.street}
                     onChange={editForm('street')}
-                    placeholder="اسم الشارع ورقم العمارة لو حابب"
+                    placeholder={t('checkout.field.streetPlaceholder')}
                   />
                 </div>
                 <Field
                   id="building"
-                  label="العمارة (اختياري)"
+                  label={t('checkout.field.building')}
                   value={form.building}
                   onChange={editForm('building')}
                 />
                 <Field
                   id="floor"
-                  label="الدور (اختياري)"
+                  label={t('checkout.field.floor')}
                   value={form.floor}
                   onChange={editForm('floor')}
                 />
                 <Field
                   id="apartment"
-                  label="الشقة (اختياري)"
+                  label={t('checkout.field.apartment')}
                   value={form.apartment}
                   onChange={editForm('apartment')}
                 />
                 <Field
                   id="addressNotes"
-                  label="ملاحظات للعنوان (اختياري)"
+                  label={t('checkout.field.addressNotes')}
                   value={form.notes}
                   onChange={editForm('notes')}
                 />
@@ -497,21 +507,21 @@ export function CheckoutPage() {
                     onChange={(event) => setSaveAddress(event.target.checked)}
                     className="h-4 w-4 accent-[var(--color-gold)]"
                   />
-                  احفظ العنوان ده للمرات الجاية
+                  {t('checkout.saveAddress')}
                 </label>
               </div>
             ) : null}
           </section>
 
           <section className="rounded-lg border border-line bg-surface p-4 shadow-2">
-            <h2 className="font-head text-[15px] font-extrabold">بيانات التواصل</h2>
+            <h2 className="font-head text-[15px] font-extrabold">{t('checkout.contactTitle')}</h2>
             <p className="mt-1 text-[12px] text-muted">
-              الرقم ده اللي شركة الشحن بتكلم عليه. ممكن يختلف عن رقم العنوان.
+              {t('checkout.contactNote')}
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Field
                 id="contactPhone"
-                label="موبايل التواصل"
+                label={t('checkout.field.contactPhone')}
                 value={contactPhone}
                 onChange={(event) => {
                   setPhoneTouched(true);
@@ -520,26 +530,26 @@ export function CheckoutPage() {
                 placeholder="01xxxxxxxxx"
                 inputMode="tel"
                 invalid={Boolean(contactPhone) && !phoneReady}
-                hint={phoneReady ? undefined : 'محتاجين موبايل مصري صحيح.'}
+                hint={phoneReady ? undefined : t('checkout.field.phoneInvalid')}
               />
               <Field
                 id="note"
-                label="ملاحظة على الطلب (اختياري)"
+                label={t('checkout.field.orderNote')}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="أي حاجة تفيد المندوب"
+                placeholder={t('checkout.field.orderNotePlaceholder')}
               />
             </div>
           </section>
         </div>
 
         <aside className="h-fit rounded-lg border border-line bg-surface p-4 shadow-2 lg:sticky lg:top-[120px]">
-          <h2 className="font-head text-[15px] font-extrabold">السعر قبل التأكيد</h2>
+          <h2 className="font-head text-[15px] font-extrabold">{t('checkout.priceTitle')}</h2>
 
           {!governorate ? (
-            <p className="mt-3 text-[13px] text-muted">اختار عنوان أو محافظة عشان نحسب الشحن.</p>
+            <p className="mt-3 text-[13px] text-muted">{t('checkout.needAddress')}</p>
           ) : quoting ? (
-            <p className="mt-3 text-[13px] text-muted">بنحسب الشحن لكل متجر…</p>
+            <p className="mt-3 text-[13px] text-muted">{t('checkout.shippingLoading')}</p>
           ) : quoteError ? (
             <p className="mt-3 rounded-sm bg-danger-tint px-3 py-2 text-[12.5px] font-bold text-danger">
               {quoteError}
@@ -549,7 +559,7 @@ export function CheckoutPage() {
               {quote.stores.map((group) => (
                 <div key={group.store.id} className="rounded-sm border border-line p-3">
                   <p className="text-[13px] font-extrabold">
-                    {group.store.name ? group.store.name.ar || group.store.name.en : 'متجر'}
+                    {nameOf(group.store.name) || t('checkout.storeFallback')}
                   </p>
                   <ul className="mt-1.5 flex flex-col gap-1">
                     {group.items.map((line) => (
@@ -558,8 +568,8 @@ export function CheckoutPage() {
                         className="flex items-start justify-between gap-2 text-[12.5px] text-muted"
                       >
                         <span className="min-w-0 truncate">
-                          {line.name ? line.name.ar || line.name.en : 'منتج'} ×{' '}
-                          {toArabicDigits(line.quantity)}
+                          {nameOf(line.name) || t('checkout.itemFallback')} ×{' '}
+                          {toDigits(line.quantity)}
                         </span>
                         <span className="shrink-0">{moneyFromMinor(line.lineTotal)}</span>
                       </li>
@@ -567,11 +577,11 @@ export function CheckoutPage() {
                   </ul>
                   <dl className="mt-2 flex flex-col gap-1 border-t border-line pt-2 text-[12.5px]">
                     <div className="flex items-center justify-between">
-                      <dt className="text-muted">الشحن</dt>
+                      <dt className="text-muted">{t('checkout.shipping')}</dt>
                       <dd>{moneyFromMinor(group.shippingFee)}</dd>
                     </div>
                     <div className="flex items-center justify-between">
-                      <dt className="text-muted">المدة</dt>
+                      <dt className="text-muted">{t('checkout.window')}</dt>
                       <dd>{deliveryText(group.deliveryDays)}</dd>
                     </div>
                   </dl>
@@ -580,7 +590,7 @@ export function CheckoutPage() {
 
               {quote.unavailable.length ? (
                 <div className="rounded-sm bg-danger-tint px-3 py-2 text-[12px] font-bold text-danger">
-                  <p>السطور دي مش قابلة للشراء دلوقتي:</p>
+                  <p>{t('checkout.blockedLines')}</p>
                   <ul className="mt-1 list-disc ps-4">
                     {quote.unavailable.map((row) => (
                       <li key={row.productId + row.variantId}>{row.message}</li>
@@ -590,7 +600,7 @@ export function CheckoutPage() {
               ) : null}
 
               <div className="border-t border-line pt-2">
-                <p className="mb-1.5 font-head text-[12.5px] font-extrabold text-muted">كود الخصم</p>
+                <p className="mb-1.5 font-head text-[12.5px] font-extrabold text-muted">{t('checkout.couponLabel')}</p>
                 {coupon ? (
                   <div className="flex items-center justify-between gap-2 rounded-sm bg-link-tint px-3 py-2">
                     <span
@@ -608,7 +618,7 @@ export function CheckoutPage() {
                         setCouponError(null);
                       }}
                     >
-                      شيل الكود
+                      {t('checkout.couponRemove')}
                     </button>
                   </div>
                 ) : (
@@ -616,7 +626,7 @@ export function CheckoutPage() {
                     <input
                       id="coupon"
                       name="coupon"
-                      aria-label="كود الخصم"
+                      aria-label={t('checkout.couponLabel')}
                       dir="ltr"
                       value={couponInput}
                       onChange={(event) => setCouponInput(event.target.value)}
@@ -631,7 +641,7 @@ export function CheckoutPage() {
                       onClick={applyCoupon}
                       aria-busy={couponBusy || undefined}
                     >
-                      {couponBusy ? 'بنراجع…' : 'تطبيق'}
+                      {couponBusy ? t('checkout.couponChecking') : t('checkout.couponApply')}
                     </Button>
                   </div>
                 )}
@@ -642,25 +652,25 @@ export function CheckoutPage() {
 
               <dl className="flex flex-col gap-1.5 border-t border-line pt-2 text-[13px]">
                 <div className="flex items-center justify-between">
-                  <dt className="text-muted">المنتجات</dt>
+                  <dt className="text-muted">{t('checkout.products')}</dt>
                   <dd>{moneyFromMinor(quote.subtotal)}</dd>
                 </div>
                 <div className="flex items-center justify-between">
-                  <dt className="text-muted">الشحن</dt>
+                  <dt className="text-muted">{t('checkout.shipping')}</dt>
                   <dd>{moneyFromMinor(quote.shippingTotal)}</dd>
                 </div>
                 <div className="flex items-center justify-between">
-                  <dt className="text-muted">الضرائب</dt>
+                  <dt className="text-muted">{t('checkout.taxes')}</dt>
                   <dd>{moneyFromMinor(quote.taxMinor)}</dd>
                 </div>
                 {coupon ? (
                   <div className="flex items-center justify-between text-link-deep">
-                    <dt className="font-bold">الخصم</dt>
+                    <dt className="font-bold">{t('checkout.discount')}</dt>
                     <dd className="font-bold">-{moneyFromMinor(coupon.discount)}</dd>
                   </div>
                 ) : null}
                 <div className="mt-1 flex items-center justify-between border-t border-line pt-2">
-                  <dt className="font-head text-[14px] font-extrabold">الإجمالي</dt>
+                  <dt className="font-head text-[14px] font-extrabold">{t('checkout.total')}</dt>
                   <dd className="font-head text-[17px] font-extrabold text-body">
                     {moneyFromMinor(quote.grandTotal - (coupon?.discount?.amount ?? 0))}
                   </dd>
@@ -668,7 +678,7 @@ export function CheckoutPage() {
               </dl>
 
               <p className="text-[11.5px] leading-[1.6] text-muted">
-                الدفع كاش عند الاستلام. الإجمالي ده اللي هتدفعه للمندوب.
+                {t('checkout.codNote')}
               </p>
             </div>
           ) : null}
@@ -686,13 +696,13 @@ export function CheckoutPage() {
             onClick={confirm}
             aria-busy={placing || undefined}
           >
-            {placing ? 'بنسجل الطلب…' : 'تأكيد الطلب'}
+            {placing ? t('checkout.placing') : t('checkout.confirm')}
           </Button>
 
           {quote && quote.unavailable.length === 0 ? (
             <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-muted">
               <Check className="h-3.5 w-3.5 text-link" strokeWidth={2.2} aria-hidden="true" />
-              هيتعمل طلب واحد لكل متجر، وكل متجر بيشحن لوحده.
+              {t('checkout.splitNote')}
             </p>
           ) : null}
         </aside>
