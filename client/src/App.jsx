@@ -11,6 +11,7 @@ import {
 } from './api/catalog';
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
+import { BestSellers } from './components/home/BestSellers';
 import { BrandWindow } from './components/home/BrandWindow';
 import { SectionNotice } from './components/home/SectionNotice';
 import { ShelfSkeletons } from './components/home/ShelfSkeletons';
@@ -376,6 +377,12 @@ export default function App() {
             }
 
             if (key === 'hero') return <HeroSlider key={key} />;
+
+            // Fills itself from the sales counter; draws nothing until something
+            // has actually been delivered.
+            if (key === 'bestSellers') {
+              return <BestSellers key={key} onOpen={openProduct} />;
+            }
 
             // The shelves are the admin's own rows, in their own order: this
             // block decides only where they sit on the page.

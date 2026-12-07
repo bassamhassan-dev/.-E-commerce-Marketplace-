@@ -34,6 +34,7 @@ export const HOME_SECTIONS = Object.freeze([
   { key: 'ticker', label: 'الشريط العلوي' },
   { key: 'hero', label: 'البانر الكبير' },
   { key: 'shelves', label: 'الرفوف' },
+  { key: 'bestSellers', label: 'الأكثر مبيعاً' },
   { key: 'window', label: 'شباك دكان' },
   { key: 'promos', label: 'العروض' },
   { key: 'grid', label: 'شبكة المنتجات' },
