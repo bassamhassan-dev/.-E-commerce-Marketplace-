@@ -5,7 +5,7 @@ import { ERROR_DEFINITIONS } from './error-codes.js';
  * Anything that is not an AppError is a bug and becomes INTERNAL_ERROR.
  */
 export class AppError extends Error {
-  constructor(code, message, { status, details, cause } = {}) {
+  constructor(code, message, { status, details, cause, expose } = {}) {
     const definition = ERROR_DEFINITIONS[code] ?? ERROR_DEFINITIONS.INTERNAL_ERROR;
     super(message ?? definition.message);
 
@@ -13,7 +13,9 @@ export class AppError extends Error {
     this.code = ERROR_DEFINITIONS[code] ? code : 'INTERNAL_ERROR';
     this.status = status ?? definition.status;
     this.details = details;
-    this.expose = this.status < 500;
+    // A 5xx usually means a bug and its message stays in the log. The few that
+    // name a missing setting the caller can fix say so, and opt in here.
+    this.expose = expose ?? this.status < 500;
 
     if (cause) this.cause = cause;
     Error.captureStackTrace?.(this, AppError);

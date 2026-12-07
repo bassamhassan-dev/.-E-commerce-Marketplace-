@@ -25,7 +25,7 @@ function clamp(value, min, max) {
  * expired is simply not returned. The client never hides a live row and never
  * shows a dead one, because it never sees a dead one.
  */
-export function createMerchService({ logger }) {
+export function createMerchService({ logger, imageStorage }) {
   /** Switched on, and inside its window when it has one. */
   function live(now) {
     return {
@@ -278,9 +278,69 @@ export function createMerchService({ logger }) {
     return listPromos();
   }
 
+  /** Whether the card a shelf points at would actually paint. */
+  async function promoState(promoId, now) {
+    if (!promoId) return null;
+
+    const promo = await Promo.findById(promoId);
+    if (!promo) return 'missing';
+    if (!promo.isActive) return 'not_live';
+    if (promo.startsAt && promo.startsAt > now) return 'not_live';
+    if (promo.endsAt && promo.endsAt <= now) return 'not_live';
+
+    return 'live';
+  }
+
+  /**
+   * Why a shelf does or does not reach the storefront.
+   *
+   * A shelf that resolves to nothing is dropped by `sections()` without a word,
+   * which from the admin's side is indistinguishable from a broken site. This
+   * is the same computation, asked out loud: how many products the rule finds
+   * right now, and the first reason it would not render.
+   */
+  async function resolutionFor(block, now = new Date()) {
+    const products =
+      block.source === DEAL_SOURCE.CURATED
+        ? await productsForCurated(block.productIds ?? [])
+        : await productsForQuery(block.query ?? {});
+
+    let reason = null;
+    if (!block.isActive) reason = 'inactive';
+    else if (block.startsAt && block.startsAt > now) reason = 'out_of_window';
+    else if (block.endsAt && block.endsAt <= now) reason = 'out_of_window';
+    else if (products.length === 0) reason = 'no_products';
+    else if (products.length < MIN_PRODUCTS_PER_BLOCK) reason = 'too_few_products';
+
+    return {
+      products: products.length,
+      minimum: MIN_PRODUCTS_PER_BLOCK,
+      renders: reason === null,
+      reason,
+      // A missing card does not stop a shelf rendering, so it is not a reason.
+      promo: await promoState(block.promo, now),
+    };
+  }
+
+  async function withResolution(block) {
+    return { block, resolution: await resolutionFor(block) };
+  }
+
   /** Every shelf, switched off ones included, for the same reason. */
-  function listDealBlocks() {
-    return DealBlock.find({}).sort({ order: 1, createdAt: 1 });
+  async function listDealBlocks() {
+    const blocks = await DealBlock.find({}).sort({ order: 1, createdAt: 1 });
+
+    return Promise.all(blocks.map(withResolution));
+  }
+
+  /** The same answer for a shelf nobody has saved yet. */
+  async function previewDealBlock({ data }) {
+    return resolutionFor(new DealBlock(await dealBlockData(data)));
+  }
+
+  /** The one way this project puts an image anywhere: a signed direct upload. */
+  function signPromoImage() {
+    return imageStorage.signUpload({ folder: 'promos' });
   }
 
   /**
@@ -315,7 +375,7 @@ export function createMerchService({ logger }) {
       metadata: { key: block.key, source: block.source },
     });
 
-    return block;
+    return withResolution(block);
   }
 
   async function updateDealBlock({ admin, blockId, data }) {
@@ -333,7 +393,7 @@ export function createMerchService({ logger }) {
       metadata: { key: block.key },
     });
 
-    return block;
+    return withResolution(block);
   }
 
   async function setDealBlockActive({ admin, blockId, isActive }) {
@@ -351,7 +411,7 @@ export function createMerchService({ logger }) {
       metadata: { key: block.key, isActive },
     });
 
-    return block;
+    return withResolution(block);
   }
 
   async function reorderDealBlocks({ admin, ids }) {
@@ -376,6 +436,8 @@ export function createMerchService({ logger }) {
     setPromoActive,
     reorderPromos,
     listDealBlocks,
+    previewDealBlock,
+    signPromoImage,
     createDealBlock,
     updateDealBlock,
     setDealBlockActive,

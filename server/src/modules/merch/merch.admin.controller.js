@@ -2,6 +2,11 @@ import { asyncHandler } from '../../shared/utils/async-handler.js';
 import { sendSuccess } from '../../shared/utils/response.js';
 import { serializeDealBlockAdmin, serializePromoAdmin } from './merch.serializer.js';
 
+/** A shelf, with the answer to "would this actually show anything?" beside it. */
+function blockRow({ block, resolution }) {
+  return { ...serializeDealBlockAdmin(block), resolution };
+}
+
 /**
  * The admin's side of the same data the storefront reads. Everything here
  * returns the row as stored, window and switch included: an admin who cannot
@@ -48,41 +53,51 @@ export function createMerchAdminController(service) {
     }),
 
     listBlocks: asyncHandler(async (_req, res) => {
-      const blocks = await service.listDealBlocks();
+      const rows = await service.listDealBlocks();
 
-      return sendSuccess(res, { blocks: blocks.map(serializeDealBlockAdmin) });
+      return sendSuccess(res, { blocks: rows.map(blockRow) });
+    }),
+
+    previewBlock: asyncHandler(async (req, res) => {
+      const resolution = await service.previewDealBlock({ data: req.body });
+
+      return sendSuccess(res, { resolution });
     }),
 
     createBlock: asyncHandler(async (req, res) => {
-      const block = await service.createDealBlock({ admin: req.user, data: req.body });
+      const row = await service.createDealBlock({ admin: req.user, data: req.body });
 
-      return sendSuccess(res, { block: serializeDealBlockAdmin(block) }, { status: 201 });
+      return sendSuccess(res, { block: blockRow(row) }, { status: 201 });
     }),
 
     updateBlock: asyncHandler(async (req, res) => {
-      const block = await service.updateDealBlock({
+      const row = await service.updateDealBlock({
         admin: req.user,
         blockId: req.params.id,
         data: req.body,
       });
 
-      return sendSuccess(res, { block: serializeDealBlockAdmin(block) });
+      return sendSuccess(res, { block: blockRow(row) });
     }),
 
     toggleBlock: asyncHandler(async (req, res) => {
-      const block = await service.setDealBlockActive({
+      const row = await service.setDealBlockActive({
         admin: req.user,
         blockId: req.params.id,
         isActive: req.body.isActive,
       });
 
-      return sendSuccess(res, { block: serializeDealBlockAdmin(block) });
+      return sendSuccess(res, { block: blockRow(row) });
     }),
 
     reorderBlocks: asyncHandler(async (req, res) => {
-      const blocks = await service.reorderDealBlocks({ admin: req.user, ids: req.body.ids });
+      const rows = await service.reorderDealBlocks({ admin: req.user, ids: req.body.ids });
 
-      return sendSuccess(res, { blocks: blocks.map(serializeDealBlockAdmin) });
+      return sendSuccess(res, { blocks: rows.map(blockRow) });
+    }),
+
+    promoImageSignature: asyncHandler(async (_req, res) => {
+      return sendSuccess(res, { upload: service.signPromoImage() });
     }),
   };
 }

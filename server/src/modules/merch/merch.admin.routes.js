@@ -25,6 +25,9 @@ export function createPromoAdminRouter({ service }) {
   // The order is the list, so it is its own write rather than a field to patch
   // one row at a time.
   router.post('/reorder', validate(reorderSchema), controller.reorderPromos);
+  // A card's photo comes in the same way a product's does: a signed direct
+  // upload, so the bytes never touch this server.
+  router.post('/images/signature', controller.promoImageSignature);
   router.patch('/:id', validate(updatePromoSchema), controller.updatePromo);
   router.post('/:id/active', validate(toggleActiveSchema), controller.togglePromo);
 
@@ -41,6 +44,8 @@ export function createDealBlockAdminRouter({ service }) {
   router.get('/', controller.listBlocks);
   router.post('/', validate(createDealBlockSchema), controller.createBlock);
   router.post('/reorder', validate(reorderSchema), controller.reorderBlocks);
+  // The same resolution the list shows, asked for a shelf nobody saved yet.
+  router.post('/preview', validate(createDealBlockSchema), controller.previewBlock);
   router.patch('/:id', validate(updateDealBlockSchema), controller.updateBlock);
   router.post('/:id/active', validate(toggleActiveSchema), controller.toggleBlock);
 
