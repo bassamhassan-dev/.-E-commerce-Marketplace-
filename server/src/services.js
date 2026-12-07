@@ -2,6 +2,7 @@ import { createAddressService } from './modules/address/address.service.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createCartService } from './modules/cart/cart.service.js';
 import { createCategoryService } from './modules/category/category.service.js';
+import { createChatService } from './modules/chat/chat.service.js';
 import { createFeedbackService } from './modules/feedback/feedback.service.js';
 import { createDashboardAdminService } from './modules/dashboard/dashboard.admin.service.js';
 import { createDashboardSellerService } from './modules/dashboard/dashboard.seller.service.js';
@@ -52,6 +53,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     review: createReviewService(),
     notification: notifications,
     feedback: createFeedbackService(),
+    chat: createChatService({ imageStorage }),
     // The dashboards read across every module, so they are wired here with the
     // services they ask rather than reaching for models on their own.
     dashboardAdmin: createDashboardAdminService({ ledger }),

@@ -6,6 +6,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  MessageCircle,
   ShoppingCart,
   Star,
   Store,
@@ -14,11 +15,14 @@ import {
 } from 'lucide-react';
 
 import { loadGrid, loadProduct } from '../../api/catalog';
+import { startConversation } from '../../api/chat';
 import { ProductPageSkeleton } from '../ui/skeleton';
 import { BRAND } from '../../brand';
+import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { discountPercent } from '../../lib/format';
+import { currentUrl, messagesPath, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { ProductCard } from '../home/ProductCard';
 import { Reveal } from '../Reveal';
@@ -76,7 +80,9 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
   const [qty, setQty] = useState(1);
   const [related, setRelated] = useState([]);
   const { add } = useCart();
+  const { isSignedIn } = useAuth();
   const { show } = useToast();
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -125,6 +131,25 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
   const old = selected ? selected.old : product ? product.old : null;
   const available = selected ? selected.inStock : product ? product.inStock : false;
   const off = discountPercent(price, old);
+
+  /* A question about this product goes to the shop's own inbox, in the thread
+     the two of them already share. Signing in first is the only detour. */
+  async function askSeller() {
+    if (!isSignedIn) {
+      navigate('/signin?next=' + encodeURIComponent(currentUrl()));
+      return;
+    }
+
+    setAsking(true);
+    try {
+      const conversation = await startConversation({ storeSlug: product.storeSlug });
+      navigate(messagesPath(conversation.id));
+    } catch (error) {
+      show(error?.message || 'مش قادرين نفتح المحادثة دلوقتي');
+    } finally {
+      setAsking(false);
+    }
+  }
 
   const similar = useMemo(() => {
     if (!product) return [];
@@ -404,9 +429,15 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               <p className="text-[11.5px] font-bold text-muted">يُباع بواسطة</p>
               <p className="truncate font-head text-[15px] font-extrabold text-body">{storeName}</p>
             </div>
-            <span className="ms-auto shrink-0 rounded-pill bg-link-tint px-2.5 py-0.5 text-[11px] font-extrabold text-link-deep">
-              متجر نشط
-            </span>
+            <button
+              type="button"
+              onClick={askSeller}
+              disabled={asking || !product.storeSlug}
+              className="ms-auto inline-flex shrink-0 items-center gap-1.5 rounded-pill border border-line px-3 py-1.5 text-[12px] font-extrabold text-body transition-colors hover:border-line-strong hover:bg-surface disabled:opacity-60"
+            >
+              <MessageCircle className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+              كلّم البائع
+            </button>
           </div>
 
           <ul className="grid gap-2 xl:grid-cols-3">

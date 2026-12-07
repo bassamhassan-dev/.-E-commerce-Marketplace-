@@ -29,6 +29,7 @@ import { Footer } from './components/layout/Footer';
 import { TickerStrip } from './components/layout/TickerStrip';
 import { Header } from './components/layout/Header';
 import { SignInPage } from './components/auth/SignInPage';
+import { ChatPage } from './components/chat/ChatPage';
 import { OrderPage } from './components/orders/OrderPage';
 import { OrdersPage } from './components/orders/OrdersPage';
 import { AdminSurface } from './components/admin/AdminSurface';
@@ -356,6 +357,8 @@ export default function App() {
         </main>
       ) : route.name === 'signin' ? (
         <SignInPage next={searchParam('next') || '/'} />
+      ) : route.name === 'messages' || route.name === 'conversation' ? (
+        <ChatPage conversationId={route.id ?? null} />
       ) : route.name === 'orders' ? (
         <OrdersPage />
       ) : route.name === 'order' ? (

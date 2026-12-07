@@ -25,6 +25,7 @@ export const HOME = '/';
 
 const ADMIN_PROMOS = /^\/admin\/promos(?:\/([^/]+))?\/?$/;
 const ORDER_DETAIL = /^\/orders\/([^/]+)\/?$/;
+const CONVERSATION = /^\/messages\/([^/]+)\/?$/;
 const ADMIN_BLOCKS = /^\/admin\/merch\/blocks(?:\/([^/]+))?\/?$/;
 
 /** /admin/promos, /admin/promos/new, /admin/promos/<id>: the same three shapes twice. */
@@ -78,6 +79,14 @@ const ROUTES = [
       path === '/seller' || path === '/seller/' || path === '/seller/dashboard' ? {} : null,
   },
   {
+    name: 'conversation',
+    match: (path) => {
+      const found = CONVERSATION.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  { name: 'messages', match: (path) => (path === '/messages' || path === '/messages/' ? {} : null) },
+  {
     name: 'order',
     match: (path) => {
       const found = ORDER_DETAIL.exec(path);
@@ -110,6 +119,10 @@ export function ordersPath() {
 
 export function orderPath(id) {
   return '/orders/' + encodeURIComponent(String(id));
+}
+
+export function messagesPath(id) {
+  return id ? '/messages/' + encodeURIComponent(String(id)) : '/messages';
 }
 
 export function productPath(slug) {

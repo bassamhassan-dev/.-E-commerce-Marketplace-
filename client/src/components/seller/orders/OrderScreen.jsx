@@ -1,10 +1,11 @@
-import { ArrowRight, CircleCheck, Truck } from 'lucide-react';
+import { ArrowRight, CircleCheck, MessageCircle, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { startConversation } from '../../../api/chat';
 import { loadSellerOrder, loadSellerStore, transitionSellerOrder } from '../../../api/seller';
 import { formatMoney, nameOf, timeAgo, toArabicDigits } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
-import { navigate } from '../../../lib/router';
+import { messagesPath, navigate } from '../../../lib/router';
 import { orderStatus, paymentStatus } from '../../../lib/orderStatus';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
@@ -205,6 +206,7 @@ function Move({ move, order, store, onDone }) {
 
 export function OrderScreen({ orderId }) {
   const [order, setOrder] = useState(null);
+  const [chatProblem, setChatProblem] = useState(null);
   const [store, setStore] = useState(null);
   const [error, setError] = useState(null);
 
@@ -232,6 +234,19 @@ export function OrderScreen({ orderId }) {
 
   const meta = order ? orderStatus(order.status) : null;
   const moves = order ? (MOVES[order.status] ?? []) : [];
+
+  /* The buyer is one tap from the order they are waiting on: the same thread
+     the product page opens, so the question and the answer stay together. */
+  async function openChatWithBuyer() {
+    if (!order?.customer?.id) return;
+
+    try {
+      const conversation = await startConversation({ userId: order.customer.id });
+      navigate(messagesPath(conversation.id));
+    } catch (problem) {
+      setChatProblem(problem?.message || 'مش قادرين نفتح المحادثة دلوقتي');
+    }
+  }
 
   return (
     <SellerLayout
@@ -282,6 +297,19 @@ export function OrderScreen({ orderId }) {
                   <p className="mt-1 text-[12.5px] text-body">
                     {nameOf(order.shippingAddress?.recipientName) || 'عميل'}
                   </p>
+                  {order.customer?.id ? (
+                    <button
+                      type="button"
+                      onClick={openChatWithBuyer}
+                      className="mt-1.5 inline-flex items-center gap-1.5 rounded-pill border border-line px-2.5 py-1 text-[11.5px] font-extrabold text-body transition-colors hover:border-line-strong hover:bg-surface2"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                      كلّم العميل
+                    </button>
+                  ) : null}
+                  {chatProblem ? (
+                    <p className="mt-1 text-[11px] font-bold text-danger">{chatProblem}</p>
+                  ) : null}
                   <p className="text-[11.5px] text-muted" dir="ltr">
                     {order.shippingAddress?.phone ?? order.contactPhone ?? ''}
                   </p>
