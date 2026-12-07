@@ -105,24 +105,44 @@ export function CouponScreen() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [problems, setProblems] = useState({});
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
 
-  const set = (key) => (event) =>
-    setForm((current) => ({ ...current, [key]: event.target.value }));
+  const set = (key) => (event) => {
+    const { value } = event.target;
+    setForm((current) => ({ ...current, [key]: value }));
+    setProblems((current) => (current[key] ? { ...current, [key]: null } : current));
+  };
 
   function startNew() {
     setEditing('new');
     setForm(EMPTY);
+    setProblems({});
   }
 
   function startEdit(coupon) {
     setEditing(coupon.id);
     setForm(formFrom(coupon));
+    setProblems({});
   }
 
   async function save() {
+    /* The API needs both days, and it refuses a code that ends before it
+       starts. Say that on the field instead of letting a missing date turn
+       into a thrown error and a toast that says nothing useful. */
+    const found = {};
+    if (!form.code.trim()) found.code = 'اكتب الكود.';
+    if (form.value === '' || Number(form.value) <= 0) found.value = 'اكتب قيمة أكبر من صفر.';
+    if (!form.startsAt) found.startsAt = 'اختار يوم البداية.';
+    if (!form.expiresAt) found.expiresAt = 'اختار يوم النهاية.';
+    if (form.startsAt && form.expiresAt && form.expiresAt <= form.startsAt) {
+      found.expiresAt = 'لازم ينتهي بعد ما يبدأ.';
+    }
+    setProblems(found);
+    if (Object.keys(found).length > 0) return;
+
     setSaving(true);
     try {
       const payload = {
@@ -208,6 +228,7 @@ export function CouponScreen() {
               onClick={() => {
                 setEditing(null);
                 setForm(EMPTY);
+                setProblems({});
               }}
             >
               <X className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
@@ -221,6 +242,7 @@ export function CouponScreen() {
               value={form.code}
               onChange={set('code')}
               placeholder="SAVE10"
+              error={problems.code}
               hint="حروف وأرقام وشرطة، والحروف الكبيرة والصغيرة نفس الكود"
             />
 
@@ -240,6 +262,7 @@ export function CouponScreen() {
               value={form.value}
               onChange={set('value')}
               inputMode="decimal"
+              error={problems.value}
               hint={form.type === 'percentage' ? 'من ١ لـ ١٠٠' : 'مش أكبر من أقل مبلغ للطلب'}
             />
 
@@ -252,8 +275,24 @@ export function CouponScreen() {
               hint="صفر معناها مفيش حد أدنى"
             />
 
-            <Field id="startsAt" label="يبدأ في" type="date" value={form.startsAt} onChange={set('startsAt')} />
-            <Field id="expiresAt" label="ينتهي في" type="date" value={form.expiresAt} onChange={set('expiresAt')} />
+            <Field
+              id="startsAt"
+              label="يبدأ في"
+              type="date"
+              required
+              value={form.startsAt}
+              onChange={set('startsAt')}
+              error={problems.startsAt}
+            />
+            <Field
+              id="expiresAt"
+              label="ينتهي في"
+              type="date"
+              required
+              value={form.expiresAt}
+              onChange={set('expiresAt')}
+              error={problems.expiresAt}
+            />
 
             <Field
               id="usageLimit"
