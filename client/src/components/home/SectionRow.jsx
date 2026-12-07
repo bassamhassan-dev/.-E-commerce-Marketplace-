@@ -17,7 +17,7 @@ export function SectionRow({ title, products, seeAllLabel = 'شوف الكل', o
   if (!products || products.length === 0) return null;
 
   return (
-    <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
+    <section className="mx-auto mt-7 w-full max-w-[1280px] scroll-mt-[112px] px-5 max-[900px]:scroll-mt-[150px] max-[560px]:px-3.5">
       <div className="mb-3.5 flex items-end justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="h-[24px] w-1 rounded-[3px] bg-gold" aria-hidden="true" />
@@ -43,7 +43,7 @@ export function SectionRow({ title, products, seeAllLabel = 'شوف الكل', o
         {products.map((product) => (
           <li
             key={product.id}
-            className="w-[calc((100% - 60px) / 6)] shrink-0 snap-start max-[1024px]:w-[calc((100% - 36px) / 4)] max-[760px]:w-[46%]"
+            className="w-[calc((100%-60px)/6)] shrink-0 snap-start max-[1024px]:w-[calc((100%-36px)/4)] max-[760px]:w-[46%]"
           >
             <ProductCard product={product} variant="grid" onOpen={onOpen} />
           </li>
