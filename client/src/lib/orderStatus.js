@@ -139,7 +139,6 @@ export function statusInfo(status) {
   return { ...orderStatus(status), step: STEP_OF.get(status) ?? 0 };
 }
 
-
 /** A money object from the API, as the design shows money. */
 export function orderMoney(value) {
   return money(piastresToPounds(value && value.amount));
@@ -228,7 +227,12 @@ export function notificationCopy(notification) {
       },
     };
 
-    return shipment[data.status] ?? { title: 'تحديث على شحنتك', body: `في تحديث على شحنة ${isolate(number)}.` };
+    return (
+      shipment[data.status] ?? {
+        title: 'تحديث على شحنتك',
+        body: `في تحديث على شحنة ${isolate(number)}.`,
+      }
+    );
   }
 
   const order = {
@@ -268,5 +272,28 @@ export function notificationCopy(notification) {
     },
   };
 
-  return order[data.status] ?? { title: 'تحديث على طلبك', body: `في تحديث على طلب ${isolate(number)}.` };
+  return (
+    order[data.status] ?? { title: 'تحديث على طلبك', body: `في تحديث على طلب ${isolate(number)}.` }
+  );
+}
+
+/** The buyer may stop an order while the store has not started preparing it. */
+export const CANCELLABLE_STATUSES = Object.freeze(['pending', 'confirmed']);
+
+export function isCancellable(status) {
+  return CANCELLABLE_STATUSES.includes(status);
+}
+
+/**
+ * What the store promised about the wait, in the buyer's own words. A store
+ * that has not said gets "not set yet", never an invented date.
+ */
+export function deliveryText(days) {
+  if (!days || days.minDays == null || days.maxDays == null) return 'المدة لسه متحددتش من المتجر';
+
+  const min = toArabicDigits(days.minDays);
+  const max = toArabicDigits(days.maxDays);
+
+  if (days.minDays === days.maxDays) return 'التوصيل خلال ' + min + ' يوم';
+  return 'التوصيل من ' + min + ' لـ ' + max + ' أيام';
 }

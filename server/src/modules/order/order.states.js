@@ -39,6 +39,10 @@ export const PAYMENT_STATUS_VALUES = Object.freeze(Object.values(PAYMENT_STATUS)
  * Who may move a seller order from one state to the next. A customer can stop
  * an order only before it ships; after that the parcel is with the courier and
  * the seller is the one who can report what happened to it.
+ *
+ * Cancelling is narrow on purpose (OPEN-10): a seller stops an order only while
+ * it is still Pending, because nothing has been packed yet. Once the order is
+ * Confirmed the parcel is being prepared, and stopping it is the admin's call.
  */
 export const SELLER_ORDER_TRANSITIONS = Object.freeze({
   [SELLER_ORDER_STATUS.PENDING]: {
@@ -47,11 +51,11 @@ export const SELLER_ORDER_TRANSITIONS = Object.freeze({
   },
   [SELLER_ORDER_STATUS.CONFIRMED]: {
     [SELLER_ORDER_STATUS.PROCESSING]: ['seller'],
-    [SELLER_ORDER_STATUS.CANCELLED]: ['customer', 'seller', 'admin'],
+    [SELLER_ORDER_STATUS.CANCELLED]: ['customer', 'admin'],
   },
   [SELLER_ORDER_STATUS.PROCESSING]: {
     [SELLER_ORDER_STATUS.SHIPPED]: ['seller'],
-    [SELLER_ORDER_STATUS.CANCELLED]: ['seller', 'admin'],
+    [SELLER_ORDER_STATUS.CANCELLED]: ['admin'],
   },
   [SELLER_ORDER_STATUS.SHIPPED]: {
     [SELLER_ORDER_STATUS.DELIVERED]: ['seller'],

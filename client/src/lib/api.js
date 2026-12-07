@@ -43,7 +43,7 @@ export function getAccessToken() {
  */
 export async function request(
   path,
-  { method = 'GET', body, auth = true, signal, timeout = TIMEOUT_MS } = {},
+  { method = 'GET', body, auth = true, signal, timeout = TIMEOUT_MS, headers: extra = null } = {},
 ) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
@@ -53,7 +53,7 @@ export async function request(
     else signal.addEventListener('abort', abort, { once: true });
   }
 
-  const headers = { Accept: 'application/json' };
+  const headers = { Accept: 'application/json', ...(extra ?? {}) };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && accessToken) headers.Authorization = 'Bearer ' + accessToken;
 

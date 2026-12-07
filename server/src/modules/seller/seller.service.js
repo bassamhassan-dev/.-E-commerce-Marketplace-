@@ -403,6 +403,31 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
     const store = await getMyStore({ user });
 
     store.shippingRates = new Map(Object.entries(data.rates));
+
+    // The duration is the promise the checkout shows the buyer, so it is only
+    // written when the seller actually said it (OPEN-07).
+    if (data.duration !== undefined) {
+      store.shippingDuration = data.duration;
+    }
+
+    if (data.defaultCompany !== undefined) {
+      // A default the seller cannot ship with would be a promise the first
+      // order breaks, so it has to be one of the couriers this store registered.
+      const registered = (store.shippingCompanies ?? []).some(
+        (company) => company.name === data.defaultCompany,
+      );
+
+      if (data.defaultCompany && !registered) {
+        throw new AppError(
+          'SHIPPING_COMPANY_UNKNOWN',
+          'Choose a shipping company from your own list',
+          { details: [{ field: 'defaultCompany', message: 'Not one of your shipping companies' }] },
+        );
+      }
+
+      store.defaultShippingCompany = data.defaultCompany || undefined;
+    }
+
     await store.save();
 
     return store;
@@ -513,6 +538,16 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
     if (!store) throw new AppError('SELLER_NOT_APPROVED', 'You do not have a store yet');
 
     store.shippingCompanies = data.companies;
+
+    // Removing the courier that was the default leaves no default behind: a
+    // name the store no longer works with is not a courier it can ship with.
+    if (
+      store.defaultShippingCompany &&
+      !data.companies.some((company) => company.name === store.defaultShippingCompany)
+    ) {
+      store.defaultShippingCompany = undefined;
+    }
+
     await store.save();
 
     return store;
