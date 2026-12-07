@@ -89,12 +89,15 @@ export function newIdempotencyKey() {
   return `test-key-${Date.now()}-${keyCounter}`;
 }
 
-export function checkout(app, accessToken, body, key = newIdempotencyKey()) {
+/** The number the courier would call in a test checkout. */
+export const CONTACT_PHONE = '01012345678';
+
+export function checkout(app, accessToken, body = {}, key = newIdempotencyKey()) {
   return request(app)
     .post('/api/v1/orders')
     .set(authHeader(accessToken))
     .set('Idempotency-Key', key)
-    .send(body);
+    .send({ contactPhone: CONTACT_PHONE, ...body });
 }
 
 export function transition(app, accessToken, sellerOrderId, body) {

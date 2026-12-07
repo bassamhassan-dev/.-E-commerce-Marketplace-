@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { inlineAddress } from '../address/address.validation.js';
+import { inlineAddress, phone } from '../address/address.validation.js';
 import { SELLER_ORDER_STATUS_VALUES } from './order.states.js';
 
 const objectId = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id');
@@ -15,6 +15,10 @@ export const checkoutSchema = z.object({
     .object({
       addressId: objectId.optional(),
       address: inlineAddress.optional(),
+      // The number the courier calls. It is its own field, required, and the
+      // address phone stays the delivery contact. There is deliberately no email
+      // field here: the order takes the email of the signed-in account.
+      contactPhone: phone,
       note: z.string().trim().max(500).optional(),
     })
     .refine((data) => Boolean(data.addressId) !== Boolean(data.address), {

@@ -26,6 +26,11 @@ const orderSchema = new mongoose.Schema(
     number: { type: String, required: true, unique: true },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     address: { type: addressSchema, required: true },
+    // The number the courier actually calls, separate from the address phone and
+    // required at checkout: a parcel with nobody to call is a failed delivery.
+    contactPhone: { type: String, required: true, trim: true, maxlength: 20 },
+    // Snapshot of the signed-in account's email, never a value the client sent.
+    customerEmail: { type: String, required: true, trim: true, lowercase: true },
     note: { type: String, trim: true, maxlength: 500 },
     // Recomputed from the parts: a fully cancelled order has nothing left in it.
     itemsCount: { type: Number, required: true, min: 0 },
