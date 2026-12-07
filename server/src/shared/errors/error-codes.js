@@ -105,6 +105,10 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 422,
     message: 'The collected amount must match the order total',
   },
+  SHIPPING_COMPANY_UNKNOWN: {
+    status: 422,
+    message: 'Choose a shipping company from your own list',
+  },
   TRACKING_REQUIRED: {
     status: 422,
     message: 'A shipped order needs the shipping company and a tracking number',
@@ -112,6 +116,38 @@ export const ERROR_DEFINITIONS = Object.freeze({
   ADDRESS_LIMIT_REACHED: {
     status: 409,
     message: 'You have saved the maximum number of addresses',
+  },
+  LEDGER_UNBALANCED: {
+    status: 500,
+    message: 'The ledger entry does not balance, so it was not written',
+  },
+  LEDGER_ENTRY_NOT_REVERSIBLE: {
+    status: 409,
+    message: 'This entry cannot be reversed',
+  },
+  COMMISSION_RATE_TAKEN: {
+    status: 409,
+    message: 'This seller already has a rate starting on that date',
+  },
+  REMITTANCE_ALREADY_RECORDED: {
+    status: 409,
+    message: 'A remittance is already recorded for this order',
+  },
+  REMITTANCE_ALREADY_REVIEWED: {
+    status: 409,
+    message: 'This remittance has already been reviewed',
+  },
+  REMITTANCE_AMOUNT_INVALID: {
+    status: 422,
+    message: 'The remitted amount does not match what was collected',
+  },
+  PAYMENT_NOT_COLLECTED: {
+    status: 409,
+    message: 'Nothing has been collected on this order yet',
+  },
+  COMMISSION_ALREADY_PAID: {
+    status: 409,
+    message: 'This commission payment is larger than what the seller owes',
   },
   DUPLICATE_KEY: { status: 409, message: 'This value is already taken' },
   RATE_LIMITED: { status: 429, message: 'Too many requests, try again later' },

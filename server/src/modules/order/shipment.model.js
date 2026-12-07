@@ -37,6 +37,9 @@ const shipmentSchema = new mongoose.Schema(
     shippingFee: { type: Number, required: true, min: 0 },
     shippingCompany: { type: String, trim: true, maxlength: 80 },
     trackingNumber: { type: String, trim: true, maxlength: 60 },
+    // Built from the store's pattern for the chosen courier, so the buyer gets
+    // one link instead of a number to search for.
+    trackingUrl: { type: String, trim: true, maxlength: 400 },
     shippedAt: { type: Date },
     deliveredAt: { type: Date },
     failedReason: { type: String, maxlength: 300 },

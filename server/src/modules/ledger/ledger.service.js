@@ -1,0 +1,475 @@
+import mongoose from 'mongoose';
+
+import { AppError } from '../../shared/errors/app-error.js';
+import { PAYMENT_STATUS, assertPaymentMove } from '../order/order.states.js';
+import { SellerOrder } from '../order/seller-order.model.js';
+import { CodRemittance, REMITTANCE_STATUS } from './cod-remittance.model.js';
+import { CommissionPayment } from './commission-payment.model.js';
+import { CommissionRate } from './commission-rate.model.js';
+import { LEDGER_ACCOUNT, LEDGER_ENTRY_TYPE } from './ledger.accounts.js';
+import { LedgerEntry } from './ledger-entry.model.js';
+import { assertBalanced, balanceOf, commissionFor } from './ledger.rules.js';
+
+function idOf(value) {
+  return value?.id ?? value?._id;
+}
+
+export function createLedgerService({ defaultRateBps }) {
+  /**
+   * The rate in force for a seller at a moment: the newest rate that has
+   * started, or the platform default for a seller who has none yet.
+   */
+  async function resolveRate({ seller, at = new Date(), session }) {
+    const query = CommissionRate.findOne({ seller, effectiveFrom: { $lte: at } }).sort({
+      effectiveFrom: -1,
+    });
+    if (session) query.session(session);
+
+    const rate = await query;
+
+    return rate
+      ? { rateBps: rate.rateBps, source: 'seller', rateId: rate._id }
+      : { rateBps: defaultRateBps, source: 'default', rateId: null };
+  }
+
+  async function setCommissionRate({ sellerId, rateBps, effectiveFrom, note, actor }) {
+    try {
+      return await CommissionRate.create({
+        seller: sellerId,
+        rateBps,
+        effectiveFrom,
+        note,
+        createdBy: idOf(actor),
+      });
+    } catch (error) {
+      if (error?.code === 11000) throw new AppError('COMMISSION_RATE_TAKEN');
+
+      throw error;
+    }
+  }
+
+  function listCommissionRates({ sellerId }) {
+    return CommissionRate.find({ seller: sellerId }).sort({ effectiveFrom: -1 });
+  }
+
+  /** The only writer of ledger entries. The balance rule is checked before the write. */
+  async function post({
+    type,
+    seller,
+    store,
+    order,
+    sellerOrder,
+    lines,
+    memo,
+    source,
+    reversalOf,
+    actor,
+    actorRole,
+    occurredAt,
+    session,
+  }) {
+    const amount = assertBalanced(lines);
+
+    const [entry] = await LedgerEntry.create(
+      [
+        {
+          type,
+          seller,
+          store,
+          order,
+          sellerOrder,
+          lines,
+          amount,
+          memo,
+          source,
+          reversalOf,
+          actor: idOf(actor),
+          actorRole,
+          occurredAt: occurredAt ?? new Date(),
+        },
+      ],
+      { session },
+    );
+
+    return entry;
+  }
+
+  /**
+   * Delivery collected the cash. Two entries, both posted in the caller's
+   * transaction: the collection itself (the courier now holds money that
+   * belongs to the seller) and the commission, which becomes a receivable on
+   * the seller at this exact moment (codFlow in the brief).
+   */
+  async function postCollection({ sellerOrder, actor, session, occurredAt }) {
+    const total = sellerOrder.total;
+
+    const collection = await post({
+      type: LEDGER_ENTRY_TYPE.COD_COLLECTION,
+      seller: sellerOrder.seller,
+      store: sellerOrder.store,
+      order: sellerOrder.order,
+      sellerOrder: sellerOrder._id,
+      source: sellerOrder._id,
+      memo: `COD collected for ${sellerOrder.number}`,
+      lines: [
+        { account: LEDGER_ACCOUNT.COD_IN_TRANSIT, debit: total },
+        { account: LEDGER_ACCOUNT.SELLER_PAYABLE, credit: total },
+      ],
+      actor,
+      actorRole: 'seller',
+      occurredAt,
+      session,
+    });
+
+    let commission = null;
+
+    if (sellerOrder.commissionAmount > 0) {
+      commission = await post({
+        type: LEDGER_ENTRY_TYPE.COMMISSION,
+        seller: sellerOrder.seller,
+        store: sellerOrder.store,
+        order: sellerOrder.order,
+        sellerOrder: sellerOrder._id,
+        source: sellerOrder._id,
+        memo: `Commission ${sellerOrder.commissionRateBps / 100}% on ${sellerOrder.number}`,
+        lines: [
+          { account: LEDGER_ACCOUNT.COMMISSION_RECEIVABLE, debit: sellerOrder.commissionAmount },
+          { account: LEDGER_ACCOUNT.COMMISSION_REVENUE, credit: sellerOrder.commissionAmount },
+        ],
+        actor,
+        actorRole: 'system',
+        occurredAt,
+        session,
+      });
+    }
+
+    return { collection, commission };
+  }
+
+  /** The seller records that the courier transferred the cash to them. */
+  async function recordRemittance({ user, sellerOrderId, data }) {
+    const session = await mongoose.startSession();
+    let remittanceId;
+
+    try {
+      await session.withTransaction(async () => {
+        const sellerOrder = await SellerOrder.findOne({
+          _id: sellerOrderId,
+          seller: idOf(user),
+        }).session(session);
+
+        if (!sellerOrder) throw new AppError('NOT_FOUND', 'Order not found');
+
+        if (sellerOrder.paymentStatus !== PAYMENT_STATUS.COLLECTED) {
+          throw new AppError(
+            'PAYMENT_NOT_COLLECTED',
+            'The courier has not collected anything on this order yet',
+          );
+        }
+
+        const amount = data.amount ?? sellerOrder.collectedAmount;
+
+        if (amount !== sellerOrder.collectedAmount) {
+          throw new AppError(
+            'REMITTANCE_AMOUNT_INVALID',
+            'The remitted amount must match what the courier collected',
+            {
+              details: [
+                {
+                  field: 'amount',
+                  message: `The courier collected ${sellerOrder.collectedAmount} piasters on this order`,
+                },
+              ],
+            },
+          );
+        }
+
+        const existing = await CodRemittance.findOne({ sellerOrder: sellerOrder._id }).session(
+          session,
+        );
+        if (existing) throw new AppError('REMITTANCE_ALREADY_RECORDED');
+
+        const [remittance] = await CodRemittance.create(
+          [
+            {
+              sellerOrder: sellerOrder._id,
+              order: sellerOrder.order,
+              seller: sellerOrder.seller,
+              store: sellerOrder.store,
+              amount,
+              collectedAmount: sellerOrder.collectedAmount,
+              reference: data.reference,
+              remittedAt: data.remittedAt ?? new Date(),
+              recordedBy: idOf(user),
+            },
+          ],
+          { session },
+        );
+
+        assertPaymentMove(sellerOrder.paymentStatus, PAYMENT_STATUS.REMITTED, 'seller');
+
+        await SellerOrder.updateOne(
+          { _id: sellerOrder._id, paymentStatus: sellerOrder.paymentStatus },
+          { $set: { paymentStatus: PAYMENT_STATUS.REMITTED } },
+          { session },
+        );
+
+        await post({
+          type: LEDGER_ENTRY_TYPE.COD_REMITTANCE,
+          seller: sellerOrder.seller,
+          store: sellerOrder.store,
+          order: sellerOrder.order,
+          sellerOrder: sellerOrder._id,
+          source: remittance._id,
+          memo: `Courier remitted ${sellerOrder.number} (${data.reference})`,
+          lines: [
+            { account: LEDGER_ACCOUNT.SELLER_PAYABLE, debit: amount },
+            { account: LEDGER_ACCOUNT.COD_IN_TRANSIT, credit: amount },
+          ],
+          actor: user,
+          actorRole: 'seller',
+          occurredAt: remittance.remittedAt,
+          session,
+        });
+
+        remittanceId = remittance._id;
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    return CodRemittance.findById(remittanceId);
+  }
+
+  /** The admin matches the remittance, or opens a dispute instead. */
+  async function reviewRemittance({ remittanceId, decision, note, actor }) {
+    const session = await mongoose.startSession();
+    let updatedId;
+
+    try {
+      await session.withTransaction(async () => {
+        const remittance = await CodRemittance.findById(remittanceId).session(session);
+        if (!remittance) throw new AppError('NOT_FOUND', 'Remittance not found');
+
+        if (remittance.status !== REMITTANCE_STATUS.RECORDED) {
+          throw new AppError('REMITTANCE_ALREADY_REVIEWED');
+        }
+
+        const to = decision === 'reconcile' ? PAYMENT_STATUS.RECONCILED : PAYMENT_STATUS.DISPUTED;
+
+        const sellerOrder = await SellerOrder.findById(remittance.sellerOrder).session(session);
+        if (!sellerOrder) throw new AppError('NOT_FOUND', 'Order not found');
+
+        assertPaymentMove(sellerOrder.paymentStatus, to, 'admin');
+
+        await SellerOrder.updateOne(
+          { _id: sellerOrder._id },
+          { $set: { paymentStatus: to } },
+          { session },
+        );
+
+        const status =
+          decision === 'reconcile' ? REMITTANCE_STATUS.RECONCILED : REMITTANCE_STATUS.DISPUTED;
+
+        await CodRemittance.updateOne(
+          { _id: remittance._id, status: REMITTANCE_STATUS.RECORDED },
+          {
+            $set: {
+              status,
+              reviewedBy: idOf(actor),
+              reviewedAt: new Date(),
+              reviewNote: note,
+            },
+          },
+          { session },
+        );
+
+        updatedId = remittance._id;
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    return CodRemittance.findById(updatedId);
+  }
+
+  /** What the seller still owes the platform, from the entries themselves. */
+  async function receivableFor({ seller, session }) {
+    const query = LedgerEntry.find({
+      seller,
+      'lines.account': LEDGER_ACCOUNT.COMMISSION_RECEIVABLE,
+    });
+    if (session) query.session(session);
+
+    const entries = await query;
+
+    return entries.reduce(
+      (total, entry) => total + balanceOf(entry.lines, LEDGER_ACCOUNT.COMMISSION_RECEIVABLE),
+      0,
+    );
+  }
+
+  async function recordCommissionPayment({ sellerId, amount, reference, paidAt, note, actor }) {
+    const session = await mongoose.startSession();
+    let paymentId;
+
+    try {
+      await session.withTransaction(async () => {
+        const outstanding = await receivableFor({ seller: sellerId, session });
+
+        if (amount > outstanding) {
+          throw new AppError(
+            'COMMISSION_ALREADY_PAID',
+            'This seller does not owe that much commission',
+            {
+              details: [
+                {
+                  field: 'amount',
+                  message: `The outstanding commission is ${outstanding} piasters`,
+                },
+              ],
+            },
+          );
+        }
+
+        const [payment] = await CommissionPayment.create(
+          [
+            {
+              seller: sellerId,
+              amount,
+              reference,
+              paidAt,
+              note,
+              recordedBy: idOf(actor),
+            },
+          ],
+          { session },
+        );
+
+        await post({
+          type: LEDGER_ENTRY_TYPE.COMMISSION_PAYMENT,
+          seller: sellerId,
+          source: payment._id,
+          memo: `Commission payment ${reference}`,
+          lines: [
+            { account: LEDGER_ACCOUNT.PLATFORM_CASH, debit: amount },
+            { account: LEDGER_ACCOUNT.COMMISSION_RECEIVABLE, credit: amount },
+          ],
+          actor,
+          actorRole: 'admin',
+          occurredAt: paidAt,
+          session,
+        });
+
+        paymentId = payment._id;
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    return CommissionPayment.findById(paymentId);
+  }
+
+  /**
+   * A correction is a mirror entry that names the entry it reverses. Nothing
+   * is edited and nothing is deleted.
+   */
+  async function reverse({ entryId, reason, actor }) {
+    const entry = await LedgerEntry.findById(entryId);
+    if (!entry) throw new AppError('NOT_FOUND', 'Ledger entry not found');
+
+    if (entry.type === LEDGER_ENTRY_TYPE.REVERSAL) {
+      throw new AppError('LEDGER_ENTRY_NOT_REVERSIBLE', 'A reversal entry cannot be reversed');
+    }
+
+    const existing = await LedgerEntry.findOne({ reversalOf: entry._id });
+    if (existing) {
+      throw new AppError('LEDGER_ENTRY_NOT_REVERSIBLE', 'This entry was already reversed');
+    }
+
+    return post({
+      type: LEDGER_ENTRY_TYPE.REVERSAL,
+      seller: entry.seller,
+      store: entry.store,
+      order: entry.order,
+      sellerOrder: entry.sellerOrder,
+      reversalOf: entry._id,
+      memo: reason ?? `Reversal of ${entry.type}`,
+      lines: entry.lines.map((line) => ({
+        account: line.account,
+        debit: line.credit,
+        credit: line.debit,
+      })),
+      actor,
+      actorRole: 'admin',
+    });
+  }
+
+  async function list({ seller, type, page = 1, limit = 20 }) {
+    const query = {};
+    if (seller) query.seller = seller;
+    if (type) query.type = type;
+
+    const [entries, total] = await Promise.all([
+      LedgerEntry.find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      LedgerEntry.countDocuments(query),
+    ]);
+
+    return { entries, meta: { page, limit, total, pages: Math.ceil(total / limit) } };
+  }
+
+  /** Every account's debits, credits and balance, plus the global balance check. */
+  async function summary() {
+    const entries = await LedgerEntry.find({});
+
+    const accounts = Object.keys(LEDGER_ACCOUNT).map((key) => LEDGER_ACCOUNT[key]);
+    const rows = accounts.map((account) => {
+      let debits = 0;
+      let credits = 0;
+
+      for (const entry of entries) {
+        for (const line of entry.lines) {
+          if (line.account !== account) continue;
+          debits += line.debit;
+          credits += line.credit;
+        }
+      }
+
+      return { account, debits, credits, balance: debits - credits };
+    });
+
+    const totalDebits = rows.reduce((total, row) => total + row.debits, 0);
+    const totalCredits = rows.reduce((total, row) => total + row.credits, 0);
+
+    return { accounts: rows, totalDebits, totalCredits, balanced: totalDebits === totalCredits };
+  }
+
+  async function sellerStatement({ seller }) {
+    const [entries, rate, receivable] = await Promise.all([
+      LedgerEntry.find({ seller }).sort({ createdAt: -1 }).limit(100),
+      resolveRate({ seller }),
+      receivableFor({ seller }),
+    ]);
+
+    return { entries, rate, receivable };
+  }
+
+  return {
+    resolveRate,
+    commissionFor,
+    setCommissionRate,
+    listCommissionRates,
+    postCollection,
+    recordRemittance,
+    reviewRemittance,
+    recordCommissionPayment,
+    receivableFor,
+    reverse,
+    list,
+    summary,
+    sellerStatement,
+  };
+}

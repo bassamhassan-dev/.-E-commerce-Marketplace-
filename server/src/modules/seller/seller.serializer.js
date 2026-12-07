@@ -76,6 +76,10 @@ export function serializeStore(store) {
     status: store.status,
     statusReason: store.statusReason ?? null,
     shippingRates,
+    shippingCompanies: (store.shippingCompanies ?? []).map((company) => ({
+      name: company.name,
+      trackingUrlPattern: company.trackingUrlPattern ?? null,
+    })),
     statusChangedAt: store.statusChangedAt,
     createdAt: store.createdAt,
     updatedAt: store.updatedAt,

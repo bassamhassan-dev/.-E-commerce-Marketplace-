@@ -3,6 +3,7 @@ import { createAuthService } from './modules/auth/auth.service.js';
 import { createCartService } from './modules/cart/cart.service.js';
 import { createCategoryService } from './modules/category/category.service.js';
 import { createInventoryService } from './modules/inventory/inventory.service.js';
+import { createLedgerService } from './modules/ledger/ledger.service.js';
 import { createOrderService } from './modules/order/order.service.js';
 import { createImageStorage } from './modules/product/image.storage.js';
 import { Product } from './modules/product/product.model.js';
@@ -18,6 +19,7 @@ export function createServices({ config, logger, mailer }) {
   const payoutEncryption = createFieldEncryptor({ key: config.payout.encryptionKey });
   const inventory = createInventoryService();
   const imageStorage = createImageStorage({ config, logger });
+  const ledger = createLedgerService({ defaultRateBps: config.commission.defaultRateBps });
 
   return {
     auth: createAuthService({ config, logger, mailer }),
@@ -29,6 +31,7 @@ export function createServices({ config, logger, mailer }) {
     product: createProductService({ logger, inventory, imageStorage }),
     address: createAddressService(),
     cart: createCartService(),
-    order: createOrderService({ inventory }),
+    order: createOrderService({ inventory, ledger }),
+    ledger,
   };
 }

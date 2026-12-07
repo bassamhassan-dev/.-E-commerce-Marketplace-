@@ -42,6 +42,7 @@ export function serializeShipment(shipment) {
     shippingFee: money(shipment.shippingFee),
     shippingCompany: shipment.shippingCompany ?? null,
     trackingNumber: shipment.trackingNumber ?? null,
+    trackingUrl: shipment.trackingUrl ?? null,
     shippedAt: shipment.shippedAt ?? null,
     deliveredAt: shipment.deliveredAt ?? null,
     failedReason: shipment.failedReason ?? null,
@@ -68,6 +69,8 @@ export function serializeSellerOrder(sellerOrder, shipment = null) {
     shippingFee: money(sellerOrder.shippingFee),
     total: money(sellerOrder.total),
     commissionBase: money(sellerOrder.commissionBase),
+    commissionRateBps: sellerOrder.commissionRateBps,
+    commissionAmount: money(sellerOrder.commissionAmount),
     shippingAddress: sellerOrder.shippingAddress
       ? serializeAddress(sellerOrder.shippingAddress)
       : null,

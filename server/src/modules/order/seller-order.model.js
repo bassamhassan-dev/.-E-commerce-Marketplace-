@@ -39,8 +39,11 @@ const sellerOrderSchema = new mongoose.Schema(
     shippingFee: { type: Number, required: true, min: 0 },
     total: { type: Number, required: true, min: 1 },
     // The commission is charged on the goods, never on shipping (OPEN-02).
-    // The rate arrives with the money slice (S6); the base is frozen here.
+    // Base, rate and amount are all frozen at checkout: a rate changed later
+    // never rewrites an order that was already placed.
     commissionBase: { type: Number, required: true, min: 1 },
+    commissionRateBps: { type: Number, required: true, min: 0, max: 10000 },
+    commissionAmount: { type: Number, required: true, min: 0 },
     status: {
       type: String,
       enum: SELLER_ORDER_STATUS_VALUES,

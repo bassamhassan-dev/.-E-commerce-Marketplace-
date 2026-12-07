@@ -60,6 +60,12 @@ export function createSellerController(service) {
       return sendSuccess(res, { store: serializeStore(store) });
     }),
 
+    updateShippingCompanies: asyncHandler(async (req, res) => {
+      const store = await service.updateShippingCompanies({ user: req.user, data: req.body });
+
+      return sendSuccess(res, { store: serializeStore(store) });
+    }),
+
     deactivateStore: asyncHandler(async (req, res) => {
       const store = await service.setOwnStoreStatus({ user: req.user, to: 'deactivated' });
 

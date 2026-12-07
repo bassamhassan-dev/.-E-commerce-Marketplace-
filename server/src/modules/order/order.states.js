@@ -68,6 +68,47 @@ export const SELLER_ORDER_TRANSITIONS = Object.freeze({
 });
 
 /**
+ * The money machine, separate from the order machine. `collected` is only ever
+ * written by the delivery transition, never by hand; the seller records the
+ * remittance and the admin is the one who reconciles or disputes it. A settled
+ * entry is corrected by a reversing entry, not by moving the state back.
+ */
+export const PAYMENT_TRANSITIONS = Object.freeze({
+  [PAYMENT_STATUS.NOT_COLLECTED]: {
+    [PAYMENT_STATUS.COLLECTED]: ['seller'],
+  },
+  [PAYMENT_STATUS.COLLECTED]: {
+    [PAYMENT_STATUS.REMITTED]: ['seller'],
+    [PAYMENT_STATUS.DISPUTED]: ['admin'],
+    [PAYMENT_STATUS.REVERSED]: ['admin'],
+  },
+  [PAYMENT_STATUS.REMITTED]: {
+    [PAYMENT_STATUS.RECONCILED]: ['admin'],
+    [PAYMENT_STATUS.DISPUTED]: ['admin'],
+  },
+  [PAYMENT_STATUS.RECONCILED]: {
+    [PAYMENT_STATUS.REVERSED]: ['admin'],
+  },
+  [PAYMENT_STATUS.DISPUTED]: {
+    [PAYMENT_STATUS.RECONCILED]: ['admin'],
+    [PAYMENT_STATUS.ADJUSTMENT_REQUIRED]: ['admin'],
+  },
+  [PAYMENT_STATUS.REVERSED]: {},
+  [PAYMENT_STATUS.ADJUSTMENT_REQUIRED]: {
+    [PAYMENT_STATUS.RECONCILED]: ['admin'],
+  },
+});
+
+export function assertPaymentMove(from, to, role) {
+  if (!(PAYMENT_TRANSITIONS[from]?.[to] ?? []).includes(role)) {
+    throw new AppError(
+      'INVALID_STATE_TRANSITION',
+      `A ${role} cannot move the money state from "${from}" to "${to}"`,
+    );
+  }
+}
+
+/**
  * States that put the stock back on the shelf. `delivery_failed` is not one of
  * them: the parcel is still out with the courier, and it only comes back when
  * the order moves to `returned`. Restoring on failure would count the same

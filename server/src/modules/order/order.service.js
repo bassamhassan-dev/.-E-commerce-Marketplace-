@@ -8,6 +8,7 @@ import { Cart } from '../cart/cart.model.js';
 import { Product } from '../product/product.model.js';
 import { PRODUCT_STATUS } from '../product/product.states.js';
 import { STORE_STATUS } from '../seller/seller.states.js';
+import { Store } from '../seller/store.model.js';
 import { Counter } from './counter.model.js';
 import { Order } from './order.model.js';
 import { OrderTransition } from './order-transition.model.js';
@@ -75,7 +76,7 @@ function requestFingerprint({ address, note, items }) {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
-export function createOrderService({ inventory }) {
+export function createOrderService({ inventory, ledger }) {
   async function nextNumber({ session, key = 'order' }) {
     const counter = await Counter.findOneAndUpdate(
       { _id: key },
@@ -322,9 +323,27 @@ export function createOrderService({ inventory }) {
           { session },
         );
 
+        // The commission is frozen here, at checkout, from the rate in force
+        // for that seller today: a later rate change never rewrites this order.
+        const at = new Date();
+        const rates = new Map();
         let index = 0;
+
         for (const group of groups) {
           index += 1;
+
+          const sellerKey = String(group.store.owner);
+          if (!rates.has(sellerKey)) {
+            rates.set(
+              sellerKey,
+              await ledger.resolveRate({ seller: group.store.owner, at, session }),
+            );
+          }
+          const commissionRate = rates.get(sellerKey);
+          const commissionAmount = ledger.commissionFor({
+            base: group.subtotal,
+            rateBps: commissionRate.rateBps,
+          });
 
           const [sellerOrder] = await SellerOrder.create(
             [
@@ -348,6 +367,8 @@ export function createOrderService({ inventory }) {
                 shippingFee: group.shippingFee,
                 total: group.subtotal + group.shippingFee,
                 commissionBase: group.subtotal,
+                commissionRateBps: commissionRate.rateBps,
+                commissionAmount,
                 shippingAddress: addressSnapshot(address),
               },
             ],
@@ -481,6 +502,7 @@ export function createOrderService({ inventory }) {
 
     if (shipping?.shippingCompany) set.shippingCompany = shipping.shippingCompany;
     if (shipping?.trackingNumber) set.trackingNumber = shipping.trackingNumber;
+    if (shipping?.trackingUrl) set.trackingUrl = shipping.trackingUrl;
 
     if (to === SELLER_ORDER_STATUS.SHIPPED) {
       set.status = SHIPMENT_STATUS.SHIPPED;
@@ -544,6 +566,33 @@ export function createOrderService({ inventory }) {
           );
         }
 
+        // A store that registered its couriers can only ship with one of them,
+        // and the tracking link comes from that courier's pattern.
+        let trackingUrl;
+
+        if (to === SELLER_ORDER_STATUS.SHIPPED) {
+          const store = await Store.findById(sellerOrder.store).session(session);
+          const companies = store?.shippingCompanies ?? [];
+
+          const chosen = companies.find((company) => company.name === shipping.shippingCompany);
+
+          if (companies.length > 0 && !chosen) {
+            throw new AppError(
+              'SHIPPING_COMPANY_UNKNOWN',
+              'Choose a shipping company from your own list',
+              {
+                details: [
+                  { field: 'shippingCompany', message: 'Not one of your shipping companies' },
+                ],
+              },
+            );
+          }
+
+          if (chosen?.trackingUrlPattern) {
+            trackingUrl = chosen.trackingUrlPattern.replace('{tracking}', shipping.trackingNumber);
+          }
+        }
+
         const set = { status: to, statusChangedAt: new Date() };
 
         if (to === SELLER_ORDER_STATUS.CANCELLED) {
@@ -604,7 +653,20 @@ export function createOrderService({ inventory }) {
           { session },
         );
 
-        await applyShipment({ sellerOrder: updated, to, shipping, reason, session });
+        await applyShipment({
+          sellerOrder: updated,
+          to,
+          shipping: { ...shipping, trackingUrl },
+          reason,
+          session,
+        });
+
+        // The cash was collected and the commission became a receivable in the
+        // same moment: both entries are posted inside this transaction, so the
+        // ledger can never know about a delivery the order does not have.
+        if (to === SELLER_ORDER_STATUS.DELIVERED) {
+          await ledger.postCollection({ sellerOrder: updated, actor, session });
+        }
 
         if (STOCK_RESTORING_STATUSES.includes(to)) {
           await restoreStock({

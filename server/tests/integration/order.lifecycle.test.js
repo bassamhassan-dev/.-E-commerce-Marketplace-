@@ -329,3 +329,56 @@ describe('order lifecycle', () => {
     expect(await Order.countDocuments({ paymentStatus: 'not_collected' })).toBe(1);
   });
 });
+
+describe('shipping companies', () => {
+  it('only accepts a courier the store registered, and builds the tracking link', async () => {
+    const { app, first } = await setup();
+
+    const saved = await request(app)
+      .put('/api/v1/seller/store/shipping-companies')
+      .set(authHeader(first.seller.accessToken))
+      .send({
+        companies: [
+          { name: 'Aramex', trackingUrlPattern: 'https://track.aramex.test/{tracking}' },
+          { name: 'Mylerz' },
+        ],
+      })
+      .expect(200);
+
+    expect(saved.body.data.store.shippingCompanies).toHaveLength(2);
+
+    const { sellerOrderId } = await placedOrder(app, first);
+    await transition(app, first.seller.accessToken, sellerOrderId, { to: 'confirmed' }).expect(200);
+    await transition(app, first.seller.accessToken, sellerOrderId, { to: 'processing' }).expect(
+      200,
+    );
+
+    const unknown = await transition(app, first.seller.accessToken, sellerOrderId, {
+      to: 'shipped',
+      shippingCompany: 'DHL',
+      trackingNumber: 'DHL-1',
+    }).expect(422);
+
+    expect(unknown.body.error.code).toBe('SHIPPING_COMPANY_UNKNOWN');
+
+    const shipped = await transition(app, first.seller.accessToken, sellerOrderId, {
+      to: 'shipped',
+      shippingCompany: 'Aramex',
+      trackingNumber: 'ARX-9',
+    }).expect(200);
+
+    expect(shipped.body.data.order.shipment.trackingUrl).toBe('https://track.aramex.test/ARX-9');
+  });
+
+  it('refuses a tracking pattern with nowhere to put the number', async () => {
+    const { app, first } = await setup();
+
+    const response = await request(app)
+      .put('/api/v1/seller/store/shipping-companies')
+      .set(authHeader(first.seller.accessToken))
+      .send({ companies: [{ name: 'Aramex', trackingUrlPattern: 'https://track.aramex.test/' }] })
+      .expect(422);
+
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+});

@@ -7,6 +7,7 @@ import { createSellerController } from './seller.controller.js';
 import {
   submitApplicationSchema,
   updateApplicationSchema,
+  updateShippingCompaniesSchema,
   updateShippingSchema,
   updateStoreSchema,
 } from './seller.validation.js';
@@ -24,6 +25,11 @@ export function createSellerRouter({ service }) {
   router.get('/store', controller.getStore);
   router.patch('/store', validate(updateStoreSchema), controller.updateStore);
   router.patch('/store/shipping', validate(updateShippingSchema), controller.updateShipping);
+  router.put(
+    '/store/shipping-companies',
+    validate(updateShippingCompaniesSchema),
+    controller.updateShippingCompanies,
+  );
   router.post('/store/deactivate', controller.deactivateStore);
   router.post('/store/reactivate', controller.reactivateStore);
 

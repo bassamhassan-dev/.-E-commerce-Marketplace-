@@ -112,3 +112,24 @@ export const suspendStoreSchema = z.object({
     reason: z.string().trim().min(5, 'Give a reason of at least 5 characters').max(500),
   }),
 });
+
+export const updateShippingCompaniesSchema = z.object({
+  body: z.object({
+    companies: z
+      .array(
+        z.object({
+          name: z.string().trim().min(2).max(80),
+          trackingUrlPattern: z
+            .string()
+            .trim()
+            .max(300)
+            .url('The tracking URL pattern must be a full URL')
+            .refine((value) => value.includes('{tracking}'), {
+              message: 'The pattern needs {tracking} where the number goes',
+            })
+            .optional(),
+        }),
+      )
+      .max(10, 'Ten shipping companies is the maximum'),
+  }),
+});

@@ -66,6 +66,10 @@ const envSchema = z.object({
       }
     }, 'PAYOUT_ENCRYPTION_KEY must decode to 32 bytes (64 hex characters, or base64)'),
 
+  // The rate a seller gets until an admin sets one for them, in basis points.
+  // 500 = 5%. Integer, never a percentage float.
+  COMMISSION_DEFAULT_RATE_BPS: z.coerce.number().int().min(0).max(10000).default(500),
+
   COOKIE_DOMAIN: optionalString,
   COOKIE_SECURE: optionalBool,
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
@@ -134,6 +138,10 @@ function toConfig(values) {
 
     payout: {
       encryptionKey: values.PAYOUT_ENCRYPTION_KEY,
+    },
+
+    commission: {
+      defaultRateBps: values.COMMISSION_DEFAULT_RATE_BPS,
     },
 
     cors: {

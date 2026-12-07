@@ -26,7 +26,10 @@ function storeSlugFrom(name) {
 export function createSellerService({ logger, payoutEncryption }) {
   /** The account number is encrypted before it ever reaches the database. */
   function encryptPayoutMethod(payout) {
-    return { ...payout, accountNumber: payoutEncryption.encrypt(payout.accountNumber) };
+    return {
+      ...payout,
+      accountNumber: payoutEncryption.encrypt(payout.accountNumber),
+    };
   }
 
   /**
@@ -429,7 +432,22 @@ export function createSellerService({ logger, payoutEncryption }) {
     return updated;
   }
 
+  /**
+   * The courier list replaces the whole list: it is short, it is edited on one
+   * screen, and a merge would leave companies nobody can delete.
+   */
+  async function updateShippingCompanies({ user, data }) {
+    const store = await Store.findOne({ owner: user?.id ?? user?._id });
+    if (!store) throw new AppError('SELLER_NOT_APPROVED', 'You do not have a store yet');
+
+    store.shippingCompanies = data.companies;
+    await store.save();
+
+    return store;
+  }
+
   return {
+    updateShippingCompanies,
     readPayoutAccountNumber,
     submitApplication,
     getMyApplication,
