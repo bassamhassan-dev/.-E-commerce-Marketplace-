@@ -22,6 +22,13 @@ const storeSchema = new mongoose.Schema(
       index: true,
     },
     statusReason: { type: String, maxlength: 500 },
+    // Shipping is priced per governorate, in piasters. A governorate with no
+    // rate cannot be checked out to from this store.
+    shippingRates: {
+      type: Map,
+      of: { type: Number, min: 0, max: 100_000 },
+      default: () => new Map(),
+    },
     statusChangedAt: { type: Date, default: () => new Date() },
   },
   { timestamps: true, versionKey: false },

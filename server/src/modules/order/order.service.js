@@ -1,0 +1,798 @@
+import { createHash } from 'node:crypto';
+import mongoose from 'mongoose';
+
+import { AppError } from '../../shared/errors/app-error.js';
+import { CURRENCY, sumMoney } from '../../shared/money/index.js';
+import { Address } from '../address/address.model.js';
+import { Cart } from '../cart/cart.model.js';
+import { Product } from '../product/product.model.js';
+import { PRODUCT_STATUS } from '../product/product.states.js';
+import { STORE_STATUS } from '../seller/seller.states.js';
+import { Counter } from './counter.model.js';
+import { Order } from './order.model.js';
+import { OrderTransition } from './order-transition.model.js';
+import { SellerOrder } from './seller-order.model.js';
+import { SHIPMENT_STATUS, Shipment } from './shipment.model.js';
+import {
+  PAYMENT_STATUS,
+  SELLER_ORDER_STATUS,
+  STOCK_RESTORING_STATUSES,
+  assertMove,
+  computePaymentStatus,
+} from './order.states.js';
+
+/** A customer can stop an order only while the seller has not shipped it. */
+const CANCELLABLE_STATUSES = [SELLER_ORDER_STATUS.PENDING, SELLER_ORDER_STATUS.CONFIRMED];
+
+function idOf(value) {
+  return value?.id ?? value?._id;
+}
+
+function attributesOf(variant) {
+  const raw = variant.attributes ?? {};
+
+  return Object.fromEntries(
+    (raw instanceof Map ? [...raw.entries()] : Object.entries(raw)).filter(
+      ([, value]) => value != null,
+    ),
+  );
+}
+
+function addressSnapshot(address) {
+  return {
+    recipientName: address.recipientName,
+    phone: address.phone,
+    governorate: address.governorate,
+    city: address.city,
+    street: address.street,
+    building: address.building,
+    floor: address.floor,
+    apartment: address.apartment,
+    notes: address.notes,
+  };
+}
+
+/**
+ * What a retry of the same checkout must look like to count as the same
+ * request: the same address, the same note and the same lines and quantities.
+ * A different cart under the same key is a mistake by the client, not a retry.
+ */
+function requestFingerprint({ address, note, items }) {
+  const canonical = JSON.stringify({
+    address: addressSnapshot(address),
+    note: note ?? null,
+    items: items
+      .map((item) => ({
+        product: String(item.product),
+        variant: String(item.variantId),
+        quantity: item.quantity,
+      }))
+      .sort((left, right) =>
+        `${left.product}${left.variant}`.localeCompare(`${right.product}${right.variant}`),
+      ),
+  });
+
+  return createHash('sha256').update(canonical).digest('hex');
+}
+
+export function createOrderService({ inventory }) {
+  async function nextNumber({ session, key = 'order' }) {
+    const counter = await Counter.findOneAndUpdate(
+      { _id: key },
+      { $inc: { value: 1 } },
+      { new: true, upsert: true, session },
+    );
+
+    return `MP-${String(counter.value).padStart(6, '0')}`;
+  }
+
+  /**
+   * Prices and stock are read here, at checkout, and never from the cart: the
+   * cart only holds references, so a cart left open for a week cannot lock in
+   * an old price or an old stock count.
+   */
+  async function priceLines({ cart, governorate }) {
+    const products = await Product.find({
+      _id: { $in: cart.items.map((item) => item.product) },
+    }).populate('store');
+
+    const byId = new Map(products.map((product) => [String(product._id), product]));
+    const groups = new Map();
+    const unavailable = [];
+
+    for (const item of cart.items) {
+      const product = byId.get(String(item.product));
+      const variant = product?.variants.id(item.variantId);
+      const store = product?.store;
+
+      let problem = null;
+      if (!product || !variant) problem = 'This product is no longer in the catalog';
+      else if (!store || store.status !== STORE_STATUS.ACTIVE) {
+        problem = 'This store is not selling right now';
+      } else if (product.status !== PRODUCT_STATUS.PUBLISHED) {
+        problem = 'This product is not published any more';
+      } else if (!variant.isActive) problem = 'This option is no longer available';
+      else if (variant.stock < item.quantity) problem = `Only ${variant.stock} left in stock`;
+
+      if (problem) {
+        unavailable.push({
+          productId: String(item.product),
+          variantId: String(item.variantId),
+          message: problem,
+        });
+        continue;
+      }
+
+      const key = String(store._id);
+      if (!groups.has(key)) groups.set(key, { store, items: [], subtotal: 0 });
+
+      const group = groups.get(key);
+      const lineTotal = variant.price * item.quantity;
+      group.items.push({
+        product,
+        variant,
+        quantity: item.quantity,
+        unitPrice: variant.price,
+        lineTotal,
+      });
+      group.subtotal += lineTotal;
+    }
+
+    if (unavailable.length > 0) {
+      throw new AppError('PRODUCT_UNAVAILABLE', 'Some items in your cart are no longer available', {
+        details: unavailable,
+      });
+    }
+
+    for (const group of groups.values()) {
+      const rates = group.store.shippingRates ?? {};
+      const fee = typeof rates.get === 'function' ? rates.get(governorate) : rates[governorate];
+
+      if (fee == null) {
+        throw new AppError(
+          'SHIPPING_NOT_AVAILABLE',
+          `${group.store.name} does not ship to this governorate yet`,
+          {
+            details: [
+              {
+                field: 'address.governorate',
+                message: `${group.store.name} has no shipping rate for ${governorate}`,
+              },
+            ],
+          },
+        );
+      }
+
+      group.shippingFee = fee;
+    }
+
+    return [...groups.values()];
+  }
+
+  async function resolveAddress({ user, data }) {
+    if (data.address) return data.address;
+
+    const address = await Address.findOne({ _id: data.addressId, customer: idOf(user) });
+    if (!address) throw new AppError('NOT_FOUND', 'Address not found');
+
+    return address;
+  }
+
+  async function loadDetail(orderId) {
+    const [order, sellerOrders, shipments, transitions] = await Promise.all([
+      Order.findById(orderId),
+      SellerOrder.find({ order: orderId }).populate('store', 'name slug').sort({ createdAt: 1 }),
+      Shipment.find({ order: orderId }),
+      OrderTransition.find({ order: orderId }).sort({ createdAt: 1 }),
+    ]);
+
+    if (!order) throw new AppError('NOT_FOUND', 'Order not found');
+
+    return { order, sellerOrders, shipments, transitions };
+  }
+
+  async function replay({ order, requestHash }) {
+    if (order.requestHash !== requestHash) {
+      throw new AppError(
+        'IDEMPOTENCY_KEY_REUSED',
+        'This Idempotency-Key was already used for a different order',
+      );
+    }
+
+    return { order: await loadDetail(order._id), replayed: true };
+  }
+
+  /**
+   * The checkout. One transaction covers the stock deduction, the parent
+   * order, one seller order and one shipment per store, the inventory
+   * movements and the empty cart: either the whole order exists or none of it
+   * does.
+   *
+   * The stock guard is in the update itself (`stock: { $gte: quantity }`), not
+   * in a read before it, so the same last unit cannot be sold twice: the
+   * second update matches nothing and aborts the transaction.
+   */
+  async function checkout({ user, idempotencyKey, data }) {
+    const customer = idOf(user);
+    const cart = await Cart.findOne({ customer });
+    const items = cart?.items ?? [];
+
+    // The key is checked before the cart: a retry after a successful checkout
+    // finds an empty cart, and that retry must still answer with the order it
+    // already created rather than with "your cart is empty".
+    const existing = await Order.findOne({ customer, idempotencyKey });
+    if (existing) {
+      if (items.length > 0) {
+        const address = await resolveAddress({ user, data });
+        const requestHash = requestFingerprint({ address, note: data.note, items });
+        if (requestHash !== existing.requestHash) {
+          throw new AppError(
+            'IDEMPOTENCY_KEY_REUSED',
+            'This Idempotency-Key was already used for a different order',
+          );
+        }
+      }
+
+      return { order: await loadDetail(existing._id), replayed: true };
+    }
+
+    if (items.length === 0) throw new AppError('CART_EMPTY', 'Your cart is empty');
+
+    const address = await resolveAddress({ user, data });
+    const requestHash = requestFingerprint({ address, note: data.note, items });
+    const groups = await priceLines({ cart, governorate: address.governorate });
+
+    const session = await mongoose.startSession();
+    let orderId;
+
+    try {
+      await session.withTransaction(async () => {
+        for (const group of groups) {
+          for (const line of group.items) {
+            const updated = await Product.findOneAndUpdate(
+              {
+                _id: line.product._id,
+                variants: {
+                  $elemMatch: {
+                    _id: line.variant._id,
+                    isActive: true,
+                    stock: { $gte: line.quantity },
+                  },
+                },
+              },
+              { $inc: { 'variants.$.stock': -line.quantity } },
+              { new: true, session },
+            );
+
+            if (!updated) {
+              throw new AppError(
+                'OUT_OF_STOCK',
+                `${line.product.name?.ar ?? 'An item'} just went out of stock`,
+                {
+                  details: [
+                    {
+                      field: 'items',
+                      message: `${line.variant.sku} does not have ${line.quantity} left`,
+                    },
+                  ],
+                },
+              );
+            }
+
+            const variant = updated.variants.id(line.variant._id);
+
+            await inventory.record({
+              store: group.store._id,
+              product: line.product._id,
+              variantId: line.variant._id,
+              sku: variant.sku,
+              delta: -line.quantity,
+              stockAfter: variant.stock,
+              reason: 'order',
+              actor: user,
+              session,
+            });
+          }
+        }
+
+        const number = await nextNumber({ session });
+        const subtotal = sumMoney(groups.map((group) => group.subtotal));
+        const shippingTotal = sumMoney(groups.map((group) => group.shippingFee));
+        const itemsCount = groups.reduce(
+          (total, group) => total + group.items.reduce((count, line) => count + line.quantity, 0),
+          0,
+        );
+
+        const [order] = await Order.create(
+          [
+            {
+              number,
+              customer,
+              address: addressSnapshot(address),
+              note: data.note,
+              itemsCount,
+              subtotal,
+              shippingTotal,
+              grandTotal: subtotal + shippingTotal,
+              currency: CURRENCY,
+              idempotencyKey,
+              requestHash,
+            },
+          ],
+          { session },
+        );
+
+        let index = 0;
+        for (const group of groups) {
+          index += 1;
+
+          const [sellerOrder] = await SellerOrder.create(
+            [
+              {
+                order: order._id,
+                store: group.store._id,
+                seller: group.store.owner,
+                number: `${number}-${index}`,
+                items: group.items.map((line) => ({
+                  product: line.product._id,
+                  variantId: line.variant._id,
+                  name: { ar: line.product.name.ar, en: line.product.name.en },
+                  sku: line.variant.sku,
+                  attributes: attributesOf(line.variant),
+                  image: line.product.images?.[0]?.url,
+                  unitPrice: line.unitPrice,
+                  quantity: line.quantity,
+                  lineTotal: line.lineTotal,
+                })),
+                subtotal: group.subtotal,
+                shippingFee: group.shippingFee,
+                total: group.subtotal + group.shippingFee,
+                commissionBase: group.subtotal,
+                shippingAddress: addressSnapshot(address),
+              },
+            ],
+            { session },
+          );
+
+          await Shipment.create(
+            [
+              {
+                order: order._id,
+                sellerOrder: sellerOrder._id,
+                store: group.store._id,
+                governorate: address.governorate,
+                shippingFee: group.shippingFee,
+              },
+            ],
+            { session },
+          );
+
+          await OrderTransition.create(
+            [
+              {
+                order: order._id,
+                sellerOrder: sellerOrder._id,
+                from: 'none',
+                to: SELLER_ORDER_STATUS.PENDING,
+                actor: customer,
+                actorRole: 'customer',
+                reason: 'Order placed',
+              },
+            ],
+            { session },
+          );
+        }
+
+        await Cart.updateOne({ _id: cart._id }, { $set: { items: [] } }, { session });
+
+        orderId = order._id;
+      });
+    } catch (error) {
+      // Two checkouts with the same key at the same moment: the unique index
+      // lets exactly one through, and the loser answers with the winner's order.
+      if (error?.code === 11000) {
+        const winner = await Order.findOne({ customer, idempotencyKey });
+        if (winner) return replay({ order: winner, requestHash });
+
+        throw new AppError('DUPLICATE_KEY', 'The order could not be created, try again');
+      }
+
+      throw error;
+    } finally {
+      await session.endSession();
+    }
+
+    return { order: await loadDetail(orderId), replayed: false };
+  }
+
+  /**
+   * The parent order has no status of its own, but it does own the totals and
+   * the money state, and those have to follow the parts: when one seller
+   * cancels, the buyer's total drops to what is still coming (OPEN-08).
+   */
+  async function refreshParent({ orderId, session }) {
+    const sellerOrders = await SellerOrder.find({ order: orderId }).session(session);
+    const live = sellerOrders.filter(
+      (sellerOrder) => sellerOrder.status !== SELLER_ORDER_STATUS.CANCELLED,
+    );
+
+    const subtotal = sumMoney(live.map((sellerOrder) => sellerOrder.subtotal));
+    const shippingTotal = sumMoney(live.map((sellerOrder) => sellerOrder.shippingFee));
+    const itemsCount = live.reduce(
+      (total, sellerOrder) =>
+        total + sellerOrder.items.reduce((count, item) => count + item.quantity, 0),
+      0,
+    );
+
+    await Order.updateOne(
+      { _id: orderId },
+      {
+        $set: {
+          subtotal,
+          shippingTotal,
+          grandTotal: subtotal + shippingTotal,
+          itemsCount,
+          paymentStatus: computePaymentStatus(live.map((sellerOrder) => sellerOrder.paymentStatus)),
+        },
+      },
+      { session },
+    );
+  }
+
+  async function restoreStock({ sellerOrder, session, actor, reason }) {
+    if (sellerOrder.stockRestoredAt) return;
+
+    for (const item of sellerOrder.items) {
+      const updated = await Product.findOneAndUpdate(
+        { _id: item.product, 'variants._id': item.variantId },
+        { $inc: { 'variants.$.stock': item.quantity } },
+        { new: true, session },
+      );
+
+      // The product was deleted since the order was placed: there is no shelf
+      // to put the units back on.
+      if (!updated) continue;
+
+      const variant = updated.variants.id(item.variantId);
+
+      await inventory.record({
+        store: sellerOrder.store,
+        product: item.product,
+        variantId: item.variantId,
+        sku: variant.sku,
+        delta: item.quantity,
+        stockAfter: variant.stock,
+        reason,
+        note: `Seller order ${sellerOrder.number}`,
+        actor,
+        session,
+      });
+    }
+
+    await SellerOrder.updateOne(
+      { _id: sellerOrder._id },
+      { $set: { stockRestoredAt: new Date() } },
+      { session },
+    );
+  }
+
+  async function applyShipment({ sellerOrder, to, shipping, reason, session }) {
+    const set = {};
+
+    if (shipping?.shippingCompany) set.shippingCompany = shipping.shippingCompany;
+    if (shipping?.trackingNumber) set.trackingNumber = shipping.trackingNumber;
+
+    if (to === SELLER_ORDER_STATUS.SHIPPED) {
+      set.status = SHIPMENT_STATUS.SHIPPED;
+      set.shippedAt = new Date();
+    }
+
+    if (to === SELLER_ORDER_STATUS.DELIVERED) {
+      set.status = SHIPMENT_STATUS.DELIVERED;
+      set.deliveredAt = new Date();
+    }
+
+    if (to === SELLER_ORDER_STATUS.DELIVERY_FAILED) {
+      set.status = SHIPMENT_STATUS.FAILED;
+      set.failedReason = reason;
+    }
+
+    if (to === SELLER_ORDER_STATUS.RETURNED) set.status = SHIPMENT_STATUS.RETURNED;
+    if (to === SELLER_ORDER_STATUS.CANCELLED) set.status = SHIPMENT_STATUS.CANCELLED;
+
+    if (Object.keys(set).length === 0) return;
+
+    await Shipment.updateOne({ sellerOrder: sellerOrder._id }, { $set: set }, { session });
+  }
+
+  /**
+   * One transition, one transaction, one log entry. The status is written with
+   * a filter on the status it was read at, so two people pressing "confirm" at
+   * the same time cannot both succeed.
+   */
+  async function transition({
+    sellerOrderId,
+    to,
+    actor,
+    role,
+    reason,
+    shipping,
+    collectedAmount,
+    store,
+  }) {
+    const session = await mongoose.startSession();
+    let updatedId;
+
+    try {
+      await session.withTransaction(async () => {
+        const query = { _id: sellerOrderId };
+        if (role === 'seller') query.seller = idOf(actor);
+        if (store) query.store = store._id;
+
+        const sellerOrder = await SellerOrder.findOne(query).session(session);
+        if (!sellerOrder) throw new AppError('NOT_FOUND', 'Order not found');
+
+        assertMove(sellerOrder.status, to, role);
+
+        if (
+          to === SELLER_ORDER_STATUS.SHIPPED &&
+          !(shipping?.shippingCompany && shipping?.trackingNumber)
+        ) {
+          throw new AppError(
+            'TRACKING_REQUIRED',
+            'A shipped order needs the shipping company and a tracking number',
+          );
+        }
+
+        const set = { status: to, statusChangedAt: new Date() };
+
+        if (to === SELLER_ORDER_STATUS.CANCELLED) {
+          set.cancelledBy = role;
+          set.cancelReason = reason;
+        }
+
+        if (to === SELLER_ORDER_STATUS.DELIVERED) {
+          const amount = collectedAmount ?? sellerOrder.total;
+
+          if (amount !== sellerOrder.total) {
+            throw new AppError(
+              'PAYMENT_AMOUNT_INVALID',
+              'The collected amount must match the order total',
+              {
+                details: [
+                  {
+                    field: 'collectedAmount',
+                    message: `This order collects ${sellerOrder.total} piasters in cash on delivery`,
+                  },
+                ],
+              },
+            );
+          }
+
+          set.paymentStatus = PAYMENT_STATUS.COLLECTED;
+          set.collectedAmount = amount;
+          set.collectedAt = new Date();
+        }
+
+        const from = sellerOrder.status;
+        const updated = await SellerOrder.findOneAndUpdate(
+          { _id: sellerOrder._id, status: from },
+          { $set: set },
+          { new: true, session },
+        );
+
+        if (!updated) {
+          throw new AppError(
+            'INVALID_STATE_TRANSITION',
+            'This order changed while you were updating it, load it again',
+          );
+        }
+
+        await OrderTransition.create(
+          [
+            {
+              order: updated.order,
+              sellerOrder: updated._id,
+              from,
+              to,
+              actor: idOf(actor),
+              actorRole: role,
+              reason,
+              metadata: shipping && Object.keys(shipping).length > 0 ? shipping : undefined,
+            },
+          ],
+          { session },
+        );
+
+        await applyShipment({ sellerOrder: updated, to, shipping, reason, session });
+
+        if (STOCK_RESTORING_STATUSES.includes(to)) {
+          await restoreStock({
+            sellerOrder: updated,
+            session,
+            actor,
+            reason: to === SELLER_ORDER_STATUS.RETURNED ? 'return' : 'order_cancelled',
+          });
+        }
+
+        await refreshParent({ orderId: updated.order, session });
+
+        updatedId = updated._id;
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    return loadSellerOrder(updatedId);
+  }
+
+  async function loadSellerOrder(sellerOrderId) {
+    const sellerOrder = await SellerOrder.findById(sellerOrderId).populate('store', 'name slug');
+    if (!sellerOrder) throw new AppError('NOT_FOUND', 'Order not found');
+
+    const [shipment, transitions] = await Promise.all([
+      Shipment.findOne({ sellerOrder: sellerOrder._id }),
+      OrderTransition.find({ sellerOrder: sellerOrder._id }).sort({ createdAt: 1 }),
+    ]);
+
+    return { sellerOrder, shipment, transitions };
+  }
+
+  async function listMine({ user, page, limit }) {
+    const customer = idOf(user);
+    const query = { customer };
+
+    const [orders, total] = await Promise.all([
+      Order.find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Order.countDocuments(query),
+    ]);
+
+    const sellerOrders = await SellerOrder.find({
+      order: { $in: orders.map((order) => order._id) },
+    }).populate('store', 'name slug');
+
+    const byOrder = new Map();
+    for (const sellerOrder of sellerOrders) {
+      const key = String(sellerOrder.order);
+      if (!byOrder.has(key)) byOrder.set(key, []);
+      byOrder.get(key).push(sellerOrder);
+    }
+
+    return {
+      orders: orders.map((order) => ({
+        order,
+        sellerOrders: byOrder.get(String(order._id)) ?? [],
+      })),
+      meta: { page, limit, total, pages: Math.ceil(total / limit) },
+    };
+  }
+
+  async function getMine({ user, orderId }) {
+    const order = await Order.findOne({ _id: orderId, customer: idOf(user) });
+    if (!order) throw new AppError('NOT_FOUND', 'Order not found');
+
+    return loadDetail(order._id);
+  }
+
+  /** A customer cancels whatever has not shipped; the rest of the order stands. */
+  async function cancelMine({ user, orderId, reason }) {
+    const order = await Order.findOne({ _id: orderId, customer: idOf(user) });
+    if (!order) throw new AppError('NOT_FOUND', 'Order not found');
+
+    const sellerOrders = await SellerOrder.find({ order: order._id });
+    const cancellable = sellerOrders.filter((sellerOrder) =>
+      CANCELLABLE_STATUSES.includes(sellerOrder.status),
+    );
+
+    if (cancellable.length === 0) {
+      throw new AppError(
+        'ORDER_NOT_CANCELLABLE',
+        'This order has already shipped, so it can no longer be cancelled',
+      );
+    }
+
+    for (const sellerOrder of cancellable) {
+      await transition({
+        sellerOrderId: sellerOrder._id,
+        to: SELLER_ORDER_STATUS.CANCELLED,
+        actor: user,
+        role: 'customer',
+        reason: reason ?? 'Cancelled by the customer',
+      });
+    }
+
+    return loadDetail(order._id);
+  }
+
+  async function listForStore({ store, status, page, limit }) {
+    const query = { store: store._id };
+    if (status) query.status = status;
+
+    const [sellerOrders, total] = await Promise.all([
+      SellerOrder.find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      SellerOrder.countDocuments(query),
+    ]);
+
+    const orders = await Order.find({
+      _id: { $in: sellerOrders.map((sellerOrder) => sellerOrder.order) },
+    }).select('number customer address');
+
+    const byId = new Map(orders.map((order) => [String(order._id), order]));
+
+    return {
+      sellerOrders: sellerOrders.map((sellerOrder) => ({
+        sellerOrder,
+        order: byId.get(String(sellerOrder.order)),
+      })),
+      meta: { page, limit, total, pages: Math.ceil(total / limit) },
+    };
+  }
+
+  async function getForStore({ store, sellerOrderId }) {
+    const sellerOrder = await SellerOrder.findOne({ _id: sellerOrderId, store: store._id });
+    if (!sellerOrder) throw new AppError('NOT_FOUND', 'Order not found');
+
+    const detail = await loadSellerOrder(sellerOrder._id);
+    const order = await Order.findById(sellerOrder.order).select('number address note createdAt');
+
+    return { ...detail, order };
+  }
+
+  async function listForAdmin({ status, paymentStatus, page, limit }) {
+    const query = {};
+    if (status) query.status = status;
+    if (paymentStatus) query.paymentStatus = paymentStatus;
+
+    const [sellerOrders, total] = await Promise.all([
+      SellerOrder.find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate('store', 'name slug'),
+      SellerOrder.countDocuments(query),
+    ]);
+
+    const orders = await Order.find({
+      _id: { $in: sellerOrders.map((sellerOrder) => sellerOrder.order) },
+    }).populate('customer', 'name email');
+
+    const byId = new Map(orders.map((order) => [String(order._id), order]));
+
+    return {
+      sellerOrders: sellerOrders.map((sellerOrder) => ({
+        sellerOrder,
+        order: byId.get(String(sellerOrder.order)),
+      })),
+      meta: { page, limit, total, pages: Math.ceil(total / limit) },
+    };
+  }
+
+  /** Admin detail: the seller order plus the parent order it belongs to. */
+  async function getForAdmin({ sellerOrderId }) {
+    const detail = await loadSellerOrder(sellerOrderId);
+    const order = await Order.findById(detail.sellerOrder.order)
+      .populate('customer', 'name email')
+      .select('number address note createdAt');
+
+    return { ...detail, order };
+  }
+
+  return {
+    checkout,
+    listMine,
+    getMine,
+    cancelMine,
+    listForStore,
+    getForStore,
+    listForAdmin,
+    getForAdmin,
+    transition,
+    loadDetail,
+  };
+}

@@ -1,6 +1,9 @@
+import { createAddressService } from './modules/address/address.service.js';
 import { createAuthService } from './modules/auth/auth.service.js';
+import { createCartService } from './modules/cart/cart.service.js';
 import { createCategoryService } from './modules/category/category.service.js';
 import { createInventoryService } from './modules/inventory/inventory.service.js';
+import { createOrderService } from './modules/order/order.service.js';
 import { createImageStorage } from './modules/product/image.storage.js';
 import { Product } from './modules/product/product.model.js';
 import { createProductService } from './modules/product/product.service.js';
@@ -24,5 +27,8 @@ export function createServices({ config, logger, mailer }) {
       productsInCategory: (categoryId) => Product.exists({ category: categoryId }),
     }),
     product: createProductService({ logger, inventory, imageStorage }),
+    address: createAddressService(),
+    cart: createCartService(),
+    order: createOrderService({ inventory }),
   };
 }

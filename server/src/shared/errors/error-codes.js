@@ -79,6 +79,40 @@ export const ERROR_DEFINITIONS = Object.freeze({
   },
   IMAGE_LIMIT_REACHED: { status: 409, message: 'This product already has the maximum images' },
   STOCK_CONFLICT: { status: 409, message: 'The stock changed meanwhile, try again' },
+  CART_EMPTY: { status: 409, message: 'Your cart is empty' },
+  PRODUCT_UNAVAILABLE: {
+    status: 409,
+    message: 'This product is no longer available for sale',
+  },
+  OUT_OF_STOCK: { status: 409, message: 'Not enough stock for this item' },
+  SHIPPING_NOT_AVAILABLE: {
+    status: 409,
+    message: 'This store does not ship to that governorate yet',
+  },
+  IDEMPOTENCY_KEY_REQUIRED: {
+    status: 400,
+    message: 'Send an Idempotency-Key header so a retry cannot create a second order',
+  },
+  IDEMPOTENCY_KEY_REUSED: {
+    status: 409,
+    message: 'This Idempotency-Key was already used for a different order',
+  },
+  ORDER_NOT_CANCELLABLE: {
+    status: 409,
+    message: 'This order can no longer be cancelled',
+  },
+  PAYMENT_AMOUNT_INVALID: {
+    status: 422,
+    message: 'The collected amount must match the order total',
+  },
+  TRACKING_REQUIRED: {
+    status: 422,
+    message: 'A shipped order needs the shipping company and a tracking number',
+  },
+  ADDRESS_LIMIT_REACHED: {
+    status: 409,
+    message: 'You have saved the maximum number of addresses',
+  },
   DUPLICATE_KEY: { status: 409, message: 'This value is already taken' },
   RATE_LIMITED: { status: 429, message: 'Too many requests, try again later' },
   INTERNAL_ERROR: { status: 500, message: 'Something went wrong' },

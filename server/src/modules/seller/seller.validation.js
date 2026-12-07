@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { GOVERNORATE_SLUGS } from '../../shared/geo/governorates.js';
 import { APPLICATION_STATUS_VALUES, STORE_STATUS_VALUES } from './seller.states.js';
 
 const objectId = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id');
@@ -66,6 +67,17 @@ export const updateStoreSchema = z.object({
       phone: phone.optional(),
     })
     .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' }),
+});
+
+export const updateShippingSchema = z.object({
+  body: z.object({
+    // A full replacement, keyed by governorate slug: what is sent is what the
+    // store charges. Governorates left out cannot be checked out to.
+    rates: z.record(
+      z.enum(GOVERNORATE_SLUGS),
+      z.coerce.number().int().min(0, 'Shipping cannot be negative').max(100_000),
+    ),
+  }),
 });
 
 export const listApplicationsSchema = z.object({

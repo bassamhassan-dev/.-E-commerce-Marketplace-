@@ -1,0 +1,69 @@
+import { z } from 'zod';
+
+import { inlineAddress } from '../address/address.validation.js';
+import { SELLER_ORDER_STATUS_VALUES } from './order.states.js';
+
+const objectId = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id');
+
+const pagination = {
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+};
+
+export const checkoutSchema = z.object({
+  body: z
+    .object({
+      addressId: objectId.optional(),
+      address: inlineAddress.optional(),
+      note: z.string().trim().max(500).optional(),
+    })
+    .refine((data) => Boolean(data.addressId) !== Boolean(data.address), {
+      message: 'Send either a saved addressId or a full address, not both',
+    }),
+});
+
+export const orderIdSchema = z.object({ params: z.object({ id: objectId }) });
+
+export const listMineSchema = z.object({ query: z.object(pagination) });
+
+export const cancelOrderSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({ reason: z.string().trim().min(3).max(300).optional() }).default({}),
+});
+
+export const listSellerOrdersSchema = z.object({
+  query: z.object({
+    status: z.enum(SELLER_ORDER_STATUS_VALUES).optional(),
+    ...pagination,
+  }),
+});
+
+/** One endpoint for every transition: the state machine decides if it is allowed. */
+export const transitionSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({
+    to: z.enum(SELLER_ORDER_STATUS_VALUES),
+    reason: z.string().trim().max(300).optional(),
+    shippingCompany: z.string().trim().max(80).optional(),
+    trackingNumber: z.string().trim().max(60).optional(),
+    collectedAmount: z.coerce.number().int().min(0).max(100_000_000).optional(),
+  }),
+});
+
+export const adminListOrdersSchema = z.object({
+  query: z.object({
+    status: z.enum(SELLER_ORDER_STATUS_VALUES).optional(),
+    paymentStatus: z
+      .enum([
+        'not_collected',
+        'collected',
+        'remitted',
+        'reconciled',
+        'disputed',
+        'reversed',
+        'adjustment_required',
+      ])
+      .optional(),
+    ...pagination,
+  }),
+});

@@ -1,0 +1,72 @@
+import { asyncHandler } from '../../shared/utils/async-handler.js';
+import { sendSuccess } from '../../shared/utils/response.js';
+import { serializeSellerOrder, serializeTimeline } from './order.serializer.js';
+
+/**
+ * A seller sees their own seller orders, and of the parent order only its
+ * number: the other stores in the same basket, the other totals and the other
+ * parcels are none of their business.
+ */
+export function createSellerOrderController(service) {
+  return {
+    list: asyncHandler(async (req, res) => {
+      const { sellerOrders, meta } = await service.listForStore({
+        store: req.store,
+        status: req.query.status,
+        page: req.query.page,
+        limit: req.query.limit,
+      });
+
+      return sendSuccess(
+        res,
+        {
+          orders: sellerOrders.map(({ sellerOrder, order }) => ({
+            ...serializeSellerOrder(sellerOrder),
+            order: order ? { id: String(order._id), number: order.number } : null,
+          })),
+        },
+        { meta },
+      );
+    }),
+
+    get: asyncHandler(async (req, res) => {
+      const { sellerOrder, shipment, transitions, order } = await service.getForStore({
+        store: req.store,
+        sellerOrderId: req.params.id,
+      });
+
+      return sendSuccess(res, {
+        order: {
+          ...serializeSellerOrder(sellerOrder, shipment),
+          parentOrder: order
+            ? { id: String(order._id), number: order.number, note: order.note ?? null }
+            : null,
+          timeline: serializeTimeline(transitions),
+        },
+      });
+    }),
+
+    transition: asyncHandler(async (req, res) => {
+      const { sellerOrder, shipment, transitions } = await service.transition({
+        sellerOrderId: req.params.id,
+        to: req.body.to,
+        actor: req.user,
+        role: 'seller',
+        reason: req.body.reason,
+        shipping: {
+          shippingCompany: req.body.shippingCompany,
+          trackingNumber: req.body.trackingNumber,
+        },
+        collectedAmount: req.body.collectedAmount,
+        store: req.store,
+      });
+
+      return sendSuccess(res, {
+        order: {
+          ...serializeSellerOrder(sellerOrder, shipment),
+          timeline: serializeTimeline(transitions),
+        },
+      });
+    }),
+  };
+}

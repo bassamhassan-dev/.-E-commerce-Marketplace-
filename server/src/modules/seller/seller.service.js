@@ -324,6 +324,15 @@ export function createSellerService({ logger, payoutEncryption }) {
     return store;
   }
 
+  async function updateShipping({ user, data }) {
+    const store = await getMyStore({ user });
+
+    store.shippingRates = new Map(Object.entries(data.rates));
+    await store.save();
+
+    return store;
+  }
+
   async function setOwnStoreStatus({ user, to }) {
     const store = await getMyStore({ user });
 
@@ -432,6 +441,7 @@ export function createSellerService({ logger, payoutEncryption }) {
     requestInformation,
     getMyStore,
     updateStore,
+    updateShipping,
     setOwnStoreStatus,
     listStores,
     suspendStore,

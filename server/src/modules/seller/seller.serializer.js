@@ -62,6 +62,11 @@ export function serializeApplication(profile, options = {}) {
 export function serializeStore(store) {
   if (!store) return null;
 
+  const shippingRates =
+    store.shippingRates instanceof Map
+      ? Object.fromEntries(store.shippingRates.entries())
+      : (store.shippingRates ?? {});
+
   return {
     id: String(store._id),
     name: store.name,
@@ -70,6 +75,7 @@ export function serializeStore(store) {
     phone: store.phone ?? null,
     status: store.status,
     statusReason: store.statusReason ?? null,
+    shippingRates,
     statusChangedAt: store.statusChangedAt,
     createdAt: store.createdAt,
     updatedAt: store.updatedAt,
