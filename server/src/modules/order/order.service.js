@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
 
 import { AppError } from '../../shared/errors/app-error.js';
+import { escapeRegex } from '../../shared/utils/regex.js';
 import { CURRENCY, sumMoney } from '../../shared/money/index.js';
 import { Address } from '../address/address.model.js';
 import { Cart } from '../cart/cart.model.js';
@@ -888,9 +889,34 @@ export function createOrderService({ inventory, ledger }) {
     return loadDetail(order._id);
   }
 
-  async function listForStore({ store, status, page, limit }) {
+  async function listForStore({ store, status, paymentStatus, q, from, to, page, limit }) {
     const query = { store: store._id };
     if (status) query.status = status;
+    if (paymentStatus) query.paymentStatus = paymentStatus;
+
+    if (from || to) {
+      query.createdAt = {};
+      if (from) query.createdAt.$gte = from;
+      // The seller asked for a day, so the last day is included whole.
+      if (to) query.createdAt.$lt = new Date(to.getTime() + 24 * 60 * 60 * 1000);
+    }
+
+    if (q) {
+      const pattern = new RegExp(escapeRegex(q), 'i');
+
+      // The buyer's name and the parent order's number live on the order, not on
+      // the seller's part of it, so those matches are resolved first and the
+      // seller order is then matched through them.
+      const parents = await Order.find({
+        $or: [{ number: pattern }, { 'address.recipientName': pattern }],
+      }).select('_id');
+
+      query.$or = [
+        { number: pattern },
+        { contactPhone: pattern },
+        { order: { $in: parents.map((order) => order._id) } },
+      ];
+    }
 
     const [sellerOrders, total] = await Promise.all([
       SellerOrder.find(query)

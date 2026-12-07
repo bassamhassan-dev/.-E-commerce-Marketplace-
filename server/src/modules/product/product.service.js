@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 
 import { AppError } from '../../shared/errors/app-error.js';
 import { assertTransition } from '../../shared/utils/state-machine.js';
+import { escapeRegex } from '../../shared/utils/regex.js';
 import { slugify } from '../../shared/utils/slug.js';
 import { recordAuditEntry } from '../audit/audit-log.service.js';
 import { Category } from '../category/category.model.js';
@@ -28,10 +29,6 @@ const SORT_SPECS = {
 
 function meta(page, limit, total) {
   return { page, limit, total, pages: Math.ceil(total / limit) };
-}
-
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function normalizeVariant(data) {
