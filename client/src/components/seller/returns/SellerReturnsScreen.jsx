@@ -2,6 +2,7 @@ import { Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { decideSellerReturn, loadSellerReturns, recordSellerRefund } from '../../../api/seller';
+import { useCopy } from '../../../lib/copy';
 import { formatMoney, timeAgo } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
 import { Button } from '../../ui/button';
@@ -9,27 +10,27 @@ import { Skeleton } from '../../ui/skeleton';
 import { SellerLayout } from '../SellerLayout';
 
 const REASON = {
-  changed_mind: 'غيّر رأيه',
-  defective: 'فيه عيب',
-  wrong_item: 'المنتج الغلط',
-  not_as_described: 'مش زي الوصف',
+  changed_mind: 'bo.ret.reason.changed_mind',
+  defective: 'bo.ret.reason.defective',
+  wrong_item: 'bo.ret.reason.wrong_item',
+  not_as_described: 'bo.ret.reason.not_as_described',
 };
 
 const STATUS = {
-  requested: 'مستني قرارك',
-  approved: 'اتوافق',
-  rejected: 'اترفض',
-  escalated: 'اتحوّل للإدارة',
-  refund_recorded: 'المبلغ اتسجل',
-  refunded: 'اترجّع',
+  requested: 'bo.ret.status.requested',
+  approved: 'bo.ret.status.approved',
+  rejected: 'bo.ret.status.rejected',
+  escalated: 'bo.ret.status.escalated',
+  refund_recorded: 'bo.ret.status.refund_recorded',
+  refunded: 'bo.ret.status.refunded',
 };
 
 const FILTERS = [
-  { key: '', label: 'الكل' },
-  { key: 'requested', label: 'مستني قرارك' },
-  { key: 'approved', label: 'اتوافق' },
-  { key: 'rejected', label: 'اترفض' },
-  { key: 'refund_recorded', label: 'المبلغ اتسجل' },
+  { key: '' },
+  { key: 'requested' },
+  { key: 'approved' },
+  { key: 'rejected' },
+  { key: 'refund_recorded' },
 ];
 
 /**
@@ -40,6 +41,7 @@ const FILTERS = [
  * back and how, and an admin verifies it before it reaches the ledger.
  */
 export function SellerReturnsScreen() {
+  const t = useCopy();
   const [filter, setFilter] = useState('');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -100,11 +102,11 @@ export function SellerReturnsScreen() {
   return (
     <SellerLayout
       current="returns"
-      title="المرتجعات"
-      subtitle="الطلبات اللي العملاء عايزين يرجّعوها، وقرارك في كل واحدة. الفلوس بترجع من عندك وأنت اللي بتسجلها."
+      title={t('bo.ret.title')}
+      subtitle={t('bo.ret.subtitle')}
       action={
         <Button type="button" size="sm" variant="outline" onClick={load}>
-          تحديث
+          {t('bo.ret.refresh')}
         </Button>
       }
     >
@@ -117,14 +119,18 @@ export function SellerReturnsScreen() {
             variant={row.key === filter ? 'default' : 'outline'}
             onClick={() => setFilter(row.key)}
           >
-            {row.label}
+            {row.key ? t(STATUS[row.key]) : t('bo.filter.all')}
           </Button>
         ))}
       </div>
 
       {error ? (
         <Panel>
-          <Empty Icon={Undo2} title="مش راضية تيجي" hint={error.message || 'جرّب تحديث تاني.'} />
+          <Empty
+            Icon={Undo2}
+            title={t('bo.ret.loadFailed')}
+            hint={error.message || t('bo.ret.loadFailedHint')}
+          />
         </Panel>
       ) : loading ? (
         <div className="grid gap-3">
@@ -132,30 +138,34 @@ export function SellerReturnsScreen() {
           <Skeleton className="h-24 w-full" />
         </div>
       ) : rows.length === 0 ? (
-        <Panel title="المرتجعات" hint="قرارك في كل مرتجع، والفلوس بتتسجل بعد الموافقة">
-          <Empty Icon={Undo2} title="مفيش مرتجعات" hint="مفيش عميل طلب يرجّع حاجة من متجرك." />
+        <Panel title={t('bo.ret.title')} hint={t('bo.ret.hint')}>
+          <Empty Icon={Undo2} title={t('bo.ret.empty')} hint={t('bo.ret.emptyHint')} />
         </Panel>
       ) : (
         <div className="grid gap-3">
           {rows.map((row) => (
             <Panel
               key={row.id}
-              title={`مرتجع على طلب ${row.sellerOrder?.number ?? row.order?.number ?? '—'}`}
-              hint={`${timeAgo(row.requestedAt)} · ${STATUS[row.status] ?? row.status}`}
+              title={t('bo.ret.itemTitle', {
+                number: row.sellerOrder?.number ?? row.order?.number ?? '—',
+              })}
+              hint={`${timeAgo(row.requestedAt)} · ${STATUS[row.status] ? t(STATUS[row.status]) : row.status}`}
             >
               <dl className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <dt className="text-[11.5px] text-muted">السبب</dt>
-                  <dd className="text-[13.5px] text-body">{REASON[row.reason] ?? row.reason}</dd>
-                </div>
-                <div>
-                  <dt className="text-[11.5px] text-muted">الشحن الراجع على</dt>
+                  <dt className="text-[11.5px] text-muted">{t('bo.ret.reason')}</dt>
                   <dd className="text-[13.5px] text-body">
-                    {row.reverseShippingPaidBy === 'seller' ? 'المتجر' : 'العميل'}
+                    {REASON[row.reason] ? t(REASON[row.reason]) : row.reason}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11.5px] text-muted">إجمالي الطلب</dt>
+                  <dt className="text-[11.5px] text-muted">{t('bo.ret.reversePaid')}</dt>
+                  <dd className="text-[13.5px] text-body">
+                    {row.reverseShippingPaidBy === 'seller' ? t('bo.ret.shop') : t('bo.ret.customer')}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11.5px] text-muted">{t('bo.ret.orderTotal')}</dt>
                   <dd className="font-latin text-[13.5px] font-semibold text-body">
                     {formatMoney(row.sellerOrder?.total)}
                   </dd>
@@ -168,10 +178,12 @@ export function SellerReturnsScreen() {
 
               {row.refund ? (
                 <p className="mt-2 text-[12.5px] text-muted">
-                  المبلغ المسجل {formatMoney(row.refund.amount)} ·{' '}
-                  {row.refund.method === 'cash' ? 'كاش' : 'محفظة'}
+                  {t('bo.ret.refundRecorded', {
+                    amount: formatMoney(row.refund.amount),
+                    method: row.refund.method === 'cash' ? t('bo.ret.cash') : t('bo.ret.wallet'),
+                  })}
                   {row.refund.reference ? ` · ${row.refund.reference}` : ''}
-                  {row.refund.verifiedAt ? ' · اتأكدت منه الإدارة' : ' · مستني تأكيد الإدارة'}
+                  {row.refund.verifiedAt ? t('bo.ret.adminConfirmed') : t('bo.ret.adminPending')}
                 </p>
               ) : null}
 
@@ -180,7 +192,7 @@ export function SellerReturnsScreen() {
                   <div className="mt-3 grid gap-2">
                     <input
                       className="w-full rounded-sm border border-line bg-surface px-3 py-2 text-[13px] text-body"
-                      placeholder="سبب القرار (اختياري)"
+                      placeholder={t('bo.ret.decisionPlaceholder')}
                       value={note}
                       onChange={(event) => setNote(event.target.value)}
                     />
@@ -191,7 +203,7 @@ export function SellerReturnsScreen() {
                         disabled={busy === row.id}
                         onClick={() => decide(row, 'approve')}
                       >
-                        وافق على الإرجاع
+                        {t('bo.ret.approve')}
                       </Button>
                       <Button
                         type="button"
@@ -200,17 +212,17 @@ export function SellerReturnsScreen() {
                         disabled={busy === row.id}
                         onClick={() => decide(row, 'reject')}
                       >
-                        ارفض
+                        {t('bo.ret.refuse')}
                       </Button>
                       <Button type="button" size="sm" variant="ghost" onClick={() => setOpen('')}>
-                        إلغاء
+                        {t('bo.ret.cancel')}
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <div className="mt-3">
                     <Button type="button" size="sm" onClick={() => setOpen(row.id)}>
-                      قرارك في المرتجع
+                      {t('bo.ret.yourDecision')}
                     </Button>
                   </div>
                 )
@@ -221,7 +233,7 @@ export function SellerReturnsScreen() {
                   <div className="mt-3 grid gap-2 sm:grid-cols-4">
                     <input
                       className="rounded-sm border border-line bg-surface px-3 py-2 text-[13px] text-body"
-                      placeholder="المبلغ بالجنيه"
+                      placeholder={t('bo.ret.amountPlaceholder')}
                       inputMode="decimal"
                       value={refund.amount}
                       onChange={(event) => setRefund((row2) => ({ ...row2, amount: event.target.value }))}
@@ -231,12 +243,12 @@ export function SellerReturnsScreen() {
                       value={refund.method}
                       onChange={(event) => setRefund((row2) => ({ ...row2, method: event.target.value }))}
                     >
-                      <option value="cash">كاش</option>
-                      <option value="wallet">محفظة</option>
+                      <option value="cash">{t('bo.ret.cash')}</option>
+                      <option value="wallet">{t('bo.ret.wallet')}</option>
                     </select>
                     <input
                       className="rounded-sm border border-line bg-surface px-3 py-2 text-[13px] text-body"
-                      placeholder="مرجع التحويل (اختياري)"
+                      placeholder={t('bo.ret.referencePlaceholder')}
                       value={refund.reference}
                       onChange={(event) => setRefund((row2) => ({ ...row2, reference: event.target.value }))}
                     />
@@ -246,13 +258,13 @@ export function SellerReturnsScreen() {
                       disabled={busy === row.id || !Number(refund.amount)}
                       onClick={() => saveRefund(row)}
                     >
-                      سجّل المبلغ
+                      {t('bo.ret.record')}
                     </Button>
                   </div>
                 ) : (
                   <div className="mt-3">
                     <Button type="button" size="sm" onClick={() => setOpen(row.id)}>
-                      سجّل المبلغ اللي رجع
+                      {t('bo.ret.recordRefund')}
                     </Button>
                   </div>
                 )
