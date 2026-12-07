@@ -3,20 +3,13 @@ import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { money } from '../lib/format';
-import { FREE_SHIPPING_THRESHOLD } from '../lib/shipping';
-import { cn } from '../lib/utils';
 import { Button } from './ui/button';
-import { Progress } from './ui/progress';
 import { Sheet, SheetCloseButton, SheetTitle } from './ui/sheet';
 
-/** The cart drawer: free-shipping meter, quantity steppers, persisted lines. */
+/** The cart drawer: quantity steppers, persisted lines, order summary. */
 export function CartDrawer() {
   const { items, count, total, isOpen, close, setQty, remove } = useCart();
   const { show } = useToast();
-
-  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - total);
-  const isFree = total >= FREE_SHIPPING_THRESHOLD;
-  const percent = Math.min(100, (total / FREE_SHIPPING_THRESHOLD) * 100);
 
   return (
     <Sheet open={isOpen} onOpenChange={(next) => (next ? null : close())}>
@@ -29,15 +22,6 @@ export function CartDrawer() {
         </SheetTitle>
         <SheetCloseButton aria-label="إغلاق العربة" />
       </header>
-
-      <div className={cn('border-b border-line bg-surface2 px-[18px] pb-3.5 pt-3', isFree && 'text-link-text')}>
-        <p className={cn('mb-2 text-[12.5px] font-bold text-body', isFree && 'text-link-text')}>
-          {isFree
-            ? 'مبروك — توصيل مجاني على هذا الطلب'
-            : 'أضف منتجات بقيمة ' + remaining.toLocaleString('en-US') + ' ج.م للحصول على توصيل مجاني'}
-        </p>
-        <Progress value={percent} isFree={isFree} />
-      </div>
 
       <div className="flex-1 overflow-y-auto px-[18px] pb-[18px] pt-2">
         {items.length ? (
