@@ -42,7 +42,8 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [brandBookOpen, setBrandBookOpen] = useState(false);
-  const [grid, setGrid] = useState({ items: [], source: null, error: null, loading: true });
+  const [grid, setGrid] = useState({ items: [], chips: [], source: null, error: null, loading: true });
+  const [storeFilter, setStoreFilter] = useState(null);
   const { open: openCart } = useCart();
   const { message } = useToast();
 
@@ -50,16 +51,19 @@ export default function App() {
     if (route.name !== 'product') document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
   }, [route.name]);
 
+  /* The server does the filtering: a chip or a store suggestion is a request,
+     not a sieve over the first page. */
   useEffect(() => {
     let alive = true;
-    loadGrid().then((result) => {
+    setGrid((current) => ({ ...current, loading: true }));
+    loadGrid({ category, store: storeFilter ? storeFilter.slug : undefined }).then((result) => {
       if (!alive) return;
       setGrid({ ...result, loading: false });
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [category, storeFilter]);
 
   const openProduct = useCallback((productSlug) => {
     navigate(productPath(productSlug));
@@ -69,6 +73,7 @@ export default function App() {
      not at the top of the page. */
   const pickCategory = useCallback((next) => {
     setCategory(next);
+    setStoreFilter(null);
     if (matchRoute(currentPath()).name !== 'home') {
       navigate('/#grid');
       return;
@@ -94,6 +99,12 @@ export default function App() {
         onOpenCart={openCart}
         onOpenBrandBook={() => setBrandBookOpen(true)}
         onHome={() => navigate('/')}
+        onPickStore={(next) => {
+          setStoreFilter(next);
+          setCategory('all');
+          const section = document.getElementById('grid');
+          if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }}
       />
 
       {route.name === 'product' ? (
@@ -114,6 +125,9 @@ export default function App() {
           <FlashDeals onOpen={openProduct} />
           <ProductGrid
             items={grid.items}
+            chips={grid.chips}
+            store={storeFilter}
+            onClearStore={() => setStoreFilter(null)}
             source={grid.source}
             error={grid.error}
             loading={grid.loading}

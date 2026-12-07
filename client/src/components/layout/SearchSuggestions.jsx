@@ -58,7 +58,7 @@ export function SearchSuggestions({ id, open, items, ready, loading, activeIndex
           مفيش نتائج للكلمة دي. جرّب كلمة أقصر أو اسم قسم.
         </p>
       ) : (
-        <ul role="listbox" aria-label={listLabel} className="max-h-[min(60vh,380px)] overflow-y-auto">
+        <ul role="listbox" aria-label={listLabel} className="max-h-[min(60vh,380px)] divide-y divide-line overflow-y-auto">
           {items.map((item, index) => (
             <li key={item.id}>
               <button
@@ -69,8 +69,8 @@ export function SearchSuggestions({ id, open, items, ready, loading, activeIndex
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => onPick(index)}
                 className={cn(
-                  'flex w-full items-center gap-2.5 rounded-xs px-2 py-2 text-start transition-colors',
-                  index === activeIndex ? 'bg-surface2' : 'hover:bg-surface2',
+                  'flex w-full items-center gap-2.5 border-s-[3px] border-transparent px-2 py-2.5 text-start transition-colors',
+                  index === activeIndex ? 'border-gold bg-gold/20 font-bold' : 'hover:bg-surface2',
                 )}
               >
                 <span className="min-w-0 flex-1">

@@ -40,7 +40,7 @@ const CATEGORY_OPTIONS = [
  * as the page moves. Everything collapses at 900px into: brand · delivery ·
  * actions on one row, search on its own row, nav scrolling sideways.
  */
-export function Header({ query, onQueryChange, category, onCategoryChange, onOpenCart, onOpenBrandBook, onHome }) {
+export function Header({ query, onQueryChange, category, onCategoryChange, onOpenCart, onOpenBrandBook, onHome, onPickStore }) {
   const { count, pulseKey } = useCart();
   const { show } = useToast();
   const { isSignedIn, user, signOut } = useAuth();
@@ -115,8 +115,11 @@ export function Header({ query, onQueryChange, category, onCategoryChange, onOpe
       return;
     }
 
-    /* A store has no page in this client yet, so a store suggestion lands on
-       the catalogue rather than inventing a route. Flagged in the report. */
+    if (item.type === 'store' && onPickStore) {
+      onPickStore({ slug: item.slug, name: item.title });
+      return;
+    }
+
     runSearch();
   }
 
