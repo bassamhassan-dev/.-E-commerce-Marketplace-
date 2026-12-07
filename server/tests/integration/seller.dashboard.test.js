@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildTestApp } from '../helpers/app.js';
 import { authHeader } from '../helpers/auth.js';
-import { checkout, readyCustomer, sellerWithProduct } from '../helpers/checkout.js';
+import { checkout, readyCustomer, sellerWithProduct, transition } from '../helpers/checkout.js';
 
 function dashboard(app, accessToken, query = '') {
   return request(app).get(`/api/v1/seller/dashboard${query}`).set(authHeader(accessToken));
@@ -51,4 +51,35 @@ describe('the seller dashboard', () => {
       .set(authHeader(store.admin.accessToken))
       .expect(403);
   });
+  it('counts the orders that were sold, and reads the commission from the ledger', async () => {
+    const { app, mailer } = buildTestApp();
+    const store = await sellerWithProduct(app, mailer, { price: 100_000, stock: 6 });
+
+    const buyer = await readyCustomer(app, store);
+    const placed = await checkout(app, buyer.accessToken, {
+      addressId: buyer.addressId,
+    }).expect(201);
+    const cancelled = await readyCustomer(app, store);
+    const dropped = await checkout(app, cancelled.accessToken, {
+      addressId: cancelled.addressId,
+    }).expect(201);
+
+    await transition(app, store.seller.accessToken, dropped.body.data.order.sellers[0].id, {
+      to: 'cancelled',
+      reason: 'العميل غيّر رأيه',
+    }).expect(200);
+
+    const body = (await dashboard(app, store.seller.accessToken).expect(200)).body.data.dashboard;
+
+    // Two orders came in, one of them was cancelled: the money and the count
+    // under it have to be about the same one order.
+    expect(body.totals.orders).toBe(2);
+    expect(body.totals.pricedOrders).toBe(1);
+    expect(body.totals.value).toMatchObject({ amount: 105_000, currency: 'EGP' });
+    expect(body.totals.commissionOwed).toMatchObject({ currency: 'EGP' });
+    expect(body.recentOrders.map((order) => order.number)).toContain(
+      placed.body.data.order.sellers[0].number,
+    );
+  });
+
 });

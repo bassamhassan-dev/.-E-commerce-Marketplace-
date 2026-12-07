@@ -2,7 +2,7 @@ import { Banknote, HandCoins, Scale, TriangleAlert, Wallet } from 'lucide-react'
 
 import { formatCount, formatMoney } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
-import { Panel } from './Panel';
+import { Panel } from '../../backoffice/Panel';
 
 /**
  * The money, said in the order a person worries about it: what came in, what

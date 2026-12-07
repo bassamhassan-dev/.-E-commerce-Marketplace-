@@ -45,6 +45,6 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     // The dashboards read across every module, so they are wired here with the
     // services they ask rather than reaching for models on their own.
     dashboardAdmin: createDashboardAdminService({ ledger }),
-    dashboardSeller: createDashboardSellerService({ seller }),
+    dashboardSeller: createDashboardSellerService({ seller, ledger }),
   };
 }

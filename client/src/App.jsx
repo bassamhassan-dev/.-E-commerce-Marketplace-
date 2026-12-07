@@ -30,6 +30,7 @@ import { TickerStrip } from './components/layout/TickerStrip';
 import { Header } from './components/layout/Header';
 import { SignInPage } from './components/auth/SignInPage';
 import { AdminSurface } from './components/admin/AdminSurface';
+import { SellerSurface } from './components/seller/SellerSurface';
 import { ProductPage } from './components/product/ProductPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
@@ -166,7 +167,11 @@ export default function App() {
 
   useEffect(() => {
     // The panel titles its own tabs; the storefront's title would overwrite it.
-    if (route.name !== 'product' && !route.name.startsWith('admin'))
+    if (
+      route.name !== 'product' &&
+      !route.name.startsWith('admin') &&
+      !route.name.startsWith('seller')
+    )
       document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
     /* The guide has its own address and opens itself there, so it can be shown
        to someone without putting a button in a shopper's way. */
@@ -292,6 +297,12 @@ export default function App() {
      decision, so this file never grows another branch per panel page. */
   if (route.name.startsWith('admin')) {
     return <AdminSurface route={route} />;
+  }
+
+  /* A seller's address is the shop's own panel, with none of the storefront
+     around it either. */
+  if (route.name.startsWith('seller')) {
+    return <SellerSurface />;
   }
 
   return (

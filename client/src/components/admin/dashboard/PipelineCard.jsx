@@ -1,7 +1,7 @@
 import { arabicCount, formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
 import { ORDER_FLOW, ORDER_OFF_FLOW, orderStatus } from '../../../lib/orderStatus';
 import { cn } from '../../../lib/utils';
-import { Empty, Panel } from './Panel';
+import { Empty, Panel } from '../../backoffice/Panel';
 
 const TONE_DOT = {
   gold: 'bg-gold text-ink',

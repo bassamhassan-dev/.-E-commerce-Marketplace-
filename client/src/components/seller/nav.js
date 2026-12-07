@@ -1,0 +1,37 @@
+import { LayoutDashboard } from 'lucide-react';
+
+/**
+ * The seller's rail.
+ *
+ * One group, one screen, because that is what the shop's panel has today: a
+ * rail that promises screens the panel does not have yet is a worse lie than a
+ * short one. A new screen is one entry here and one line in the surface.
+ */
+export const SELLER_NAV = [
+  {
+    id: 'overview',
+    label: 'نظرة عامة',
+    items: [
+      {
+        key: 'dashboard',
+        route: 'seller-dashboard',
+        href: '/seller',
+        label: 'لوحة التحكم',
+        Icon: LayoutDashboard,
+        title: 'لوحة التحكم',
+        subtitle: 'متجرك في شاشة واحدة: اللي بيحصل النهارده، واللي مستني منك.',
+      },
+    ],
+  },
+];
+
+/** The entry a screen is on, with the group it sits under, for the page header. */
+export function sellerNavItem(value) {
+  for (const group of SELLER_NAV) {
+    for (const entry of group.items) {
+      if (entry.key === value || entry.route === value) return { ...entry, group: group.label };
+    }
+  }
+
+  return null;
+}

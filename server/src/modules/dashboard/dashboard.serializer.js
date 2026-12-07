@@ -87,9 +87,11 @@ export function serializeSellerDashboard(report) {
     today: { orders: report.today.orders, value: money(report.today.value) },
     totals: {
       orders: report.totals.orders,
+      pricedOrders: report.totals.pricedOrders,
       value: money(report.totals.value),
       collected: money(report.totals.collected),
       collectedOrders: report.totals.collectedOrders,
+      commissionOwed: money(report.totals.commissionOwed ?? 0),
     },
     trend: report.trend.map((day) => ({
       date: day.date,

@@ -8,15 +8,16 @@ import { AdminLayout } from '../AdminLayout';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { ActivityCard } from './ActivityCard';
-import { AttentionStrip, attentionItems } from './AttentionStrip';
+import { AttentionStrip } from '../../backoffice/AttentionStrip';
+import { attentionItems } from './attentionItems';
 import { CatalogHealth } from './CatalogHealth';
-import { RangeSwitch, UpdatedAt } from './DashboardControls';
-import { KpiCard } from './KpiCard';
+import { RangeSwitch, UpdatedAt } from '../../backoffice/DashboardControls';
+import { KpiCard } from '../../backoffice/KpiCard';
 import { MoneyCard } from './MoneyCard';
-import { Panel } from './Panel';
+import { Panel } from '../../backoffice/Panel';
 import { PipelineCard } from './PipelineCard';
 import { TopSellersCard } from './TopSellersCard';
-import { TrendChart } from './TrendChart';
+import { TrendChart } from '../../backoffice/TrendChart';
 
 function Loading() {
   return (

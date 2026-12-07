@@ -1,0 +1,44 @@
+import { useAuth } from '../../context/AuthContext';
+import { currentUrl, navigate } from '../../lib/router';
+import { SignInPage } from '../auth/SignInPage';
+import { Button } from '../ui/button';
+
+function NotSeller() {
+  return (
+    <div className="grid min-h-screen place-items-center bg-page px-5">
+      <div className="max-w-[460px] rounded-lg border border-line bg-surface p-7 text-center shadow-2">
+        <h1 className="font-head text-[19px] font-extrabold text-body">الصفحة دي للبائعين بس</h1>
+        <p className="mt-2 text-[13.5px] text-muted">
+          الحساب اللي داخل بيه مش حساب بائع، فمفيش متجر هنا يخصه. التسوق شغال عادي من غيره.
+        </p>
+        <Button type="button" className="mt-5" onClick={() => navigate('/')}>
+          رجوع للمتجر
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Who gets in, and what they see when they do not.
+ *
+ * A convenience, not the guard: every seller route answers 403 to a token that
+ * is not a seller's, and the dashboard answers "no store yet" to a seller who
+ * has not been approved. This only saves them landing on a screen of zeros.
+ */
+export function SellerGate({ children }) {
+  const { status, user } = useAuth();
+
+  if (status === 'loading') {
+    return (
+      <div className="grid min-h-screen place-items-center bg-page">
+        <p className="text-[13px] text-muted">بنحمّل الجلسة…</p>
+      </div>
+    );
+  }
+
+  if (status !== 'signed-in') return <SignInPage next={currentUrl()} />;
+  if (!user || user.role !== 'seller') return <NotSeller />;
+
+  return children;
+}

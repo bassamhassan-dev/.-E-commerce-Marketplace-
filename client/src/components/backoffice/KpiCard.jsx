@@ -1,7 +1,7 @@
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
-import { toArabicDigits } from '../../../lib/format';
-import { cn } from '../../../lib/utils';
+import { toArabicDigits } from '../../lib/format';
+import { cn } from '../../lib/utils';
 
 const TONES = {
   gold: 'bg-gold-tint text-gold-deep',

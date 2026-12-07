@@ -87,3 +87,10 @@ export function shortDay(iso) {
   );
 }
 
+
+/** A name can arrive as one string or as { ar, en }: a screen shows one of them. */
+export function nameOf(value) {
+  if (!value) return '';
+  if (typeof value === 'string') return value;
+  return value.ar || value.en || '';
+}
