@@ -8,6 +8,7 @@ import { createOrderService } from './modules/order/order.service.js';
 import { createImageStorage } from './modules/product/image.storage.js';
 import { Product } from './modules/product/product.model.js';
 import { createProductService } from './modules/product/product.service.js';
+import { createReturnService } from './modules/return/return.service.js';
 import { createSellerService } from './modules/seller/seller.service.js';
 import { createFieldEncryptor } from './shared/crypto/field-encryption.js';
 
@@ -32,6 +33,7 @@ export function createServices({ config, logger, mailer }) {
     address: createAddressService(),
     cart: createCartService(),
     order: createOrderService({ inventory, ledger }),
+    return: createReturnService({ ledger }),
     ledger,
   };
 }

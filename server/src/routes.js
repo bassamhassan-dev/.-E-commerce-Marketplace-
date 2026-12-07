@@ -13,6 +13,9 @@ import { createSellerOrderRouter } from './modules/order/order.seller.routes.js'
 import { createProductAdminRouter } from './modules/product/product.admin.routes.js';
 import { createProductPublicRouter } from './modules/product/product.public.routes.js';
 import { createProductRouter } from './modules/product/product.routes.js';
+import { createAdminReturnRouter } from './modules/return/return.admin.routes.js';
+import { createReturnRouter } from './modules/return/return.routes.js';
+import { createSellerReturnRouter } from './modules/return/return.seller.routes.js';
 import { createSellerAdminRouter } from './modules/seller/seller.admin.routes.js';
 import { createSellerRouter } from './modules/seller/seller.routes.js';
 import { createStorePublicRouter } from './modules/seller/store.public.routes.js';
@@ -36,6 +39,10 @@ export function createRoutes({ rateLimiters, services }) {
   router.use('/addresses', createAddressRouter({ service: services.address }));
   router.use('/cart', createCartRouter({ service: services.cart }));
   router.use('/orders', createOrderRouter({ service: services.order }));
+
+  router.use('/returns', createReturnRouter({ service: services.return }));
+  router.use('/seller/returns', createSellerReturnRouter({ service: services.return }));
+  router.use('/admin/returns', createAdminReturnRouter({ service: services.return }));
 
   router.use('/seller', createSellerRouter({ service: services.seller }));
   router.use('/seller/products', createProductRouter({ service: services.product }));

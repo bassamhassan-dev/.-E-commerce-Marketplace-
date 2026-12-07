@@ -63,6 +63,9 @@ const sellerOrderSchema = new mongoose.Schema(
       default: PAYMENT_STATUS.NOT_COLLECTED,
       index: true,
     },
+    // The day the parcel arrived, which is what the 14-day return window counts
+    // from (OPEN-14). It is a fact about the past, so it is stored, not derived.
+    deliveredAt: { type: Date },
     collectedAmount: { type: Number, min: 0, default: 0 },
     collectedAt: { type: Date },
   },
