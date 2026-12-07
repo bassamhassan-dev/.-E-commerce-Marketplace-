@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 
 import { promoImageSignature } from '../../api/admin';
+import { useCopy } from '../../lib/copy';
 import { adminMessage } from '../../lib/adminError';
 import { useConfirm } from '../../context/ConfirmContext';
 import { Button } from '../ui/button';
@@ -16,6 +17,7 @@ import { Button } from '../ui/button';
  * would have hidden the problem instead of showing it.
  */
 export function ImageField({ value, onChange, alt, onAltChange }) {
+  const t = useCopy();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const input = useRef(null);
@@ -35,7 +37,7 @@ export function ImageField({ value, onChange, alt, onAltChange }) {
       const payload = await response.json().catch(() => null);
 
       if (!response.ok || !payload || !payload.secure_url) {
-        throw new Error((payload && payload.error && payload.error.message) || 'الرفع على Cloudinary اترفض');
+        throw new Error((payload && payload.error && payload.error.message) || t('bo.ad.img.uploadRejected'));
       }
 
       onChange({
@@ -54,7 +56,9 @@ export function ImageField({ value, onChange, alt, onAltChange }) {
 
   return (
     <div className="sm:col-span-2">
-      <span className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">الصورة</span>
+      <span className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
+        {t('bo.ad.img.label')}
+      </span>
 
       <div className="flex flex-wrap items-start gap-4">
         <div className="grid h-[96px] w-[150px] shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface2">
@@ -77,7 +81,7 @@ export function ImageField({ value, onChange, alt, onAltChange }) {
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
               ) : null}
-              {value && value.url ? 'تغيير الصورة' : 'اختار صورة'}
+              {value && value.url ? t('bo.ad.img.change') : t('bo.ad.img.choose')}
             </Button>
             {value && value.url ? (
               <Button
@@ -86,9 +90,9 @@ export function ImageField({ value, onChange, alt, onAltChange }) {
                 size="sm"
                 onClick={async () => {
                   const ok = await confirm({
-                    title: 'تشيل الصورة؟',
-                    body: 'الصورة هتتشال من المنتج، ومش هينفع ترجعها.',
-                    confirmLabel: 'شيل الصورة',
+                    title: t('bo.ad.img.removeTitle'),
+                    body: t('bo.ad.img.removeBody'),
+                    confirmLabel: t('bo.ad.img.removeConfirm'),
                     countdown: 3,
                     tone: 'danger',
                   });
@@ -96,7 +100,7 @@ export function ImageField({ value, onChange, alt, onAltChange }) {
                 }}
               >
                 <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                شيلها
+                {t('bo.ad.img.remove')}
               </Button>
             ) : null}
           </div>
@@ -117,13 +121,13 @@ export function ImageField({ value, onChange, alt, onAltChange }) {
               htmlFor="promo-image-alt"
               className="mb-1 block font-head text-[11.5px] font-extrabold text-muted"
             >
-              وصف الصورة (alt)
+              {t('bo.ad.img.alt')}
             </label>
             <input
               id="promo-image-alt"
               value={alt || ''}
               onChange={(event) => onAltChange(event.target.value)}
-              placeholder="مثال: مطبخ حديث بإضاءة دافئة"
+              placeholder={t('bo.ad.img.altPlaceholder')}
               className="h-[38px] w-full rounded-sm border border-line bg-surface2 px-3 text-[13px] text-body outline-none placeholder:text-placeholder focus:border-gold focus:ring-2 focus:ring-gold/25"
             />
           </div>
@@ -131,7 +135,7 @@ export function ImageField({ value, onChange, alt, onAltChange }) {
           {error ? <p className="mt-2 text-[11.5px] font-bold text-danger">{error}</p> : null}
           {!error ? (
             <p className="mt-2 text-[11.5px] text-muted">
-              الصورة بتترفع على Cloudinary والسيرفر بيحفظ رابطها بس. الأفضل 1200×675 بكسل.
+              {t('bo.ad.img.hint')}
             </p>
           ) : null}
         </div>
