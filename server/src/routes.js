@@ -8,6 +8,10 @@ import { createCategoryRouter } from './modules/category/category.routes.js';
 import { createGovernoratesRouter } from './modules/geo/governorates.routes.js';
 import { createLedgerAdminRouter } from './modules/ledger/ledger.admin.routes.js';
 import { createLedgerSellerRouter } from './modules/ledger/ledger.seller.routes.js';
+import {
+  createDealBlockAdminRouter,
+  createPromoAdminRouter,
+} from './modules/merch/merch.admin.routes.js';
 import { createMerchPublicRouter, createPromoPublicRouter } from './modules/merch/merch.routes.js';
 import { createAdminOrderRouter } from './modules/order/order.admin.routes.js';
 import { createOrderRouter } from './modules/order/order.routes.js';
@@ -60,6 +64,8 @@ export function createRoutes({ rateLimiters, services }) {
   router.use('/admin/categories', createCategoryAdminRouter({ service: services.category }));
   router.use('/admin/products', createProductAdminRouter({ service: services.product }));
   router.use('/admin/orders', createAdminOrderRouter({ service: services.order }));
+  router.use('/admin/promos', createPromoAdminRouter({ service: services.merch }));
+  router.use('/admin/merch/blocks', createDealBlockAdminRouter({ service: services.merch }));
   router.use('/admin', createLedgerAdminRouter({ service: services.ledger }));
 
   return router;

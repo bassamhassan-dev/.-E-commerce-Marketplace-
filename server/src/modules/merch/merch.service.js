@@ -1,3 +1,5 @@
+import { AppError } from '../../shared/errors/app-error.js';
+import { recordAuditEntry } from '../audit/audit-log.service.js';
 import { Category } from '../category/category.model.js';
 import { Product } from '../product/product.model.js';
 import { PRODUCT_STATUS } from '../product/product.states.js';
@@ -177,5 +179,206 @@ export function createMerchService({ logger }) {
     return resolved;
   }
 
-  return { promos, sections };
+  // ------------------------------------------------------------------ admin
+
+  /**
+   * Reordering is one write, not a loop of writes: the list the admin sent is
+   * the order, and an id that is not in the collection is a mistake to refuse
+   * rather than a row to skip silently.
+   */
+  async function reorderModel({ model, ids }) {
+    if (new Set(ids).size !== ids.length) {
+      throw new AppError('VALIDATION_ERROR', 'The same id appears twice in the order', {
+        details: [{ field: 'ids', message: 'Each id may appear once' }],
+      });
+    }
+
+    const found = await model.find({ _id: { $in: ids } }).select('_id');
+    const known = new Set(found.map((row) => String(row._id)));
+    const unknown = ids.filter((id) => !known.has(id));
+
+    if (unknown.length > 0) {
+      throw new AppError('VALIDATION_ERROR', 'Some of these ids are not in this collection', {
+        details: unknown.map((id) => ({ field: 'ids', message: `${id} is not here` })),
+      });
+    }
+
+    await model.bulkWrite(
+      ids.map((id, index) => ({
+        updateOne: { filter: { _id: id }, update: { $set: { order: index } } },
+      })),
+    );
+  }
+
+  /** Every promo, switched off ones included: the switch has to be visible. */
+  function listPromos() {
+    return Promo.find({}).sort({ placement: 1, order: 1, createdAt: 1 });
+  }
+
+  async function createPromo({ admin, data }) {
+    const promo = await Promo.create(data);
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'promo.create',
+      resourceType: 'Promo',
+      resourceId: promo._id,
+      metadata: { key: promo.key, placement: promo.placement },
+    });
+
+    return promo;
+  }
+
+  async function updatePromo({ admin, promoId, data }) {
+    const promo = await Promo.findById(promoId);
+    if (!promo) throw new AppError('NOT_FOUND', 'Promo not found');
+
+    Object.assign(promo, data);
+    await promo.save();
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'promo.update',
+      resourceType: 'Promo',
+      resourceId: promo._id,
+      metadata: { key: promo.key },
+    });
+
+    return promo;
+  }
+
+  async function setPromoActive({ admin, promoId, isActive }) {
+    const promo = await Promo.findById(promoId);
+    if (!promo) throw new AppError('NOT_FOUND', 'Promo not found');
+
+    promo.isActive = isActive;
+    await promo.save();
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'promo.set_active',
+      resourceType: 'Promo',
+      resourceId: promo._id,
+      metadata: { key: promo.key, isActive },
+    });
+
+    return promo;
+  }
+
+  async function reorderPromos({ admin, ids }) {
+    await reorderModel({ model: Promo, ids });
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'promo.reorder',
+      resourceType: 'Promo',
+      metadata: { ids },
+    });
+
+    return listPromos();
+  }
+
+  /** Every shelf, switched off ones included, for the same reason. */
+  function listDealBlocks() {
+    return DealBlock.find({}).sort({ order: 1, createdAt: 1 });
+  }
+
+  /**
+   * The body says `promoId`, the document keeps a reference called `promo`, and
+   * a reference to a card that does not exist is refused here rather than
+   * discovered by a customer looking at an empty shelf.
+   */
+  async function dealBlockData(data) {
+    const { promoId, ...rest } = data;
+
+    if (promoId === undefined) return rest;
+    if (promoId === null) return { ...rest, promo: null };
+
+    const promo = await Promo.exists({ _id: promoId });
+    if (!promo) {
+      throw new AppError('VALIDATION_ERROR', 'That promo does not exist', {
+        details: [{ field: 'promoId', message: 'No promo has this id' }],
+      });
+    }
+
+    return { ...rest, promo: promoId };
+  }
+
+  async function createDealBlock({ admin, data }) {
+    const block = await DealBlock.create(await dealBlockData(data));
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'dealBlock.create',
+      resourceType: 'DealBlock',
+      resourceId: block._id,
+      metadata: { key: block.key, source: block.source },
+    });
+
+    return block;
+  }
+
+  async function updateDealBlock({ admin, blockId, data }) {
+    const block = await DealBlock.findById(blockId);
+    if (!block) throw new AppError('NOT_FOUND', 'Deal block not found');
+
+    Object.assign(block, await dealBlockData(data));
+    await block.save();
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'dealBlock.update',
+      resourceType: 'DealBlock',
+      resourceId: block._id,
+      metadata: { key: block.key },
+    });
+
+    return block;
+  }
+
+  async function setDealBlockActive({ admin, blockId, isActive }) {
+    const block = await DealBlock.findById(blockId);
+    if (!block) throw new AppError('NOT_FOUND', 'Deal block not found');
+
+    block.isActive = isActive;
+    await block.save();
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'dealBlock.set_active',
+      resourceType: 'DealBlock',
+      resourceId: block._id,
+      metadata: { key: block.key, isActive },
+    });
+
+    return block;
+  }
+
+  async function reorderDealBlocks({ admin, ids }) {
+    await reorderModel({ model: DealBlock, ids });
+
+    await recordAuditEntry({
+      actor: admin,
+      action: 'dealBlock.reorder',
+      resourceType: 'DealBlock',
+      metadata: { ids },
+    });
+
+    return listDealBlocks();
+  }
+
+  return {
+    promos,
+    sections,
+    listPromos,
+    createPromo,
+    updatePromo,
+    setPromoActive,
+    reorderPromos,
+    listDealBlocks,
+    createDealBlock,
+    updateDealBlock,
+    setDealBlockActive,
+    reorderDealBlocks,
+  };
 }
