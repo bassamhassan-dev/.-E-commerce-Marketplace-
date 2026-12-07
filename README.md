@@ -45,7 +45,7 @@
 | سجل تحويل شركة الشحن للبائع، ومطابقة الأدمن أو فتح نزاع | ✅ |
 | سداد العمولة بتحويل منفصل تسجله الإدارة | ✅ |
 | قائمة شركات الشحن عند البائع + رابط تتبع مبني من نمط الرابط | ✅ |
-| `client/` (React) | ⏳ لسه |
+| `client/` (React + Vite + Tailwind + shadcn/ui) — صفحة المتجر | ✅ |
 | تحويلات آلية للفلوس (payouts) | ⏳ مش في Phase 1 |
 
 الخطة الكاملة للـ slices من S0 لـ S7 موجودة في الـ brief المعتمد، والريبو ده ماشي عليها بالترتيب.
@@ -300,6 +300,34 @@ npm run format    # Prettier
 npm run create-admin -- --email you@example.com --password "YourPassword123" --name "Your Name"
 ```
 
+### 3.10 تشغيل الواجهة مع السيرفر
+
+الواجهة تطبيق لوحده جوه `client/`، والسيرفر في `server/`. تشغّلهم في **تيرمنالين**،
+وبالترتيب ده (الواجهة بتقرأ من الـ API، فالسيرفر الأول):
+
+```bash
+# تيرمنال ١ — من جذر الريبو: الـ API على ٤٠٠٠
+npm run dev:server
+
+# تيرمنال ٢ — من جذر الريبو: الواجهة على ٥١٧٣
+npm run dev:client
+```
+
+افتح `http://localhost:5173`.
+
+- أول مرة بس: `npm install` من جذر الريبو (بيسطّب الـ workspaces كلها، server و client).
+- الواجهة بتقرأ عنوان الـ API من `client/.env` (`VITE_API_URL`)، والافتراضي `http://localhost:4000`
+  وهو نفس اللي في `client/.env.example` — مش محتاج تعدل حاجة محليًا.
+- لو الـ API واقف، الصفحة **مش بتقع**: الجريد بيرجع لبيانات تجريبية ويكتب جنب العنوان
+  «بيانات تجريبية — الـ API مش متاح».
+- الـ CORS في السيرفر مسموح له `http://localhost:5173` من الأول (`CORS_ORIGINS` في `server/.env.example`).
+
+بناء نسخة الإنتاج للواجهة:
+
+```bash
+npm run build:client      # المخرجات في client/dist
+```
+
 ---
 
 ## 4. هيكل المشروع
@@ -307,7 +335,7 @@ npm run create-admin -- --email you@example.com --password "YourPassword123" --n
 ```
 .
 ├── package.json              # الـ monorepo (npm workspaces)
-└── server/
+├── server/
     ├── package.json
     ├── .env.example          # كل متغير بيئة مطلوب، مشروح
     ├── eslint.config.js
@@ -350,6 +378,8 @@ npm run create-admin -- --email you@example.com --password "YourPassword123" --n
         ├── helpers/          # بناء التطبيق، المستخدمين
         ├── unit/
         └── integration/
+
+client/                       # واجهة المتجر (React + Vite + Tailwind + shadcn/ui)
 ```
 
 **القاعدة:** كل feature في `src/modules/<feature>/` ومعه `*.routes.js` و`*.controller.js`
@@ -367,8 +397,8 @@ npm run create-admin -- --email you@example.com --password "YourPassword123" --n
 - **ESM (`"type": "module"`)** مش CommonJS: هو المعيار الحالي لـ JavaScript، و`import`/`export`
   بيخلّي الاعتماديات واضحة من أول سطر، و`top-level await` متاح. الاستثناءات (`import` متأخر)
   بتبقى صريحة بدل ما تكون سلوك افتراضي في CommonJS.
-- **npm workspaces**: الـ monorepo من غير أدوات زيادة (مافيش Nx ولا Turborepo). `client/` هيتضاف
-  كـ workspace تاني لما يجي وقته، و`npm install` واحد هيكفي للاتنين.
+- **npm workspaces**: الـ monorepo من غير أدوات زيادة (مافيش Nx ولا Turborepo). `client/` مضاف
+  كـ workspace تاني، و`npm install` واحد من الجذر بيسطّب الاتنين.
 
 ### Express 5
 

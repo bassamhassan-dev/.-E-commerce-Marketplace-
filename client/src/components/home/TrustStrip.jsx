@@ -1,0 +1,33 @@
+import { Check, Heart, Truck, Undo2 } from 'lucide-react';
+
+import { TRUST_ITEMS } from '../../data/sample';
+import { Reveal } from '../Reveal';
+
+const ICONS = { truck: Truck, undo: Undo2, check: Check, heart: Heart };
+
+/** Four small reassurances under the grid. */
+export function TrustStrip() {
+  return (
+    <section
+      aria-label="لماذا تتسوّق معنا"
+      className="mx-auto mt-10 grid w-full max-w-[1280px] grid-cols-4 gap-3.5 px-5 max-[1024px]:grid-cols-2 max-[760px]:gap-2.5 max-[560px]:grid-cols-1 max-[560px]:px-3.5"
+    >
+      {TRUST_ITEMS.map((item, index) => {
+        const Icon = ICONS[item.icon] || Check;
+        return (
+          <Reveal
+            key={item.title}
+            delay={index}
+            className="flex items-center gap-3 rounded-md border border-line bg-surface p-4 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:shadow-1 max-[760px]:gap-2.5 max-[760px]:p-3"
+          >
+            <Icon className="h-[26px] w-[26px] shrink-0 text-link" strokeWidth={1.6} aria-hidden="true" />
+            <div className="flex flex-col leading-[1.4]">
+              <strong className="font-head text-sm">{item.title}</strong>
+              <span className="text-xs text-muted">{item.text}</span>
+            </div>
+          </Reveal>
+        );
+      })}
+    </section>
+  );
+}
