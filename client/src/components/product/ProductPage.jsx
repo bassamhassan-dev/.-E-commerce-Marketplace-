@@ -160,7 +160,6 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
           <p className="mt-2 text-[14px] text-muted">
             يمكن الرابط قديم أو المنتج اتشال من المتجر. جرّب ترجع للنتائج.
           </p>
-          {state.error ? <p className="mt-3 text-[12px] text-muted">({state.error})</p> : null}
           <button
             type="button"
             onClick={onBack}
