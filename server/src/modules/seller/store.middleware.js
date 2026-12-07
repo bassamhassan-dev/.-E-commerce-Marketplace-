@@ -14,7 +14,7 @@ function ownerId(req) {
  * can finish. Selling routes use requireActiveStore below.
  */
 export function requireStore({ attachAs = 'store' } = {}) {
-  return asyncHandler(async (req, _res, next) => {
+  const guard = asyncHandler(async (req, _res, next) => {
     const store = await Store.findOne({ owner: ownerId(req) });
 
     if (!store) throw new AppError('SELLER_NOT_APPROVED', 'You do not have a store yet');
@@ -22,6 +22,9 @@ export function requireStore({ attachAs = 'store' } = {}) {
     req[attachAs] = store;
     next();
   });
+
+  guard.docs = { store: 'any' };
+  return guard;
 }
 
 /**
@@ -30,7 +33,7 @@ export function requireStore({ attachAs = 'store' } = {}) {
  * put this in front of the handler.
  */
 export function requireActiveStore({ attachAs = 'store' } = {}) {
-  return asyncHandler(async (req, _res, next) => {
+  const guard = asyncHandler(async (req, _res, next) => {
     const store = await Store.findOne({ owner: ownerId(req) });
 
     if (!store) throw new AppError('SELLER_NOT_APPROVED', 'You do not have a store yet');
@@ -42,4 +45,7 @@ export function requireActiveStore({ attachAs = 'store' } = {}) {
     req[attachAs] = store;
     next();
   });
+
+  guard.docs = { store: 'active' };
+  return guard;
 }

@@ -1,8 +1,8 @@
 import { Router } from 'express';
 
-import { ROLES } from '../../shared/constants/index.js';
+import { PERMISSIONS } from '../../shared/constants/index.js';
 import { validate } from '../../shared/middleware/validate.js';
-import { requireAuth, requireRole } from '../auth/auth.middleware.js';
+import { requireAuth, requirePermission } from '../auth/auth.middleware.js';
 import { createAdminOrderController } from './order.admin.controller.js';
 import { adminListOrdersSchema, orderIdSchema, transitionSchema } from './order.validation.js';
 
@@ -14,11 +14,26 @@ export function createAdminOrderRouter({ service }) {
   const router = Router();
   const controller = createAdminOrderController(service);
 
-  router.use(requireAuth, requireRole(ROLES.ADMIN));
+  router.use(requireAuth);
 
-  router.get('/', validate(adminListOrdersSchema), controller.list);
-  router.get('/:id', validate(orderIdSchema), controller.get);
-  router.post('/:id/transitions', validate(transitionSchema), controller.transition);
+  router.get(
+    '/',
+    requirePermission(PERMISSIONS.ORDERS_READ),
+    validate(adminListOrdersSchema),
+    controller.list,
+  );
+  router.get(
+    '/:id',
+    requirePermission(PERMISSIONS.ORDERS_READ),
+    validate(orderIdSchema),
+    controller.get,
+  );
+  router.post(
+    '/:id/transitions',
+    requirePermission(PERMISSIONS.ORDERS_WRITE),
+    validate(transitionSchema),
+    controller.transition,
+  );
 
   return router;
 }
