@@ -291,17 +291,6 @@ export default function App() {
       ) : route.name === 'home' ? (
         <main>
           <HeroSlider />
-          {sections.map((section) =>
-            section.key === 'shop-by-category' ? (
-              <CategoryTiles
-                key={section.id}
-                title={section.title}
-                categories={section.categories}
-                onPick={pickCategory}
-                onSeeAll={() => seeAll(null)}
-              />
-            ) : null,
-          )}
           {/* The shelves, in the admin's own order, each drawn in the shape its
               kind asks for. Nothing here decides what a shelf is or where it
               sits: that is the row's own order field. */}

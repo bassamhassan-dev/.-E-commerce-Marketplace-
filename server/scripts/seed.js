@@ -180,6 +180,28 @@ const DEAL_BLOCKS = [
     order: 1,
     title: { ar: 'تسوّق حسب القسم', en: 'Shop by category' },
     kind: 'categories',
+    categoryImages: [
+      { slug: 'electronics', url: '/img/hero-tech.jpg' },
+      { slug: 'fashion', url: '/img/hero-fashion.jpg' },
+      { slug: 'home-kitchen', url: '/img/hero-home.jpg' },
+      {
+        slug: 'supermarket',
+        url: 'https://cdn.stocksnap.io/img-thumbs/960w/sliced-fruit_BT8WAUNOSF.jpg',
+      },
+      {
+        slug: 'beauty',
+        url: 'https://cdn.stocksnap.io/img-thumbs/960w/beauty-makeup_MKGGIJ360Q.jpg',
+      },
+      {
+        slug: 'sports',
+        url: 'https://cdn.stocksnap.io/img-thumbs/960w/weights-fitness_3H89EH3WIJ.jpg',
+      },
+      {
+        slug: 'baby',
+        url: 'https://cdn.stocksnap.io/img-thumbs/960w/baby-clothes_Q2NLOOVQBU.jpg',
+      },
+      { slug: 'pets', url: 'https://cdn.stocksnap.io/img-thumbs/960w/dog-pet_68AC4CCD85.jpg' },
+    ],
     categorySlugs: [
       'electronics',
       'fashion',
@@ -417,6 +439,7 @@ async function seed() {
         title: block.title,
         kind: block.kind ?? 'products',
         categorySlugs: block.categorySlugs ?? [],
+        categoryImages: block.categoryImages ?? [],
         source: DEAL_SOURCE.QUERY,
         query: block.query,
         promo: promosByKey.get(block.promoKey)?._id ?? null,

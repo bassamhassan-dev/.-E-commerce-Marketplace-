@@ -369,7 +369,7 @@ export function BlockEditor({ blockId }) {
           {form.kind === 'categories' ? (
             <Section
               title="أقسام الرف"
-              description="الترتيب اللي بتختاره هو ترتيب المربعات. قسم مفيهوش منتجات منشورة مش بيظهر."
+              description="الترتيب اللي بتختاره هو ترتيب المربعات. قسم مفيهوش منتجات منشورة مش بيظهر. المربع اللي من غير صورة بياخد آخر صورة منتج اتنشر في القسم، فالأحسن تحدد صورة بتمثل القسم."
             >
               <div className="sm:col-span-2">
                 <span className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">
