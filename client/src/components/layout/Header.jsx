@@ -5,6 +5,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  MessageCircle,
   Search,
   ShoppingCart,
   User,
@@ -15,9 +16,11 @@ import {
 import { CITIES, NAV_LINKS } from '../../data/sample';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
+import { useChatUnread } from '../../hooks/useChatUnread';
 import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
+import { toArabicDigits } from '../../lib/format';
 import { currentUrl, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
@@ -50,6 +53,7 @@ export function Header({
   onPickStore,
 }) {
   const { count, pulseKey } = useCart();
+  const { unread: chatUnread } = useChatUnread();
   const { show } = useToast();
   const { isSignedIn, user, signOut } = useAuth();
   const firstName = user && user.name ? user.name.trim().split(/\s+/)[0] : '';
@@ -423,6 +427,23 @@ export function Header({
                 <User className="h-[19px] w-[19px]" strokeWidth={1.8} aria-hidden="true" />
               )}
             </button>
+
+            {isSignedIn ? (
+              <button
+                type="button"
+                onClick={() => navigate('/messages')}
+                aria-label={chatUnread > 0 ? 'الرسائل، عندك رسايل جديدة' : 'الرسائل'}
+                title="الرسائل"
+                className="relative grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10"
+              >
+                <MessageCircle className="h-[20px] w-[20px]" strokeWidth={1.8} aria-hidden="true" />
+                {chatUnread > 0 ? (
+                  <span className="absolute -top-0.5 -end-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-pill bg-gold px-1 font-head text-[10.5px] font-extrabold text-ink">
+                    {toArabicDigits(chatUnread > 9 ? '9+' : chatUnread)}
+                  </span>
+                ) : null}
+              </button>
+            ) : null}
 
             <NotificationBell />
 

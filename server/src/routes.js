@@ -5,6 +5,7 @@ import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createCartRouter } from './modules/cart/cart.routes.js';
 import { createCategoryAdminRouter } from './modules/category/category.admin.routes.js';
 import { createCategoryRouter } from './modules/category/category.routes.js';
+import { createChatRouter } from './modules/chat/chat.routes.js';
 import { createFeedbackRouter } from './modules/feedback/feedback.routes.js';
 import { createDashboardAdminRouter } from './modules/dashboard/dashboard.admin.routes.js';
 import { createDashboardSellerRouter } from './modules/dashboard/dashboard.seller.routes.js';
@@ -61,6 +62,7 @@ export function createRoutes({ rateLimiters, services }) {
   router.use('/reviews', createReviewRouter({ service: services.review }));
   router.use('/notifications', createNotificationRouter({ service: services.notification }));
   router.use('/feedback', createFeedbackRouter({ service: services.feedback, rateLimiters }));
+  router.use('/chat', createChatRouter({ service: services.chat, rateLimiters }));
 
   router.use('/returns', createReturnRouter({ service: services.return }));
   router.use('/seller/returns', createSellerReturnRouter({ service: services.return }));

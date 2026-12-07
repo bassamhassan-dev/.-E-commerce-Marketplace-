@@ -194,6 +194,10 @@ export const ERROR_DEFINITIONS = Object.freeze({
     message: 'This commission payment is larger than what the seller owes',
   },
   DUPLICATE_KEY: { status: 409, message: 'This value is already taken' },
+  CHAT_SELF_MESSAGE: {
+    status: 409,
+    message: 'You cannot start a conversation with your own account',
+  },
   RATE_LIMITED: { status: 429, message: 'Too many requests, try again later' },
   INTERNAL_ERROR: { status: 500, message: 'Something went wrong' },
   DATABASE_UNAVAILABLE: { status: 503, message: 'Database is not available' },
