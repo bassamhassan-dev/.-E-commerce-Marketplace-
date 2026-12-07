@@ -1,8 +1,9 @@
 import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 
-import { FREE_SHIPPING_THRESHOLD, useCart } from '../context/CartContext';
+import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { money } from '../lib/format';
+import { FREE_SHIPPING_THRESHOLD } from '../lib/shipping';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
 import { Progress } from './ui/progress';

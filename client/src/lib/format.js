@@ -13,3 +13,8 @@ export function discountPercent(price, oldPrice) {
 export function piastresToPounds(value) {
   return Math.round(Number(value || 0) / 100);
 }
+
+/** Latin digits -> the Arabic-Indic digits the copy uses. */
+export function toArabicDigits(value) {
+  return String(value).replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+}
