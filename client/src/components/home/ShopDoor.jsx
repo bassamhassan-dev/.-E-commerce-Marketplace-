@@ -39,6 +39,11 @@ const clamp01 = (value) => Math.min(1, Math.max(0, value));
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const beat = (progress, start, end) => ease(clamp01((progress - start) / (end - start)));
 
+/* On a desk the mark and the line stand from the first frame: a door on one
+   side and an empty field on the other reads as broken, not minimal. */
+const isDesk = () =>
+  typeof window !== 'undefined' && window.matchMedia('(min-width: 901px)').matches;
+
 const GRAIN = [
   'M6 10 C 26 34, 18 62, 32 88 S 26 132, 40 156',
   'M24 6 C 44 32, 34 66, 48 96 S 42 140, 56 164',
@@ -118,6 +123,7 @@ export function ShopDoor({ doors = [], line }) {
     let held = 0;
 
     const paint = (progress) => {
+      const desk = isDesk();
       const open = beat(progress, OPEN_START, OPEN_END);
       const push = beat(progress, PUSH_START, PUSH_END);
       const settle = beat(progress, SETTLE_START, SETTLE_END);
@@ -166,7 +172,7 @@ export function ShopDoor({ doors = [], line }) {
         stepRef.current.style.transform = `translate3d(0, ${lerp(22, 0, settle)}px, 0)`;
       }
       if (markRef.current) {
-        const land = clamp01((progress - MARK_START) / (MARK_END - MARK_START));
+        const land = desk ? 1 : clamp01((progress - MARK_START) / (MARK_END - MARK_START));
         markRef.current.style.opacity = String(land);
         markRef.current.style.transform = `translate3d(0, ${lerp(12, 0, land)}px, 0) scale(${lerp(
           0.92,
@@ -181,7 +187,7 @@ export function ShopDoor({ doors = [], line }) {
         glowRef.current.style.transform = `scale(${lerp(0.9, 1.1, settle)})`;
       }
       if (lineRef.current) {
-        const arrive = clamp01((progress - LINE_START) / (1 - LINE_START));
+        const arrive = desk ? 1 : clamp01((progress - LINE_START) / (1 - LINE_START));
         lineRef.current.style.opacity = String(arrive);
         lineRef.current.style.transform = `translate3d(0, ${lerp(10, 0, arrive)}px, 0)`;
       }
