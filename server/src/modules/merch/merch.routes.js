@@ -24,6 +24,8 @@ export function createMerchPublicRouter({ service }) {
   router.get('/window', controller.window);
   // The strip: the newest products and the real counts, counted per request.
   router.get('/strip', controller.strip);
+  // الشارع: one door per shop, each with the product that stands in it.
+  router.get('/street', controller.street);
 
   return router;
 }

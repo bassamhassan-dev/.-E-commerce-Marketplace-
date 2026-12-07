@@ -693,6 +693,47 @@ export function createMerchService({ logger, imageStorage }) {
     return { products, counts: { products: productCount, stores: storeCount } };
   }
 
+  /**
+   * الشارع: the shops of the street, each with one product standing in its door.
+   *
+   * One entry per shop, and only shops that have a published product with a
+   * photo: a doorway that cannot show a real thing does not open, and a shop is
+   * never repeated to fill the street. If there are fewer shops than the street
+   * can hold, the street is shorter.
+   */
+  async function street({ limit = 10 } = {}) {
+    const filter = await publicProductFilter();
+
+    const stores = await Store.find({ status: STORE_STATUS.ACTIVE })
+      .sort({ createdAt: 1, _id: 1 })
+      .limit(clamp(limit, 2, 16))
+      .select('_id slug name');
+
+    const doors = [];
+
+    for (const store of stores) {
+      const product = await Product.findOne({ ...filter, store: store._id })
+        .sort({ publishedAt: -1, createdAt: -1 })
+        .select('slug name images');
+
+      if (!product) continue;
+
+      const image = (product.images || [])[0];
+      if (!image || !image.url) continue;
+
+      doors.push({
+        store: { slug: store.slug, name: store.name },
+        product: {
+          slug: product.slug,
+          name: product.name,
+          image: { url: image.url, alt: image.alt || (product.name && product.name.ar) || '' },
+        },
+      });
+    }
+
+    return { doors };
+  }
+
   /** The admin's side of it: the switch and the line, and nothing else. */
   async function saveBrandWindow({ admin, data }) {
     const update = {};
@@ -722,6 +763,7 @@ export function createMerchService({ logger, imageStorage }) {
     brandWindow,
     saveBrandWindow,
     strip,
+    street,
     listPromos,
     createPromo,
     updatePromo,

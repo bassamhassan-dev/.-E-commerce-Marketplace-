@@ -96,6 +96,22 @@ describe('seed script', () => {
       expect(filled, `content in ${row.key}`).toBeGreaterThan(1);
     }
 
+    // الشارع: one door per shop, and every door has a real product with a real
+    // photo behind it. No shop repeats, no door opens on a stock image.
+    const street = await request(app).get('/api/v1/merch/street').expect(200);
+    const doors = street.body.data;
+
+    expect(doors.length).toBeGreaterThanOrEqual(3);
+
+    const doorShops = doors.map((door) => door.store.slug);
+    expect(new Set(doorShops).size).toBe(doorShops.length);
+
+    for (const door of doors) {
+      expect(door.store.name).toBeTruthy();
+      expect(door.product.name.ar || door.product.name.en).toBeTruthy();
+      expect(door.product.image.url).toMatch(/^(https:\/\/|\/img\/)/);
+    }
+
     // The crossed-out price a discount badge is built from is a real field.
     const discounted = products.filter(
       (product) => product.variants[0].compareAtPrice > product.variants[0].price,
