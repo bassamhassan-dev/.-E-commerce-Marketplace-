@@ -13,6 +13,7 @@ import { orders } from './orders';
 import { photoSearch } from './photoSearch';
 import { product } from './product';
 import { signin } from './signin';
+import { sellerImport } from './sellerImport';
 import { shell } from './shell';
 
 /**
@@ -30,6 +31,7 @@ import { shell } from './shell';
  */
 const COPY = {
   ...shell,
+  ...sellerImport,
   ...header,
   ...footer,
   ...home,
