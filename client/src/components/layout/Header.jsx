@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Camera,
   ChevronDown,
   Heart,
   LogOut,
@@ -29,6 +30,7 @@ import { currentUrl, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
 import { NotificationBell } from '../notifications/NotificationBell';
+import { PhotoSearchPanel } from '../search/PhotoSearchPanel';
 import { SearchSuggestions, useSuggestionKeys } from './SearchSuggestions';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -86,6 +88,8 @@ export function Header({
   const cityMenu = useHoverMenu();
   const catMenu = useHoverMenu();
   const searchFormRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const suggestions = useSearchSuggestions(query);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
@@ -333,6 +337,7 @@ export function Header({
               ) : null}
             </div>
             <input
+              ref={searchInputRef}
               type="search"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
@@ -348,6 +353,17 @@ export function Header({
               }
               className="min-w-0 flex-1 border-0 bg-transparent px-3.5 text-[15px] text-body outline-none placeholder:text-placeholder max-[560px]:px-2.5 max-[560px]:text-[13.5px]"
             />
+            {/* The camera sits inside the field because the photo search and the
+                typed search are the same question to the shopper. */}
+            <button
+              type="button"
+              onClick={() => setPhotoOpen(true)}
+              aria-label={t('photo.open')}
+              title={t('photo.open')}
+              className="grid w-11 shrink-0 place-items-center text-muted transition-colors hover:text-gold-deep max-[560px]:w-9"
+            >
+              <Camera className="h-[20px] w-[20px]" strokeWidth={1.8} aria-hidden="true" />
+            </button>
             <button
               type="submit"
               aria-label={t('header.search')}
@@ -355,6 +371,19 @@ export function Header({
             >
               <Search className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
             </button>
+
+            <PhotoSearchPanel
+              open={photoOpen}
+              onOpenChange={setPhotoOpen}
+              onTextFallback={() => {
+                setPhotoOpen(false);
+                // The panel's fallback is "type instead", so the cursor goes to
+                // the field it is talking about rather than nowhere.
+                requestAnimationFrame(() => {
+                  if (searchInputRef.current) searchInputRef.current.focus();
+                });
+              }}
+            />
 
             <SearchSuggestions
               id="search-suggestions"
