@@ -78,6 +78,10 @@ const ROUTES = [
     match: (path) => (path === '/seller/products' || path === '/seller/products/' ? {} : null),
   },
   {
+    name: 'seller-settings',
+    match: (path) => (path === '/seller/settings' || path === '/seller/settings/' ? {} : null),
+  },
+  {
     name: 'seller-messages',
     match: (path) => {
       const found = /^\/seller\/messages(?:\/([^/]+))?\/?$/.exec(path);

@@ -1,4 +1,4 @@
-import { LayoutDashboard, MessageCircle, Package, ReceiptText } from 'lucide-react';
+import { LayoutDashboard, MessageCircle, Package, ReceiptText, Store } from 'lucide-react';
 
 /**
  * The seller's rail.
@@ -40,8 +40,17 @@ export const SELLER_NAV = [
         subtitle: 'كل منتجات متجرك وحالة كل واحد فيها، والنشر بإيدك.',
       },
       {
+        key: 'settings',
+        route: 'seller-settings',
+        href: '/seller/settings',
+        label: 'الإعدادات',
+        Icon: Store,
+        title: 'الإعدادات',
+        subtitle: 'بيانات متجرك، وأسعار الشحن، وشركات الشحن، وحساب التحصيل.',
+      },
+      {
         key: 'messages',
-        route: 'messages',
+        route: 'seller-messages',
         href: '/seller/messages',
         label: 'الرسائل',
         Icon: MessageCircle,

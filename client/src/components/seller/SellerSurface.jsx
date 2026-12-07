@@ -3,6 +3,7 @@ import { OrderScreen } from './orders/OrderScreen';
 import { OrdersScreen } from './orders/OrdersScreen';
 import { ProductEditorScreen } from './products/ProductEditorScreen';
 import { ProductsScreen } from './products/ProductsScreen';
+import { SellerSettingsScreen } from './settings/SellerSettingsScreen';
 import { ChatPage } from '../chat/ChatPage';
 import { SellerLayout } from './SellerLayout';
 import { SellerGate } from './SellerGate';
@@ -24,6 +25,8 @@ export function SellerSurface({ route }) {
         <ProductEditorScreen />
       ) : route.name === 'seller-product' ? (
         <ProductEditorScreen productId={route.id} />
+      ) : route.name === 'seller-settings' ? (
+        <SellerSettingsScreen />
       ) : route.name === 'seller-messages' ? (
         <SellerLayout current="messages">
           <div className="h-[calc(100vh-140px)] min-h-[420px] overflow-hidden">

@@ -103,3 +103,18 @@ export const loadCategories = () =>
   request('/api/v1/categories', { auth: false }).then((data) =>
     Array.isArray(data) ? data : (data?.tree ?? data?.categories ?? []),
   );
+
+/** The shop's own record: the store and the application that created it. */
+export const loadSellerApplication = () => request('/api/v1/seller/application');
+
+export const updateSellerStore = (body) =>
+  request('/api/v1/seller/store', { method: 'PATCH', body }).then((data) => data.store);
+
+export const updateSellerShipping = (body) =>
+  request('/api/v1/seller/store/shipping', { method: 'PATCH', body }).then((data) => data.store);
+
+export const updateSellerShippingCompanies = (companies) =>
+  request('/api/v1/seller/store/shipping-companies', {
+    method: 'PUT',
+    body: { companies },
+  }).then((data) => data.store);
