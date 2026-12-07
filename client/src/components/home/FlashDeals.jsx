@@ -10,7 +10,7 @@ import { ProductCard } from './ProductCard';
  * continues the same window instead of restarting it. The six products here are
  * sample data — the API has no deals concept yet.
  */
-export function FlashDeals() {
+export function FlashDeals({ onOpen }) {
   const { label, iso } = useCountdown();
   const track = useRef(null);
 
@@ -72,7 +72,7 @@ export function FlashDeals() {
               key={product.id}
               className="w-[calc((100%-60px)/6)] shrink-0 snap-start max-[1024px]:w-[calc((100%-36px)/4)] max-[760px]:w-[44%]"
             >
-              <ProductCard product={product} variant="flash" />
+              <ProductCard product={product} variant="flash" onOpen={onOpen} />
             </li>
           ))}
         </ul>

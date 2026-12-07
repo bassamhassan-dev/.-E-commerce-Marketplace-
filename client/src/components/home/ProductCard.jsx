@@ -3,6 +3,7 @@ import { Heart, Plus, ShoppingCart, Star, Zap } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { discountPercent, money } from '../../lib/format';
+import { productPath } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { Badge } from '../ui/badge';
 
@@ -31,11 +32,20 @@ function Stars({ rating }) {
  * A product from the API has no rating and may have no strikethrough price, so
  * both are optional here rather than faked.
  */
-export function ProductCard({ product, variant = 'grid', index = 0 }) {
+export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
   const { add } = useCart();
   const { show } = useToast();
   const off = discountPercent(product.price, product.old);
   const isFlash = variant === 'flash';
+  const href = productPath(product.slug || product.id);
+
+  /* A plain link, so middle-click and "open in new tab" still work; the click
+     handler only takes over the ordinary left click. */
+  function open(event) {
+    if (!onOpen || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    onOpen(product.slug || product.id);
+  }
 
   function addToCart() {
     add(product, 1);
@@ -62,21 +72,26 @@ export function ProductCard({ product, variant = 'grid', index = 0 }) {
           className="h-full w-full object-cover transition-transform duration-[620ms] ease-out-soft group-hover:scale-[1.07]"
         />
 
+        {/* The click target over the photo. The title below is the link the
+            keyboard and a screen reader use, so this one stays out of the tab
+            order and out of the accessibility tree. */}
+        <a href={href} onClick={open} tabIndex={-1} aria-hidden="true" className="absolute inset-0 z-[1]" />
+
         {isFlash && off ? (
-          <span className="absolute start-2 top-2 rounded-pill bg-danger-bg px-2 py-0.5 font-head text-[10.5px] font-extrabold text-white">
+          <span className="pointer-events-none absolute start-2 top-2 rounded-pill bg-danger-bg px-2 py-0.5 font-head text-[10.5px] font-extrabold text-white">
             خصم {off}%
           </span>
         ) : null}
 
         {!isFlash && product.badge ? (
-          <Badge kind={BADGE_KIND[product.badgeKind] || 'ink'} className="absolute start-2 top-2">
+          <Badge kind={BADGE_KIND[product.badgeKind] || 'ink'} className="pointer-events-none absolute start-2 top-2">
             {product.badge}
           </Badge>
         ) : null}
 
         {/* A live product carries compareAtPrice, so the discount is real data. */}
         {!isFlash && !product.badge && off ? (
-          <Badge kind="crimson" className="absolute start-2 top-2">
+          <Badge kind="crimson" className="pointer-events-none absolute start-2 top-2">
             خصم {off}%
           </Badge>
         ) : null}
@@ -85,7 +100,7 @@ export function ProductCard({ product, variant = 'grid', index = 0 }) {
           type="button"
           onClick={() => show('أُضيف إلى المفضلة')}
           aria-label="أضف إلى المفضلة"
-          className="absolute end-2 top-2 grid h-[30px] w-[30px] place-items-center rounded-full bg-surface/92 text-muted shadow-1 transition-all duration-200 hover:scale-110 hover:text-danger"
+          className="absolute end-2 top-2 z-10 grid h-[30px] w-[30px] place-items-center rounded-full bg-surface/92 text-muted shadow-1 transition-all duration-200 hover:scale-110 hover:text-danger"
         >
           <Heart className="h-[15px] w-[15px]" strokeWidth={1.8} aria-hidden="true" />
         </button>
@@ -95,7 +110,7 @@ export function ProductCard({ product, variant = 'grid', index = 0 }) {
             type="button"
             onClick={addToCart}
             aria-label={'أضف ' + product.title + ' إلى العربة'}
-            className="absolute bottom-2 end-2 grid h-[34px] w-[34px] translate-y-1.5 scale-90 place-items-center rounded-full bg-gold text-ink opacity-0 shadow-gold transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold-strong group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100"
+            className="absolute bottom-2 end-2 z-10 grid h-[34px] w-[34px] translate-y-1.5 scale-90 place-items-center rounded-full bg-gold text-ink opacity-0 shadow-gold transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold-strong group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100"
           >
             <Plus className="h-[17px] w-[17px]" strokeWidth={2.2} aria-hidden="true" />
           </button>
@@ -120,7 +135,9 @@ export function ProductCard({ product, variant = 'grid', index = 0 }) {
             isFlash ? 'min-h-[2.9em] text-[13px]' : 'min-h-[2.9em] text-sm max-[560px]:text-[12.5px]',
           )}
         >
-          {product.title}
+          <a href={href} onClick={open}>
+            {product.title}
+          </a>
         </h3>
 
         {!isFlash && product.rating ? (

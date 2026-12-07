@@ -1,0 +1,179 @@
+/**
+ * A very small router.
+ *
+ * The app has two screens (catalogue, product page) and no router in its
+ * dependencies, so this file keeps the browser in charge of history and does
+ * the three things a router has to do here:
+ *
+ *  1. turn the URL into a route (`matchRoute`) instead of hard-coding a regex
+ *     per screen in App;
+ *  2. move between routes (`navigate`, `back`) and scroll to the top, or to a
+ *     `#section` when the target names one;
+ *  3. put the reader back where they were when they move back or forward.
+ *
+ * Scroll restoration is done here on purpose. Browsers restore scroll for
+ * same-document history moves on a best-effort basis: they clamp to whatever
+ * the page is tall enough to show at the moment of the pop, which on a React
+ * app is before the route has re-rendered. So restoration is taken off the
+ * browser (`scrollRestoration = 'manual'`) and done from the position stored
+ * on the history entry, retrying for a few frames until the page is tall
+ * enough to honour it.
+ */
+import { useEffect, useState } from 'react';
+
+export const HOME = '/';
+
+const ROUTES = [
+  {
+    name: 'product',
+    match: (path) => {
+      const found = /^\/product\/([^/]+)\/?$/.exec(path);
+      return found ? { slug: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  { name: 'home', match: (path) => (path === HOME || path === '' ? {} : null) },
+];
+
+if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+  window.history.scrollRestoration = 'manual';
+}
+
+export function productPath(slug) {
+  return '/product/' + encodeURIComponent(String(slug));
+}
+
+export function currentPath() {
+  return window.location.pathname || HOME;
+}
+
+/** '/product/puma-sneaker' -> {name:'product', slug}; '/' -> {name:'home'}. */
+export function matchRoute(path) {
+  const clean = String(path || HOME).split('?')[0];
+  for (const route of ROUTES) {
+    const params = route.match(clean);
+    if (params) return { name: route.name, ...params };
+  }
+  return { name: 'unknown' };
+}
+
+/**
+ * Move focus to the new screen's heading. The retry is there because the route
+ * has not rendered yet when navigate() returns; without it focus stays on
+ * <body> and a keyboard or screen-reader user starts the new page from the top
+ * of the document with no announcement.
+ */
+function focusMain(frames = 12) {
+  const run = (left) => {
+    const node = document.querySelector('main h1') || document.querySelector('main');
+    if (node) {
+      if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
+      node.focus({ preventScroll: true });
+      return;
+    }
+    if (left > 0) requestAnimationFrame(() => run(left - 1));
+  };
+  requestAnimationFrame(() => run(frames));
+}
+
+function scrollToId(id, frames = 40) {
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const run = (left) => {
+    const node = document.getElementById(id);
+    if (node) {
+      node.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      return;
+    }
+    if (left > 0) requestAnimationFrame(() => run(left - 1));
+  };
+  requestAnimationFrame(() => run(frames));
+}
+
+/**
+ * Restore a stored scroll position once the page is tall enough to hold it.
+ * The retry matters: on a slow render the first frames are shorter than the
+ * target, and the browser would clamp to that short height and stay there.
+ */
+function restoreScroll(y) {
+  const target = Number.isFinite(y) ? Math.max(0, y) : 0;
+  if (!target) {
+    window.scrollTo(0, 0);
+    return;
+  }
+  let frames = 0;
+  const step = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (max >= target - 2 || frames >= 40) {
+      window.scrollTo(0, Math.min(target, Math.max(0, max)));
+      return;
+    }
+    frames += 1;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+export function navigate(to, { replace = false } = {}) {
+  const [target, hash] = String(to).split('#');
+  const here = currentPath() + window.location.search + window.location.hash;
+
+  if (target === here || (target === currentPath() && !hash)) {
+    if (hash) scrollToId(hash);
+    return;
+  }
+
+  // Where we are, recorded on the entry we are leaving.
+  window.history.replaceState({ ...(window.history.state || {}), scrollY: window.scrollY }, '');
+
+  // Where we are going, recorded on the new entry, including where it came
+  // from: that is what tells `back()` whether there is somewhere in the app to
+  // go back to, or whether this entry was opened from outside (a shared link).
+  const state = { scrollY: 0, from: here };
+  if (replace) window.history.replaceState(state, '', to);
+  else window.history.pushState(state, '', to);
+
+  window.dispatchEvent(new Event('dokkan:navigate'));
+
+  if (hash) scrollToId(hash);
+  else window.scrollTo(0, 0);
+
+  focusMain();
+}
+
+/**
+ * Go back inside the app. If this entry was opened from outside (a shared or
+ * pasted link), history.back() would take the reader out of the shop, so the
+ * fallback route is used instead.
+ */
+export function back(fallback = HOME) {
+  const state = window.history.state;
+  if (state && state.from) {
+    window.history.back();
+    return;
+  }
+  navigate(fallback, { replace: true });
+}
+
+/** The current path, kept in sync with the browser's own history. */
+export function useRoute() {
+  const [path, setPath] = useState(currentPath);
+
+  useEffect(() => {
+    const onPush = () => setPath(currentPath());
+
+    const onPop = (event) => {
+      setPath(currentPath());
+      const state = event.state || {};
+      restoreScroll(Number.isFinite(state.scrollY) ? state.scrollY : 0);
+      focusMain();
+    };
+
+    window.addEventListener('dokkan:navigate', onPush);
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('dokkan:navigate', onPush);
+      window.removeEventListener('popstate', onPop);
+    };
+  }, []);
+
+  return path;
+}

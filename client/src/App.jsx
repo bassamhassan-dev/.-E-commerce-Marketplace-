@@ -11,10 +11,32 @@ import { ProductGrid } from './components/home/ProductGrid';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
 import { Header } from './components/layout/Header';
+import { ProductPage } from './components/product/ProductPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
+import { back, currentPath, matchRoute, navigate, productPath, useRoute } from './lib/router';
+
+function NotFound() {
+  return (
+    <main className="mx-auto w-full max-w-[1280px] px-5 py-16 max-[560px]:px-3.5">
+      <div className="mx-auto max-w-[520px] rounded-lg border border-line bg-surface p-7 text-center shadow-2">
+        <h1 className="text-[20px] font-extrabold">الصفحة مش موجودة</h1>
+        <p className="mt-2 text-[14px] text-muted">الرابط اللي فتحته مش من صفحات دكان. تعال نبدأ من الأول.</p>
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="mt-5 inline-flex min-h-[42px] items-center justify-center rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.98]"
+        >
+          الرئيسية
+        </button>
+      </div>
+    </main>
+  );
+}
 
 export default function App() {
+  const path = useRoute();
+  const route = matchRoute(path);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [brandBookOpen, setBrandBookOpen] = useState(false);
@@ -23,8 +45,8 @@ export default function App() {
   const { message } = useToast();
 
   useEffect(() => {
-    document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
-  }, []);
+    if (route.name !== 'product') document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
+  }, [route.name]);
 
   useEffect(() => {
     let alive = true;
@@ -37,38 +59,69 @@ export default function App() {
     };
   }, []);
 
+  const openProduct = useCallback((productSlug) => {
+    navigate(productPath(productSlug));
+  }, []);
+
+  /* Picking a category from a product page goes home and lands on the grid,
+     not at the top of the page. */
   const pickCategory = useCallback((next) => {
     setCategory(next);
+    if (matchRoute(currentPath()).name !== 'home') {
+      navigate('/#grid');
+      return;
+    }
     const section = document.getElementById('grid');
     if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  /* Searching from a product page takes you back to the catalogue with the
+     query applied; replace, so the browser history is not one entry per key. */
+  const changeQuery = useCallback((value) => {
+    setQuery(value);
+    if (matchRoute(currentPath()).name !== 'home') navigate('/', { replace: true });
   }, []);
 
   return (
     <div id="top">
       <Header
         query={query}
-        onQueryChange={setQuery}
+        onQueryChange={changeQuery}
         category={category}
         onCategoryChange={setCategory}
         onOpenCart={openCart}
         onOpenBrandBook={() => setBrandBookOpen(true)}
+        onHome={() => navigate('/')}
       />
 
-      <main>
-        <HeroSlider />
-        <CategoryCards onPick={pickCategory} onOpenBrandBook={() => setBrandBookOpen(true)} />
-        <FlashDeals />
-        <ProductGrid
-          items={grid.items}
-          source={grid.source}
-          error={grid.error}
-          loading={grid.loading}
-          query={query}
-          category={category}
-          onCategoryChange={setCategory}
+      {route.name === 'product' ? (
+        <ProductPage
+          slug={route.slug}
+          onOpen={openProduct}
+          onBack={() => back('/')}
+          onHome={() => navigate('/')}
+          onPickCategory={pickCategory}
         />
-        <TrustStrip />
-      </main>
+      ) : route.name === 'home' ? (
+        <main>
+          <HeroSlider />
+          <CategoryCards onPick={pickCategory} onOpenBrandBook={() => setBrandBookOpen(true)} />
+          <FlashDeals onOpen={openProduct} />
+          <ProductGrid
+            items={grid.items}
+            source={grid.source}
+            error={grid.error}
+            loading={grid.loading}
+            query={query}
+            category={category}
+            onCategoryChange={setCategory}
+            onOpen={openProduct}
+          />
+          <TrustStrip />
+        </main>
+      ) : (
+        <NotFound />
+      )}
 
       <Footer onOpenBrandBook={() => setBrandBookOpen(true)} />
 
