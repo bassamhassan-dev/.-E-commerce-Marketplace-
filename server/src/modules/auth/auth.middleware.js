@@ -23,6 +23,9 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
   const user = await User.findById(payload.sub);
 
   if (!user) throw new AppError('UNAUTHENTICATED', 'This account no longer exists');
+  if (user.deletedAt) throw new AppError('ACCOUNT_DELETED');
+  // A suspension takes effect on the next request, not when the token expires.
+  if (user.status === 'suspended') throw new AppError('ACCOUNT_SUSPENDED');
 
   req.user = user;
   req.auth = { tokenType: payload.type };

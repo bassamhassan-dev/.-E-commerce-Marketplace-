@@ -1,6 +1,8 @@
 import { AdminGate } from './AdminGate';
 import { BlockEditor } from './BlockEditor';
 import { BlockScreen } from './BlockScreen';
+import { CouponScreen } from './CouponScreen';
+import { UsersScreen } from './UsersScreen';
 import { PromoEditor } from './PromoEditor';
 import { PromoScreen } from './PromoScreen';
 import { DashboardScreen } from './dashboard/DashboardScreen';
@@ -17,6 +19,10 @@ export function AdminSurface({ route }) {
     <AdminGate>
       {route.name === 'admin-dashboard' ? (
         <DashboardScreen />
+      ) : route.name === 'admin-coupons' ? (
+        <CouponScreen />
+      ) : route.name === 'admin-users' ? (
+        <UsersScreen />
       ) : route.name === 'admin-blocks' ? (
         route.create ? (
           <BlockEditor />
