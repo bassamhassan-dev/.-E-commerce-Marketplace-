@@ -99,6 +99,9 @@ export default function App() {
 
   useEffect(() => {
     if (route.name !== 'product') document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
+    /* The guide has its own address and opens itself there, so it can be shown
+       to someone without putting a button in a shopper's way. */
+    if (route.name === 'brand-book') setBrandBookOpen(true);
   }, [route.name]);
 
   /* The server does the filtering: a chip, a store suggestion or a search is a
@@ -250,7 +253,6 @@ export default function App() {
           setPage(1);
         }}
         onOpenCart={openCart}
-        onOpenBrandBook={() => setBrandBookOpen(true)}
         onHome={() => navigate('/')}
         onPickStore={(next) => {
           setStoreFilter(next);
@@ -269,12 +271,27 @@ export default function App() {
           onHome={() => navigate('/')}
           onPickCategory={pickCategory}
         />
+      ) : route.name === 'brand-book' ? (
+        <main className="mx-auto w-full max-w-[720px] px-5 py-16">
+          <h1 className="text-[24px] font-extrabold">دليل هوية {BRAND.name}</h1>
+          <p className="mt-3 text-[14.5px] leading-[1.8] text-muted">
+            صفحة للمشاركة فقط: الألوان والخطوط والمكوّنات في مكان واحد. المتسوّق لا يراها في
+            المتجر، وتفتح من عنوانها ده.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="mt-6 inline-flex min-h-[42px] items-center rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong"
+          >
+            رجوع للمتجر
+          </button>
+        </main>
       ) : route.name === 'signin' ? (
         <SignInPage next={searchParam('next') || '/'} />
       ) : route.name === 'home' ? (
         <main>
           <HeroSlider />
-          <CategoryCards onPick={pickCategory} onOpenBrandBook={() => setBrandBookOpen(true)} />
+          <CategoryCards onPick={pickCategory} />
           {sections.map((section) =>
             section.key === 'new-arrivals' ? (
               <SectionRow
@@ -322,7 +339,7 @@ export default function App() {
         <NotFound />
       )}
 
-      <Footer onOpenBrandBook={() => setBrandBookOpen(true)} />
+      <Footer />
 
       <CartDrawer />
       <BrandBookDialog open={brandBookOpen} onOpenChange={setBrandBookOpen} />

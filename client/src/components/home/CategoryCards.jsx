@@ -1,11 +1,7 @@
-import { ChevronLeft, Eye, Layers } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 
-import { BRAND } from '../../brand';
 import { cn } from '../../lib/utils';
 import { Reveal } from '../Reveal';
-import { Button } from '../ui/button';
-
-const SWATCHES = ['bg-ink', 'bg-ink2', 'bg-gold', 'bg-link', 'bg-paper'];
 
 function Tile({ img, label, cat, onPick, hero = false }) {
   return (
@@ -62,58 +58,13 @@ const cardClass =
   'flex flex-col gap-2.5 rounded-lg border border-line bg-surface p-3.5 shadow-2 transition-all duration-300 ease-out-soft hover:-translate-y-1 hover:shadow-3';
 
 /** The four category cards that overlap the hero, including the dark brand card. */
-export function CategoryCards({ onPick, onOpenBrandBook }) {
+export function CategoryCards({ onPick }) {
   return (
     <section
       id="cats"
       aria-label="تسوّق حسب القسم"
-      className="relative z-5 mx-auto mt-10 grid w-full max-w-[1280px] grid-cols-4 gap-3 px-5 pb-2 max-[1024px]:grid-cols-2 max-[900px]:mt-7 max-[560px]:grid-cols-1 max-[560px]:gap-2.5 max-[560px]:px-3.5"
+      className="relative z-5 mx-auto mt-10 grid w-full max-w-[1280px] grid-cols-3 gap-3 px-5 pb-2 max-[1024px]:grid-cols-2 max-[900px]:mt-7 max-[560px]:grid-cols-1 max-[560px]:gap-2.5 max-[560px]:px-3.5"
     >
-      <Reveal
-        as="article"
-        className={cn(
-          cardClass,
-          'relative overflow-hidden border-ink-soft bg-[linear-gradient(165deg,var(--color-ink2)_0%,var(--color-ink)_100%)] text-white shadow-3 max-[560px]:order-first',
-        )}
-      >
-        <span
-          className="pointer-events-none absolute -top-[90px] end-[-90px] h-[220px] w-[220px] rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(234,166,52,0.28), transparent 70%)' }}
-          aria-hidden="true"
-        />
-        <div className="flex items-center justify-between gap-2">
-          <span className="grid h-[34px] w-[34px] place-items-center rounded-[10px] bg-gold/16 text-gold">
-            <Layers className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
-          </span>
-          <span
-            className="font-latin text-[10.5px] font-semibold tracking-[0.3px] text-gold"
-            dir="ltr"
-          >
-            UI/UX &amp; Brand Kit
-          </span>
-        </div>
-        <h2 className="text-[17px] leading-[1.35] text-white">هوية {BRAND.name} المتكاملة</h2>
-        <p className="text-[12.5px] leading-[1.65] text-[#B9C4D2]">
-          دليل الألوان والخطوط والمكوّنات. كل ما يبني الشكل البصري للمتجر، في ملف واحد قابل للمشاركة.
-        </p>
-        <div className="flex gap-1.5" aria-hidden="true">
-          {SWATCHES.map((swatch, index) => (
-            <span
-              key={swatch}
-              className={cn(
-                'h-[22px] w-[22px] rounded-[7px] shadow-[0_0_0_1px_rgba(255,255,255,0.18)] transition-transform duration-300 ease-out-soft group-hover:-translate-y-0.5',
-                swatch,
-              )}
-              style={{ transitionDelay: index * 40 + 'ms' }}
-            />
-          ))}
-        </div>
-        <Button className="mt-auto" block onClick={onOpenBrandBook}>
-          <Eye className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
-          فتح دليل الهوية الكامل
-        </Button>
-      </Reveal>
-
       <Reveal as="article" delay={1} className={cardClass}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-extrabold">الأزياء والموضة</h2>

@@ -965,8 +965,8 @@ export const PRODUCTS = [
   // ---- four more on the busiest shelves, so every visible shelf has two and the count lands on 186
   ['mobiles', 'phone-lite-64', 'MOB-64', 'موبايل اقتصادي 64 جيجا', 'Budget phone 64GB',
     'بطارية كبيرة وشاشة 6.5 بوصة، للمكالمات والواتساب والسوشيال.', 599900, 699900, 20, 2],
-  ['headphones', 'headphones-wired', 'HP-WR', 'سماعة رأس سلكية', 'Wired headset',
-    'كابل مجدول وميكروفون، للاجتماعات والاستخدام اليومي.', 45000, null, 25, 2],
+  ['headphones', 'headphones-wired', 'HP-WR', 'إيربودز لاسلكية بصندوق شحن', 'Wireless earbuds with charging case',
+    'سماعة أذن لاسلكية داخل علبة شحن، للاستخدام اليومي.', 45000, null, 25, 2],
   ['women', 'dress-embroidered', 'W-DRS-EMB', 'فستان صيفي مطرز', 'Embroidered summer dress',
     'فستان خفيف بتطريز يدوي على الصدر، يناسب الخروجات النهارية.', 99900, 119900, 14, 2],
   ['appliances', 'cooker-5-burners', 'AP-CKR', 'بوتاجاز ٥ شعلات', 'Gas cooker, 5 burners',

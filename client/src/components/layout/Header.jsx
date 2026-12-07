@@ -5,7 +5,6 @@ import {
   LogOut,
   MapPin,
   Menu,
-  Palette,
   Search,
   ShoppingCart,
   User,
@@ -46,7 +45,6 @@ export function Header({
   category,
   onCategoryChange,
   onOpenCart,
-  onOpenBrandBook,
   onHome,
   onPickStore,
 }) {
@@ -349,15 +347,6 @@ export function Header({
             aria-label="حسابك"
             className="flex shrink-0 items-center gap-1 max-[900px]:order-3 max-[900px]:ms-auto"
           >
-            <button
-              type="button"
-              onClick={onOpenBrandBook}
-              className="inline-flex h-[34px] items-center gap-[7px] rounded-pill border-[1.5px] border-gold px-3.5 text-[13px] font-bold text-gold transition-all duration-200 ease-out-soft hover:-translate-y-px hover:bg-gold hover:text-ink max-[900px]:px-2.5"
-            >
-              <Palette className="h-[17px] w-[17px]" strokeWidth={1.7} aria-hidden="true" />
-              <span className="max-[900px]:hidden">دليل الهوية</span>
-            </button>
-
             <button
               type="button"
               onClick={toggleLang}

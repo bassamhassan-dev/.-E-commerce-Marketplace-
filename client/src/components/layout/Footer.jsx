@@ -10,7 +10,7 @@ function label(text) {
 }
 
 /** Footer: back-to-top bar, four columns + brand block, then the legal strip. */
-export function Footer({ onOpenBrandBook }) {
+export function Footer() {
   const reduced = useReducedMotion();
 
   return (
@@ -41,15 +41,7 @@ export function Footer({ onOpenBrandBook }) {
                 {column.links.map((link) => (
                   <li key={link.label}>
                     <a
-                      href={link.brandBook ? '#brandbook' : '#'}
-                      onClick={
-                        link.brandBook
-                          ? (event) => {
-                              event.preventDefault();
-                              onOpenBrandBook();
-                            }
-                          : undefined
-                      }
+                      href="#"
                       className="text-[13px] text-[#A9B5C4] transition-all duration-200 ease-out-soft hover:ps-1 hover:text-gold"
                     >
                       {label(link.label)}
