@@ -1,4 +1,3 @@
-import { freeShippingNote } from '../lib/shipping';
 
 /**
  * SAMPLE DATA — the prototype's catalogue.
@@ -69,7 +68,7 @@ export const HERO_SLIDES = [
     bg: '/img/hero-home.jpg',
     badge: { icon: 'sparkles', text: 'بيتك أذكى وأجمل' },
     title: { first: 'كل ما يحتاجه بيتك', secondPre: 'في ', secondEm: 'مكان واحد' },
-    sub: 'أدوات مطبخ وأجهزة منزلية بأسعار تبدأ من ٢٤٩ ج.م، مع ' + freeShippingNote() + '.',
+    sub: 'أدوات مطبخ وأجهزة منزلية بأسعار تبدأ من ٢٤٩ ج.م.',
     cta: { label: 'جهّز مطبخك', href: '#grid' },
     ghost: { label: 'تصفّح الأقسام', href: '#cats' },
     card: { tag: 'لمطبخ أهدأ صباحاً', img: '/img/f-carafe.jpg', alt: 'ترمس قهوة زجاجي', foot: 'يبدأ من ٢٤٩ ج.م' },
