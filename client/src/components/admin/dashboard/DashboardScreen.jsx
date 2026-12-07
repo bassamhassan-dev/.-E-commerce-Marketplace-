@@ -3,7 +3,7 @@ import { Banknote, HandCoins, ShoppingBag, TrendingUp } from 'lucide-react';
 
 import { loadAdminDashboard } from '../../../api/dashboard';
 import { adminMessage } from '../../../lib/adminError';
-import { formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
+import { formatCount, formatMoney, toDigits } from '../../../lib/format';
 import { AdminLayout } from '../AdminLayout';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
@@ -133,7 +133,7 @@ export function DashboardScreen() {
             tone="gold"
           />
           <KpiCard
-            label={`مبيعات آخر ${toArabicDigits(days)} يوم`}
+            label={`مبيعات آخر ${toDigits(days)} يوم`}
             value={formatMoney(data.totals.value, { compact: true })}
             hint={`من ${formatCount(data.totals.pricedOrders)} طلب`}
             Icon={TrendingUp}

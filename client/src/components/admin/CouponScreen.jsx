@@ -5,7 +5,7 @@ import { Plus, X } from 'lucide-react';
 import { createCoupon, listCoupons, setCouponActive, updateCoupon } from '../../api/admin';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage } from '../../lib/adminError';
-import { moneyFromMinor, toArabicDigits } from '../../lib/format';
+import { moneyFromMinor, toDigits } from '../../lib/format';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { AdminLayout } from './AdminLayout';
@@ -50,7 +50,7 @@ const kept = (text) => text.replace(/ /g, '\u00A0');
 
 function valueText(coupon) {
   return coupon.type === 'percentage'
-    ? `${toArabicDigits(coupon.value)}٪`
+    ? `${toDigits(coupon.value)}٪`
     : kept(moneyFromMinor(coupon.value));
 }
 
@@ -366,8 +366,8 @@ export function CouponScreen() {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge kind={stateOf(row).kind}>{stateOf(row).label}</Badge>
                 <Badge kind="muted">
-                  استُخدم {toArabicDigits(row.usedCount)}
-                  {row.usageLimit === null ? '' : ` من ${toArabicDigits(row.usageLimit)}`}
+                  استُخدم {toDigits(row.usedCount)}
+                  {row.usageLimit === null ? '' : ` من ${toDigits(row.usageLimit)}`}
                 </Badge>
               </div>
 

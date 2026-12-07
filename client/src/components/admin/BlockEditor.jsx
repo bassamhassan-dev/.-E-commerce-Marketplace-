@@ -12,7 +12,7 @@ import {
 } from '../../api/admin';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage, fieldErrors } from '../../lib/adminError';
-import { toArabicDigits } from '../../lib/format';
+import { toDigits } from '../../lib/format';
 import { fromLocalInput, toLocalInput } from '../../lib/adminStatus';
 import { navigate } from '../../lib/router';
 import { Button } from '../ui/button';
@@ -481,7 +481,7 @@ export function BlockEditor({ blockId }) {
           ) : (
             <Section
               title="المنتجات"
-              description={`اختار من ${toArabicDigits(2)} لـ ${toArabicDigits(MAX_PRODUCTS)} منتج، والترتيب هنا هو ترتيبها على المتجر.`}
+              description={`اختار من ${toDigits(2)} لـ ${toDigits(MAX_PRODUCTS)} منتج، والترتيب هنا هو ترتيبها على المتجر.`}
             >
               <div className="sm:col-span-2">
                 <label

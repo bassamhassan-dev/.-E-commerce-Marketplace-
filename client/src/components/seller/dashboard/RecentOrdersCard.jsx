@@ -1,6 +1,6 @@
 import { ShoppingBag } from 'lucide-react';
 
-import { formatMoney, nameOf, timeAgo, toArabicDigits } from '../../../lib/format';
+import { formatMoney, nameOf, timeAgo, toDigits } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { orderStatus } from '../../../lib/orderStatus';
 import { Empty, Panel } from '../../backoffice/Panel';
@@ -39,7 +39,7 @@ export function RecentOrdersCard({ orders }) {
                     {order.number}
                   </p>
                   <p className="mt-0.5 truncate text-[10.5px] text-muted">
-                    {nameOf(order.customer) || 'عميل'} — {toArabicDigits(order.items)} قطعة —{' '}
+                    {nameOf(order.customer) || 'عميل'} — {toDigits(order.items)} قطعة —{' '}
                     {timeAgo(order.createdAt)}
                   </p>
                 </div>

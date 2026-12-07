@@ -1,4 +1,4 @@
-import { arabicCount, formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatCount, formatMoney, toDigits } from '../../../lib/format';
 import { ORDER_FLOW, ORDER_OFF_FLOW, orderStatus } from '../../../lib/orderStatus';
 import { cn } from '../../../lib/utils';
 import { Empty, Panel } from '../../backoffice/Panel';
@@ -107,7 +107,7 @@ export function PipelineCard({ pipeline, live, stalePending }) {
             two: 'طلبين مستنيين تأكيد',
             few: 'طلبات مستنيين تأكيد',
             many: 'طلب مستني تأكيد',
-          })} أكتر من {toArabicDigits(24)} ساعة.
+          })} أكتر من {toDigits(24)} ساعة.
         </p>
       ) : null}
     </Panel>

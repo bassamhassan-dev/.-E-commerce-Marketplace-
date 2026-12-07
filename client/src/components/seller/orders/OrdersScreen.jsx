@@ -2,7 +2,7 @@ import { ChevronLeft, PackageSearch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { loadSellerOrders } from '../../../api/seller';
-import { arabicCount, formatMoney, nameOf, timeAgo, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatMoney, nameOf, timeAgo, toDigits } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { navigate } from '../../../lib/router';
 import { orderStatus } from '../../../lib/orderStatus';
@@ -143,7 +143,7 @@ export function OrdersScreen() {
                           </p>
                           <p className="mt-0.5 truncate text-[11px] text-muted">
                             {nameOf(order.shippingAddress?.recipientName) || 'عميل'} —{' '}
-                            {toArabicDigits(order.itemCount)} قطعة — {timeAgo(order.createdAt)}
+                            {toDigits(order.itemCount)} قطعة — {timeAgo(order.createdAt)}
                           </p>
                         </div>
                         <span

@@ -1,6 +1,6 @@
 import { Store } from 'lucide-react';
 
-import { formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
+import { formatCount, formatMoney, toDigits } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
 
 /**
@@ -16,7 +16,7 @@ export function TopSellersCard({ rows, rangeDays }) {
   return (
     <Panel
       title="أكتر متاجر بتبيع"
-      hint={rows.length ? `بترتيب القيمة في آخر ${toArabicDigits(rangeDays)} يوم` : null}
+      hint={rows.length ? `بترتيب القيمة في آخر ${toDigits(rangeDays)} يوم` : null}
     >
       {rows.length === 0 ? (
         <Empty Icon={Store} title="مفيش مبيعات لسه" hint="أول طلب يتم، المتجر بتاعه هيظهر هنا." />
@@ -28,7 +28,7 @@ export function TopSellersCard({ rows, rangeDays }) {
                 aria-hidden="true"
                 className="grid h-6 w-6 shrink-0 place-items-center rounded-pill bg-surface2 font-head text-[11px] font-extrabold text-muted"
               >
-                {toArabicDigits(index + 1)}
+                {toDigits(index + 1)}
               </span>
 
               <div className="min-w-0 flex-1">

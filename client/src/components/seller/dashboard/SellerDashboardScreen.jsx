@@ -2,7 +2,7 @@ import { Banknote, HandCoins, ShoppingBag, TrendingUp } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { loadSellerDashboard } from '../../../api/dashboard';
-import { formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
+import { formatCount, formatMoney, toDigits } from '../../../lib/format';
 import { AttentionStrip } from '../../backoffice/AttentionStrip';
 import { RangeSwitch, UpdatedAt } from '../../backoffice/DashboardControls';
 import { KpiCard } from '../../backoffice/KpiCard';
@@ -127,7 +127,7 @@ export function SellerDashboardScreen() {
             tone="gold"
           />
           <KpiCard
-            label={`مبيعات آخر ${toArabicDigits(days)} يوم`}
+            label={`مبيعات آخر ${toDigits(days)} يوم`}
             value={formatMoney(data.totals.value, { compact: true })}
             hint={`من ${formatCount(data.totals.pricedOrders)} طلب`}
             Icon={TrendingUp}

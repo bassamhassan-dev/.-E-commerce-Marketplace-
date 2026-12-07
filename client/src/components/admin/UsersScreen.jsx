@@ -11,7 +11,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage } from '../../lib/adminError';
-import { toArabicDigits } from '../../lib/format';
+import { toDigits } from '../../lib/format';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { AdminLayout } from './AdminLayout';
@@ -45,9 +45,9 @@ const messageFor = (problem) => MESSAGES[problem?.code] ?? adminMessage(problem)
 function accountsText(count) {
   if (count === 1) return 'حساب واحد في آخر تحميل.';
   if (count === 2) return 'حسابان في آخر تحميل.';
-  if (count >= 3 && count <= 10) return `${toArabicDigits(count)} حسابات في آخر تحميل.`;
+  if (count >= 3 && count <= 10) return `${toDigits(count)} حسابات في آخر تحميل.`;
 
-  return `${toArabicDigits(count)} حسابًا في آخر تحميل.`;
+  return `${toDigits(count)} حسابًا في آخر تحميل.`;
 }
 
 const STATUS_BADGE = {

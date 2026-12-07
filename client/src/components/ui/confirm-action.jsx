@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useConfirmStore } from '../../stores/confirm';
 import { useCopy } from '../../lib/copy';
-import { arabicCount, toArabicDigits } from '../../lib/format';
+import { arabicCount, toDigits } from '../../lib/format';
 import { readLanguage } from '../../stores/language';
 import { cn } from '../../lib/utils';
 import { Dialog, DialogTitle } from './dialog';
@@ -106,7 +106,7 @@ export function ConfirmAction({
             )}
           >
             {confirmLabel}
-            {held ? ` (${toArabicDigits(left)})` : ''}
+            {held ? ` (${toDigits(left)})` : ''}
           </button>
         </div>
       </div>

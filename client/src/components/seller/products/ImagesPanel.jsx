@@ -2,7 +2,7 @@ import { ImagePlus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { attachSellerImage, removeSellerImage, requestImageUpload } from '../../../api/seller';
-import { arabicCount, nameOf, toArabicDigits } from '../../../lib/format';
+import { arabicCount, nameOf, toDigits } from '../../../lib/format';
 import { Panel } from '../../backoffice/Panel';
 import { Problem } from './problem';
 import { imageUrl } from '../../../lib/image';
@@ -107,7 +107,7 @@ export function ImagesPanel({ product, onSaved }) {
   return (
     <Panel
       title="الصور"
-      hint={`أول صورة هي اللي بتظهر في المتجر. ${toArabicDigits(product.images.length)} من ${toArabicDigits(MAX)}.`}
+      hint={`أول صورة هي اللي بتظهر في المتجر. ${toDigits(product.images.length)} من ${toDigits(MAX)}.`}
     >
       <div className="flex flex-col gap-2.5">
         <div className="grid grid-cols-4 gap-2">

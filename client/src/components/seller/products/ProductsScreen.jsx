@@ -7,7 +7,7 @@ import {
   setSellerStock,
   unpublishSellerProduct,
 } from '../../../api/seller';
-import { arabicCount, formatMoney, nameOf, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatMoney, nameOf, toDigits } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { navigate } from '../../../lib/router';
 import { Button } from '../../ui/button';
@@ -323,7 +323,7 @@ export function ProductsScreen() {
                               low ? 'text-danger' : 'text-body',
                             )}
                           >
-                            {toArabicDigits(stock)} في المخزن
+                            {toDigits(stock)} في المخزن
                           </p>
                           <p className="mt-0.5 hidden text-[10.5px] text-muted min-[720px]:block">
                             {empty

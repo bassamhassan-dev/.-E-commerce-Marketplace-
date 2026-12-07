@@ -22,7 +22,7 @@ import { BRAND } from '../../brand';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
-import { discountPercent, nameOf } from '../../lib/format';
+import { discountPercent, nameOf, toDigits } from '../../lib/format';
 import { currentUrl, messagesPath, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { ProductCard } from '../home/ProductCard';
@@ -56,7 +56,7 @@ function Money({ value, className }) {
 
   return (
     <span className={className}>
-      {Number(value).toLocaleString('en-US')}
+      {toDigits(Number(value))}
       <span className="ms-1 text-[0.55em] font-bold text-muted">{t('product.currency')}</span>
     </span>
   );
@@ -306,7 +306,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             <p className="flex items-center gap-1.5 text-[13px] text-muted">
               <Stars rating={product.rating} />
               <b className="font-extrabold text-body">{product.rating.toFixed(1)}</b>
-              <span>({t('product.reviews', { n: Number(product.reviews || 0).toLocaleString('en-US') })})</span>
+              <span>({t('product.reviews', { n: toDigits(Number(product.reviews || 0)) })})</span>
             </p>
           ) : null}
 
@@ -318,7 +318,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             {off ? (
               <>
                 <span className="text-[15px] text-muted line-through">
-                  {Number(old).toLocaleString('en-US')}
+                  {toDigits(Number(old))}
                 </span>
                 <Badge kind="crimson">{t('product.save', { off })}</Badge>
               </>

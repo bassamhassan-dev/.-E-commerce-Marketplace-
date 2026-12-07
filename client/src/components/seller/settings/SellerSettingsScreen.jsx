@@ -3,13 +3,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   loadSellerApplication,
+  updateSellerApplication,
   updateSellerShipping,
   updateSellerShippingCompanies,
   updateSellerStore,
 } from '../../../api/seller';
 import { loadGovernorates } from '../../../api/orders';
 import { useToast } from '../../../context/ToastContext';
-import { nameOf, toArabicDigits } from '../../../lib/format';
+import { nameOf, toDigits } from '../../../lib/format';
 import { Button } from '../../ui/button';
 import { SellerLayout } from '../SellerLayout';
 
@@ -66,6 +67,7 @@ export function SellerSettingsScreen() {
   const [duration, setDuration] = useState({ minDays: '', maxDays: '' });
   const [defaultCompany, setDefaultCompany] = useState('');
   const [companies, setCompanies] = useState([]);
+  const [payout, setPayout] = useState({ type: 'wallet', accountName: '', accountNumber: '' });
 
   const applyStore = useCallback((next) => {
     setStore(next);
@@ -97,7 +99,15 @@ export function SellerSettingsScreen() {
     try {
       const [answer, list] = await Promise.all([loadSellerApplication(), loadGovernorates()]);
       applyStore(answer.store);
-      setApplication(answer.application ?? null);
+      const nextApplication = answer.application ?? null;
+      setApplication(nextApplication);
+      setPayout((current) => ({
+        type: nextApplication?.payoutMethod?.type ?? current.type,
+        accountName: nextApplication?.payoutMethod?.accountName ?? current.accountName,
+        // The server never sends the number back, only its last four, so the
+        // field starts empty and only a fresh number overwrites the stored one.
+        accountNumber: '',
+      }));
       setGovernorates(list ?? []);
     } catch (error) {
       show(error?.message || 'مش عارفين نجيب بيانات المتجر دلوقتي.');
@@ -161,6 +171,27 @@ export function SellerSettingsScreen() {
         return updateSellerShipping(body);
       },
       'أسعار الشحن اتحدثت.',
+    );
+
+  const savePayout = () =>
+    save(
+      'payout',
+      async () => {
+        const accountNumber = payout.accountNumber.trim();
+        if (!accountNumber) {
+          throw new Error('اكتب رقم الحساب اللي الفلوس تتحول عليه.');
+        }
+        await updateSellerApplication({
+          payoutMethod: {
+            type: payout.type,
+            accountName: payout.accountName.trim(),
+            accountNumber,
+          },
+        });
+        await load();
+        return null;
+      },
+      'حساب التحصيل اتحدث.',
     );
 
   const saveCompanies = () =>
@@ -241,7 +272,7 @@ export function SellerSettingsScreen() {
                 maxLength={1000}
               />
               <p className="mt-1 text-[11.5px] text-muted">
-                {toArabicDigits(details.description.length)} من ١٠٠٠ حرف
+                {toDigits(details.description.length)} من ١٠٠٠ حرف
               </p>
             </div>
             <div>
@@ -256,6 +287,9 @@ export function SellerSettingsScreen() {
                 inputMode="tel"
                 placeholder="01xxxxxxxxx"
               />
+              <p className="mt-1 text-[11.5px] text-muted">
+                المتجر {store?.status === 'active' ? 'شغال وظاهر للعملاء' : store?.status === 'deactivated' ? 'موقوف ومش ظاهر' : 'لسه محتاج تفعيل'}
+              </p>
             </div>
           </div>
         </Card>
@@ -416,22 +450,53 @@ export function SellerSettingsScreen() {
 
         <Card
           title="حساب التحصيل"
-          hint="الفلوس بتتحول على الحساب ده. تغييره بعد الموافقة محتاج الإدارة، فكلّم الدعم لو فيه غلط."
+          hint="الفلوس بتتحول على الحساب ده. تقدر تغيّره من هنا في أي وقت، والرقم الجديد هو اللي يتحوّل عليه من الطلب اللي بعده."
+          action={
+            <Button type="button" size="sm" onClick={savePayout} disabled={saving === 'payout'}>
+              <Save className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              {saving === 'payout' ? 'بنحفظ…' : 'احفظ الحساب'}
+            </Button>
+          }
         >
-          <dl className="grid gap-2 sm:grid-cols-2">
-            <div>
-              <dt className="text-[11.5px] text-muted">رقم الحساب</dt>
-              <dd className="font-latin text-[14px] text-body">
-                {application?.accountNumberMasked || 'مش مسجل'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[11.5px] text-muted">حالة المتجر</dt>
-              <dd className="text-[14px] text-body">
-                {store?.status === 'active' ? 'شغال' : store?.status === 'deactivated' ? 'موقوف' : (store?.status ?? '—')}
-              </dd>
-            </div>
-          </dl>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1.5">
+              <span className="text-[11.5px] text-muted">نوع الحساب</span>
+              <select
+                className={INPUT}
+                value={payout.type}
+                onChange={(event) => setPayout((row) => ({ ...row, type: event.target.value }))}
+              >
+                <option value="wallet">محفظة إلكترونية</option>
+                <option value="bank">حساب بنكي</option>
+              </select>
+            </label>
+            <label className="grid gap-1.5">
+              <span className="text-[11.5px] text-muted">اسم صاحب الحساب</span>
+              <input
+                className={INPUT}
+                value={payout.accountName}
+                onChange={(event) =>
+                  setPayout((row) => ({ ...row, accountName: event.target.value }))
+                }
+              />
+            </label>
+            <label className="grid gap-1.5 sm:col-span-2">
+              <span className="text-[11.5px] text-muted">رقم الحساب</span>
+              <input
+                className={`${INPUT} font-latin`}
+                value={payout.accountNumber}
+                placeholder={application?.payoutMethod?.accountNumberMasked || 'رقم المحفظة أو الآيبان'}
+                onChange={(event) =>
+                  setPayout((row) => ({ ...row, accountNumber: event.target.value }))
+                }
+              />
+              <span className="text-[11.5px] text-muted">
+                {application?.payoutMethod?.accountNumberMasked
+                  ? `المسجل حالياً ${application.payoutMethod.accountNumberMasked}. سيب الخانة فاضية لو مش عايز تغيّره.`
+                  : 'لسه مفيش رقم مسجل.'}
+              </span>
+            </label>
+          </div>
         </Card>
       </div>
     </SellerLayout>

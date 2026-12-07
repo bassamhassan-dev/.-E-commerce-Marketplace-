@@ -3,7 +3,7 @@ import { Heart, Plus, ShoppingCart, Star, Zap } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopy } from '../../lib/copy';
-import { discountPercent, money, nameOf } from '../../lib/format';
+import { discountPercent, money, nameOf, toDigits } from '../../lib/format';
 import { productPath } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { Badge } from '../ui/badge';
@@ -177,7 +177,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
             <Stars rating={product.rating} />
             <b className="font-extrabold text-body">{product.rating.toFixed(1)}</b>
             <span>
-              {t('card.reviews', { count: Number(product.reviews || 0).toLocaleString('en-US') })}
+              {t('card.reviews', { count: toDigits(Number(product.reviews || 0)) })}
             </span>
           </p>
         ) : null}
@@ -189,12 +189,12 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
               isFlash ? 'text-[15px]' : 'text-[15px] max-[560px]:text-[13.5px]',
             )}
           >
-            {product.price.toLocaleString('en-US')}
+            {toDigits(product.price)}
             <span className="ms-1 text-[11px] font-bold text-muted">{t('card.currency')}</span>
           </span>
           {off ? (
             <span className="text-xs text-muted line-through">
-              {Number(product.old).toLocaleString('en-US')}
+              {toDigits(Number(product.old))}
             </span>
           ) : null}
         </div>
