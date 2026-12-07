@@ -96,4 +96,3 @@ export function useCart() {
   return context;
 }
 
-export const FREE_SHIPPING_THRESHOLD = 500;
