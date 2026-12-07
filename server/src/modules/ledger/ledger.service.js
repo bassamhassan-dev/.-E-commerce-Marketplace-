@@ -405,11 +405,74 @@ export function createLedgerService({ defaultRateBps }) {
     });
   }
 
+  /** How much of one entry has already been mirrored back. */
+  async function reversedTotal(entryId, session) {
+    const [row] = await LedgerEntry.aggregate([
+      { $match: { reversalOf: entryId } },
+      { $group: { _id: null, total: { $sum: '$amount' } } },
+    ]).session(session ?? null);
+
+    return row?.total ?? 0;
+  }
+
+  /**
+   * The commission mirror (OPEN-04, answered: the commission comes back on a
+   * refund). The share is the refunded part of what was collected, rounded once,
+   * so a full refund takes the whole commission back and a partial one takes only
+   * its share. A seller with no commission entry has nothing to mirror.
+   */
+  async function reverseCommissionShare({
+    sellerOrder,
+    returnRequest,
+    refunded,
+    collected,
+    actor,
+    session,
+    occurredAt,
+  }) {
+    const commission = await LedgerEntry.findOne({
+      type: LEDGER_ENTRY_TYPE.COMMISSION,
+      source: sellerOrder._id,
+    }).session(session ?? null);
+
+    if (!commission) return null;
+
+    const target = Math.round((commission.amount * refunded) / collected);
+    const share = Math.min(
+      target,
+      commission.amount - (await reversedTotal(commission._id, session)),
+    );
+
+    // Nothing left to give back, or nothing owed in the first place.
+    if (share <= 0) return null;
+
+    return post({
+      type: LEDGER_ENTRY_TYPE.REVERSAL,
+      seller: sellerOrder.seller,
+      store: sellerOrder.store,
+      order: sellerOrder.order,
+      sellerOrder: sellerOrder._id,
+      reversalOf: commission._id,
+      source: returnRequest._id,
+      memo: `Commission back on ${sellerOrder.number}: ${returnRequest.reason}`,
+      lines: [
+        { account: LEDGER_ACCOUNT.COMMISSION_REVENUE, debit: share },
+        { account: LEDGER_ACCOUNT.COMMISSION_RECEIVABLE, credit: share },
+      ],
+      actor,
+      actorRole: 'admin',
+      occurredAt,
+      session,
+    });
+  }
+
   /**
    * The seller gave the buyer their money back, and an admin has seen the proof
-   * (OPEN-04). The collection entry is mirrored for the refunded amount: the
-   * cash that was in transit is gone, and the seller no longer owes it. It is a
-   * mirror, never an edit, and it can never give back more than was collected.
+   * (OPEN-04). Two mirrors are posted in the same transaction, never an edit: the
+   * collection entry, for the refunded amount (the cash in transit is gone and the
+   * seller no longer owes it), and the commission entry, for the share of the
+   * commission that belongs to the money given back. The platform keeps nothing on
+   * a refunded sale, and the seller's net position after a full refund is zero.
    */
   async function postRefundReversal({
     sellerOrder,
@@ -431,19 +494,16 @@ export function createLedgerService({ defaultRateBps }) {
       );
     }
 
-    const [already] = await LedgerEntry.aggregate([
-      { $match: { reversalOf: collection._id } },
-      { $group: { _id: null, total: { $sum: '$amount' } } },
-    ]).session(session ?? null);
+    const refundedBefore = await reversedTotal(collection._id, session);
 
-    if (amount > collection.amount - (already?.total ?? 0)) {
+    if (amount > collection.amount - refundedBefore) {
       throw new AppError(
         'REFUND_EXCEEDS_COLLECTED',
         'The refund is more than the money actually collected on this order',
       );
     }
 
-    return post({
+    const reversal = await post({
       type: LEDGER_ENTRY_TYPE.REVERSAL,
       seller: sellerOrder.seller,
       store: sellerOrder.store,
@@ -461,6 +521,18 @@ export function createLedgerService({ defaultRateBps }) {
       occurredAt,
       session,
     });
+
+    await reverseCommissionShare({
+      sellerOrder,
+      returnRequest,
+      refunded: refundedBefore + amount,
+      collected: collection.amount,
+      actor,
+      session,
+      occurredAt,
+    });
+
+    return reversal;
   }
 
   async function list({ seller, type, page = 1, limit = 20 }) {

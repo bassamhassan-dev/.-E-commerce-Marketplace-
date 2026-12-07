@@ -45,9 +45,25 @@ function escalate(app, accessToken, returnId, body = {}) {
     .send(body);
 }
 
+/** Signed balance of one account across entries, on the account's normal side. */
+function accountBalance(entries, account, normalSide) {
+  return entries.reduce((total, entry) => {
+    for (const line of entry.lines) {
+      if (line.account !== account) continue;
+      const signed = line.debit - line.credit;
+      total += normalSide === 'debit' ? signed : -signed;
+    }
+
+    return total;
+  }, 0);
+}
+
 /** A delivered, collected order: the only kind a return can be opened on. */
-async function deliveredOrder(app, mailer) {
-  const store = await sellerWithProduct(app, mailer, { price: 100_000, stock: 5 });
+async function deliveredOrder(app, mailer, { price = 100_000, beforeCheckout } = {}) {
+  const store = await sellerWithProduct(app, mailer, { price, stock: 5 });
+
+  if (beforeCheckout) await beforeCheckout(store);
+
   const buyer = await readyCustomer(app, store);
   const placed = await checkout(app, buyer.accessToken, { addressId: buyer.addressId }).expect(201);
   const sellerOrderId = placed.body.data.order.sellers[0].id;
@@ -115,15 +131,38 @@ describe('returns and refunds', () => {
       'cod_collection',
       'commission',
       'reversal',
+      'reversal',
     ]);
 
-    const reversal = entries[2];
-    expect(reversal.reversalOf).toEqual(entries[0]._id);
+    const [collection, commission, reversal, commissionBack] = entries;
+
+    expect(reversal.reversalOf).toEqual(collection._id);
     expect(reversal.amount).toBe(total);
     expect(reversal.lines.map((line) => [line.account, line.debit, line.credit])).toEqual([
       ['seller_payable', total, 0],
       ['cod_in_transit', 0, total],
     ]);
+
+    // The commission comes back with the money: the platform keeps nothing on a
+    // refunded sale, and the mirror points at the commission entry it undoes.
+    expect(commissionBack.reversalOf).toEqual(commission._id);
+    expect(commissionBack.amount).toBe(commission.amount);
+    expect(commissionBack.lines.map((line) => [line.account, line.debit, line.credit])).toEqual([
+      ['commission_revenue', commission.amount, 0],
+      ['commission_receivable', 0, commission.amount],
+    ]);
+
+    // The seller's net position is exactly zero: nothing owed to them, nothing
+    // owed by them.
+    expect(accountBalance(entries, 'seller_payable', 'credit')).toBe(0);
+    expect(accountBalance(entries, 'commission_receivable', 'debit')).toBe(0);
+
+    const statement = await request(app)
+      .get('/api/v1/seller/ledger')
+      .set(authHeader(seller.accessToken))
+      .expect(200);
+
+    expect(statement.body.data.receivable.amount).toBe(0);
 
     const summary = await request(app)
       .get('/api/v1/admin/ledger/summary')
@@ -131,6 +170,75 @@ describe('returns and refunds', () => {
       .expect(200);
 
     expect(summary.body.data.ledger.balanced).toBe(true);
+  });
+
+  it('gives back only the commission share of a partial refund', async () => {
+    const { app, mailer } = buildTestApp();
+    const { seller, admin, buyer, sellerOrderId, total } = await deliveredOrder(app, mailer);
+
+    const order = await SellerOrder.findById(sellerOrderId);
+    const commission = order.commissionAmount;
+    const refund = Math.floor(total / 2);
+
+    const opened = await openReturn(app, buyer.accessToken, {
+      sellerOrderId,
+      reason: 'defective',
+    }).expect(201);
+
+    const returnId = opened.body.data.return.id;
+    await sellerDecision(app, seller.accessToken, returnId, { decision: 'approve' }).expect(200);
+    await recordRefund(app, seller.accessToken, returnId, {
+      amount: refund,
+      method: 'cash',
+    }).expect(200);
+    await verifyRefund(app, admin.accessToken, returnId, { approved: true }).expect(200);
+
+    const entries = await LedgerEntry.find({}).sort({ createdAt: 1 });
+    const share = Math.round((commission * refund) / total);
+
+    expect(entries).toHaveLength(4);
+    expect(entries[3].amount).toBe(share);
+    expect(share).toBeGreaterThan(0);
+    expect(share).toBeLessThan(commission);
+
+    // The courier still holds the unrefunded part, and the seller still owes the
+    // commission on it.
+    expect(accountBalance(entries, 'seller_payable', 'credit')).toBe(total - refund);
+    expect(accountBalance(entries, 'commission_receivable', 'debit')).toBe(commission - share);
+  });
+
+  it('posts no commission mirror when the order carried no commission', async () => {
+    const { app, mailer } = buildTestApp();
+    const { seller, admin, buyer, sellerOrderId, total } = await deliveredOrder(app, mailer, {
+      beforeCheckout: async (store) => {
+        await request(app)
+          .post('/api/v1/admin/commission-rates')
+          .set(authHeader(store.admin.accessToken))
+          .send({ sellerId: store.seller.id, rateBps: 0, note: 'No commission on this seller' })
+          .expect(201);
+      },
+    });
+
+    expect((await SellerOrder.findById(sellerOrderId)).commissionAmount).toBe(0);
+
+    const opened = await openReturn(app, buyer.accessToken, {
+      sellerOrderId,
+      reason: 'defective',
+    }).expect(201);
+
+    const returnId = opened.body.data.return.id;
+    await sellerDecision(app, seller.accessToken, returnId, { decision: 'approve' }).expect(200);
+    await recordRefund(app, seller.accessToken, returnId, { amount: total, method: 'cash' }).expect(
+      200,
+    );
+    await verifyRefund(app, admin.accessToken, returnId, { approved: true }).expect(200);
+
+    const entries = await LedgerEntry.find({}).sort({ createdAt: 1 });
+
+    // Nothing to mirror, so nothing is written: an empty entry would break the
+    // balance rule for no reason.
+    expect(entries.map((entry) => entry.type)).toEqual(['cod_collection', 'reversal']);
+    expect(accountBalance(entries, 'seller_payable', 'credit')).toBe(0);
   });
 
   it('refuses a refund bigger than the money collected', async () => {
@@ -359,7 +467,8 @@ describe('returns and refunds', () => {
     );
     await verifyRefund(app, admin.accessToken, returnId, { approved: true }).expect(200);
 
-    expect(await LedgerEntry.countDocuments({ type: 'reversal' })).toBe(1);
+    // Two mirrors: the money back to the buyer, and the commission back with it.
+    expect(await LedgerEntry.countDocuments({ type: 'reversal' })).toBe(2);
   });
 
   it('sends a refund the admin cannot verify back to the seller', async () => {
