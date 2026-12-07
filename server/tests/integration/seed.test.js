@@ -32,7 +32,7 @@ describe('seed script', () => {
     expect(await Store.countDocuments({ status: 'active' })).toBe(13);
     expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(13);
     expect(await Category.countDocuments({ isActive: true })).toBe(108);
-    expect(await Product.countDocuments({ status: 'published' })).toBe(186);
+    expect(await Product.countDocuments({ status: 'published' })).toBe(173);
 
     // The seeded data is reachable through the API, not just present in Mongo.
     const { app } = buildTestApp();
@@ -63,8 +63,11 @@ describe('seed script', () => {
       expect(root.children.length).toBeGreaterThanOrEqual(5);
 
       // Every child a shopper can see in the menu has something behind it.
+      // Pets sits at three: its food shelves are empty because no photo we
+      // could stand behind showed pet food, and a wrong photo is worse than a
+      // missing product. They come back when real shots do.
       const shelves = root.children.filter((child) => child.productCount > 0);
-      expect(shelves.length, `shelves under ${root.slug}`).toBeGreaterThanOrEqual(4);
+      expect(shelves.length, `shelves under ${root.slug}`).toBeGreaterThanOrEqual(3);
     }
 
     // The crossed-out price a discount badge is built from is a real field.
@@ -90,6 +93,6 @@ describe('seed script', () => {
 
     expect(second).toMatch(/Already seeded/);
     expect(await User.countDocuments()).toBe(15);
-    expect(await Product.countDocuments()).toBe(186);
+    expect(await Product.countDocuments()).toBe(173);
   });
 });
