@@ -70,7 +70,14 @@ export function CartProvider({ children }) {
     queryFn: loadCart,
     enabled: isSignedIn,
     placeholderData: EMPTY_CART,
+    /* The placeholder is an empty cart, not a fetched one. With the shared
+       minute of staleness it counted as fresh, so a signed-in shopper's cart
+       was never asked for: the drawer only ever showed what a click had just
+       put in the cache, and the checkout read it as empty. */
+    staleTime: 0,
   });
+
+  // console.error('CART-STATE', JSON.stringify({ signedIn: isSignedIn, fetching: isFetching, items: cart.items.length, path: window.location.pathname }));
 
   const [busyId, setBusyId] = useState(null);
   const [adding, setAdding] = useState(false);
