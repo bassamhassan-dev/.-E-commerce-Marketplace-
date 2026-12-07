@@ -189,18 +189,20 @@ describe('the ledger', () => {
     expect(response.body.error.code).toBe('PAYMENT_NOT_COLLECTED');
   });
 
-  it('refuses a remittance for an amount that was not collected', async () => {
+  it('refuses a remittance bigger than what the courier collected', async () => {
     const { app, seller } = await setup();
     const { sellerOrderId } = await placeOrder(app, seller);
     await deliver(app, seller, sellerOrderId);
 
+    // A short transfer is a real remittance now; more than was collected is not.
     const response = await request(app)
       .post(`/api/v1/seller/orders/${sellerOrderId}/remittance`)
       .set(authHeader(seller.seller.accessToken))
-      .send({ reference: 'ARX-1', amount: 50_000 })
+      .send({ reference: 'ARX-1', amount: TOTAL + 1 })
       .expect(422);
 
     expect(response.body.error.code).toBe('REMITTANCE_AMOUNT_INVALID');
+    expect(await LedgerEntry.countDocuments({ type: 'cod_remittance' })).toBe(0);
   });
 
   it('lets an admin record the commission payment and refuses to overpay', async () => {
