@@ -843,3 +843,86 @@ html[data-theme='light'] .front-step-front {
   background: linear-gradient(180deg, #e6dac2, #c9b99b);
   border-top-color: rgba(15, 30, 27, 0.16);
 }
+
+.front-rail {
+  background: linear-gradient(180deg, #7f5230 0%, #6b4226 45%, #4a2d17 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 180, 0.22),
+    0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.front-kick {
+  background: linear-gradient(180deg, #4a2d17 0%, #2f1c0f 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 214, 150, 0.12);
+}
+
+/* The wall behind the door: a shopfront has a wall, not a void. */
+.front-wall {
+  background:
+    radial-gradient(120% 70% at 50% 18%, rgba(36, 67, 61, 0.55) 0%, rgba(15, 30, 27, 0) 62%),
+    linear-gradient(180deg, #14251f 0%, #0f1e1b 62%, #0a1512 100%);
+}
+
+html[data-theme='light'] .front-wall {
+  background:
+    radial-gradient(120% 70% at 50% 18%, rgba(255, 253, 247, 0.9) 0%, rgba(247, 243, 234, 0) 64%),
+    linear-gradient(180deg, #efe8d8 0%, #f7f3ea 62%, #e9e0cc 100%);
+}
+
+.front-glass-light {
+  background:
+    radial-gradient(90% 70% at 50% 30%, rgba(255, 214, 150, 0.55) 0%, rgba(234, 170, 52, 0.22) 45%, rgba(20, 32, 27, 0) 78%),
+    linear-gradient(180deg, #2c4a3f 0%, #1b322b 60%, #14251f 100%);
+}
+
+.front-glass-depth {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.5) 100%),
+    repeating-linear-gradient(90deg, rgba(255, 235, 200, 0.05) 0 2px, rgba(0, 0, 0, 0) 2px 26px);
+}
+
+.front-glass-reflection {
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.06) 22%, rgba(255, 255, 255, 0) 38%);
+  mix-blend-mode: screen;
+}
+
+.front-muntin {
+  background: linear-gradient(180deg, #4a2d17, #2c1a0f);
+  box-shadow: inset 0 1px 0 rgba(255, 226, 180, 0.2);
+}
+
+.front-board {
+  background: linear-gradient(180deg, #1b2c26, #101d18);
+  box-shadow:
+    0 0 0 2px #6b4226,
+    0 0 0 3px rgba(234, 170, 52, 0.45),
+    0 10px 22px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 226, 180, 0.14);
+}
+
+.front-board-text {
+  color: #f0c476;
+}
+
+html[data-theme='light'] .front-board {
+  background: linear-gradient(180deg, #f6d28c, #eaa634);
+  box-shadow:
+    0 0 0 2px #6b4226,
+    0 10px 22px rgba(15, 30, 27, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+html[data-theme='light'] .front-board-text {
+  color: #3b2415;
+}
+
+.front-pull-bar {
+  background: linear-gradient(90deg, #b8801f, #f3c463 45%, #9c6c16 100%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.front-pull-bracket {
+  background: linear-gradient(180deg, #f3c463, #a8761c);
+}

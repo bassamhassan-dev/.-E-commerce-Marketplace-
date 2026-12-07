@@ -3,22 +3,26 @@ import { cn } from '../../lib/utils';
 import { BrandMark } from '../BrandMark';
 
 /**
- * الباب: a wooden shop door, shut.
+ * الباب: a shopfront door, shut, on its wall.
  *
- * The name is دكان, so the first thing on the page is a shop door: a painted
- * timber leaf in its frame, a brass handle, a sign board over it carrying a
- * real shop's name, and the step under it. Drawn, not photographed: every
- * grain line here is a gradient or an SVG stroke, so it stays sharp at 390 and
- * costs no request.
+ * The name is دكان, so the section opens on the thing the name means: a tall,
+ * narrow shop door with a glazed top half, warm light behind the glass, a
+ * timber leaf below with a mid rail, one panel and a kick plate, a brass pull
+ * at the edge, and a framed sign board mounted over it carrying a real shop's
+ * name. The wall around it has tone, so it is a shopfront and not a rectangle
+ * on black.
  *
- * This is beat one of the section. What is behind the door comes next.
+ * Wood and glass are drawn: gradients and SVG strokes, so they stay sharp at
+ * 390 and cost no request. This is beat one; what is behind the door is beat
+ * two.
  */
 
 const GRAIN = [
-  'M8 6 C 26 22, 20 46, 34 62 S 30 96, 44 112',
-  'M30 4 C 48 26, 40 52, 56 70 S 50 104, 64 120',
-  'M52 8 C 70 28, 62 50, 78 68 S 72 100, 86 116',
-  'M74 6 C 92 24, 84 48, 100 66 S 94 102, 108 118',
+  'M6 10 C 26 34, 18 62, 32 88 S 26 132, 40 156',
+  'M24 6 C 44 32, 34 66, 48 96 S 42 140, 56 164',
+  'M42 8 C 62 30, 52 70, 66 100 S 60 146, 74 168',
+  'M60 6 C 80 34, 70 68, 84 102 S 78 148, 92 170',
+  'M78 10 C 96 36, 88 72, 100 106 S 94 150, 106 172',
 ];
 
 export function ShopFront({ doors = [], line }) {
@@ -31,63 +35,73 @@ export function ShopFront({ doors = [], line }) {
   return (
     <section
       aria-label="باب دكان"
-      className={cn('front relative overflow-hidden py-8 max-[560px]:py-6', reduced && 'is-still')}
+      className={cn('front relative overflow-hidden py-6 max-[560px]:py-5', reduced && 'is-still')}
     >
-      <div className="front-stage relative mx-auto h-[420px] w-full max-w-[1240px] max-[900px]:h-[380px] max-[560px]:h-[330px]">
-        <div className="front-ground absolute inset-x-0 bottom-0 h-px" aria-hidden="true" />
-
-        <div className="pointer-events-none absolute inset-0 grid place-items-center pb-10" aria-hidden="true">
-          <div className="front-glow h-[420px] w-[520px] rounded-full max-[900px]:h-[360px] max-[900px]:w-[420px] max-[560px]:h-[280px] max-[560px]:w-[300px]" />
+      <div className="front-stage relative mx-auto w-full max-w-[1240px] h-[600px] max-[900px]:h-[540px] max-[560px]:h-[500px]">
+        {/* The wall: tone behind the door, so this is a shopfront on a street
+            and not a rectangle floating in black. */}
+        <div className="front-wall absolute inset-0" aria-hidden="true" />
+        <div className="front-glow pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
+          <div className="h-[520px] w-[560px] rounded-full max-[900px]:h-[460px] max-[900px]:w-[460px] max-[560px]:h-[360px] max-[560px]:w-[340px]" />
         </div>
 
-        <div className="pointer-events-none absolute inset-0 grid place-items-center pb-[54px] max-[560px]:pb-[46px]">
-          <div className="flex flex-col items-center gap-2.5">
-            {/* The sign over the door. */}
-            <div className="front-sign relative flex items-center gap-2 rounded-sm px-3 py-1">
-              <span className="font-head text-[13px] font-extrabold leading-[1.6] text-gold max-[560px]:text-[11px]">
+        <div className="pointer-events-none absolute inset-0 grid place-items-center pb-[46px] max-[560px]:pb-[40px]">
+          <div className="flex flex-col items-center gap-3">
+            {/* The sign: a board with a frame, a thickness and a shadow,
+                mounted over the door. */}
+            <div className="front-board relative rounded-[3px] px-4 py-1.5 max-[560px]:px-3 max-[560px]:py-1">
+              <span className="front-board-text relative font-head text-[15px] font-extrabold leading-[1.6] max-[900px]:text-[14px] max-[560px]:text-[12px]">
                 {door.store.name}
               </span>
             </div>
 
-            {/* The door: casing, leaf, planks, grain, handle. */}
-            <div className="front-casing relative h-[286px] w-[212px] rounded-t-[6px] p-[9px] max-[900px]:h-[254px] max-[900px]:w-[192px] max-[560px]:h-[214px] max-[560px]:w-[160px] max-[560px]:p-[7px]">
-              <div className="front-leaf relative h-full w-full overflow-hidden rounded-t-[3px]">
-                {/* Planks: four vertical boards with a dark seam between. */}
-                <div className="front-planks absolute inset-0" aria-hidden="true" />
-                <div className="front-shade absolute inset-0" aria-hidden="true" />
-
-                {/* Grain: drawn, so it never blurs and never repeats. */}
-                <svg
-                  viewBox="0 0 112 124"
-                  preserveAspectRatio="none"
-                  className="front-grain absolute inset-0 h-full w-full"
-                  aria-hidden="true"
-                >
-                  {GRAIN.map((d) => (
-                    <path key={d} d={d} fill="none" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" />
-                  ))}
-                </svg>
-
-                {/* Panels: the two recessed boards that say shop door, not plank fence. */}
-                <div className="front-panel absolute inset-x-[16%] top-[12%] h-[34%] rounded-[2px]" aria-hidden="true" />
-                <div className="front-panel absolute inset-x-[16%] bottom-[12%] h-[38%] rounded-[2px]" aria-hidden="true" />
-
-                {/* The brass handle, on the hinge-far side. */}
-                <div className="front-handle absolute end-[9%] top-[46%] flex flex-col items-center gap-1.5">
-                  <div className="front-handle-plate h-[26px] w-[7px] rounded-full max-[560px]:h-[20px]" />
-                  <div className="front-handle-knob h-[9px] w-[9px] rounded-full max-[560px]:h-[7px] max-[560px]:w-[7px]" />
+            {/* The door: casing, glazed top, timber bottom. */}
+            <div className="front-casing relative h-[470px] w-[196px] rounded-t-[8px] p-[8px] max-[900px]:h-[430px] max-[900px]:w-[180px] max-[560px]:h-[404px] max-[560px]:w-[168px] max-[560px]:p-[6px]">
+              <div className="flex h-full w-full flex-col overflow-hidden rounded-t-[4px]">
+                {/* The glazed half: warm light behind, a reflection across it. */}
+                <div className="front-glass relative h-[54%] w-full overflow-hidden">
+                  <div className="front-glass-light absolute inset-0" aria-hidden="true" />
+                  <div className="front-glass-depth absolute inset-0" aria-hidden="true" />
+                  <div className="front-glass-reflection absolute inset-0" aria-hidden="true" />
+                  <div className="front-muntin absolute inset-x-0 bottom-0 h-[6px]" aria-hidden="true" />
                 </div>
 
-                {/* The light under the leaf: what is inside, waiting. */}
-                <div className="front-underlight absolute inset-x-0 bottom-0 h-[3px]" aria-hidden="true" />
+                {/* The timber half. */}
+                <div className="front-leaf relative h-[46%] w-full overflow-hidden">
+                  <div className="front-planks absolute inset-0" aria-hidden="true" />
+                  <div className="front-shade absolute inset-0" aria-hidden="true" />
+                  <svg
+                    viewBox="0 0 112 176"
+                    preserveAspectRatio="none"
+                    className="front-grain absolute inset-0 h-full w-full"
+                    aria-hidden="true"
+                  >
+                    {GRAIN.map((d) => (
+                      <path key={d} d={d} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                    ))}
+                  </svg>
+
+                  <div className="front-panel absolute inset-x-[14%] top-[14%] h-[44%] rounded-[2px]" aria-hidden="true" />
+                  <div className="front-kick absolute inset-x-0 bottom-0 h-[13%]" aria-hidden="true" />
+
+                  {/* A vertical brass pull at the edge, not a knob. */}
+                  <div className="front-pull absolute end-[10%] top-[58%] flex flex-col items-center">
+                    <div className="front-pull-bracket h-[5px] w-[14px] rounded-full" />
+                    <div className="front-pull-bar h-[46px] w-[6px] rounded-full max-[560px]:h-[38px]" />
+                    <div className="front-pull-bracket h-[5px] w-[14px] rounded-full" />
+                  </div>
+                </div>
               </div>
+
+              {/* The light under the leaf. */}
+              <div className="front-underlight absolute inset-x-[8px] bottom-[8px] h-[2px] max-[560px]:inset-x-[6px] max-[560px]:bottom-[6px]" aria-hidden="true" />
             </div>
           </div>
         </div>
 
-        {/* The step: the same surface the ending will land on. */}
-        <div className="front-step absolute inset-x-0 bottom-[38px] max-[560px]:bottom-[32px]" aria-hidden="true">
-          <div className="mx-auto w-[300px] max-[900px]:w-[272px] max-[560px]:w-[216px]">
+        {/* The step: the surface the ending will land on. */}
+        <div className="front-step absolute inset-x-0 bottom-[34px] max-[560px]:bottom-[28px]" aria-hidden="true">
+          <div className="mx-auto w-[320px] max-[900px]:w-[286px] max-[560px]:w-[224px]">
             <div className="front-step-top h-[8px] rounded-t-[5px]" />
             <div className="front-step-front h-[14px] rounded-b-[4px] max-[560px]:h-[12px]" />
           </div>
