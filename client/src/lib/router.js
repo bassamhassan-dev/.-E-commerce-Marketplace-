@@ -53,6 +53,9 @@ const ROUTES = [
   },
   { name: 'home', match: (path) => (path === HOME || path === '' ? {} : null) },
   { name: 'signin', match: (path) => (path === '/signin' ? {} : null) },
+  /* The brand guide is not a shop page: it stays reachable by its own address,
+     for the times it is shown to someone, and out of every customer path. */
+  { name: 'brand-book', match: (path) => (path === '/brand-book' ? {} : null) },
 ];
 
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {

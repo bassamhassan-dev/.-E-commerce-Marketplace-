@@ -335,7 +335,6 @@ export const FOOTER_COLUMNS = [
   {
     title: 'نظام التصميم (UI/UX)',
     links: [
-      { label: 'دليل الهوية', brandBook: true },
       { label: 'مكتبة المكوّنات' },
       { label: 'الألوان والخطوط' },
       { label: 'إرشادات الحركة' },
