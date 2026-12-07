@@ -502,4 +502,12 @@ export const backoffice = {
   'bo.ret.referencePlaceholder': { ar: 'مرجع التحويل (اختياري)', en: 'Transfer reference (optional)' },
   'bo.ret.record': { ar: 'سجّل المبلغ', en: 'Record the amount' },
   'bo.ret.recordRefund': { ar: 'سجّل المبلغ اللي رجع', en: 'Record what went back' },
+
+  'bo.gate.sellersOnly': { ar: 'الصفحة دي للبائعين بس', en: 'This page is for sellers only' },
+  'bo.gate.notSeller': {
+    ar: 'الحساب اللي داخل بيه مش حساب بائع، فمفيش متجر هنا يخصه. التسوق شغال عادي من غيره.',
+    en: 'The account you are signed in with is not a seller account, so there is no shop here for it. Shopping works as usual without one.',
+  },
+  'bo.gate.backToShop': { ar: 'رجوع للمتجر', en: 'Back to the shop' },
+  'bo.gate.loadingSession': { ar: 'بنحمّل الجلسة…', en: 'Loading the session…' },
 };
