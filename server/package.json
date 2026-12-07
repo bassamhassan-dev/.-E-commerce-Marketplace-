@@ -18,7 +18,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "create-admin": "node scripts/create-admin.js",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "backfill:search": "node scripts/backfill-search.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
