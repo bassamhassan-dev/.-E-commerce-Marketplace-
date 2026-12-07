@@ -27,19 +27,19 @@ describe('seed script', () => {
     const output = runSeed();
 
     expect(output).toMatch(/Seeded:/);
-    expect(await User.countDocuments()).toBe(5);
+    expect(await User.countDocuments()).toBe(15);
     expect(await User.countDocuments({ role: 'admin' })).toBe(1);
-    expect(await Store.countDocuments({ status: 'active' })).toBe(3);
-    expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(3);
-    expect(await Category.countDocuments({ isActive: true })).toBe(16);
-    expect(await Product.countDocuments({ status: 'published' })).toBe(26);
+    expect(await Store.countDocuments({ status: 'active' })).toBe(13);
+    expect(await SellerProfile.countDocuments({ status: 'approved' })).toBe(13);
+    expect(await Category.countDocuments({ isActive: true })).toBe(108);
+    expect(await Product.countDocuments({ status: 'published' })).toBe(186);
 
     // The seeded data is reachable through the API, not just present in Mongo.
     const { app } = buildTestApp();
     const catalog = await request(app).get('/api/v1/products?limit=50').expect(200);
     const products = catalog.body.data;
 
-    expect(products).toHaveLength(26);
+    expect(products.length).toBe(50);
 
     // A homepage grid needs every product to have a photo and a price.
     for (const product of products) {
@@ -56,11 +56,15 @@ describe('seed script', () => {
     const tree = await request(app).get('/api/v1/categories').expect(200);
     const roots = tree.body.data;
 
-    expect(roots).toHaveLength(3);
+    expect(roots).toHaveLength(15);
 
     for (const root of roots) {
       expect(root.productCount, `products under ${root.slug}`).toBeGreaterThanOrEqual(3);
-      expect(root.children.length).toBeGreaterThanOrEqual(3);
+      expect(root.children.length).toBeGreaterThanOrEqual(5);
+
+      // Every child a shopper can see in the menu has something behind it.
+      const shelves = root.children.filter((child) => child.productCount > 0);
+      expect(shelves.length, `shelves under ${root.slug}`).toBeGreaterThanOrEqual(4);
     }
 
     // The crossed-out price a discount badge is built from is a real field.
@@ -85,7 +89,7 @@ describe('seed script', () => {
     const second = runSeed();
 
     expect(second).toMatch(/Already seeded/);
-    expect(await User.countDocuments()).toBe(5);
-    expect(await Product.countDocuments()).toBe(26);
+    expect(await User.countDocuments()).toBe(15);
+    expect(await Product.countDocuments()).toBe(186);
   });
 });
