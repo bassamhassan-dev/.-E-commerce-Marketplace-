@@ -808,6 +808,30 @@ export function createLedgerService({ defaultRateBps }) {
     };
   }
 
+  /**
+   * Every account's balance in one pass over the entries: debits minus credits.
+   * The admin dashboard reads the platform's side of the books from here, so the
+   * screen never has to know an account name or repeat the arithmetic itself.
+   */
+  async function balances() {
+    const rows = await LedgerEntry.aggregate([
+      { $unwind: '$lines' },
+      {
+        $group: {
+          _id: '$lines.account',
+          debits: { $sum: '$lines.debit' },
+          credits: { $sum: '$lines.credit' },
+        },
+      },
+    ]);
+
+    const result = Object.fromEntries(Object.values(LEDGER_ACCOUNT).map((account) => [account, 0]));
+
+    for (const row of rows) result[row._id] = (row.debits ?? 0) - (row.credits ?? 0);
+
+    return result;
+  }
+
   async function sellerStatement({ seller }) {
     const [entries, rate, receivable] = await Promise.all([
       LedgerEntry.find({ seller }).sort({ createdAt: -1 }).limit(100),
@@ -834,6 +858,7 @@ export function createLedgerService({ defaultRateBps }) {
     duesBySeller,
     list,
     summary,
+    balances,
     reconciliation,
     sellerStatement,
   };
