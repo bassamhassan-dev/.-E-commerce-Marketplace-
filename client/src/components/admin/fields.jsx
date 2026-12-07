@@ -1,7 +1,25 @@
 import { cn } from '../../lib/utils';
 
+/**
+ * The day the admin picked, said in words. The browser decides how a date input
+ * looks, and that follows the admin's own locale, so the line under the field
+ * spells the meaning out instead of fighting the format.
+ */
+export function dayInWords(value, verb) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const day = new Intl.DateTimeFormat('ar-EG', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+
+  return `${verb} ${day}`;
+}
+
 /** A labelled input, the same shape as the sign-in screen's, on the same tokens. */
-export function Field({ id, label, hint, error, className, as = 'input', ...props }) {
+export function Field({ id, label, hint, error, echo, className, as = 'input', ...props }) {
   const Tag = as === 'textarea' ? 'textarea' : 'input';
 
   return (
@@ -21,6 +39,7 @@ export function Field({ id, label, hint, error, className, as = 'input', ...prop
         )}
         {...props}
       />
+      {echo ? <p className="mt-1.5 text-[11.5px] font-bold text-body">{echo}</p> : null}
       {error ? (
         <p className="mt-1.5 text-[11.5px] font-bold text-danger">{error}</p>
       ) : hint ? (

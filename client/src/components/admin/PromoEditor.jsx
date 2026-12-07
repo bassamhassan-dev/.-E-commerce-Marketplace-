@@ -8,7 +8,7 @@ import { fromLocalInput, toLocalInput } from '../../lib/adminStatus';
 import { navigate } from '../../lib/router';
 import { Button } from '../ui/button';
 import { AdminLayout } from './AdminLayout';
-import { Chips, Field, Section, Toggle } from './fields';
+import { Chips, dayInWords, Field, Section, Toggle } from './fields';
 import { ImageField } from './ImageField';
 
 const EMPTY = {
@@ -391,6 +391,7 @@ export function PromoEditor({ promoId }) {
           <Section title="المدة" description="سيبها فاضية والكارت يفضل شغّال على طول.">
             <Field
               id="startsAt"
+              echo={dayInWords(form.startsAt, 'يبدأ')}
               label="يبدأ"
               type="datetime-local"
               value={form.startsAt}
@@ -399,6 +400,7 @@ export function PromoEditor({ promoId }) {
             />
             <Field
               id="endsAt"
+              echo={dayInWords(form.endsAt, 'ينتهي')}
               label="يخلص"
               type="datetime-local"
               value={form.endsAt}
