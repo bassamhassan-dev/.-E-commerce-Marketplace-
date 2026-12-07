@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
-import { formatCount, formatMoney, shortDay, toDigits } from '../../lib/format';
+import { formatCount, formatMoney, shortDay } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
 import { cn } from '../../lib/utils';
 import { Panel } from './Panel';
 
@@ -35,8 +36,8 @@ function areaPath(points) {
 }
 
 const METRICS = [
-  { key: 'value', label: 'القيمة' },
-  { key: 'orders', label: 'الطلبات' },
+  { key: 'value', label: 'bo.trend.value' },
+  { key: 'orders', label: 'bo.trend.orders' },
 ];
 
 /**
@@ -47,6 +48,7 @@ const METRICS = [
  * eye compares one shape at a time instead of guessing which line is which.
  */
 export function TrendChart({ series, rangeDays }) {
+  const t = useCopy();
   const [metric, setMetric] = useState('value');
 
   const values = series.map((day) =>
@@ -60,7 +62,7 @@ export function TrendChart({ series, rangeDays }) {
   const format = (value) =>
     metric === 'value'
       ? formatMoney({ amount: value * 100 }, { compact: true })
-      : `${formatCount(value)} طلب`;
+      : t('bo.count.ordersShort', { count: value });
 
   const labelFor = (point) => {
     const day = series[points.indexOf(point)];
@@ -69,12 +71,12 @@ export function TrendChart({ series, rangeDays }) {
 
   return (
     <Panel
-      title="الحركة يوم بيوم"
-      hint={`آخر ${toDigits(rangeDays)} يوم، الأحدث على اليمين`}
+      title={t('bo.trend.title')}
+      hint={t('bo.trend.hint', { days: formatCount(rangeDays) })}
       action={
         <div
           role="group"
-          aria-label="إيه اللي الرسمة بتعرضه"
+          aria-label={t('bo.trend.metricAria')}
           className="inline-flex rounded-pill border border-line bg-surface2 p-0.5"
         >
           {METRICS.map((option) => (
@@ -88,7 +90,7 @@ export function TrendChart({ series, rangeDays }) {
                 metric === option.key ? 'bg-surface text-body shadow-1' : 'text-muted',
               )}
             >
-              {option.label}
+              {t(option.label)}
             </button>
           ))}
         </div>
@@ -99,12 +101,12 @@ export function TrendChart({ series, rangeDays }) {
           <p className="font-head text-[21px] font-extrabold leading-none text-body">
             {metric === 'value'
               ? formatMoney({ amount: total * 100 })
-              : `${formatCount(total)} طلب`}
+              : t('bo.count.ordersShort', { count: total })}
           </p>
           <p className="mt-1 text-[11.5px] text-muted">
             {peak > 0 && busiest
-              ? `أحسن يوم: ${shortDay(busiest.date)} بـ ${format(peak)}`
-              : 'مفيش حركة في الفترة دي'}
+              ? t('bo.trend.busiest', { day: shortDay(busiest.date), value: format(peak) })
+              : t('bo.trend.empty')}
           </p>
         </div>
       </div>
@@ -113,7 +115,13 @@ export function TrendChart({ series, rangeDays }) {
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="h-auto w-full"
         role="img"
-        aria-label={`حركة آخر ${toDigits(rangeDays)} يوم: الإجمالي ${metric === 'value' ? formatMoney({ amount: total * 100 }) : `${formatCount(total)} طلب`}`}
+        aria-label={t('bo.trend.summary', {
+          days: formatCount(rangeDays),
+          total:
+            metric === 'value'
+              ? formatMoney({ amount: total * 100 })
+              : t('bo.count.ordersShort', { count: total }),
+        })}
       >
         <defs>
           <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
@@ -178,7 +186,7 @@ export function TrendChart({ series, rangeDays }) {
         <text
           x={PAD.start}
           y={HEIGHT - 6}
-          textAnchor="end"
+          textAnchor="start"
           fontSize="10.5"
           fontWeight="700"
           fill="var(--color-muted)"

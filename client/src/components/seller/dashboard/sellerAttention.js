@@ -1,6 +1,6 @@
 import { ClipboardCheck, PackageX, RotateCcw, TriangleAlert, Truck } from 'lucide-react';
 
-import { arabicCount, formatCount, formatMoney } from '../../../lib/format';
+import { formatCount, formatMoney } from '../../../lib/format';
 
 /**
  * What is waiting on the shop owner, in the order it costs them money.
@@ -10,7 +10,7 @@ import { arabicCount, formatCount, formatMoney } from '../../../lib/format';
  * keep moving. Approvals come first because a customer is waiting, then orders
  * that are ready to leave, then stock that is selling nothing.
  */
-export function sellerAttention(dashboard) {
+export function sellerAttention(dashboard, t) {
   const { overview, catalog } = dashboard;
   const { money } = overview;
   const { needsAction } = overview.orders;
@@ -22,13 +22,8 @@ export function sellerAttention(dashboard) {
       Icon: ClipboardCheck,
       tone: 'gold',
       count: formatCount(needsAction.toConfirm),
-      title: arabicCount(needsAction.toConfirm, {
-        one: 'طلب مستني تأكيدك',
-        two: 'طلبين مستنيين تأكيدك',
-        few: 'طلبات مستنيين تأكيدك',
-        many: 'طلب مستني تأكيدك',
-      }),
-      detail: 'اقبله أو ارفضه، والعميل مستني',
+      title: t('bo.count.toConfirm', { count: needsAction.toConfirm }),
+      detail: t('bo.att.confirmDetail'),
     });
   }
 
@@ -38,13 +33,8 @@ export function sellerAttention(dashboard) {
       Icon: Truck,
       tone: 'link',
       count: formatCount(needsAction.toShip),
-      title: arabicCount(needsAction.toShip, {
-        one: 'طلب جاهز للشحن',
-        two: 'طلبين جاهزين للشحن',
-        few: 'طلبات جاهزة للشحن',
-        many: 'طلب جاهز للشحن',
-      }),
-      detail: 'اختار شركة الشحن وسجّل رقم التتبع',
+      title: t('bo.count.toShip', { count: needsAction.toShip }),
+      detail: t('bo.att.shipDetail'),
     });
   }
 
@@ -54,13 +44,8 @@ export function sellerAttention(dashboard) {
       Icon: RotateCcw,
       tone: 'danger',
       count: formatCount(overview.returns.awaitingDecision),
-      title: arabicCount(overview.returns.awaitingDecision, {
-        one: 'استرجاع مستني قرارك',
-        two: 'استرجاعين مستنيين قرارك',
-        few: 'استرجاعات مستنية قرارك',
-        many: 'استرجاع مستني قرارك',
-      }),
-      detail: 'العميل طلبه ومستني رد',
+      title: t('bo.count.returnDecision', { count: overview.returns.awaitingDecision }),
+      detail: t('bo.att.returnDetail'),
     });
   }
 
@@ -70,8 +55,8 @@ export function sellerAttention(dashboard) {
       Icon: TriangleAlert,
       tone: 'danger',
       count: formatMoney(money.disputed.total, { compact: true }),
-      title: 'مبلغ متنازع عليه',
-      detail: 'مع الإدارة، محتاج مراجعة',
+      title: t('bo.att.disputed'),
+      detail: t('bo.att.disputedDetail'),
     });
   }
 
@@ -81,13 +66,8 @@ export function sellerAttention(dashboard) {
       Icon: PackageX,
       tone: 'gold',
       count: formatCount(catalog.outOfStock),
-      title: arabicCount(catalog.outOfStock, {
-        one: 'منتج منشور وخلص مخزونه',
-        two: 'منتجين منشورين وخلص مخزونهم',
-        few: 'منتجات منشورة وخلص مخزونها',
-        many: 'منتج منشور وخلص مخزونه',
-      }),
-      detail: 'بيظهر للعميل ومش بيتشترى',
+      title: t('bo.count.publishedOut', { count: catalog.outOfStock }),
+      detail: t('bo.att.stockDetail'),
     });
   }
 

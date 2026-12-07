@@ -1,21 +1,24 @@
 import { Package } from 'lucide-react';
 
-import { formatCount, formatMoney, nameOf, toDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, formatMoney, nameOf } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
 import { imageUrl } from '../../../lib/image';
 
 /** What actually moved, by unit: a shop restocks what leaves, not what earns. */
 export function TopProductsCard({ rows, rangeDays }) {
+  const t = useCopy();
+
   return (
     <Panel
-      title="أكتر منتجات بتبيع"
-      hint={rows.length ? `بترتيب الكمية في آخر ${toDigits(rangeDays)} يوم` : null}
+      title={t('bo.dash.topProducts')}
+      hint={rows.length ? t('bo.dash.topHint', { days: rangeDays }) : null}
     >
       {rows.length === 0 ? (
         <Empty
           Icon={Package}
-          title="مفيش مبيعات لسه"
-          hint="أول طلب يتم، المنتجات اللي فيه هتظهر هنا."
+          title={t('bo.dash.topEmpty')}
+          hint={t('bo.dash.topEmptyHint')}
         />
       ) : (
         <ul className="flex flex-col gap-2.5">

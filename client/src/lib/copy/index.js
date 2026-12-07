@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
 import { useLanguage } from '../../stores/language';
+import { arabicCount } from '../format';
 import { app } from './app';
 import { backoffice } from './backoffice';
 import { cart } from './cart';
@@ -62,6 +63,20 @@ function fill(text, values) {
  * something carries an optional `enOne` beside its `en`, used when the count is
  * one. Arabic strings are never touched by this.
  */
+/**
+ * A counted line, in the language being read.
+ *
+ * English needs two forms and Arabic needs four, and the shop already has the
+ * Arabic helper for that. A row whose `ar` is an object of the four forms is
+ * counted through `arabicCount`; anything else is read as written. The English
+ * side keeps its single `enOne` beside `en`, used when the count is one.
+ */
+function arabicLine(row, values) {
+  if (typeof row.ar === 'string') return row.ar;
+
+  return arabicCount(values.count, row.ar);
+}
+
 function englishLine(row, values) {
   const text = row.en || row.ar;
   if (!row.enOne || !values) return text;
@@ -74,7 +89,7 @@ export function copyFor(lang, key, values) {
   const row = COPY[key];
   if (!row) return key;
 
-  return fill(lang === 'en' ? englishLine(row, values) : row.ar, values);
+  return fill(lang === 'en' ? englishLine(row, values) : arabicLine(row, values), values);
 }
 
 export function useCopy() {
