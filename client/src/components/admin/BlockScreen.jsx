@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 
 import { listBlocks, reorderBlocks, setBlockActive } from '../../api/admin';
@@ -39,20 +40,20 @@ export function ruleSummary(block) {
  * here, next to the shelf it belongs to.
  */
 export function BlockScreen() {
-  const [rows, setRows] = useState(null);
-  const [error, setError] = useState(null);
+  /* The list is the cache's. A write answers with the row it changed, so the
+     screen patches that row in place instead of re-reading the whole list. */
+  const queryClient = useQueryClient();
+  const { data, error: loadProblem, isPending } = useQuery({
+    queryKey: ['admin-blocks'],
+    queryFn: listBlocks,
+  });
+  const rows = isPending ? null : data || [];
+  const error = loadProblem ? adminMessage(loadProblem) : null;
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const confirm = useConfirm();
 
-  const load = useCallback(() => {
-    setError(null);
-    listBlocks()
-      .then(setRows)
-      .catch((problem) => setError(adminMessage(problem)));
-  }, []);
-
-  useEffect(load, [load]);
+  const load = useCallback(() => queryClient.invalidateQueries({ queryKey: ['admin-blocks'] }), [queryClient]);
 
   async function toggle(row) {
     if (row.isActive) {
@@ -67,7 +68,11 @@ export function BlockScreen() {
     setBusy(true);
     try {
       const updated = await setBlockActive(row.id, !row.isActive);
-      setRows((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      queryClient.setQueryData(['admin-blocks'], (current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      // The shelves on the storefront are the same rows.
+      queryClient.invalidateQueries({ queryKey: ['sections'] });
       toast.show(updated.isActive ? 'الرف اتشغّل' : 'الرف اتقفل، ومش هيظهر على المتجر');
     } catch (problem) {
       toast.show(adminMessage(problem));
@@ -78,7 +83,8 @@ export function BlockScreen() {
 
   async function reorder(ids) {
     try {
-      setRows(await reorderBlocks(ids));
+      queryClient.setQueryData(['admin-blocks'], await reorderBlocks(ids));
+      queryClient.invalidateQueries({ queryKey: ['sections'] });
     } catch (problem) {
       toast.show(adminMessage(problem));
       load();

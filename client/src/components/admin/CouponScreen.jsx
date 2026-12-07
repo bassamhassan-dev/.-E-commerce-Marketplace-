@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 
 import { createCoupon, listCoupons, setCouponActive, updateCoupon } from '../../api/admin';
@@ -92,22 +93,21 @@ function formFrom(coupon) {
  * see what is off cannot switch it back on. The shop never sees it.
  */
 export function CouponScreen() {
-  const [rows, setRows] = useState(null);
-  const [error, setError] = useState(null);
+  /* The list is the cache's. A write answers with the row it changed, so the
+     screen patches that row in place instead of re-reading the whole list. */
+  const queryClient = useQueryClient();
+  const { data, error: loadProblem, isPending } = useQuery({
+    queryKey: ['admin-coupons'],
+    queryFn: listCoupons,
+  });
+  const rows = isPending ? null : data || [];
+  const error = loadProblem ? adminMessage(loadProblem) : null;
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
-  const load = useCallback(() => {
-    setError(null);
-    listCoupons()
-      .then(setRows)
-      .catch((problem) => setError(adminMessage(problem)));
-  }, []);
-
-  useEffect(load, [load]);
 
   const set = (key) => (event) =>
     setForm((current) => ({ ...current, [key]: event.target.value }));
@@ -147,10 +147,10 @@ export function CouponScreen() {
           ? await createCoupon(payload)
           : await updateCoupon(editing, payload);
 
-      setRows((current) =>
+      queryClient.setQueryData(['admin-coupons'], (current) =>
         editing === 'new'
-          ? [saved, ...(current ?? [])]
-          : (current ?? []).map((row) => (row.id === saved.id ? saved : row)),
+          ? [saved, ...(current || [])]
+          : (current || []).map((row) => (row.id === saved.id ? saved : row)),
       );
       setEditing(null);
       setForm(EMPTY);
@@ -166,7 +166,9 @@ export function CouponScreen() {
     setBusy(true);
     try {
       const updated = await setCouponActive(row.id, !row.active);
-      setRows((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      queryClient.setQueryData(['admin-coupons'], (current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
       toast.show(updated.active ? 'الكوبون اتشغّل' : 'الكوبون اتوقف، ومش هيتقبل في الدفع');
     } catch (problem) {
       toast.show(adminMessage(problem));

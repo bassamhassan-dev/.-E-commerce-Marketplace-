@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   changeUserRole,
@@ -63,8 +64,16 @@ const STATUS_BADGE = {
  * the ledger still point at it.
  */
 export function UsersScreen() {
-  const [rows, setRows] = useState(null);
-  const [error, setError] = useState(null);
+  /* The list is the cache's. A write answers with the row it changed, so the
+     screen patches that row in place instead of re-reading the whole list. */
+  const queryClient = useQueryClient();
+  const { data, error: loadProblem, isPending } = useQuery({
+    queryKey: ['admin-users'],
+    queryFn: listUsers,
+  });
+  const rows = isPending ? null : data || [];
+  const error = loadProblem ? adminMessage(loadProblem) : null;
+
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [busy, setBusy] = useState(false);
@@ -75,17 +84,11 @@ export function UsersScreen() {
   // The signed-in admin's own row offers nothing the server will refuse.
   const { user: me } = useAuth();
 
-  const load = useCallback(() => {
-    setError(null);
-    listUsers()
-      .then(setRows)
-      .catch((problem) => setError(adminMessage(problem)));
-  }, []);
-
-  useEffect(load, [load]);
 
   const replace = (updated) =>
-    setRows((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+    queryClient.setQueryData(['admin-users'], (current) =>
+      current.map((row) => (row.id === updated.id ? updated : row)),
+    );
 
   const term = search.trim().toLowerCase();
   const visible = (rows ?? []).filter((row) => {

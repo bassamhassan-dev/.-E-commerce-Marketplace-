@@ -1,20 +1,19 @@
-import { createContext, useContext, useMemo } from 'react';
-
-import { ConfirmAction, useConfirmState } from '../components/ui/confirm-action';
-
-const ConfirmContext = createContext(null);
+import { useConfirmStore } from '../stores/confirm';
+import { ConfirmAction } from '../components/ui/confirm-action';
 
 /**
- * One confirmation surface for the whole app, so a destructive action looks and
- * behaves the same wherever it lives: same overlay, same countdown, same words
- * in the same order.
+ * The confirmation surface, drawn once for the whole app.
+ *
+ * The question itself lives in `stores/confirm` now; this provider is only the
+ * renderer, so the promise behind a confirm does not belong to a component that
+ * might unmount. `useConfirm` keeps its name and its return value.
  */
 export function ConfirmProvider({ children }) {
-  const { request, ask, close } = useConfirmState();
-  const value = useMemo(() => ({ ask }), [ask]);
+  const request = useConfirmStore((state) => state.request);
+  const close = useConfirmStore((state) => state.close);
 
   return (
-    <ConfirmContext.Provider value={value}>
+    <>
       {children}
       <ConfirmAction
         open={Boolean(request)}
@@ -27,12 +26,8 @@ export function ConfirmProvider({ children }) {
         onConfirm={() => close(true)}
         onCancel={() => close(false)}
       />
-    </ConfirmContext.Provider>
+    </>
   );
 }
 
-export function useConfirm() {
-  const context = useContext(ConfirmContext);
-  if (!context) throw new Error('useConfirm must be used inside <ConfirmProvider>');
-  return context.ask;
-}
+export { useConfirm } from '../stores/confirm';

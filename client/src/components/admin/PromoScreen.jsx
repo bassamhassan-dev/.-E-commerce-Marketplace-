@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 
 import { listPromos, reorderPromos, setPromoActive } from '../../api/admin';
@@ -30,21 +31,21 @@ const PLACEMENT_LABEL = { rail: 'الشريط', merch: 'مكان العروض' }
  * screen's.
  */
 export function PromoScreen() {
-  const [rows, setRows] = useState(null);
-  const [error, setError] = useState(null);
+  /* The list is the cache's. A write answers with the row it changed, so the
+     screen patches that row in place instead of re-reading the whole list. */
+  const queryClient = useQueryClient();
+  const { data, error: loadProblem, isPending } = useQuery({
+    queryKey: ['admin-promos'],
+    queryFn: listPromos,
+  });
+  const rows = isPending ? null : data || [];
+  const error = loadProblem ? adminMessage(loadProblem) : null;
   const [placement, setPlacement] = useState('all');
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const confirm = useConfirm();
 
-  const load = useCallback(() => {
-    setError(null);
-    listPromos()
-      .then(setRows)
-      .catch((problem) => setError(adminMessage(problem)));
-  }, []);
-
-  useEffect(load, [load]);
+  const load = useCallback(() => queryClient.invalidateQueries({ queryKey: ['admin-promos'] }), [queryClient]);
 
   const visible =
     rows === null
@@ -66,7 +67,11 @@ export function PromoScreen() {
     setBusy(true);
     try {
       const updated = await setPromoActive(row.id, !row.isActive);
-      setRows((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      queryClient.setQueryData(['admin-promos'], (current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      // The rail the shopper is looking at is the same fact.
+      queryClient.invalidateQueries({ queryKey: ['promos'] });
       toast.show(updated.isActive ? 'الكارت اتشغّل' : 'الكارت اتقفل، ومش هيظهر على المتجر');
     } catch (problem) {
       toast.show(adminMessage(problem));
@@ -77,7 +82,8 @@ export function PromoScreen() {
 
   async function reorder(ids) {
     try {
-      setRows(await reorderPromos(ids));
+      queryClient.setQueryData(['admin-promos'], await reorderPromos(ids));
+      queryClient.invalidateQueries({ queryKey: ['promos'] });
     } catch (problem) {
       toast.show(adminMessage(problem));
       load();
