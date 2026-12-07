@@ -16,7 +16,7 @@ export function CategoryTiles({ title, categories, seeAllLabel = 'شوف الك�
     <Section title={title} action={onSeeAll ? <SeeAll onClick={onSeeAll} label={seeAllLabel} /> : null}>
       <ul
         aria-label={title}
-        className="grid grid-cols-4 gap-3 max-[1024px]:grid-cols-3 max-[760px]:grid-cols-2"
+        className="grid grid-cols-3 gap-3"
       >
         {categories.map((category) => (
           <li key={category.slug}>
@@ -29,7 +29,7 @@ export function CategoryTiles({ title, categories, seeAllLabel = 'شوف الك�
               }}
               className="group/tile relative block overflow-hidden rounded-md border border-line bg-surface2 shadow-1 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:shadow-2"
             >
-              <span className="relative block aspect-[4/3] overflow-hidden bg-ink-soft">
+              <span className="relative block aspect-[4/3] overflow-hidden bg-ink-soft max-[560px]:aspect-square">
                 {category.image ? (
                   <img
                     src={category.image.url}
