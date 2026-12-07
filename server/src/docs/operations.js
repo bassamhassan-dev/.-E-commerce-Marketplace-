@@ -701,6 +701,28 @@ export const OPERATIONS = {
     returns: 'the remittance, disputed.',
   },
 
+  // ---------------------------------------------------------------- Site
+  'GET /settings': {
+    summary: "The storefront's own words",
+    description:
+      'What the admin wrote for the site: the announcement line, the nav links, the banners, ' +
+      'the trust rows, the footer and the order of the homepage sections. Only the blocks he ' +
+      'saved come back, so the storefront merges them over its own copy and a field he never ' +
+      'wrote renders the text the page has always had.',
+    returns: 'the saved blocks, or an empty object on a site nobody has customised.',
+  },
+  'GET /admin/settings': {
+    summary: 'Read the site settings as stored',
+    returns: 'every block the admin has saved, plus when he last changed it.',
+  },
+  'PUT /admin/settings': {
+    summary: "Write the site's words",
+    description:
+      'Replaces the blocks it is sent, whole: a link the admin deleted stays deleted. Blocks it ' +
+      'is not sent are untouched. A link may only be a #anchor, a /path or an https address.',
+    returns: 'the settings row as stored after the write.',
+  },
+
   // ---------------------------------------------------------------- Docs
   'GET /docs/openapi.json': {
     summary: 'This document, as JSON',

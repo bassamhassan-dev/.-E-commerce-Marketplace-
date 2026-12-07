@@ -21,6 +21,7 @@ import { createReturnService } from './modules/return/return.service.js';
 import { createReviewService } from './modules/review/review.service.js';
 import { createSearchService } from './modules/search/search.service.js';
 import { createSellerService } from './modules/seller/seller.service.js';
+import { createSiteSettingsService } from './modules/settings/site-settings.service.js';
 import { createUserAdminService } from './modules/user/user.admin.service.js';
 import { createFieldEncryptor } from './shared/crypto/field-encryption.js';
 
@@ -62,6 +63,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     coupon: coupons,
     userAdmin: createUserAdminService({ logger, config }),
     chat: createChatService({ imageStorage }),
+    siteSettings: createSiteSettingsService(),
     // The bus the REST handlers announce on; server.js attaches the socket.
     chatEvents: createChatEvents({ logger }),
     // The dashboards read across every module, so they are wired here with the

@@ -29,6 +29,8 @@ const CONVERSATION = /^\/messages\/([^/]+)\/?$/;
 const ADMIN_BLOCKS = /^\/admin\/merch\/blocks(?:\/([^/]+))?\/?$/;
 const ADMIN_COUPONS = /^\/admin\/coupons\/?$/;
 const ADMIN_USERS = /^\/admin\/users\/?$/;
+const ADMIN_SETTINGS = /^\/admin\/settings\/?$/;
+const ADMIN_WINDOW = /^\/admin\/merch\/window\/?$/;
 
 /** /admin/promos, /admin/promos/new, /admin/promos/<id>: the same three shapes twice. */
 function adminParams(found) {
@@ -46,6 +48,8 @@ const ROUTES = [
   { name: 'admin-blocks', match: (path) => adminParams(ADMIN_BLOCKS.exec(path)) },
   { name: 'admin-coupons', match: (path) => (ADMIN_COUPONS.test(path) ? {} : null) },
   { name: 'admin-users', match: (path) => (ADMIN_USERS.test(path) ? {} : null) },
+  { name: 'admin-settings', match: (path) => (ADMIN_SETTINGS.test(path) ? {} : null) },
+  { name: 'admin-window', match: (path) => (ADMIN_WINDOW.test(path) ? {} : null) },
   {
     name: 'admin-dashboard',
     match: (path) =>

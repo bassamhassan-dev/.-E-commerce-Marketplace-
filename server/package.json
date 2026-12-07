@@ -19,7 +19,8 @@
     "format:check": "prettier --check .",
     "create-admin": "node scripts/create-admin.js",
     "seed": "node scripts/seed.js",
-    "seed:reset": "node scripts/reset.js"
+    "seed:reset": "node scripts/reset.js",
+    "backfill:sold": "node scripts/backfill-sold-counts.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

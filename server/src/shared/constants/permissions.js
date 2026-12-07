@@ -33,6 +33,12 @@ export const PERMISSIONS = Object.freeze({
   MERCH_READ: 'admin.merch:read',
   MERCH_WRITE: 'admin.merch:write',
 
+  // The site's own words: the copy, the links, the banners and the order of the
+  // homepage. Its own pair, because rewriting the storefront's voice is not the
+  // same act as editing one promo card.
+  SITE_READ: 'admin.site:read',
+  SITE_WRITE: 'admin.site:write',
+
   RETURNS_READ: 'admin.returns:read',
   RETURNS_DECIDE: 'admin.returns:decide',
   // Moving money back to a buyer is the finance desk's act, not a support one.

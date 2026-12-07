@@ -8,6 +8,7 @@ import { Address } from '../address/address.model.js';
 import { Cart } from '../cart/cart.model.js';
 import { Product } from '../product/product.model.js';
 import { PRODUCT_STATUS } from '../product/product.states.js';
+import { countSale } from '../product/sold-count.js';
 import { STORE_STATUS } from '../seller/seller.states.js';
 import { Store } from '../seller/store.model.js';
 import { Counter } from './counter.model.js';
@@ -839,6 +840,17 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
             actor,
             reason: to === SELLER_ORDER_STATUS.RETURNED ? 'return' : 'order_cancelled',
           });
+        }
+
+        // The best-sellers shelf reads this counter, so it moves in the same
+        // transaction as the status it belongs to: an order that did not
+        // commit cannot leave a count behind.
+        if (to === SELLER_ORDER_STATUS.DELIVERED) {
+          await countSale({ sellerOrder: updated, direction: 1, session });
+        }
+
+        if (to === SELLER_ORDER_STATUS.RETURNED) {
+          await countSale({ sellerOrder: updated, direction: -1, session });
         }
 
         await refreshParent({ orderId: updated.order, session });

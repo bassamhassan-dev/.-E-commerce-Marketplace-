@@ -37,6 +37,8 @@ import { createReturnRouter } from './modules/return/return.routes.js';
 import { createSearchRouter } from './modules/search/search.routes.js';
 import { createSellerReturnRouter } from './modules/return/return.seller.routes.js';
 import { createSellerAdminRouter } from './modules/seller/seller.admin.routes.js';
+import { createSiteSettingsAdminRouter } from './modules/settings/site-settings.admin.routes.js';
+import { createSiteSettingsRouter } from './modules/settings/site-settings.routes.js';
 import { createSellerRouter } from './modules/seller/seller.routes.js';
 import { createStorePublicRouter } from './modules/seller/store.public.routes.js';
 import { createUserAdminRouter } from './modules/user/user.admin.routes.js';
@@ -93,6 +95,12 @@ export function createRouteTable({ config, rateLimiters, services }) {
       path: '/merch',
       tag: 'Catalog',
       router: createMerchPublicRouter({ service: services.merch }),
+    },
+    // The site's own words. Public because every visitor reads them.
+    {
+      path: '/settings',
+      tag: 'Catalog',
+      router: createSiteSettingsRouter({ service: services.siteSettings }),
     },
 
     {
@@ -187,6 +195,11 @@ export function createRouteTable({ config, rateLimiters, services }) {
       path: '/admin/users',
       tag: 'Admin',
       router: createUserAdminRouter({ service: services.userAdmin }),
+    },
+    {
+      path: '/admin/settings',
+      tag: 'Admin',
+      router: createSiteSettingsAdminRouter({ service: services.siteSettings }),
     },
     { path: '/admin', tag: 'Admin', router: createSellerAdminRouter({ service: services.seller }) },
     {
