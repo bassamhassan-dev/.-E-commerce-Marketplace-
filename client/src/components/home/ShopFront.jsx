@@ -64,31 +64,9 @@ export function ShopFront({ doors = [], line }) {
                   <div className="front-glass-light absolute inset-0" aria-hidden="true" />
                   <div className="front-glass-depth absolute inset-0" aria-hidden="true" />
                   <div className="front-glass-reflection absolute inset-0" aria-hidden="true" />
-                  {/* What is behind the glass: lit niches, one product each,
-                      so the closed door already promises something. Three at
-                      phone width, five at desktop. */}
-                  <div className="front-niches absolute inset-x-[9%] bottom-[16%] flex items-end justify-center gap-[6px]">
-                    {doors.slice(0, 5).map((entry, index) => (
-                      <div
-                        key={`${entry.store.slug}-niche-${index}`}
-                        className={cn(
-                          'front-niche relative overflow-hidden rounded-t-full',
-                          index > 2 && 'max-[560px]:hidden',
-                        )}
-                      >
-                        <img
-                          src={entry.product.image.url}
-                          alt=""
-                          aria-hidden="true"
-                          loading="eager"
-                          decoding="async"
-                          className="front-niche-photo h-full w-full object-cover"
-                        />
-                        <div className="front-niche-warm absolute inset-0" aria-hidden="true" />
-                      </div>
-                    ))}
-                  </div>
-
+                  {/* Nothing behind the glass but light. The goods come
+                      later, when the door opens: an empty glowing pane is what
+                      gives the opening its point. */}
                   <div className="front-muntin absolute inset-x-0 bottom-0 h-[6px]" aria-hidden="true" />
                 </div>
 
