@@ -145,11 +145,15 @@ export function PhotoSearchPanel({ open, onOpenChange, onTextFallback }) {
                   ? t('photo.results', { count: toDigits(items.length) })
                   : t('photo.none')}
               </p>
+              {/* A bordered button with an icon, not a plain pill: beside a
+                  results heading a bare pill reads as a label, not as a way to
+                  try another photo. */}
               <button
                 type="button"
                 onClick={() => inputRef.current && inputRef.current.click()}
-                className="shrink-0 rounded-xs bg-surface2 px-3 py-1.5 text-[12.5px] font-bold text-body transition-colors hover:bg-hover-solid hover:text-hover-solid-text"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-bold text-body transition-colors hover:border-gold hover:bg-gold/15"
               >
+                <ImagePlus className="h-[15px] w-[15px] text-gold-deep" strokeWidth={1.9} aria-hidden="true" />
                 {t('photo.change')}
               </button>
             </div>
