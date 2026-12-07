@@ -1,4 +1,12 @@
-import { LayoutDashboard, MessageCircle, Package, ReceiptText, Store, Undo2 } from 'lucide-react';
+import {
+  LayoutDashboard,
+  MessageCircle,
+  Package,
+  ReceiptText,
+  Store,
+  Undo2,
+  Upload,
+} from 'lucide-react';
 
 /**
  * The seller's rail.
@@ -29,6 +37,15 @@ export const SELLER_NAV = [
         Icon: ReceiptText,
         title: 'الطلبات',
         subtitle: 'طلبات متجرك بحالتها، ومن هنا تقبلها وتشحنها وتسلّمها.',
+      },
+      {
+        key: 'import',
+        route: 'seller-import',
+        href: '/seller/import',
+        label: 'رفع بملف',
+        Icon: Upload,
+        title: 'ارفع منتجاتك بملف',
+        subtitle: 'شيت فيه منتجاتك، بنقراه ونسود لك الوصف، وانت بتراجع قبل النشر.',
       },
       {
         key: 'returns',

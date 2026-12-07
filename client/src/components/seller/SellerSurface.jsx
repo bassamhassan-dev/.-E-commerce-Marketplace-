@@ -4,6 +4,7 @@ import { OrderScreen } from './orders/OrderScreen';
 import { OrdersScreen } from './orders/OrdersScreen';
 import { ProductEditorScreen } from './products/ProductEditorScreen';
 import { ProductsScreen } from './products/ProductsScreen';
+import { SellerImportScreen } from './import/SellerImportScreen';
 import { SellerSettingsScreen } from './settings/SellerSettingsScreen';
 import { ChatPage } from '../chat/ChatPage';
 import { SellerLayout } from './SellerLayout';
@@ -36,6 +37,8 @@ export function SellerSurface({ route }) {
             <ChatPage conversationId={route.id ?? null} />
           </div>
         </SellerLayout>
+      ) : route.name === 'seller-import' ? (
+        <SellerImportScreen />
       ) : route.name === 'seller-products' ? (
         <ProductsScreen />
       ) : (
