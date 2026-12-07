@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 import { localizedName } from '../../shared/models/localized.js';
-import { searchSchema } from '../../shared/models/search.js';
+import { guardSearchFields, searchSchema } from '../../shared/models/search.js';
 import { buildSearchDoc } from '../../shared/text/search-text.js';
 
 /** Three levels is what a marketplace catalog needs: قسم ← نوع ← مقاس/خامة. */
@@ -38,5 +38,7 @@ categorySchema.index({ 'search.trigrams': 1 });
 categorySchema.pre('save', function refreshSearch() {
   this.search = buildSearchDoc([this.name, this.slug]);
 });
+
+guardSearchFields(categorySchema);
 
 export const Category = mongoose.models.Category ?? mongoose.model('Category', categorySchema);

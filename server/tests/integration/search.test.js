@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
+import { Product } from '../../src/modules/product/product.model.js';
 import { buildTestApp } from '../helpers/app.js';
 import { authHeader } from '../helpers/auth.js';
 import { addImage, addVariant, createCategory, createProduct } from '../helpers/catalog.js';
@@ -110,6 +111,24 @@ describe('product search', () => {
 
     const suspended = await search(app, 'منشور').expect(200);
     expect(suspended.body.data).toEqual([]);
+  });
+});
+
+describe('the search text cannot go stale', () => {
+  it('refuses a rename outside save(), which would leave the old text behind', async () => {
+    const { app, mailer } = buildTestApp();
+    const { seller, category } = await shop(app, mailer);
+
+    const id = await publishedProduct(app, seller, category.id, {
+      name: { ar: 'مكتبة النور', en: 'Al Noor Books' },
+    });
+
+    await expect(
+      Product.updateOne({ _id: id }, { $set: { name: { ar: 'اسم تاني', en: 'Another name' } } }),
+    ).rejects.toThrow(/save\(\)/);
+
+    // The document still answers to the name it was saved with.
+    expect((await search(app, 'مكتبة').expect(200)).body.data).toHaveLength(1);
   });
 });
 

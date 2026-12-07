@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-import { searchSchema } from '../../shared/models/search.js';
+import { guardSearchFields, searchSchema } from '../../shared/models/search.js';
 import { buildSearchDoc } from '../../shared/text/search-text.js';
 import { STORE_STATUS, STORE_STATUS_VALUES } from './seller.states.js';
 
@@ -59,5 +59,7 @@ storeSchema.index({ 'search.trigrams': 1 });
 storeSchema.pre('save', function refreshSearch() {
   this.search = buildSearchDoc([this.name, this.slug]);
 });
+
+guardSearchFields(storeSchema);
 
 export const Store = mongoose.models.Store ?? mongoose.model('Store', storeSchema);

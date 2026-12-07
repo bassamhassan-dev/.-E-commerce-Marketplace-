@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 import { localizedName, localizedText } from '../../shared/models/localized.js';
-import { searchSchema } from '../../shared/models/search.js';
+import { guardSearchFields, searchSchema } from '../../shared/models/search.js';
 import { buildSearchDoc } from '../../shared/text/search-text.js';
 import { PRODUCT_STATUS, PRODUCT_STATUS_VALUES } from './product.states.js';
 
@@ -91,6 +91,8 @@ productSchema.index({ 'search.trigrams': 1 });
 productSchema.pre('save', function refreshSearch() {
   this.search = buildSearchDoc([this.name, this.slug]);
 });
+
+guardSearchFields(productSchema);
 // One SKU, one product: a unique multikey index stops two variants (in the same
 // product or in two products of the same store) from sharing a SKU. The partial
 // filter keeps products that have no variants yet out of the index, otherwise
