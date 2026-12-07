@@ -32,12 +32,18 @@ const INPUT =
 function Card({ title, hint, children, action }) {
   return (
     <section className={CARD}>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
+      {/* On a phone the action drops under the heading at full width instead of
+          sitting beside it, where a long label used to run over the title. */}
+      <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+        <div className="min-w-0">
           <h2 className="font-head text-[15px] font-extrabold text-body">{title}</h2>
           {hint ? <p className="mt-1 text-[12px] leading-relaxed text-muted">{hint}</p> : null}
         </div>
-        {action}
+        {action ? (
+          <div className="w-full shrink-0 sm:w-auto [&>button]:w-full sm:[&>button]:w-auto [&>div]:w-full sm:[&>div]:w-auto">
+            {action}
+          </div>
+        ) : null}
       </div>
       {children}
     </section>
