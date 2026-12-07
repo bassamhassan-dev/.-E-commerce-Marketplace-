@@ -14,6 +14,7 @@ import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { Empty, Panel } from '../../backoffice/Panel';
 import { SellerLayout } from '../SellerLayout';
+import { imageUrl } from '../../../lib/image';
 
 /** The three states a listing can be in, in the words the admin catalogue uses. */
 const STATUS = {
@@ -62,7 +63,7 @@ function Thumb({ product }) {
     <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface2">
       {image?.url ? (
         <img
-          src={image.url}
+          src={imageUrl(image.url, 'thumb')}
           alt={image.alt ?? ''}
           loading="lazy"
           className="h-full w-full object-cover"

@@ -2,7 +2,7 @@ import { CircleCheck, CircleSlash } from 'lucide-react';
 import { useState } from 'react';
 
 import { publishSellerProduct, unpublishSellerProduct } from '../../../api/seller';
-import { toArabicDigits } from '../../../lib/format';
+import { arabicCount } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
@@ -122,8 +122,12 @@ export function PublishPanel({ product, onSaved }) {
             </Button>
             {product.status === 'draft' && !ready ? (
               <p className="text-[11px] text-muted">
-                كمّل {toArabicDigits(checks.filter((check) => !check.ok).length)} شرط عشان
-                تقدر تنشر.
+                {`كمّل ${arabicCount(checks.filter((check) => !check.ok).length, {
+                  one: 'شرط واحد',
+                  two: 'شرطين',
+                  few: 'شروط',
+                  many: 'شرط',
+                })} عشان تقدر تنشر.`}
               </p>
             ) : null}
           </div>

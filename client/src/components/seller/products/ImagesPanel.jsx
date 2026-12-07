@@ -2,9 +2,10 @@ import { ImagePlus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { attachSellerImage, removeSellerImage, requestImageUpload } from '../../../api/seller';
-import { nameOf, toArabicDigits } from '../../../lib/format';
+import { arabicCount, nameOf, toArabicDigits } from '../../../lib/format';
 import { Panel } from '../../backoffice/Panel';
 import { Problem } from './problem';
+import { imageUrl } from '../../../lib/image';
 
 const MAX = 8;
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -22,10 +23,17 @@ function uploadProblem(error) {
   }
 
   if (error?.code === 'IMAGE_LIMIT_REACHED') {
-    return { message: `المنتج بيقبل ${toArabicDigits(MAX)} صور بالكتير.` };
+    return {
+      message: `المنتج بيقبل ${arabicCount(MAX, {
+        one: 'صورة واحدة',
+        two: 'صورتين',
+        few: 'صور',
+        many: 'صورة',
+      })} بالكتير.`,
+    };
   }
 
-  return { message: error?.message || 'الصورة مش راضية تترفع، جرّب تاني.' };
+  return { message: error?.message || 'معرفناش نرفع الصورة، جرّب تاني.' };
 }
 
 export function ImagesPanel({ product, onSaved }) {
@@ -62,7 +70,7 @@ export function ImagesPanel({ product, onSaved }) {
       const payload = await response.json().catch(() => ({}));
 
       if (!response.ok || !payload.public_id) {
-        throw { message: 'الرفع عند Cloudinary فشل، جرّب صورة تانية.' };
+        throw { message: 'الرفع على Cloudinary فشل، جرّب صورة تانية.' };
       }
 
       onSaved(
@@ -109,7 +117,7 @@ export function ImagesPanel({ product, onSaved }) {
               className="group relative aspect-square overflow-hidden rounded-sm border border-line bg-surface2"
             >
               <img
-                src={image.url}
+                src={imageUrl(image.url, 'tile')}
                 alt={image.alt ?? ''}
                 loading="lazy"
                 className="h-full w-full object-cover"

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { cn } from '../../lib/utils';
 import { BrandMark } from '../BrandMark';
+import { imageUrl } from '../../lib/image';
 
 /**
  * الباب: the shop door, and everything behind it.
@@ -94,7 +95,10 @@ export function ShopDoor({ doors = [], line }) {
      shelves is worse than a door that opens a moment late. */
   useEffect(() => {
     if (!ready) return undefined;
-    const urls = [...niches.map((n) => n.product.image.url), heroProduct.image.url];
+    const urls = [
+    ...niches.map((n) => imageUrl(n.product.image.url, 'card')),
+    imageUrl(heroProduct.image.url, 'hero'),
+  ];
     let alive = true;
     let pending = urls.length;
     const done = () => {
@@ -287,7 +291,7 @@ export function ShopDoor({ doors = [], line }) {
                         )}
                       >
                         <img
-                          src={entry.product.image.url}
+                          src={imageUrl(entry.product.image.url, 'card')}
                           alt={entry.product.name.ar || entry.product.name.en}
                           loading="eager"
                           decoding="async"
@@ -343,7 +347,7 @@ export function ShopDoor({ doors = [], line }) {
               <div className="front-arch-opening relative h-full w-full overflow-hidden rounded-t-full border-[3px] border-gold/60 bg-ink2">
                 <div className="front-glass-light absolute inset-0" aria-hidden="true" />
                 <img
-                  src={heroProduct.image.url}
+                  src={imageUrl(heroProduct.image.url, 'hero')}
                   alt={heroName}
                   className="absolute inset-0 h-full w-full object-cover"
                 />

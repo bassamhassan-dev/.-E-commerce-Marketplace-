@@ -61,7 +61,7 @@ function NewProduct({ categories }) {
       title="منتج جديد"
       subtitle="الاسم والفئة الأول، وبعدها الصور والخيارات والنشر."
     >
-      <div className="flex max-w-[720px] flex-col gap-3">
+      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-3">
         <button
           type="button"
           onClick={() => navigate('/seller/products')}
@@ -155,7 +155,7 @@ function NewProduct({ categories }) {
             </div>
 
             <p className="text-[11px] leading-relaxed text-muted">
-              لو سبت الكود فاضي، المنتج يتعمل كمسودة وتزوّد الخيارات من صفحته.
+              لو سبت الكود فاضي، المنتج هيتعمل كمسودة، وتقدر تزوّد الخيارات من صفحته.
             </p>
 
             <Problem error={problem} />
@@ -232,7 +232,7 @@ export function ProductEditorScreen({ productId }) {
       }
     >
       {error ? (
-        <Panel title="المنتج مش راضي ييجي">
+        <Panel title="مش عارفين نجيب المنتج دلوقتي">
           <p className="text-[13px] text-muted">جرّب ترجع للمنتجات وتفتحه تاني.</p>
         </Panel>
       ) : !product ? (

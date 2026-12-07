@@ -2,7 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { addSellerVariant, removeSellerVariant, updateSellerVariant } from '../../../api/seller';
-import { formatMoney, toArabicDigits } from '../../../lib/format';
+import { arabicCount, formatMoney, toArabicDigits } from '../../../lib/format';
 import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
 import { Field } from './fields';
@@ -96,7 +96,7 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
           min="0.01"
           step="0.01"
           inputMode="decimal"
-          hint="لازم يكون أعلى من السعر، وهو اللي بيظهر مشطوب."
+          hint="لازم يكون أعلى من السعر، وبيظهر مشطوب جنبه."
         />
       </div>
 
@@ -206,7 +206,12 @@ export function VariantsPanel({ product, onSaved }) {
   return (
     <Panel
       title="الخيارات والمخزون"
-      hint={`كل خيار بيتابعه المخزون لوحده. المنتج بيقبل ${toArabicDigits(30)} خيار.`}
+      hint={`كل خيار ليه مخزونه لوحده. المنتج بيقبل ${arabicCount(30, {
+        one: 'خيار واحد',
+        two: 'خيارين',
+        few: 'خيارات',
+        many: 'خيار',
+      })}.`}
       action={
         !adding && product.variants.length < 30 ? (
           <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)}>
