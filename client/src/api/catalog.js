@@ -620,6 +620,20 @@ export async function loadWishlist() {
   return products.map((product) => toCard(product, categories));
 }
 
+/**
+ * Products from any endpoint -> the cards the grid renders.
+ *
+ * The photo search answers with whole products but not with the category tree,
+ * so the tree is read here rather than guessed: a card's chip and its category
+ * label both come out of it.
+ */
+export async function cardsFromProducts(products) {
+  const tree = await getJSON('/api/v1/categories').catch(() => []);
+  const categories = flattenCategories(Array.isArray(tree) ? tree : []);
+
+  return products.map((product) => toCard(product, categories));
+}
+
 export const addToWishlist = (productId) =>
   request(`/api/v1/wishlist/${productId}`, { method: 'POST' }).then((data) => data.count ?? 0);
 

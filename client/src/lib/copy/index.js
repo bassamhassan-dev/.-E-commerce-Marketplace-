@@ -10,6 +10,7 @@ import { footer } from './footer';
 import { header } from './header';
 import { home } from './home';
 import { orders } from './orders';
+import { photoSearch } from './photoSearch';
 import { product } from './product';
 import { signin } from './signin';
 import { shell } from './shell';
@@ -38,6 +39,7 @@ const COPY = {
   ...chat,
   ...dialogs,
   ...product,
+  ...photoSearch,
   ...orders,
   ...signin,
 };
