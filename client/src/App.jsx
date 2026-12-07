@@ -12,6 +12,7 @@ import {
 import { BrandBookDialog } from './components/BrandBookDialog';
 import { CartDrawer } from './components/CartDrawer';
 import { BrandWindow } from './components/home/BrandWindow';
+import { SectionNotice } from './components/home/SectionNotice';
 import { ShelfSkeletons } from './components/home/ShelfSkeletons';
 import { ShopDoor } from './components/home/ShopDoor';
 
@@ -79,6 +80,8 @@ export default function App() {
   /* null is "not answered yet": the shelves' place is held by a skeleton until
      the merchandising read lands, so the page never shows a silent gap. */
   const [sections, setSections] = useState(null);
+  const [sectionsFailed, setSectionsFailed] = useState(false);
+  const [sectionsAttempt, setSectionsAttempt] = useState(0);
   const [brandWindow, setBrandWindow] = useState(null);
   /* الشارع takes the same slot as الشباك, and until it has been seen and
      approved it only appears when it is asked for by address. */
@@ -87,6 +90,9 @@ export default function App() {
   // behind its own flag: `VITE_LEGACY_WINDOW=on npm run build:client`.
   const legacyWindow = import.meta.env.VITE_LEGACY_WINDOW === 'on';
   const [promos, setPromos] = useState(null);
+  const [promosFailed, setPromosFailed] = useState(false);
+  const [promosAttempt, setPromosAttempt] = useState(0);
+  const [gridAttempt, setGridAttempt] = useState(0);
   const [strip, setStrip] = useState(null);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
   const [grid, setGrid] = useState({
@@ -109,13 +115,23 @@ export default function App() {
      change when the admin changes them, not while someone is reading. */
   useEffect(() => {
     let alive = true;
-    loadSections().then((next) => {
-      if (alive) setSections(next);
-    });
+    setSectionsFailed(false);
+    loadSections()
+      .then((next) => {
+        if (alive) setSections(next);
+      })
+      .catch(() => {
+        /* The shelves will not load. Say so and offer the one thing that can
+           help, rather than holding a placeholder that never resolves. */
+        if (alive) {
+          setSections([]);
+          setSectionsFailed(true);
+        }
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [sectionsAttempt]);
 
   /* الشباك is the one block on the page that is not a shelf, so it is read on its
      own: a switch and one line, and the photos behind the arch resolved from the
@@ -125,9 +141,17 @@ export default function App() {
     loadBrandWindow().then((next) => {
       if (alive) setBrandWindow(next);
     });
-    loadPromos().then((next) => {
-      if (alive && next) setPromos(next);
-    });
+    setPromosFailed(false);
+    loadPromos()
+      .then((next) => {
+        if (alive) setPromos(next || []);
+      })
+      .catch(() => {
+        if (alive) {
+          setPromos([]);
+          setPromosFailed(true);
+        }
+      });
     loadStrip().then((next) => {
       if (alive) setStrip(next);
     });
@@ -137,7 +161,7 @@ export default function App() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [promosAttempt]);
   const { message } = useToast();
 
   useEffect(() => {
@@ -188,7 +212,7 @@ export default function App() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [category, storeFilter, query, page, sort]);
+  }, [category, storeFilter, query, page, sort, gridAttempt]);
 
   /* Keep the address bar in step with what is on screen. */
   useEffect(() => {
@@ -324,6 +348,17 @@ export default function App() {
               kind asks for. Nothing here decides what a shelf is or where it
               sits: that is the row's own order field. */}
           {sections === null ? <ShelfSkeletons /> : null}
+          {sectionsFailed ? (
+            <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
+              <SectionNotice
+                message="الرفوف مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
+                onRetry={() => {
+                  setSections(null);
+                  setSectionsAttempt((n) => n + 1);
+                }}
+              />
+            </section>
+          ) : null}
           {(sections || []).map((section) =>
             section.kind === 'categories' ? (
               <CategoryTiles
@@ -368,7 +403,19 @@ export default function App() {
             )
           ) : null}
 
-          <PromoSlider cards={promos ?? undefined} onPick={pickCategory} />
+          {promosFailed ? (
+            <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
+              <SectionNotice
+                message="العروض مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
+                onRetry={() => {
+                  setPromos(null);
+                  setPromosAttempt((n) => n + 1);
+                }}
+              />
+            </section>
+          ) : promos === null ? null : (
+            <PromoSlider cards={promos} onPick={pickCategory} />
+          )}
           <ProductGrid
             items={grid.items}
             chips={grid.chips}
@@ -395,6 +442,7 @@ export default function App() {
             pages={grid.pages}
             loadingMore={grid.loadingMore}
             onMore={loadMore}
+            onRetry={() => setGridAttempt((n) => n + 1)}
             onOpen={openProduct}
           />
           <TrustStrip />
