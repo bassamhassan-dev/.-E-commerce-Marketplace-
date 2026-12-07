@@ -70,6 +70,7 @@ export function BackOfficeLayout({
   title,
   subtitle,
   action,
+  narrow = false,
   children,
 }) {
   const { user, signOut } = useAuth();
@@ -175,52 +176,60 @@ export function BackOfficeLayout({
               </div>
             </div>
             <nav aria-label={ariaLabel} className="mt-2 flex gap-1.5 overflow-x-auto px-3 pb-3">
-              {nav.flatMap((group) => group.items).map((entry) => {
-                const active = current === entry.key || current === entry.route;
-                return (
-                  <button
-                    key={entry.key}
-                    type="button"
-                    onClick={() => go(entry.href)}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'inline-flex shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 font-head text-[12.5px] font-extrabold transition-colors',
-                      active
-                        ? 'bg-gold text-ink'
-                        : 'border border-white/15 bg-white/5 text-white/75 hover:text-white',
-                    )}
-                  >
-                    <entry.Icon
-                      className="h-[14px] w-[14px]"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                    {entry.label}
-                  </button>
-                );
-              })}
+              {nav
+                .flatMap((group) => group.items)
+                .map((entry) => {
+                  const active = current === entry.key || current === entry.route;
+                  return (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      onClick={() => go(entry.href)}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'inline-flex shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 font-head text-[12.5px] font-extrabold transition-colors',
+                        active
+                          ? 'bg-gold text-ink'
+                          : 'border border-white/15 bg-white/5 text-white/75 hover:text-white',
+                      )}
+                    >
+                      <entry.Icon
+                        className="h-[14px] w-[14px]"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      {entry.label}
+                    </button>
+                  );
+                })}
             </nav>
           </div>
 
           <main className="px-6 pb-16 pt-6 max-[900px]:px-4 max-[560px]:px-3.5">
-            <header className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-              <div className="min-w-0">
-                {item ? (
-                  <p className="mb-1 font-head text-[11px] font-extrabold tracking-[0.1em] text-muted">
-                    {item.group}
-                  </p>
-                ) : null}
-                <h1 className="font-head text-[24px] font-extrabold leading-tight text-body">
-                  {heading}
-                </h1>
-                {line ? (
-                  <p className="mt-1.5 max-w-[68ch] text-[13px] leading-relaxed text-muted">{line}</p>
-                ) : null}
-              </div>
-              {action ? <div className="flex items-center gap-2">{action}</div> : null}
-            </header>
+            {/* A screen with one column keeps the header on that column's edges,
+                so the heading is not orphaned over an empty gutter. */}
+            <div className={narrow ? 'mx-auto w-full max-w-[720px]' : undefined}>
+              <header className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+                <div className="min-w-0">
+                  {item ? (
+                    <p className="mb-1 font-head text-[11px] font-extrabold tracking-[0.1em] text-muted">
+                      {item.group}
+                    </p>
+                  ) : null}
+                  <h1 className="font-head text-[24px] font-extrabold leading-tight text-body">
+                    {heading}
+                  </h1>
+                  {line ? (
+                    <p className="mt-1.5 max-w-[68ch] text-[13px] leading-relaxed text-muted">
+                      {line}
+                    </p>
+                  ) : null}
+                </div>
+                {action ? <div className="flex items-center gap-2">{action}</div> : null}
+              </header>
 
-            {children}
+              {children}
+            </div>
           </main>
         </div>
       </div>
