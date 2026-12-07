@@ -2,6 +2,7 @@ import { Heart, Plus, ShoppingCart, Star, Zap } from 'lucide-react';
 
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
+import { addToWishlist } from '../../api/catalog';
 import { useCopy } from '../../lib/copy';
 import { discountPercent, money, nameOf, toDigits } from '../../lib/format';
 import { productPath } from '../../lib/router';
@@ -59,6 +60,15 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
       return;
     event.preventDefault();
     onOpen(product.slug || product.id);
+  }
+
+  async function save() {
+    try {
+      await addToWishlist(product.id);
+      show(t('card.addedWishlist'));
+    } catch {
+      show('سجّل دخولك الأول عشان تحفظ المنتج في المفضلة.');
+    }
   }
 
   function addToCart() {
@@ -123,7 +133,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
 
         <button
           type="button"
-          onClick={() => show(t('card.addedWishlist'))}
+          onClick={save}
           aria-label={t('card.addWishlist')}
           className="absolute end-2 top-2 z-10 grid h-[30px] w-[30px] place-items-center rounded-full bg-surface/92 text-muted shadow-1 transition-all duration-200 hover:scale-110 hover:text-danger"
         >

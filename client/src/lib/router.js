@@ -124,6 +124,7 @@ const ROUTES = [
     },
   },
   { name: 'messages', match: (path) => (path === '/messages' || path === '/messages/' ? {} : null) },
+  { name: 'wishlist', match: (path) => (path === '/wishlist' || path === '/wishlist/' ? {} : null) },
   {
     name: 'order',
     match: (path) => {

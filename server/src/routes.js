@@ -35,6 +35,7 @@ import { createProductRouter } from './modules/product/product.routes.js';
 import { createAdminReturnRouter } from './modules/return/return.admin.routes.js';
 import { createAdminReviewRouter } from './modules/review/review.admin.routes.js';
 import { createReviewRouter } from './modules/review/review.routes.js';
+import { createWishlistRouter } from './modules/wishlist/wishlist.routes.js';
 import { createReturnRouter } from './modules/return/return.routes.js';
 import { createSearchRouter } from './modules/search/search.routes.js';
 import { createSellerReturnRouter } from './modules/return/return.seller.routes.js';
@@ -125,6 +126,11 @@ export function createRouteTable({ config, rateLimiters, services }) {
       router: createOrderRouter({ service: services.order, reviews: services.review }),
     },
     { path: '/reviews', tag: 'Buyer', router: createReviewRouter({ service: services.review }) },
+    {
+      path: '/wishlist',
+      tag: 'Buyer',
+      router: createWishlistRouter({ service: services.wishlist }),
+    },
     {
       path: '/notifications',
       tag: 'Buyer',

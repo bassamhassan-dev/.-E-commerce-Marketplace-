@@ -1,4 +1,4 @@
-import { API_BASE } from '../lib/api';
+import { API_BASE, request } from '../lib/api';
 import { SAMPLE_GRID } from '../data/sample';
 import { piastresToPounds } from '../lib/format';
 
@@ -588,3 +588,40 @@ export async function loadGridUpTo({ upTo = 1, ...filters } = {}) {
 
   return { ...first, items, page: wanted };
 }
+
+
+/**
+ * المفضلة: the account's own list, shown as the same cards the grid builds.
+ *
+ * The server keeps ids only and reads them back through the catalogue, so a
+ * product that is unpublished or hidden simply stops appearing here.
+ */
+export async function loadWishlist() {
+  // The list belongs to the signed-in account, so it goes through the
+  // authenticated request rather than the public reader. A cold load can mount
+  // this page a moment before the restored session lands, so one 401 is retried
+  // once rather than shown to the reader as "sign in".
+  const readList = () =>
+    request('/api/v1/wishlist').catch((problem) => {
+      if (problem?.status !== 401) throw problem;
+      return new Promise((resolve, reject) => {
+        setTimeout(() => request('/api/v1/wishlist').then(resolve, reject), 400);
+      });
+    });
+
+  const [payload, tree] = await Promise.all([
+    readList(),
+    getJSON('/api/v1/categories').catch(() => []),
+  ]);
+
+  const products = Array.isArray(payload) ? payload : (payload && payload.products) || [];
+  const categories = flattenCategories(Array.isArray(tree) ? tree : []);
+
+  return products.map((product) => toCard(product, categories));
+}
+
+export const addToWishlist = (productId) =>
+  request(`/api/v1/wishlist/${productId}`, { method: 'POST' }).then((data) => data.count ?? 0);
+
+export const removeFromWishlist = (productId) =>
+  request(`/api/v1/wishlist/${productId}`, { method: 'DELETE' }).then((data) => data.count ?? 0);
