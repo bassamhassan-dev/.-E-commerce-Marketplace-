@@ -29,6 +29,15 @@ const userSchema = new mongoose.Schema(
       default: ROLES.CUSTOMER,
       index: true,
     },
+    // Active or suspended. A suspension is the admin's reversible stop: the
+    // account keeps everything it owns, it just cannot be used.
+    status: { type: String, enum: ['active', 'suspended'], default: 'active', index: true },
+    suspendedAt: { type: Date },
+    suspensionReason: { type: String, maxlength: 300 },
+    // A soft delete. The row stays because orders, the ledger and the audit log
+    // point at it; everything that identifies the person is overwritten.
+    deletedAt: { type: Date, index: true },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     lastLoginAt: { type: Date },
     emailVerifiedAt: { type: Date },
     // Single active email-confirmation token; only its SHA-256 hash is stored.

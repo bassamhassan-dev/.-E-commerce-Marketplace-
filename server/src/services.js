@@ -3,6 +3,9 @@ import { createAiService } from './modules/ai/ai.service.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createCartService } from './modules/cart/cart.service.js';
 import { createCategoryService } from './modules/category/category.service.js';
+import { createChatEvents } from './modules/chat/chat.events.js';
+import { createChatService } from './modules/chat/chat.service.js';
+import { createCouponService } from './modules/coupon/coupon.service.js';
 import { createFeedbackService } from './modules/feedback/feedback.service.js';
 import { createDashboardAdminService } from './modules/dashboard/dashboard.admin.service.js';
 import { createDashboardSellerService } from './modules/dashboard/dashboard.seller.service.js';
@@ -18,6 +21,8 @@ import { createReturnService } from './modules/return/return.service.js';
 import { createReviewService } from './modules/review/review.service.js';
 import { createSearchService } from './modules/search/search.service.js';
 import { createSellerService } from './modules/seller/seller.service.js';
+import { createSiteSettingsService } from './modules/settings/site-settings.service.js';
+import { createUserAdminService } from './modules/user/user.admin.service.js';
 import { createFieldEncryptor } from './shared/crypto/field-encryption.js';
 
 /**
@@ -34,6 +39,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
   // status it describes, and the email is sent after it commits.
   const notifications = createNotificationService({ logger, mailer });
   const seller = createSellerService({ logger, payoutEncryption, ledger });
+  const coupons = createCouponService({ logger });
 
   return {
     auth: createAuthService({ config, logger, mailer, googleVerifier }),
@@ -45,7 +51,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     product: createProductService({ logger, inventory, imageStorage }),
     address: createAddressService(),
     cart: createCartService(),
-    order: createOrderService({ inventory, ledger, notifier: notifications }),
+    order: createOrderService({ inventory, ledger, notifier: notifications, coupons }),
     return: createReturnService({ ledger }),
     search: createSearchService(),
     merch: createMerchService({ logger, imageStorage }),
@@ -54,6 +60,12 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     notification: notifications,
     feedback: createFeedbackService(),
     ai: createAiService({ config, logger }),
+    coupon: coupons,
+    userAdmin: createUserAdminService({ logger, config }),
+    chat: createChatService({ imageStorage }),
+    siteSettings: createSiteSettingsService(),
+    // The bus the REST handlers announce on; server.js attaches the socket.
+    chatEvents: createChatEvents({ logger }),
     // The dashboards read across every module, so they are wired here with the
     // services they ask rather than reaching for models on their own.
     dashboardAdmin: createDashboardAdminService({ ledger }),

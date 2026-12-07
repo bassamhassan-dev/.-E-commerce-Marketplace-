@@ -40,6 +40,10 @@ const orderSchema = new mongoose.Schema(
     taxMinor: { type: Number, required: true, min: 0, default: 0 },
     grandTotal: { type: Number, required: true, min: 0 },
     currency: { type: String, required: true, default: 'EGP' },
+    // The code is kept as it was used and the amount it took off is frozen here:
+    // editing the coupon later never rewrites what this buyer was charged.
+    couponCode: { type: String, default: null, uppercase: true, trim: true },
+    couponDiscount: { type: Number, default: 0, min: 0 },
     paymentMethod: { type: String, required: true, enum: ['cod'], default: 'cod' },
     // Recomputed from the parts on read; stored so the order can be listed
     // without loading every seller order.

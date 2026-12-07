@@ -51,7 +51,9 @@ describe('seed script', () => {
     for (const product of products) {
       // A real photo: either a hosted stock shot or one of the repo's own
       // product images. Never a placeholder for something else.
-      expect(product.images[0]?.url).toMatch(/^(https:\/\/|\/img\/)/);
+      // A photo is a hosted URL or a file the app serves itself, from /img or
+      // from /seed where the downloaded stock shots live.
+      expect(product.images[0]?.url).toMatch(/^(https:\/\/|\/(img|seed)\/)/);
       expect(product.price.from).toBeGreaterThan(0);
       expect(product.variants[0].price).toBe(product.price.from);
     }
@@ -109,7 +111,7 @@ describe('seed script', () => {
     for (const door of doors) {
       expect(door.store.name).toBeTruthy();
       expect(door.product.name.ar || door.product.name.en).toBeTruthy();
-      expect(door.product.image.url).toMatch(/^(https:\/\/|\/img\/)/);
+      expect(door.product.image.url).toMatch(/^(https:\/\/|\/(img|seed)\/)/);
     }
 
     // The crossed-out price a discount badge is built from is a real field.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { updateSellerProduct } from '../../../api/seller';
+import { updateSellerProduct, writeProductDescription } from '../../../api/seller';
 import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
 import { Area, Field, Picker } from './fields';
@@ -23,6 +23,8 @@ export function BasicsPanel({ product, categories, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const [writeProblem, setWriteProblem] = useState(false);
 
   useEffect(() => setSaved(false), [name, nameEn, description, descriptionEn, categoryId]);
 
@@ -52,6 +54,38 @@ export function BasicsPanel({ product, categories, onSaved }) {
 
   const options = categoryOptions(categories);
 
+  /**
+   * Writes both descriptions from what the seller already typed. The attributes
+   * come from the first variant, which is where the seller describes the thing
+   * it actually is (colour, size), so nothing new has to be asked for.
+   */
+  const write = async () => {
+    setWriting(true);
+    setWriteProblem(false);
+
+    try {
+      const written = await writeProductDescription({
+        name: { ar: name.trim(), ...(nameEn.trim() ? { en: nameEn.trim() } : {}) },
+        categoryName: (options.find((option) => option.id === categoryId)?.label ?? '')
+          .replace(/^(— )+/, '')
+          .trim(),
+        attributes: Object.entries(product.variants?.[0]?.attributes ?? {}).map(([key, value]) => ({
+          name: key,
+          value: String(value),
+        })),
+      });
+
+      setDescription(written.ar);
+      if (written.en) setDescriptionEn(written.en);
+    } catch {
+      setWriteProblem(true);
+    } finally {
+      setWriting(false);
+    }
+  };
+
+  const canWrite = Boolean(name.trim() && categoryId) && !writing;
+
   return (
     <Panel
       title="بيانات المنتج"
@@ -77,6 +111,22 @@ export function BasicsPanel({ product, categories, onSaved }) {
             placeholder="Bluetooth headphones"
             maxLength={120}
           />
+        </div>
+
+        <div className="rounded-sm border border-line bg-surface2 p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={!canWrite} onClick={write}>
+              {writing ? 'بيكتب…' : 'اكتب الوصف بالذكاء الاصطناعي'}
+            </Button>
+            <p className="text-[11.5px] text-muted">
+              بيكتب عربي وإنجليزي من الاسم والفئة، وتقدر تعدّل بعدها.
+            </p>
+          </div>
+          {writeProblem ? (
+            <p className="mt-2 text-[11.5px] font-bold text-danger">
+              مقدرناش نكتب الوصف دلوقتي، اكتبه بنفسك.
+            </p>
+          ) : null}
         </div>
 
         <Area

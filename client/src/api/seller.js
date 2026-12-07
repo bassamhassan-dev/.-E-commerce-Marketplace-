@@ -90,6 +90,15 @@ export const removeSellerImage = (id, publicId) =>
     { method: 'DELETE' },
   ).then((data) => data.product);
 
+/**
+ * The writing service. The server builds the prompt and calls the provider, so
+ * no key and no provider URL ever reaches this bundle.
+ */
+export const writeProductDescription = (body) =>
+  request('/api/v1/ai/products/description', { method: 'POST', body }).then(
+    (data) => data.description,
+  );
+
 export const loadCategories = () =>
   request('/api/v1/categories', { auth: false }).then((data) =>
     Array.isArray(data) ? data : (data?.tree ?? data?.categories ?? []),

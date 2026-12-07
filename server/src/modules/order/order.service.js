@@ -8,6 +8,7 @@ import { Address } from '../address/address.model.js';
 import { Cart } from '../cart/cart.model.js';
 import { Product } from '../product/product.model.js';
 import { PRODUCT_STATUS } from '../product/product.states.js';
+import { countSale } from '../product/sold-count.js';
 import { STORE_STATUS } from '../seller/seller.states.js';
 import { Store } from '../seller/store.model.js';
 import { Counter } from './counter.model.js';
@@ -80,7 +81,39 @@ function requestFingerprint({ address, note, contactPhone, items }) {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
-export function createOrderService({ inventory, ledger, notifier }) {
+/**
+ * Splits a cart-wide discount across the stores in it, in proportion to what
+ * each store's goods cost. Each store's commission is charged on what the buyer
+ * actually pays it, so the shares must be exact: the rounding piasters go to the
+ * largest store and the shares always add up to the discount.
+ */
+function allocateDiscount(groups, discountMinor) {
+  const shares = new Map();
+  if (discountMinor <= 0) return shares;
+
+  const total = sumMoney(groups.map((group) => group.subtotal));
+  if (total <= 0) return shares;
+
+  let allocated = 0;
+  let largest = null;
+
+  for (const group of groups) {
+    const share = Math.floor((discountMinor * group.subtotal) / total);
+    shares.set(String(group.store._id), share);
+    allocated += share;
+    if (!largest || group.subtotal > largest.subtotal) largest = group;
+  }
+
+  const remainder = discountMinor - allocated;
+  if (remainder > 0 && largest) {
+    const key = String(largest.store._id);
+    shares.set(key, shares.get(key) + remainder);
+  }
+
+  return shares;
+}
+
+export function createOrderService({ inventory, ledger, notifier, coupons }) {
   async function nextNumber({ session, key = 'order' }) {
     const counter = await Counter.findOneAndUpdate(
       { _id: key },
@@ -362,6 +395,18 @@ export function createOrderService({ inventory, ledger, notifier }) {
         const number = await nextNumber({ session });
         const subtotal = sumMoney(groups.map((group) => group.subtotal));
         const shippingTotal = sumMoney(groups.map((group) => group.shippingFee));
+        // A coupon is checked again here, inside the transaction and against the
+        // price this buyer is actually charged, never against a price a cart
+        // screen saw earlier.
+        const applied = data.couponCode
+          ? await coupons.quote({
+              code: data.couponCode,
+              userId: customer,
+              subtotalMinor: subtotal,
+            })
+          : null;
+        const couponDiscount = applied?.discountMinor ?? 0;
+        const shares = allocateDiscount(groups, couponDiscount);
         // Phase 1 has no tax and the field is written anyway (OPEN-13): a rate
         // that arrives later applies to new orders, never to a migration.
         const taxMinor = 0;
@@ -383,7 +428,9 @@ export function createOrderService({ inventory, ledger, notifier }) {
               subtotal,
               shippingTotal,
               taxMinor,
-              grandTotal: subtotal + shippingTotal + taxMinor,
+              couponCode: applied?.coupon.code ?? null,
+              couponDiscount,
+              grandTotal: subtotal - couponDiscount + shippingTotal + taxMinor,
               currency: CURRENCY,
               idempotencyKey,
               requestHash,
@@ -391,6 +438,18 @@ export function createOrderService({ inventory, ledger, notifier }) {
           ],
           { session },
         );
+
+        // Spending the coupon belongs to the same transaction: an order that
+        // rolls back must not leave a use behind.
+        if (applied) {
+          await coupons.commit({
+            coupon: applied.coupon,
+            userId: customer,
+            orderId: order._id,
+            amountMinor: couponDiscount,
+            session,
+          });
+        }
 
         // The commission is frozen here, at checkout, from the rate in force
         // for that seller today: a later rate change never rewrites this order.
@@ -409,8 +468,12 @@ export function createOrderService({ inventory, ledger, notifier }) {
             );
           }
           const commissionRate = rates.get(sellerKey);
+          // What this store is actually paid for its goods after its share of
+          // the coupon: the commission is charged on that, not on list price.
+          const storeDiscount = shares.get(String(group.store._id)) ?? 0;
+          const payable = group.subtotal - storeDiscount;
           const commissionAmount = ledger.commissionFor({
-            base: group.subtotal,
+            base: payable,
             rateBps: commissionRate.rateBps,
           });
 
@@ -433,12 +496,14 @@ export function createOrderService({ inventory, ledger, notifier }) {
                   discountMinor: line.discountMinor,
                   lineTotalMinor: line.lineTotalMinor,
                 })),
-                subtotal: group.subtotal,
+                subtotal: payable,
                 shippingFee: group.shippingFee,
                 taxMinor,
-                total: group.subtotal + group.shippingFee + taxMinor,
+                discountMinor: storeDiscount,
+                couponCode: applied?.coupon.code ?? null,
+                total: payable + group.shippingFee + taxMinor,
                 deliveryDuration: group.deliveryDays ?? undefined,
-                commissionBase: group.subtotal,
+                commissionBase: payable,
                 commissionRateBps: commissionRate.rateBps,
                 commissionAmount,
                 shippingAddress: addressSnapshot(address),
@@ -777,6 +842,17 @@ export function createOrderService({ inventory, ledger, notifier }) {
           });
         }
 
+        // The best-sellers shelf reads this counter, so it moves in the same
+        // transaction as the status it belongs to: an order that did not
+        // commit cannot leave a count behind.
+        if (to === SELLER_ORDER_STATUS.DELIVERED) {
+          await countSale({ sellerOrder: updated, direction: 1, session });
+        }
+
+        if (to === SELLER_ORDER_STATUS.RETURNED) {
+          await countSale({ sellerOrder: updated, direction: -1, session });
+        }
+
         await refreshParent({ orderId: updated.order, session });
 
         updatedId = updated._id;
@@ -877,7 +953,11 @@ export function createOrderService({ inventory, ledger, notifier }) {
   }
 
   async function loadSellerOrder(sellerOrderId) {
-    const sellerOrder = await SellerOrder.findById(sellerOrderId).populate('store', 'name slug');
+    // The buyer rides along: a seller handling an order is exactly who needs to
+    // reach them, and the thread is started from this screen.
+    const sellerOrder = await SellerOrder.findById(sellerOrderId)
+      .populate('store', 'name slug')
+      .populate({ path: 'order', select: 'customer', populate: { path: 'customer', select: 'name' } });
     if (!sellerOrder) throw new AppError('NOT_FOUND', 'Order not found');
 
     const [shipment, transitions] = await Promise.all([

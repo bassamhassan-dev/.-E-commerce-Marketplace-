@@ -29,6 +29,41 @@ export const reorderPromos = (ids) =>
 export const promoImageSignature = () =>
   request('/api/v1/admin/promos/images/signature', { method: 'POST' }).then((data) => data.upload);
 
+/** The discount codes the shop hands out. */
+export const listCoupons = () =>
+  request('/api/v1/admin/coupons?limit=100').then((data) => data.coupons);
+
+export const createCoupon = (body) =>
+  request('/api/v1/admin/coupons', { method: 'POST', body }).then((data) => data.coupon);
+
+export const updateCoupon = (id, body) =>
+  request(`/api/v1/admin/coupons/${id}`, { method: 'PATCH', body }).then((data) => data.coupon);
+
+export const setCouponActive = (id, active) =>
+  request(`/api/v1/admin/coupons/${id}/active`, { method: 'POST', body: { active } }).then(
+    (data) => data.coupon,
+  );
+
+/** The accounts list and the admin's four decisions about one account. */
+export const listUsers = (query = '') =>
+  request(`/api/v1/admin/users?limit=100${query}`).then((data) => data.users);
+
+export const suspendUser = (id, reason) =>
+  request(`/api/v1/admin/users/${id}/suspend`, { method: 'POST', body: { reason } }).then(
+    (data) => data.user,
+  );
+
+export const reactivateUser = (id) =>
+  request(`/api/v1/admin/users/${id}/reactivate`, { method: 'POST' }).then((data) => data.user);
+
+export const changeUserRole = (id, role) =>
+  request(`/api/v1/admin/users/${id}/role`, { method: 'POST', body: { role } }).then(
+    (data) => data.user,
+  );
+
+export const deleteUser = (id) =>
+  request(`/api/v1/admin/users/${id}`, { method: 'DELETE' }).then((data) => data.user);
+
 export const listBlocks = () => request('/api/v1/admin/merch/blocks').then((data) => data.blocks);
 
 export const createBlock = (body) =>
@@ -67,3 +102,10 @@ export const loadBrandWindow = () =>
 
 export const saveBrandWindow = (body) =>
   request('/api/v1/admin/merch/window', { method: 'PATCH', body }).then((data) => data.window);
+
+/** The site's own words: one row, read and written whole. */
+export const getSiteSettings = () =>
+  request('/api/v1/admin/settings').then((data) => data.settings);
+
+export const saveSiteSettings = (blocks) =>
+  request('/api/v1/admin/settings', { method: 'PUT', body: blocks }).then((data) => data.settings);

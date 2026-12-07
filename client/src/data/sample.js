@@ -296,11 +296,25 @@ export const NAV_LINKS = [
   { label: 'ألعاب الفيديو', href: '#grid', cat: 'gaming' },
 ];
 
+/**
+ * The four lines under the grid.
+ *
+ * Every one of them has to be true of the product as it is built, because a
+ * promise on the homepage is a promise the support inbox has to keep:
+ *  - the return window is RETURN_WINDOW_DAYS in the return module (14), counted
+ *    from delivery, and the shop decides on the request;
+ *  - shipping is per shop: each one sets its own couriers and its own timing,
+ *    so there is no platform-wide "48 hours";
+ *  - cash on delivery is how the checkout collects, so it is a fact;
+ *  - a shop is approved by the marketplace before it can sell.
+ * The old rows promised thirty days, forty-eight hours and an all-day support
+ * team. None of the three existed.
+ */
 export const TRUST_ITEMS = [
-  { icon: 'truck', title: 'توصيل سريع', text: 'خلال ٤٨ ساعة داخل المدن الكبرى' },
-  { icon: 'undo', title: 'إرجاع مجاني', text: '٣٠ يوماً بدون أسئلة' },
-  { icon: 'check', title: 'دفع آمن', text: 'كل المعاملات مشفّرة' },
-  { icon: 'heart', title: 'دعم بشري', text: 'فريق يرد بالعربية طوال اليوم' },
+  { icon: 'undo', title: 'إرجاع خلال ١٤ يوم', text: 'من يوم التوصيل، والمحل بيراجع الطلب' },
+  { icon: 'truck', title: 'التوصيل من المحل', text: 'كل محل بيحدد شركة الشحن ومدته' },
+  { icon: 'check', title: 'الدفع عند الاستلام', text: 'بتدفع لما الطلب يوصلك' },
+  { icon: 'heart', title: 'محلات مراجَعة', text: 'كل محل بيوافق عليه دكان قبل ما يبيع' },
 ];
 
 export const FOOTER_COLUMNS = [

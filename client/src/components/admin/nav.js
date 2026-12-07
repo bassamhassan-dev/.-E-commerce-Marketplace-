@@ -1,4 +1,4 @@
-import { LayoutDashboard, LayoutGrid, Tag } from 'lucide-react';
+import { LayoutDashboard, LayoutGrid, PenLine, Store, Tag, Ticket, Users } from 'lucide-react';
 
 /**
  * The panel's map: every screen, in the order an admin thinks about them.
@@ -37,6 +37,33 @@ export const ADMIN_NAV = Object.freeze([
         subtitle: 'الكروت اللي بيشوفها العميل في الشريط ومكان العروض، بترتيبها.',
       },
       {
+        key: 'coupons',
+        route: 'admin-coupons',
+        href: '/admin/coupons',
+        label: 'كوبونات الخصم',
+        Icon: Ticket,
+        title: 'كوبونات الخصم',
+        subtitle: 'أكواد بتخصم من إجمالي الطلب، بشروطها وحدود استخدامها.',
+      },
+      {
+        key: 'site-settings',
+        route: 'admin-settings',
+        href: '/admin/settings',
+        label: 'محتوى الموقع',
+        Icon: PenLine,
+        title: 'محتوى الموقع',
+        subtitle: 'كلام المتجر ولينكاته، البانرات، وترتيب أقسام الصفحة الرئيسية.',
+      },
+      {
+        key: 'brand-window',
+        route: 'admin-window',
+        href: '/admin/merch/window',
+        label: 'شباك دكان',
+        Icon: Store,
+        title: 'شباك دكان',
+        subtitle: 'الجملة اللي المتجر بيعرّف نفسه بيها، وشكل الشباك في الصفحة الرئيسية.',
+      },
+      {
         key: 'blocks',
         route: 'admin-blocks',
         href: '/admin/merch/blocks',
@@ -44,6 +71,21 @@ export const ADMIN_NAV = Object.freeze([
         Icon: LayoutGrid,
         title: 'أرفف العروض',
         subtitle: 'أقسام الصفحة الرئيسية: كل رف بقاعدته وترتيبه.',
+      },
+    ],
+  },
+  {
+    id: 'people',
+    label: 'الحسابات',
+    items: [
+      {
+        key: 'users',
+        route: 'admin-users',
+        href: '/admin/users',
+        label: 'الحسابات',
+        Icon: Users,
+        title: 'الحسابات',
+        subtitle: 'كل حساب في السوق: دوره وحالته، وإيقافه أو ترقيته أو مسحه.',
       },
     ],
   },

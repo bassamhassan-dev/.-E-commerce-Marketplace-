@@ -5,6 +5,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  MessageCircle,
   Search,
   ShoppingCart,
   User,
@@ -12,13 +13,16 @@ import {
   Zap,
 } from 'lucide-react';
 
-import { CITIES, NAV_LINKS } from '../../data/sample';
+import { CITIES } from '../../data/sample';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
+import { useChatUnread } from '../../hooks/useChatUnread';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useHoverMenu } from '../../hooks/useHoverMenu';
 import { useToast } from '../../context/ToastContext';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
+import { toArabicDigits } from '../../lib/format';
+import { useSiteSettings } from '../../lib/site-settings';
 import { currentUrl, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
@@ -50,7 +54,14 @@ export function Header({
   onHome,
   onPickStore,
 }) {
+  const site = useSiteSettings();
+  // The line the shop says about itself on every page. The admin's announcement
+  // wins when he wrote one, then his promise, then the line it has always been.
+  const notice = site.announcement?.text
+    ? { text: site.announcement.text, href: site.announcement.href }
+    : { text: site.promise?.ar || 'الدفع عند الاستلام متاح على كل الطلبات', href: null };
   const { count, pulseKey } = useCart();
+  const { unread: chatUnread } = useChatUnread();
   const { show } = useToast();
   const { isSignedIn, user, signOut } = useAuth();
   const confirm = useConfirm();
@@ -437,6 +448,23 @@ export function Header({
               )}
             </button>
 
+            {isSignedIn ? (
+              <button
+                type="button"
+                onClick={() => navigate('/messages')}
+                aria-label={chatUnread > 0 ? 'الرسائل، عندك رسايل جديدة' : 'الرسائل'}
+                title="الرسائل"
+                className="relative grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10"
+              >
+                <MessageCircle className="h-[20px] w-[20px]" strokeWidth={1.8} aria-hidden="true" />
+                {chatUnread > 0 ? (
+                  <span className="absolute -top-0.5 -end-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-pill bg-gold px-1 font-head text-[10.5px] font-extrabold text-ink">
+                    {toArabicDigits(chatUnread > 9 ? '9+' : chatUnread)}
+                  </span>
+                ) : null}
+              </button>
+            ) : null}
+
             <NotificationBell />
 
             <button
@@ -484,11 +512,11 @@ export function Header({
                 عروض اليوم
               </a>
             </li>
-            {NAV_LINKS.map((link) => (
-              <li key={link.cat} className="shrink-0">
+            {site.nav.map((link) => (
+              <li key={link.cat ?? link.label} className="shrink-0">
                 <a
                   href={link.href}
-                  onClick={(event) => goToCategory(event, link.cat)}
+                  onClick={(event) => (link.cat ? goToCategory(event, link.cat) : undefined)}
                   className="inline-flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm text-[#E7EBF1] transition-colors hover:bg-white/10 hover:text-white max-[1180px]:px-2.5 max-[1180px]:text-[13.5px]"
                 >
                   {link.label}
@@ -511,14 +539,26 @@ export function Header({
 
           <p className="hidden shrink-0 items-center gap-[7px] ps-3 text-[13.5px] font-bold text-gold min-[1025px]:flex">
             <Wallet className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
-            الدفع عند الاستلام متاح على كل الطلبات
+            {notice.href ? (
+              <a href={notice.href} className="hover:underline">
+                {notice.text}
+              </a>
+            ) : (
+              notice.text
+            )}
           </p>
         </div>
 
         {/* the same line, as its own row, once the header collapses */}
         <p className="hidden items-center justify-center gap-[7px] border-t border-ink-line py-2 text-[13.5px] font-bold text-gold max-[900px]:flex">
           <Wallet className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
-          الدفع عند الاستلام متاح على كل الطلبات
+          {notice.href ? (
+            <a href={notice.href} className="hover:underline">
+              {notice.text}
+            </a>
+          ) : (
+            notice.text
+          )}
         </p>
       </div>
     </header>

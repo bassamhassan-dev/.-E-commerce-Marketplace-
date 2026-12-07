@@ -42,12 +42,16 @@ const sellerOrderSchema = new mongoose.Schema(
     seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     number: { type: String, required: true, unique: true },
     items: { type: [orderItemSchema], required: true },
-    subtotal: { type: Number, required: true, min: 1 },
+    // After this store's share of a coupon, which can take the goods to zero.
+    subtotal: { type: Number, required: true, min: 0 },
+    // This store's share of the order's coupon, and the code it came from.
+    discountMinor: { type: Number, required: true, min: 0, default: 0 },
+    couponCode: { type: String, default: null, uppercase: true, trim: true },
     shippingFee: { type: Number, required: true, min: 0 },
     // Phase 1 charges no tax, and records the zero from the first order so a
     // later rate never needs a migration (OPEN-13).
     taxMinor: { type: Number, required: true, min: 0, default: 0 },
-    total: { type: Number, required: true, min: 1 },
+    total: { type: Number, required: true, min: 0 },
     // What the buyer was told the wait would be at checkout. Stored, not read
     // back from the store: a store that changes its duration later cannot
     // rewrite a promise already made.
@@ -58,7 +62,7 @@ const sellerOrderSchema = new mongoose.Schema(
     // The commission is charged on the goods, never on shipping (OPEN-02).
     // Base, rate and amount are all frozen at checkout: a rate changed later
     // never rewrites an order that was already placed.
-    commissionBase: { type: Number, required: true, min: 1 },
+    commissionBase: { type: Number, required: true, min: 0 },
     commissionRateBps: { type: Number, required: true, min: 0, max: 10000 },
     commissionAmount: { type: Number, required: true, min: 0 },
     status: {

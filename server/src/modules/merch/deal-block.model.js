@@ -5,7 +5,12 @@ import { localizedName } from '../../shared/models/localized.js';
 export const DEAL_SOURCE = Object.freeze({ QUERY: 'query', CURATED: 'curated' });
 export const DEAL_SOURCE_VALUES = Object.freeze(Object.values(DEAL_SOURCE));
 
-export const DEAL_SORT_VALUES = Object.freeze(['newest', 'price_asc', 'price_desc']);
+export const DEAL_SORT_VALUES = Object.freeze([
+  'newest',
+  'price_asc',
+  'price_desc',
+  'best_selling',
+]);
 
 /**
  * What a shelf is made of. A shelf of products is the catalogue's own rows; a

@@ -25,7 +25,12 @@ export const HOME = '/';
 
 const ADMIN_PROMOS = /^\/admin\/promos(?:\/([^/]+))?\/?$/;
 const ORDER_DETAIL = /^\/orders\/([^/]+)\/?$/;
+const CONVERSATION = /^\/messages\/([^/]+)\/?$/;
 const ADMIN_BLOCKS = /^\/admin\/merch\/blocks(?:\/([^/]+))?\/?$/;
+const ADMIN_COUPONS = /^\/admin\/coupons\/?$/;
+const ADMIN_USERS = /^\/admin\/users\/?$/;
+const ADMIN_SETTINGS = /^\/admin\/settings\/?$/;
+const ADMIN_WINDOW = /^\/admin\/merch\/window\/?$/;
 
 /** /admin/promos, /admin/promos/new, /admin/promos/<id>: the same three shapes twice. */
 function adminParams(found) {
@@ -41,6 +46,10 @@ function adminParams(found) {
 const ROUTES = [
   { name: 'admin-promos', match: (path) => adminParams(ADMIN_PROMOS.exec(path)) },
   { name: 'admin-blocks', match: (path) => adminParams(ADMIN_BLOCKS.exec(path)) },
+  { name: 'admin-coupons', match: (path) => (ADMIN_COUPONS.test(path) ? {} : null) },
+  { name: 'admin-users', match: (path) => (ADMIN_USERS.test(path) ? {} : null) },
+  { name: 'admin-settings', match: (path) => (ADMIN_SETTINGS.test(path) ? {} : null) },
+  { name: 'admin-window', match: (path) => (ADMIN_WINDOW.test(path) ? {} : null) },
   {
     name: 'admin-dashboard',
     match: (path) =>
@@ -78,6 +87,14 @@ const ROUTES = [
       path === '/seller' || path === '/seller/' || path === '/seller/dashboard' ? {} : null,
   },
   {
+    name: 'conversation',
+    match: (path) => {
+      const found = CONVERSATION.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  { name: 'messages', match: (path) => (path === '/messages' || path === '/messages/' ? {} : null) },
+  {
     name: 'order',
     match: (path) => {
       const found = ORDER_DETAIL.exec(path);
@@ -110,6 +127,10 @@ export function ordersPath() {
 
 export function orderPath(id) {
   return '/orders/' + encodeURIComponent(String(id));
+}
+
+export function messagesPath(id) {
+  return id ? '/messages/' + encodeURIComponent(String(id)) : '/messages';
 }
 
 export function productPath(slug) {

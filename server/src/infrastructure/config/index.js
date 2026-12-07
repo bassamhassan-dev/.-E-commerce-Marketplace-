@@ -90,8 +90,13 @@ const envSchema = z.object({
   RATE_LIMIT_REFRESH_MAX: z.coerce.number().int().min(1).max(100000).default(60),
   RATE_LIMIT_AI_MAX: z.coerce.number().int().min(1).max(100000).default(20),
   RATE_LIMIT_FEEDBACK_MAX: z.coerce.number().int().min(1).max(100000).default(10),
+  RATE_LIMIT_CHAT_MAX: z.coerce.number().int().min(1).max(100000).default(60),
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+
+  // The API document and its Swagger UI. On everywhere except production, where
+  // it is opt-in: a deployment that has not asked for it answers 404.
+  DOCS_ENABLED: optionalBool,
 
   GEMINI_API_KEY: z.string().trim().optional(),
   AI_MODEL: z.string().trim().default('gemini-2.5-flash'),
@@ -178,6 +183,7 @@ function toConfig(values) {
       refreshMax: values.RATE_LIMIT_REFRESH_MAX,
       aiMax: values.RATE_LIMIT_AI_MAX,
       feedbackMax: values.RATE_LIMIT_FEEDBACK_MAX,
+      chatMax: values.RATE_LIMIT_CHAT_MAX,
     },
 
     // The writing service. Without a key the route answers AI_UNAVAILABLE and
@@ -215,6 +221,10 @@ function toConfig(values) {
     log: {
       level: values.LOG_LEVEL,
       pretty: values.NODE_ENV === 'development',
+    },
+
+    docs: {
+      enabled: values.DOCS_ENABLED ?? !isProduction,
     },
   };
 }

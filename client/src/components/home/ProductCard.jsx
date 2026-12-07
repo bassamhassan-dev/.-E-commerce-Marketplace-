@@ -69,8 +69,8 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
       className={cn(
         'group relative flex h-full flex-col overflow-hidden rounded-md border border-line bg-surface transition-all duration-300 ease-out-soft',
         isFlash
-          ? 'hover:-translate-y-1 hover:shadow-2'
-          : 'hover:-translate-y-[5px] hover:shadow-2 hover:border-line-strong',
+          ? 'hover:-translate-y-[3px] hover:border-line-strong hover:shadow-2'
+          : 'hover:-translate-y-[3px] hover:shadow-2 hover:border-line-strong',
         !isFlash && 'card-pop',
       )}
       style={!isFlash ? { animationDelay: Math.min(index, 8) * 35 + 'ms' } : undefined}

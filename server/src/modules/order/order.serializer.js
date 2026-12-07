@@ -154,6 +154,15 @@ export function serializeSellerOrder(sellerOrder, shipment = null, tracking = []
       ? serializeAddress(sellerOrder.shippingAddress)
       : null,
     shipment: serializeShipment(shipment, tracking),
+    // Present when the read populated it; the seller's order screen uses it to
+    // open the conversation with the buyer.
+    customer:
+      sellerOrder.order && typeof sellerOrder.order === 'object' && sellerOrder.order.customer
+        ? {
+            id: String(sellerOrder.order.customer._id ?? sellerOrder.order.customer),
+            name: sellerOrder.order.customer.name ?? null,
+          }
+        : null,
     contactPhone: sellerOrder.contactPhone ?? null,
     cancelledBy: sellerOrder.cancelledBy ?? null,
     cancelReason: sellerOrder.cancelReason ?? null,

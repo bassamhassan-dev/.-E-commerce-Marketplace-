@@ -1,11 +1,17 @@
 import { Router } from 'express';
 
+import { buildApiDocs } from './docs/openapi.js';
+import { createDocsRouter } from './docs/docs.routes.js';
+import { sendSuccess } from './shared/utils/response.js';
 import { createAiRouter } from './modules/ai/ai.routes.js';
 import { createAddressRouter } from './modules/address/address.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createCartRouter } from './modules/cart/cart.routes.js';
 import { createCategoryAdminRouter } from './modules/category/category.admin.routes.js';
 import { createCategoryRouter } from './modules/category/category.routes.js';
+import { createChatRouter } from './modules/chat/chat.routes.js';
+import { createCouponAdminRouter } from './modules/coupon/coupon.admin.routes.js';
+import { createCouponRouter } from './modules/coupon/coupon.routes.js';
 import { createFeedbackRouter } from './modules/feedback/feedback.routes.js';
 import { createDashboardAdminRouter } from './modules/dashboard/dashboard.admin.routes.js';
 import { createDashboardSellerRouter } from './modules/dashboard/dashboard.seller.routes.js';
@@ -31,64 +37,233 @@ import { createReturnRouter } from './modules/return/return.routes.js';
 import { createSearchRouter } from './modules/search/search.routes.js';
 import { createSellerReturnRouter } from './modules/return/return.seller.routes.js';
 import { createSellerAdminRouter } from './modules/seller/seller.admin.routes.js';
+import { createSiteSettingsAdminRouter } from './modules/settings/site-settings.admin.routes.js';
+import { createSiteSettingsRouter } from './modules/settings/site-settings.routes.js';
 import { createSellerRouter } from './modules/seller/seller.routes.js';
 import { createStorePublicRouter } from './modules/seller/store.public.routes.js';
+import { createUserAdminRouter } from './modules/user/user.admin.routes.js';
 
-/**
- * Everything under the API prefix lives here.
- * Modules are mounted one line each, so the surface stays readable.
- */
-export function createRoutes({ rateLimiters, services }) {
+/** The API answers "I am here" at its own root. */
+function createMetaRouter() {
   const router = Router();
 
   router.get('/', (_req, res) => {
-    res.json({ data: { name: 'marketplace-api', status: 'ok' } });
+    sendSuccess(res, { name: 'marketplace-api', status: 'ok' });
   });
 
-  router.use('/auth', createAuthRouter({ service: services.auth, rateLimiters }));
-  router.use('/categories', createCategoryRouter({ service: services.category }));
-  router.use('/governorates', createGovernoratesRouter());
-  router.use('/search', createSearchRouter({ service: services.search }));
-  router.use('/products', createProductPublicRouter({ service: services.product }));
-  router.use('/stores', createStorePublicRouter());
-  router.use('/promos', createPromoPublicRouter({ service: services.merch }));
-  router.use('/merch', createMerchPublicRouter({ service: services.merch }));
+  return router;
+}
 
-  router.use('/addresses', createAddressRouter({ service: services.address }));
-  router.use('/cart', createCartRouter({ service: services.cart }));
-  // The order screen carries the buyer's review of it, so the order routes get
-  // the review service: one read, one answer, no second request for the screen.
-  router.use('/orders', createOrderRouter({ service: services.order, reviews: services.review }));
-  router.use('/reviews', createReviewRouter({ service: services.review }));
-  router.use('/notifications', createNotificationRouter({ service: services.notification }));
-  router.use('/feedback', createFeedbackRouter({ service: services.feedback, rateLimiters }));
+/**
+ * Everything under the API prefix, one entry per mount.
+ *
+ * This table is the only place the surface is listed: it mounts the app, it
+ * groups the OpenAPI document into tags, and the docs test walks it to prove
+ * every route is documented and every admin route is guarded. Adding a module
+ * is one entry here.
+ *
+ * Order matters where a path could match two routers (`/seller/dashboard`
+ * before `/seller`), so entries are mounted top to bottom.
+ */
+export function createRouteTable({ config, rateLimiters, services }) {
+  const table = [
+    { path: '', tag: 'Meta', router: createMetaRouter() },
+    {
+      path: '/auth',
+      tag: 'Auth',
+      router: createAuthRouter({ service: services.auth, rateLimiters }),
+    },
+    {
+      path: '/categories',
+      tag: 'Catalog',
+      router: createCategoryRouter({ service: services.category }),
+    },
+    { path: '/governorates', tag: 'Catalog', router: createGovernoratesRouter() },
+    { path: '/search', tag: 'Catalog', router: createSearchRouter({ service: services.search }) },
+    {
+      path: '/products',
+      tag: 'Catalog',
+      router: createProductPublicRouter({ service: services.product }),
+    },
+    { path: '/stores', tag: 'Catalog', router: createStorePublicRouter() },
+    {
+      path: '/promos',
+      tag: 'Catalog',
+      router: createPromoPublicRouter({ service: services.merch }),
+    },
+    {
+      path: '/merch',
+      tag: 'Catalog',
+      router: createMerchPublicRouter({ service: services.merch }),
+    },
+    // The site's own words. Public because every visitor reads them.
+    {
+      path: '/settings',
+      tag: 'Catalog',
+      router: createSiteSettingsRouter({ service: services.siteSettings }),
+    },
 
-  // The writing service: seller and admin, its own account budget.
-  router.use('/ai', createAiRouter({ service: services.ai, rateLimiters }));
+    {
+      path: '/addresses',
+      tag: 'Buyer',
+      router: createAddressRouter({ service: services.address }),
+    },
+    { path: '/cart', tag: 'Buyer', router: createCartRouter({ service: services.cart }) },
+    // What a buyer asks about a code before paying; the checkout checks it again.
+    {
+      path: '/coupons',
+      tag: 'Buyer',
+      router: createCouponRouter({ service: services.coupon, cart: services.cart }),
+    },
+    // The order screen carries the buyer's review of it, so the order routes get
+    // the review service: one read, one answer, no second request for the screen.
+    {
+      path: '/orders',
+      tag: 'Buyer',
+      router: createOrderRouter({ service: services.order, reviews: services.review }),
+    },
+    { path: '/reviews', tag: 'Buyer', router: createReviewRouter({ service: services.review }) },
+    {
+      path: '/notifications',
+      tag: 'Buyer',
+      router: createNotificationRouter({ service: services.notification }),
+    },
+    {
+      path: '/feedback',
+      tag: 'Buyer',
+      router: createFeedbackRouter({ service: services.feedback, rateLimiters }),
+    },
+    {
+      path: '/chat',
+      tag: 'Chat',
+      router: createChatRouter({
+        service: services.chat,
+        rateLimiters,
+        events: services.chatEvents,
+      }),
+    },
 
-  router.use('/returns', createReturnRouter({ service: services.return }));
-  router.use('/seller/returns', createSellerReturnRouter({ service: services.return }));
-  router.use('/admin/returns', createAdminReturnRouter({ service: services.return }));
+    // The writing service: seller and admin, its own account budget.
+    { path: '/ai', tag: 'Seller', router: createAiRouter({ service: services.ai, rateLimiters }) },
 
-  // The dashboards first, so each panel's own routes stay one line each below.
-  router.use(
-    '/seller/dashboard',
-    createDashboardSellerRouter({ service: services.dashboardSeller }),
-  );
-  router.use('/seller', createSellerRouter({ service: services.seller }));
-  router.use('/seller/products', createProductRouter({ service: services.product }));
-  router.use('/seller/orders', createSellerOrderRouter({ service: services.order }));
-  router.use('/seller', createLedgerSellerRouter({ service: services.ledger }));
+    { path: '/returns', tag: 'Buyer', router: createReturnRouter({ service: services.return }) },
+    {
+      path: '/seller/returns',
+      tag: 'Seller',
+      router: createSellerReturnRouter({ service: services.return }),
+    },
+    {
+      path: '/admin/returns',
+      tag: 'Admin',
+      router: createAdminReturnRouter({ service: services.return }),
+    },
 
-  router.use('/admin/dashboard', createDashboardAdminRouter({ service: services.dashboardAdmin }));
-  router.use('/admin', createSellerAdminRouter({ service: services.seller }));
-  router.use('/admin/categories', createCategoryAdminRouter({ service: services.category }));
-  router.use('/admin/products', createProductAdminRouter({ service: services.product }));
-  router.use('/admin/orders', createAdminOrderRouter({ service: services.order }));
-  router.use('/admin/promos', createPromoAdminRouter({ service: services.merch }));
-  router.use('/admin/merch/blocks', createDealBlockAdminRouter({ service: services.merch }));
-  router.use('/admin/merch/window', createBrandWindowAdminRouter({ service: services.merch }));
-  router.use('/admin', createLedgerAdminRouter({ service: services.ledger }));
+    // The dashboards first, so each panel's own routes stay one line each below.
+    {
+      path: '/seller/dashboard',
+      tag: 'Seller',
+      router: createDashboardSellerRouter({ service: services.dashboardSeller }),
+    },
+    { path: '/seller', tag: 'Seller', router: createSellerRouter({ service: services.seller }) },
+    {
+      path: '/seller/products',
+      tag: 'Seller',
+      router: createProductRouter({ service: services.product }),
+    },
+    {
+      path: '/seller/orders',
+      tag: 'Seller',
+      router: createSellerOrderRouter({ service: services.order }),
+    },
+    {
+      path: '/seller',
+      tag: 'Seller',
+      router: createLedgerSellerRouter({ service: services.ledger }),
+    },
+
+    {
+      path: '/admin/dashboard',
+      tag: 'Admin',
+      router: createDashboardAdminRouter({ service: services.dashboardAdmin }),
+    },
+    {
+      path: '/admin/coupons',
+      tag: 'Admin',
+      router: createCouponAdminRouter({ service: services.coupon }),
+    },
+    {
+      path: '/admin/users',
+      tag: 'Admin',
+      router: createUserAdminRouter({ service: services.userAdmin }),
+    },
+    {
+      path: '/admin/settings',
+      tag: 'Admin',
+      router: createSiteSettingsAdminRouter({ service: services.siteSettings }),
+    },
+    { path: '/admin', tag: 'Admin', router: createSellerAdminRouter({ service: services.seller }) },
+    {
+      path: '/admin/categories',
+      tag: 'Admin',
+      router: createCategoryAdminRouter({ service: services.category }),
+    },
+    {
+      path: '/admin/products',
+      tag: 'Admin',
+      router: createProductAdminRouter({ service: services.product }),
+    },
+    {
+      path: '/admin/orders',
+      tag: 'Admin',
+      router: createAdminOrderRouter({ service: services.order }),
+    },
+    {
+      path: '/admin/promos',
+      tag: 'Admin',
+      router: createPromoAdminRouter({ service: services.merch }),
+    },
+    {
+      path: '/admin/merch/blocks',
+      tag: 'Admin',
+      router: createDealBlockAdminRouter({ service: services.merch }),
+    },
+    {
+      path: '/admin/merch/window',
+      tag: 'Admin',
+      router: createBrandWindowAdminRouter({ service: services.merch }),
+    },
+    { path: '/admin', tag: 'Admin', router: createLedgerAdminRouter({ service: services.ledger }) },
+  ];
+
+  // The document describes the app, so it is built from this table - including
+  // its own two routes - at request time, and only when it is switched on.
+  if (config.docs.enabled) {
+    table.push({
+      path: '/docs',
+      tag: 'Docs',
+      router: createDocsRouter({
+        config,
+        getDocument: () => buildApiDocs({ config, routeTable: table }).document,
+      }),
+    });
+  }
+
+  return table;
+}
+
+/** Mounts a route table on one router, in order. */
+export function mountRouteTable(routeTable) {
+  const router = Router();
+
+  for (const entry of routeTable) {
+    if (entry.path === '') router.use(entry.router);
+    else router.use(entry.path, entry.router);
+  }
 
   return router;
+}
+
+/** Everything under the API prefix lives here, mounted from the table above. */
+export function createRoutes({ config, rateLimiters, services }) {
+  return mountRouteTable(createRouteTable({ config, rateLimiters, services }));
 }
