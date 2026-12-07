@@ -22,7 +22,7 @@ export function ConfirmAction({
   title,
   body,
   confirmLabel,
-  cancelLabel = 'لا، خليني',
+  cancelLabel = 'لا، سيبه',
   countdown = 0,
   tone = 'gold',
   onConfirm,
