@@ -17,6 +17,29 @@ import { piastresToPounds } from '../lib/format';
 const BASE = API_BASE;
 const TIMEOUT_MS = 5000;
 
+/**
+ * One retry for the first paint.
+ *
+ * A single slow or failed request used to take a whole block off the homepage
+ * for the visit: the strip vanished and the shelves rendered as nothing. A cold
+ * API, or a client that is up before its server, is normal on a fresh start and
+ * is not a reason to hide the page, so every loader that feeds a section gets
+ * one more attempt before it gives up.
+ */
+async function withRetry(load, attempts = 2) {
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      return await load();
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts - 1) await new Promise((done) => setTimeout(done, 600));
+    }
+  }
+  throw lastError;
+}
+
+
 export { API_BASE };
 
 async function getJSON(path, signal) {
@@ -164,11 +187,16 @@ function shelfProductToCard(product) {
  * asks, so the strip can only say what the catalogue currently says.
  */
 export async function loadStrip() {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-
   try {
-    const row = await getJSON('/api/v1/merch/strip', controller.signal);
+    const row = await withRetry(async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      try {
+        return await getJSON('/api/v1/merch/strip', controller.signal);
+      } finally {
+        clearTimeout(timer);
+      }
+    });
     if (!row) return null;
 
     return {
@@ -176,9 +204,9 @@ export async function loadStrip() {
       counts: row.counts || null,
     };
   } catch {
+    // Null means "no content right now", not "no band": the strip keeps its
+    // height and its place, so the page never jumps when it lights up.
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -236,10 +264,16 @@ export async function loadBrandWindow() {
 }
 
 export async function loadSections() {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const sections = await getJSON('/api/v1/merch', controller.signal);
+    const sections = await withRetry(async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      try {
+        return await getJSON('/api/v1/merch', controller.signal);
+      } finally {
+        clearTimeout(timer);
+      }
+    });
     if (!Array.isArray(sections)) return [];
     return sections
       .map((section) => ({
@@ -273,8 +307,6 @@ export async function loadSections() {
     // A shelf is decoration on top of the catalogue: if it does not load, the
     // grid below is still the page.
     return [];
-  } finally {
-    clearTimeout(timer);
   }
 }
 

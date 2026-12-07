@@ -314,7 +314,7 @@ export default function App() {
         <SignInPage next={searchParam('next') || '/'} />
       ) : route.name === 'home' ? (
         <main>
-          {strip ? <TickerStrip products={strip.products} counts={strip.counts} /> : null}
+          <TickerStrip products={strip?.products} counts={strip?.counts} />
           <HeroSlider />
           {/* The shelves, in the admin's own order, each drawn in the shape its
               kind asks for. Nothing here decides what a shelf is or where it
