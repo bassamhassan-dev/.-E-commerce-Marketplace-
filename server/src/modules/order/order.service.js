@@ -95,7 +95,7 @@ export function createOrderService({ inventory, ledger }) {
    * cart only holds references, so a cart left open for a week cannot lock in
    * an old price or an old stock count.
    */
-  async function priceLines({ cart, governorate }) {
+  async function priceLines({ cart, governorate, strict = true }) {
     const products = await Product.find({
       _id: { $in: cart.items.map((item) => item.product) },
     }).populate('store');
@@ -142,7 +142,7 @@ export function createOrderService({ inventory, ledger }) {
       group.subtotal += lineTotal;
     }
 
-    if (unavailable.length > 0) {
+    if (strict && unavailable.length > 0) {
       throw new AppError('PRODUCT_UNAVAILABLE', 'Some items in your cart are no longer available', {
         details: unavailable,
       });
@@ -170,7 +170,7 @@ export function createOrderService({ inventory, ledger }) {
       group.shippingFee = fee;
     }
 
-    return [...groups.values()];
+    return { groups: [...groups.values()], unavailable };
   }
 
   async function resolveAddress({ user, data }) {
@@ -206,6 +206,35 @@ export function createOrderService({ inventory, ledger }) {
     }
 
     return { order: await loadDetail(order._id), replayed: true };
+  }
+
+  /**
+   * Prices the buyer's cart for a governorate without creating an order. It runs
+   * the same priceLines() the checkout runs, so a quote cannot promise a total
+   * the checkout will not charge; only the strictness differs. A quote reports
+   * the lines it cannot price instead of refusing the whole cart, because that
+   * is what the buyer needs to see and fix.
+   */
+  async function quote({ user, governorate }) {
+    const cart = await Cart.findOne({ customer: idOf(user) });
+    const items = cart?.items ?? [];
+
+    if (items.length === 0) throw new AppError('CART_EMPTY', 'Your cart is empty');
+
+    const { groups, unavailable } = await priceLines({ cart, governorate, strict: false });
+
+    return {
+      quote: {
+        governorate,
+        stores: groups.map((group) => ({
+          store: group.store,
+          subtotal: group.subtotal,
+          shippingFee: group.shippingFee,
+          items: group.items,
+        })),
+        unavailable,
+      },
+    };
   }
 
   /**
@@ -256,7 +285,7 @@ export function createOrderService({ inventory, ledger }) {
       contactPhone: data.contactPhone,
       items,
     });
-    const groups = await priceLines({ cart, governorate: address.governorate });
+    const { groups } = await priceLines({ cart, governorate: address.governorate });
 
     const session = await mongoose.startSession();
     let orderId;
@@ -936,6 +965,7 @@ export function createOrderService({ inventory, ledger }) {
   }
 
   return {
+    quote,
     checkout,
     listMine,
     getMine,

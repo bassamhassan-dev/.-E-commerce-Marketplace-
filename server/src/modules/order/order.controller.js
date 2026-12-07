@@ -1,7 +1,12 @@
 import { AppError } from '../../shared/errors/app-error.js';
 import { asyncHandler } from '../../shared/utils/async-handler.js';
 import { sendSuccess } from '../../shared/utils/response.js';
-import { serializeOrder, serializeOrderSummary, serializeTimeline } from './order.serializer.js';
+import {
+  serializeOrder,
+  serializeOrderSummary,
+  serializeQuote,
+  serializeTimeline,
+} from './order.serializer.js';
 
 const MIN_KEY_LENGTH = 8;
 const MAX_KEY_LENGTH = 200;
@@ -39,6 +44,15 @@ export function createOrderController(service) {
       // 201 the first time, 200 for the replay of the same key: the body is the
       // same order either way.
       return sendSuccess(res, { order: withTimeline(order) }, { status: replayed ? 200 : 201 });
+    }),
+
+    quote: asyncHandler(async (req, res) => {
+      const { quote } = await service.quote({
+        user: req.user,
+        governorate: req.body.governorate,
+      });
+
+      return sendSuccess(res, { quote: serializeQuote(quote) });
     }),
 
     list: asyncHandler(async (req, res) => {

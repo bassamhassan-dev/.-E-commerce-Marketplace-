@@ -1,4 +1,4 @@
-import { money } from '../../shared/money/index.js';
+import { money, sumMoney } from '../../shared/money/index.js';
 import { SELLER_ORDER_STATUS, computeParentStatus } from './order.states.js';
 
 function serializeAddress(address) {
@@ -29,6 +29,54 @@ function serializeItem(item) {
     unitPrice: money(item.unitPrice),
     quantity: item.quantity,
     lineTotal: money(item.lineTotal),
+  };
+}
+
+function quoteItem(line) {
+  return serializeItem({
+    product: line.product._id,
+    variantId: line.variant._id,
+    name: line.product.name,
+    sku: line.variant.sku,
+    attributes: line.variant.attributes,
+    image: line.product.images?.[0]?.url ?? null,
+    unitPrice: line.unitPrice,
+    quantity: line.quantity,
+    lineTotal: line.lineTotal,
+  });
+}
+
+/**
+ * A priced cart for one governorate: the numbers the checkout will charge,
+ * without the order. Store rates are charged as the store sets them; nothing
+ * zeroes a fee here.
+ */
+export function serializeQuote(quote) {
+  const subtotal = sumMoney(quote.stores.map((store) => store.subtotal));
+  const shippingTotal = sumMoney(quote.stores.map((store) => store.shippingFee));
+  const items = quote.stores.flatMap((store) => store.items);
+
+  return {
+    governorate: quote.governorate,
+    itemCount: items.reduce((count, line) => count + line.quantity, 0),
+    subtotal: money(subtotal),
+    shippingTotal: money(shippingTotal),
+    grandTotal: money(subtotal + shippingTotal),
+    stores: quote.stores.map((group) => ({
+      store: {
+        id: String(group.store._id),
+        name: { ar: group.store.name?.ar ?? null, en: group.store.name?.en ?? null },
+        slug: group.store.slug,
+      },
+      subtotal: money(group.subtotal),
+      shippingFee: money(group.shippingFee),
+      items: group.items.map(quoteItem),
+    })),
+    unavailable: quote.unavailable.map((item) => ({
+      productId: item.productId,
+      variantId: item.variantId,
+      message: item.message,
+    })),
   };
 }
 
