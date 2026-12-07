@@ -99,7 +99,11 @@ const envSchema = z.object({
   DOCS_ENABLED: optionalBool,
 
   GEMINI_API_KEY: z.string().trim().optional(),
-  AI_MODEL: z.string().trim().default('gemini-2.5-flash'),
+  // Pinned to a model that is on the provider's current price list. The old
+  // default, gemini-2.5-flash, is no longer listed there, so a fresh key would
+  // have failed on the first call with nothing to explain it.
+  AI_MODEL: z.string().trim().default('gemini-3.8-flash'),
+  AI_EMBED_MODEL: z.string().trim().default('gemini-embedding-001'),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,
@@ -191,6 +195,7 @@ function toConfig(values) {
     ai: {
       apiKey: values.GEMINI_API_KEY || null,
       model: values.AI_MODEL,
+      embedModel: values.AI_EMBED_MODEL,
       timeoutMs: values.AI_TIMEOUT_MS,
     },
 

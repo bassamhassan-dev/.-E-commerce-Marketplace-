@@ -458,6 +458,11 @@ export const OPERATIONS = {
     status: 201,
   },
 
+  'POST /search/by-image': {
+    summary: 'Find products that look like a photo',
+    description: 'The photo is described by the vision model and that description is compared with the catalogue. The number beside each result is a computed similarity, not a measured match.',
+    returns: 'what the photo was understood to show, and the closest products with a similarity percentage.',
+  },
   'GET /wishlist': {
     summary: 'What this account wants but has not bought',
     returns: 'the products on the list, read through the catalogue.',

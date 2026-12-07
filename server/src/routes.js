@@ -35,9 +35,9 @@ import { createProductRouter } from './modules/product/product.routes.js';
 import { createAdminReturnRouter } from './modules/return/return.admin.routes.js';
 import { createAdminReviewRouter } from './modules/review/review.admin.routes.js';
 import { createReviewRouter } from './modules/review/review.routes.js';
+import { createSearchRouter } from './modules/search/search.routes.js';
 import { createWishlistRouter } from './modules/wishlist/wishlist.routes.js';
 import { createReturnRouter } from './modules/return/return.routes.js';
-import { createSearchRouter } from './modules/search/search.routes.js';
 import { createSellerReturnRouter } from './modules/return/return.seller.routes.js';
 import { createSellerAdminRouter } from './modules/seller/seller.admin.routes.js';
 import { createSiteSettingsAdminRouter } from './modules/settings/site-settings.admin.routes.js';
@@ -82,7 +82,17 @@ export function createRouteTable({ config, rateLimiters, services }) {
       router: createCategoryRouter({ service: services.category }),
     },
     { path: '/governorates', tag: 'Catalog', router: createGovernoratesRouter() },
-    { path: '/search', tag: 'Catalog', router: createSearchRouter({ service: services.search }) },
+    {
+      // The type-ahead, and the photo search beside it: both are the same box
+      // to the buyer, so they answer on the same path.
+      path: '/search',
+      tag: 'Catalog',
+      router: createSearchRouter({
+        service: services.search,
+        visualSearch: services.visualSearch,
+        rateLimiters,
+      }),
+    },
     {
       path: '/products',
       tag: 'Catalog',
