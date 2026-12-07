@@ -1,15 +1,42 @@
 import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 
 import { useCart } from '../context/CartContext';
-import { useToast } from '../context/ToastContext';
-import { money } from '../lib/format';
+import { moneyFromMinor } from '../lib/format';
+import { navigate } from '../lib/router';
+import { cn } from '../lib/utils';
 import { Button } from './ui/button';
 import { Sheet, SheetCloseButton, SheetTitle } from './ui/sheet';
+import { imageUrl } from '../lib/image';
 
-/** The cart drawer: quantity steppers, persisted lines, order summary. */
+/**
+ * The cart drawer.
+ *
+ * Every number here comes from the API: the unit price, the line total, the
+ * stock left. A line that can no longer be bought stays visible with its
+ * reason instead of disappearing, and the checkout button waits until there is
+ * nothing left to fix.
+ */
 export function CartDrawer() {
-  const { items, count, total, isOpen, close, setQty, remove } = useCart();
-  const { show } = useToast();
+  const {
+    items,
+    count,
+    subtotal,
+    hasProblems,
+    loading,
+    busyId,
+    error,
+    isOpen,
+    close,
+    setQty,
+    remove,
+    refresh,
+    isSignedIn,
+  } = useCart();
+
+  const goToCheckout = () => {
+    close();
+    navigate('/checkout');
+  };
 
   return (
     <Sheet open={isOpen} onOpenChange={(next) => (next ? null : close())}>
@@ -24,65 +51,102 @@ export function CartDrawer() {
       </header>
 
       <div className="flex-1 overflow-y-auto px-[18px] pb-[18px] pt-2">
+        {error ? (
+          <div
+            role="alert"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-danger-tint px-3 py-2.5 text-[12.5px] font-bold text-danger"
+          >
+            <span>{error}</span>
+            <button type="button" onClick={refresh} className="underline">
+              حاول تاني
+            </button>
+          </div>
+        ) : null}
+
         {items.length ? (
           <ul>
-            {items.map((line) => (
-              <li
-                key={line.id}
-                className="grid grid-cols-[64px_minmax(0,1fr)_82px] gap-2.5 border-b border-line py-3.5"
-              >
-                <img
-                  src={line.img}
-                  alt=""
-                  width={64}
-                  height={64}
-                  loading="lazy"
-                  className="h-16 w-16 rounded-sm bg-surface2 object-cover"
-                />
-                <div className="flex min-w-0 flex-col gap-[7px] pe-1">
-                  <p className="clamp-2 text-[13px] font-bold leading-[1.4]">{line.title}</p>
-                  <p className="truncate text-[12.5px] text-muted">{money(line.price)}</p>
-                  <div className="inline-flex items-center gap-0.5 self-start rounded-pill border border-line p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setQty(line.id, line.qty - 1)}
-                      aria-label="تقليل الكمية"
-                      className="grid h-[26px] w-[26px] place-items-center rounded-full transition-colors hover:bg-surface2"
-                    >
-                      <Minus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                    </button>
-                    <span className="min-w-[22px] text-center text-[13px] font-extrabold">
-                      {line.qty}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setQty(line.id, line.qty + 1)}
-                      aria-label="زيادة الكمية"
-                      className="grid h-[26px] w-[26px] place-items-center rounded-full transition-colors hover:bg-surface2"
-                    >
-                      <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                    </button>
+            {items.map((line) => {
+              const busy = busyId === line.id;
+              const atStock = line.stockLeft != null && line.quantity >= line.stockLeft;
+
+              return (
+                <li
+                  key={line.id}
+                  className={cn(
+                    'grid grid-cols-[64px_minmax(0,1fr)_82px] gap-2.5 border-b border-line py-3.5',
+                    busy && 'opacity-60',
+                  )}
+                >
+                  <img
+                    src={imageUrl(line.image, 'thumb')}
+                    alt=""
+                    width={64}
+                    height={64}
+                    loading="lazy"
+                    className="h-16 w-16 rounded-sm bg-surface2 object-cover"
+                  />
+                  <div className="flex min-w-0 flex-col gap-[7px] pe-1">
+                    <p className="clamp-2 text-[13px] font-bold leading-[1.4]">
+                      {line.name ? line.name.ar || line.name.en : 'منتج'}
+                    </p>
+                    {line.store ? (
+                      <p className="truncate text-[11.5px] text-muted">{line.store.name}</p>
+                    ) : null}
+                    <p className="truncate text-[12.5px] text-muted">
+                      {moneyFromMinor(line.unitPrice)}
+                    </p>
+
+                    {line.sellable ? (
+                      <div className="inline-flex items-center gap-0.5 self-start rounded-pill border border-line p-0.5">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setQty(line.id, line.quantity - 1)}
+                          aria-label="تقليل الكمية"
+                          className="grid h-[26px] w-[26px] place-items-center rounded-full transition-colors hover:bg-surface2 disabled:opacity-40"
+                        >
+                          <Minus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                        </button>
+                        <span className="min-w-[22px] text-center text-[13px] font-extrabold">
+                          {line.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busy || atStock}
+                          onClick={() => setQty(line.id, line.quantity + 1)}
+                          aria-label="زيادة الكمية"
+                          title={atStock ? 'ده اللي فاضل في المخزن' : undefined}
+                          className="grid h-[26px] w-[26px] place-items-center rounded-full transition-colors hover:bg-surface2 disabled:opacity-40"
+                        >
+                          <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {line.problem ? (
+                      <p className="text-[11.5px] font-bold text-danger">{line.problem}</p>
+                    ) : null}
                   </div>
-                </div>
-                <div className="flex shrink-0 flex-col items-end justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      remove(line.id);
-                      show('اتشال من العربة');
-                    }}
-                    aria-label="احذف من العربة"
-                    className="text-muted transition-colors hover:text-danger"
-                  >
-                    <Trash2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                  </button>
-                  <span className="font-head text-sm font-extrabold">
-                    {money(line.price * line.qty)}
-                  </span>
-                </div>
-              </li>
-            ))}
+                  <div className="flex shrink-0 flex-col items-end justify-between gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => remove(line.id)}
+                      aria-label="احذف من العربة"
+                      className="text-muted transition-colors hover:text-danger disabled:opacity-40"
+                    >
+                      <Trash2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    </button>
+                    <span className="font-head text-sm font-extrabold">
+                      {moneyFromMinor(line.lineTotal)}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
+        ) : loading ? (
+          <p className="px-5 py-[60px] text-center text-[13px] text-muted">بنجيب عربتك…</p>
         ) : (
           <div className="flex flex-col items-center gap-2 px-5 py-[60px] text-center text-muted">
             <ShoppingCart
@@ -90,7 +154,9 @@ export function CartDrawer() {
               strokeWidth={1.4}
               aria-hidden="true"
             />
-            <p className="font-head text-base font-extrabold text-body">عربتك فاضية لسه.</p>
+            <p className="font-head text-base font-extrabold text-body">
+              {isSignedIn ? 'عربتك فاضية لسه.' : 'سجّل دخولك عشان تبدأ عربة.'}
+            </p>
             <span className="text-[13px]">ابدأ من العروض الخاطفة أو من مختاراتنا.</span>
             <Button
               variant="outline"
@@ -109,16 +175,28 @@ export function CartDrawer() {
 
       {items.length ? (
         <footer className="border-t border-line bg-surface px-[18px] pb-5 pt-4">
-          <div className="mb-3 flex items-center justify-between text-sm text-muted">
-            <span>الإجمالي</span>
-            <strong className="font-head text-xl text-body">{money(total)}</strong>
+          <div className="mb-1 flex items-center justify-between text-sm text-muted">
+            <span>إجمالي المنتجات</span>
+            <strong className="font-head text-xl text-body">{moneyFromMinor(subtotal)}</strong>
           </div>
-          <Button block onClick={() => show('الدفع غير مفعّل في هذه المرحلة')}>
-            إتمام الشراء
-          </Button>
-          <p className="mt-2.5 text-center text-[11.5px] text-muted">
-            الأسعار تشمل ضريبة القيمة المضافة. الشحن يُحسب عند الدفع.
+          <p className="mb-3 text-[11.5px] leading-[1.6] text-muted">
+            الشحن مش داخل في الرقم ده، وبيتحسب لكل متجر على حسب محافظتك في صفحة الدفع قبل ما تأكد
+            الطلب. ومفيش ضرائب في المرحلة دي.
           </p>
+
+          {hasProblems ? (
+            <p className="mb-2 rounded-sm bg-danger-tint px-3 py-2 text-[12px] font-bold text-danger">
+              فيه سطور مش قابلة للشراء دلوقتي. شيلها أو ظبّط الكمية عشان تكمّل.
+            </p>
+          ) : null}
+
+          <Button
+            block
+            disabled={hasProblems || loading || Boolean(busyId)}
+            onClick={isSignedIn ? goToCheckout : () => navigate('/signin?next=%2Fcheckout')}
+          >
+            {isSignedIn ? 'إتمام الشراء' : 'سجّل دخولك وكمّل'}
+          </Button>
         </footer>
       ) : null}
     </Sheet>

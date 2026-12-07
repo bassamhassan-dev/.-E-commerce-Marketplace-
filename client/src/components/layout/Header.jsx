@@ -22,6 +22,7 @@ import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
 import { currentUrl, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
+import { NotificationBell } from '../notifications/NotificationBell';
 import { SearchSuggestions, useSuggestionKeys } from './SearchSuggestions';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -409,13 +410,16 @@ export function Header({
                 <span className="text-[13.5px] font-bold">الحساب والقوائم</span>
               </button>
             )}
-            <a
-              href="#orders"
-              className="flex flex-col rounded-sm px-2.5 py-1.5 leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
+            <button
+              type="button"
+              onClick={() =>
+                navigate(isSignedIn ? '/orders' : '/signin?next=' + encodeURIComponent('/orders'))
+              }
+              className="flex flex-col rounded-sm px-2.5 py-1.5 text-start leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
             >
               <span className="text-[11.5px] text-[#B9C4D2]">الإرجاع</span>
               <span className="text-[13.5px] font-bold">والطلبات</span>
-            </a>
+            </button>
 
             <button
               type="button"
@@ -432,6 +436,8 @@ export function Header({
                 <User className="h-[19px] w-[19px]" strokeWidth={1.8} aria-hidden="true" />
               )}
             </button>
+
+            <NotificationBell />
 
             <button
               type="button"

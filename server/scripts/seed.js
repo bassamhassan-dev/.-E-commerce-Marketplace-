@@ -336,7 +336,12 @@ async function seed() {
         shippingRates: shippingRates(),
         shippingCompanies: [
           { name: 'Aramex', trackingUrlPattern: 'https://www.aramex.com/track/{tracking}' },
+          { name: 'Bosta', trackingUrlPattern: 'https://bosta.co/tracking-shipment/{tracking}' },
         ],
+        // The demo shops make the same promise the panel asks a real seller for:
+        // a duration the checkout can show, and the courier they ship with.
+        shippingDuration: { minDays: 2, maxDays: 5 },
+        defaultShippingCompany: 'Aramex',
       });
 
       shops.set(shop.key, { store, owner });

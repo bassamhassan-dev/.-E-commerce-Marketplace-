@@ -23,8 +23,10 @@ import { cn } from '../../lib/utils';
 import { ProductCard } from '../home/ProductCard';
 import { Reveal } from '../Reveal';
 import { Badge } from '../ui/badge';
+import { imageUrl } from '../../lib/image';
 
-const MAX_QTY = 9;
+// The cart has no client-side cap: the API and the stock are the limit.
+const MAX_QTY = 99;
 
 function Stars({ rating }) {
   const filled = Math.round(rating);
@@ -134,18 +136,16 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
 
   function addToCart() {
     if (!product || !available) return;
-    const suffix = selected && selected.label ? ' — ' + selected.label : '';
-    add(
-      {
-        id: selected ? product.id + '|' + selected.id : product.id,
-        title: product.title + suffix,
-        img: product.images[0],
-        price,
-        live: product.live,
-      },
-      qty,
-    );
-    show('أُضيف إلى العربة: ' + product.title);
+    // The cart is the server's: it needs the ids of the product and the variant
+    // it is buying, and it reads the price itself when the line is added.
+    if (!selected) {
+      show('المنتج ده مش متاح للشراء دلوقتي.');
+      return;
+    }
+
+    add({ productId: product.id, variantId: selected.id, quantity: qty }).then((added) => {
+      if (added) show('أُضيف إلى العربة: ' + product.title);
+    });
   }
 
   if (state.loading) {
@@ -160,7 +160,6 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
           <p className="mt-2 text-[14px] text-muted">
             يمكن الرابط قديم أو المنتج اتشال من المتجر. جرّب ترجع للنتائج.
           </p>
-          {state.error ? <p className="mt-3 text-[12px] text-muted">({state.error})</p> : null}
           <button
             type="button"
             onClick={onBack}
@@ -220,7 +219,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             <div className="relative aspect-square overflow-hidden rounded-md bg-surface2">
               <img
                 key={images[activeImage]}
-                src={images[activeImage]}
+                src={imageUrl(images[activeImage], 'hero')}
                 alt={product.title}
                 width={820}
                 height={820}
@@ -249,7 +248,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
                           : 'border-line hover:border-line-strong',
                       )}
                     >
-                      <img src={src} alt="" className="h-full w-full object-cover" />
+                      <img src={imageUrl(src, 'thumb')} alt="" className="h-full w-full object-cover" />
                     </button>
                   </li>
                 ))}

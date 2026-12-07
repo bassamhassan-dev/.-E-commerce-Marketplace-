@@ -24,6 +24,7 @@ import { useEffect, useState } from 'react';
 export const HOME = '/';
 
 const ADMIN_PROMOS = /^\/admin\/promos(?:\/([^/]+))?\/?$/;
+const ORDER_DETAIL = /^\/orders\/([^/]+)\/?$/;
 const ADMIN_BLOCKS = /^\/admin\/merch\/blocks(?:\/([^/]+))?\/?$/;
 
 /** /admin/promos, /admin/promos/new, /admin/promos/<id>: the same three shapes twice. */
@@ -41,9 +42,50 @@ const ROUTES = [
   { name: 'admin-promos', match: (path) => adminParams(ADMIN_PROMOS.exec(path)) },
   { name: 'admin-blocks', match: (path) => adminParams(ADMIN_BLOCKS.exec(path)) },
   {
-    name: 'admin-promos',
-    match: (path) => (path === '/admin' || path === '/admin/' ? {} : null),
+    name: 'admin-dashboard',
+    match: (path) =>
+      path === '/admin' || path === '/admin/' || path === '/admin/dashboard' ? {} : null,
   },
+  {
+    name: 'seller-order',
+    match: (path) => {
+      const found = /^\/seller\/orders\/([^/]+)\/?$/.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  {
+    name: 'seller-product-new',
+    match: (path) => (path === '/seller/products/new' || path === '/seller/products/new/' ? {} : null),
+  },
+  {
+    name: 'seller-product',
+    match: (path) => {
+      const found = /^\/seller\/products\/([^/]+)\/?$/.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  {
+    name: 'seller-products',
+    match: (path) => (path === '/seller/products' || path === '/seller/products/' ? {} : null),
+  },
+  {
+    name: 'seller-orders',
+    match: (path) => (path === '/seller/orders' || path === '/seller/orders/' ? {} : null),
+  },
+  {
+    name: 'seller-dashboard',
+    match: (path) =>
+      path === '/seller' || path === '/seller/' || path === '/seller/dashboard' ? {} : null,
+  },
+  {
+    name: 'order',
+    match: (path) => {
+      const found = ORDER_DETAIL.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  { name: 'orders', match: (path) => (path === '/orders' || path === '/orders/' ? {} : null) },
+  { name: 'checkout', match: (path) => (/^\/checkout\/?$/.test(path) ? {} : null) },
   {
     name: 'product',
     match: (path) => {
@@ -60,6 +102,14 @@ const ROUTES = [
 
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
+}
+
+export function ordersPath() {
+  return '/orders';
+}
+
+export function orderPath(id) {
+  return '/orders/' + encodeURIComponent(String(id));
 }
 
 export function productPath(slug) {

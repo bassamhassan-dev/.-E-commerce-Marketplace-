@@ -80,7 +80,13 @@ export const addImageSchema = z.object({
   params: z.object({ id: objectId }),
   body: z.object({
     publicId: z.string().trim().min(1).max(200),
-    url: z.string().trim().url('The image URL must be a full URL'),
+    // The storefront loads this for every visitor, so it has to be a photo over
+    // https: a javascript:, data: or plain-http URL is refused at the door.
+    url: z
+      .string()
+      .trim()
+      .url('The image URL must be a full URL')
+      .refine((value) => value.startsWith('https://'), 'The image URL must start with https://'),
     width: z.coerce.number().int().min(1).max(20000).optional(),
     height: z.coerce.number().int().min(1).max(20000).optional(),
     alt: z.string().trim().max(160).optional(),

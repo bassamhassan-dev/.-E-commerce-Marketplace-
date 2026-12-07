@@ -6,6 +6,7 @@ import { discountPercent, money } from '../../lib/format';
 import { productPath } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { Badge } from '../ui/badge';
+import { imageUrl } from '../../lib/image';
 
 const BADGE_KIND = { ink: 'ink', link: 'link', gold: 'gold', crimson: 'crimson' };
 
@@ -76,7 +77,7 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
     >
       <div className="relative aspect-square overflow-hidden bg-surface2">
         <img
-          src={product.img}
+          src={imageUrl(product.img, 'card')}
           alt={product.title}
           width={820}
           height={820}

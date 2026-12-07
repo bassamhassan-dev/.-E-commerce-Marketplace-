@@ -29,12 +29,12 @@ import { Footer } from './components/layout/Footer';
 import { TickerStrip } from './components/layout/TickerStrip';
 import { Header } from './components/layout/Header';
 import { SignInPage } from './components/auth/SignInPage';
-import { AdminGate } from './components/admin/AdminGate';
-import { BlockEditor } from './components/admin/BlockEditor';
-import { BlockScreen } from './components/admin/BlockScreen';
-import { PromoEditor } from './components/admin/PromoEditor';
-import { PromoScreen } from './components/admin/PromoScreen';
+import { OrderPage } from './components/orders/OrderPage';
+import { OrdersPage } from './components/orders/OrdersPage';
+import { AdminSurface } from './components/admin/AdminSurface';
+import { SellerSurface } from './components/seller/SellerSurface';
 import { ProductPage } from './components/product/ProductPage';
+import { CheckoutPage } from './components/checkout/CheckoutPage';
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
 import {
@@ -169,7 +169,13 @@ export default function App() {
   const { message } = useToast();
 
   useEffect(() => {
-    if (route.name !== 'product') document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
+    // The panel titles its own tabs; the storefront's title would overwrite it.
+    if (
+      route.name !== 'product' &&
+      !route.name.startsWith('admin') &&
+      !route.name.startsWith('seller')
+    )
+      document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
     /* The guide has its own address and opens itself there, so it can be shown
        to someone without putting a button in a shopper's way. */
     if (route.name === 'brand-book') setBrandBookOpen(true);
@@ -289,28 +295,17 @@ export default function App() {
     if (matchRoute(currentPath()).name !== 'home') navigate('/', { replace: true });
   }, []);
 
-  /* The admin panel is a second surface: its own header and nav, and none of the
-     storefront chrome around it. */
+  /* The admin panel is a second surface: its own chrome, its own screens, and
+     none of the storefront around it. Which screen inside it is `AdminSurface`'s
+     decision, so this file never grows another branch per panel page. */
   if (route.name.startsWith('admin')) {
-    return (
-      <AdminGate>
-        {route.name === 'admin-blocks' ? (
-          route.create ? (
-            <BlockEditor />
-          ) : route.id ? (
-            <BlockEditor blockId={route.id} />
-          ) : (
-            <BlockScreen />
-          )
-        ) : route.create ? (
-          <PromoEditor />
-        ) : route.id ? (
-          <PromoEditor promoId={route.id} />
-        ) : (
-          <PromoScreen />
-        )}
-      </AdminGate>
-    );
+    return <AdminSurface route={route} />;
+  }
+
+  /* A seller's address is the shop's own panel, with none of the storefront
+     around it either. */
+  if (route.name.startsWith('seller')) {
+    return <SellerSurface route={route} />;
   }
 
   return (
@@ -342,12 +337,14 @@ export default function App() {
           onHome={() => navigate('/')}
           onPickCategory={pickCategory}
         />
+      ) : route.name === 'checkout' ? (
+        <CheckoutPage />
       ) : route.name === 'brand-book' ? (
         <main className="mx-auto w-full max-w-[720px] px-5 py-16">
           <h1 className="text-[24px] font-extrabold">دليل هوية {BRAND.name}</h1>
           <p className="mt-3 text-[14.5px] leading-[1.8] text-muted">
-            صفحة للمشاركة فقط: الألوان والخطوط والمكوّنات في مكان واحد. المتسوّق لا يراها في
-            المتجر، وتفتح من عنوانها ده.
+            صفحة للمشاركة فقط: الألوان والخطوط والمكوّنات في مكان واحد. المتسوّق لا يراها في المتجر،
+            وتفتح من عنوانها ده.
           </p>
           <button
             type="button"
@@ -359,6 +356,10 @@ export default function App() {
         </main>
       ) : route.name === 'signin' ? (
         <SignInPage next={searchParam('next') || '/'} />
+      ) : route.name === 'orders' ? (
+        <OrdersPage />
+      ) : route.name === 'order' ? (
+        <OrderPage orderId={route.id} onBack={() => navigate('/orders')} />
       ) : route.name === 'home' ? (
         <main>
           <TickerStrip products={strip?.products} counts={strip?.counts} />

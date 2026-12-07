@@ -80,7 +80,7 @@ function requestFingerprint({ address, note, contactPhone, items }) {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
-export function createOrderService({ inventory, ledger }) {
+export function createOrderService({ inventory, ledger, notifier }) {
   async function nextNumber({ session, key = 'order' }) {
     const counter = await Counter.findOneAndUpdate(
       { _id: key },
@@ -132,15 +132,20 @@ export function createOrderService({ inventory, ledger }) {
       if (!groups.has(key)) groups.set(key, { store, items: [], subtotal: 0 });
 
       const group = groups.get(key);
-      const lineTotal = variant.price * item.quantity;
+      // Phase 1 runs no promotion engine, so the line discount is zero; it is
+      // recorded anyway because the commission base is the line after it.
+      const discountMinor = 0;
+      const lineTotalMinor = variant.price * item.quantity - discountMinor;
+
       group.items.push({
         product,
         variant,
         quantity: item.quantity,
-        unitPrice: variant.price,
-        lineTotal,
+        unitPriceMinor: variant.price,
+        discountMinor,
+        lineTotalMinor,
       });
-      group.subtotal += lineTotal;
+      group.subtotal += lineTotalMinor;
     }
 
     if (strict && unavailable.length > 0) {
@@ -169,6 +174,15 @@ export function createOrderService({ inventory, ledger }) {
       }
 
       group.shippingFee = fee;
+      // The wait the store promises, so the buyer sees it before confirming
+      // (OPEN-07). A store that has not set one says nothing rather than
+      // inventing a date.
+      group.deliveryDays = group.store.shippingDuration
+        ? {
+            minDays: group.store.shippingDuration.minDays ?? null,
+            maxDays: group.store.shippingDuration.maxDays ?? null,
+          }
+        : null;
     }
 
     return { groups: [...groups.values()], unavailable };
@@ -231,6 +245,7 @@ export function createOrderService({ inventory, ledger }) {
           store: group.store,
           subtotal: group.subtotal,
           shippingFee: group.shippingFee,
+          deliveryDays: group.deliveryDays,
           items: group.items,
         })),
         unavailable,
@@ -290,6 +305,9 @@ export function createOrderService({ inventory, ledger }) {
 
     const session = await mongoose.startSession();
     let orderId;
+    // Rows written inside the transaction, emailed after it commits: a
+    // notification and the status it describes are committed together.
+    const notifications = [];
 
     try {
       await session.withTransaction(async () => {
@@ -344,6 +362,9 @@ export function createOrderService({ inventory, ledger }) {
         const number = await nextNumber({ session });
         const subtotal = sumMoney(groups.map((group) => group.subtotal));
         const shippingTotal = sumMoney(groups.map((group) => group.shippingFee));
+        // Phase 1 has no tax and the field is written anyway (OPEN-13): a rate
+        // that arrives later applies to new orders, never to a migration.
+        const taxMinor = 0;
         const itemsCount = groups.reduce(
           (total, group) => total + group.items.reduce((count, line) => count + line.quantity, 0),
           0,
@@ -361,7 +382,8 @@ export function createOrderService({ inventory, ledger }) {
               itemsCount,
               subtotal,
               shippingTotal,
-              grandTotal: subtotal + shippingTotal,
+              taxMinor,
+              grandTotal: subtotal + shippingTotal + taxMinor,
               currency: CURRENCY,
               idempotencyKey,
               requestHash,
@@ -406,13 +428,16 @@ export function createOrderService({ inventory, ledger }) {
                   sku: line.variant.sku,
                   attributes: attributesOf(line.variant),
                   image: line.product.images?.[0]?.url,
-                  unitPrice: line.unitPrice,
+                  unitPriceMinor: line.unitPriceMinor,
                   quantity: line.quantity,
-                  lineTotal: line.lineTotal,
+                  discountMinor: line.discountMinor,
+                  lineTotalMinor: line.lineTotalMinor,
                 })),
                 subtotal: group.subtotal,
                 shippingFee: group.shippingFee,
-                total: group.subtotal + group.shippingFee,
+                taxMinor,
+                total: group.subtotal + group.shippingFee + taxMinor,
+                deliveryDuration: group.deliveryDays ?? undefined,
                 commissionBase: group.subtotal,
                 commissionRateBps: commissionRate.rateBps,
                 commissionAmount,
@@ -445,10 +470,18 @@ export function createOrderService({ inventory, ledger }) {
                 to: SELLER_ORDER_STATUS.PENDING,
                 actor: customer,
                 actorRole: 'customer',
-                reason: 'Order placed',
               },
             ],
             { session },
+          );
+
+          notifications.push(
+            await notifier.orderStatus({
+              sellerOrder,
+              store: group.store,
+              status: SELLER_ORDER_STATUS.PENDING,
+              session,
+            }),
           );
         }
 
@@ -471,6 +504,8 @@ export function createOrderService({ inventory, ledger }) {
       await session.endSession();
     }
 
+    await notifier.dispatch(notifications);
+
     return { order: await loadDetail(orderId), replayed: false };
   }
 
@@ -487,6 +522,7 @@ export function createOrderService({ inventory, ledger }) {
 
     const subtotal = sumMoney(live.map((sellerOrder) => sellerOrder.subtotal));
     const shippingTotal = sumMoney(live.map((sellerOrder) => sellerOrder.shippingFee));
+    const taxMinor = sumMoney(live.map((sellerOrder) => sellerOrder.taxMinor ?? 0));
     const itemsCount = live.reduce(
       (total, sellerOrder) =>
         total + sellerOrder.items.reduce((count, item) => count + item.quantity, 0),
@@ -499,7 +535,8 @@ export function createOrderService({ inventory, ledger }) {
         $set: {
           subtotal,
           shippingTotal,
-          grandTotal: subtotal + shippingTotal,
+          taxMinor,
+          grandTotal: subtotal + shippingTotal + taxMinor,
           itemsCount,
           paymentStatus: computePaymentStatus(live.map((sellerOrder) => sellerOrder.paymentStatus)),
         },
@@ -592,6 +629,7 @@ export function createOrderService({ inventory, ledger }) {
   }) {
     const session = await mongoose.startSession();
     let updatedId;
+    const notifications = [];
 
     try {
       await session.withTransaction(async () => {
@@ -702,6 +740,19 @@ export function createOrderService({ inventory, ledger }) {
           { session },
         );
 
+        // The customer hears about every step, from the confirmation to the
+        // delivery, in the same transaction that moved the order.
+        notifications.push(
+          await notifier.orderStatus({
+            sellerOrder: updated,
+            store,
+            status: to,
+            reason,
+            shipping: { ...shipping, trackingUrl },
+            session,
+          }),
+        );
+
         await applyShipment({
           sellerOrder: updated,
           to,
@@ -734,6 +785,8 @@ export function createOrderService({ inventory, ledger }) {
       await session.endSession();
     }
 
+    await notifier.dispatch(notifications);
+
     return loadSellerOrder(updatedId);
   }
 
@@ -752,6 +805,7 @@ export function createOrderService({ inventory, ledger }) {
    */
   async function recordTracking({ sellerOrderId, store, actor, role, input }) {
     const session = await mongoose.startSession();
+    const notifications = [];
 
     try {
       await session.withTransaction(async () => {
@@ -798,10 +852,26 @@ export function createOrderService({ inventory, ledger }) {
           { $set: { trackingStatus: input.status, trackingUpdatedAt: occurredAt } },
           { session },
         );
+
+        // The courier's own steps are a second chain, and the customer follows
+        // both: "shipped" is the seller handing the parcel over, "in transit"
+        // is the parcel moving.
+        notifications.push(
+          await notifier.shipmentStatus({
+            sellerOrder,
+            store,
+            shipment,
+            status: input.status,
+            note: input.note,
+            session,
+          }),
+        );
       });
     } finally {
       await session.endSession();
     }
+
+    await notifier.dispatch(notifications);
 
     return loadSellerOrder(sellerOrderId);
   }
@@ -882,7 +952,9 @@ export function createOrderService({ inventory, ledger }) {
         to: SELLER_ORDER_STATUS.CANCELLED,
         actor: user,
         role: 'customer',
-        reason: reason ?? 'Cancelled by the customer',
+        // No invented sentence here: the buyer's screen says who cancelled in
+        // its own words, and a reason the person typed is the only text stored.
+        reason: reason ?? null,
       });
     }
 

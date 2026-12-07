@@ -38,7 +38,21 @@ export function createApp({
 
   app.use(requestId);
   app.use(createHttpLogger(logger));
-  app.use(helmet());
+  // The API answers with JSON and nothing else, so its own policy is the
+  // narrowest one there is: no scripts, no styles, no frames, no forms.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          'default-src': ["'none'"],
+          'base-uri': ["'none'"],
+          'form-action': ["'none'"],
+          'frame-ancestors': ["'none'"],
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin: config.cors.origins,
@@ -49,8 +63,13 @@ export function createApp({
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 
+  const rateLimiters = createRateLimiters(config);
+
+  // The health check stays outside the API prefix, so a probe never spends a
+  // person's budget and a limiter can never make the app look down.
   app.use('/health', healthRouter);
-  app.use(config.apiPrefix, createRoutes({ rateLimiters: createRateLimiters(config), services }));
+  app.use(config.apiPrefix, rateLimiters.api);
+  app.use(config.apiPrefix, createRoutes({ rateLimiters, services }));
 
   // Test-only mount points. Empty in every real run.
   for (const router of extraRouters) app.use(router.path, router.handler);
