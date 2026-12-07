@@ -48,6 +48,27 @@ const sellerDues = (app, token) => request(app).get('/api/v1/seller/dues').set(a
 const adminDues = (app, token) => request(app).get('/api/v1/admin/dues').set(authHeader(token));
 
 describe('seller dues', () => {
+  it('does not let a commission reversal reduce what the courier still holds', async () => {
+    const { app, mailer } = buildTestApp();
+    const { seller, admin, total } = await deliveredOrder(app, mailer);
+
+    const commission = await LedgerEntry.findOne({ type: LEDGER_ENTRY_TYPE.COMMISSION });
+
+    await request(app)
+      .post(`/api/v1/admin/ledger/${commission._id}/reverse`)
+      .set(authHeader(admin.accessToken))
+      .send({ reason: 'The rate on this order was wrong' })
+      .expect(201);
+
+    const response = await sellerDues(app, seller.accessToken).expect(200);
+    const { dues } = response.body.data;
+
+    // A commission correction is not money the buyer got back: the courier still
+    // holds the whole collection, so the dues do not move.
+    expect(dues.withCourier.amount.amount).toBe(total);
+    expect(dues.owedToSeller.amount.amount).toBe(total);
+  });
+
   it('shows what the courier still holds, with the amount and the age together', async () => {
     const { app, mailer } = buildTestApp();
     const { seller, sellerOrderId, total } = await deliveredOrder(app, mailer);

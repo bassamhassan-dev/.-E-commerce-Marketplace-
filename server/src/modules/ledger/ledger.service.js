@@ -406,23 +406,44 @@ export function createLedgerService({ defaultRateBps }) {
     });
   }
 
-  /** How much was refunded per seller order, so dues are not overstated. */
+  /**
+   * How much of the collection on each seller order has been mirrored back, so
+   * dues are not overstated.
+   *
+   * Only reversals of the collection count. A reversal is read by the entry it
+   * undid: a commission handed back is not money the buyer got back, and taking
+   * it off here would understate what the courier still holds.
+   */
   async function refundedByOrder(sellerOrderIds) {
     if (sellerOrderIds.length === 0) return new Map();
 
-    const rows = await LedgerEntry.aggregate([
-      {
-        $match: {
-          sellerOrder: {
-            $in: sellerOrderIds.map((id) => new mongoose.Types.ObjectId(String(id))),
-          },
-          type: LEDGER_ENTRY_TYPE.REVERSAL,
-        },
-      },
-      { $group: { _id: '$sellerOrder', total: { $sum: '$amount' } } },
-    ]);
+    const reversals = await LedgerEntry.find({
+      sellerOrder: { $in: sellerOrderIds },
+      type: LEDGER_ENTRY_TYPE.REVERSAL,
+    })
+      .select('sellerOrder amount reversalOf')
+      .lean();
 
-    return new Map(rows.map((row) => [String(row._id), row.total]));
+    if (reversals.length === 0) return new Map();
+
+    const collections = await LedgerEntry.find({
+      _id: { $in: reversals.map((reversal) => reversal.reversalOf) },
+      type: LEDGER_ENTRY_TYPE.COD_COLLECTION,
+    })
+      .select('_id')
+      .lean();
+
+    const collectionIds = new Set(collections.map((entry) => String(entry._id)));
+    const totals = new Map();
+
+    for (const reversal of reversals) {
+      if (!collectionIds.has(String(reversal.reversalOf))) continue;
+
+      const key = String(reversal.sellerOrder);
+      totals.set(key, (totals.get(key) ?? 0) + reversal.amount);
+    }
+
+    return totals;
   }
 
   const DUES_STATUSES = [
