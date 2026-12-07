@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import { useConfirmStore } from '../../stores/confirm';
 import { arabicCount, toArabicDigits } from '../../lib/format';
 import { cn } from '../../lib/utils';
 import { Dialog, DialogTitle } from './dialog';
@@ -110,25 +111,9 @@ export function ConfirmAction({
 
 /** `ask({...})` anywhere under the provider; resolves true on confirm. */
 export function useConfirmState() {
-  const [request, setRequest] = useState(null);
-
-  const ask = useCallback(
-    (options) =>
-      new Promise((resolve) => {
-        setRequest({ ...options, resolve });
-      }),
-    [],
-  );
-
-  const close = useCallback(
-    (answer) => {
-      setRequest((current) => {
-        if (current) current.resolve(answer);
-        return null;
-      });
-    },
-    [],
-  );
+  const request = useConfirmStore((state) => state.request);
+  const ask = useConfirmStore((state) => state.ask);
+  const close = useConfirmStore((state) => state.close);
 
   return { request, ask, close };
 }
