@@ -29,6 +29,9 @@ export function NotificationBell() {
   const [items, setItems] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  /* where the panel's top edge sits while it is pinned to the viewport on a
+     phone: the bell's own bottom, measured when it opens */
+  const [panelTop, setPanelTop] = useState(null);
   const wrapperRef = useRef(null);
 
   const refreshCount = useCallback(() => {
@@ -68,13 +71,18 @@ export function NotificationBell() {
     const onKeyDown = (event) => {
       if (event.key === 'Escape') setOpen(false);
     };
+    const onScroll = () => {
+      if (window.matchMedia('(max-width: 900px)').matches) setOpen(false);
+    };
 
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScroll);
     };
   }, [open]);
 
@@ -83,6 +91,10 @@ export function NotificationBell() {
     setOpen(next);
 
     if (!next) return;
+
+    if (wrapperRef.current) {
+      setPanelTop(Math.round(wrapperRef.current.getBoundingClientRect().bottom) + 12);
+    }
 
     setLoading(true);
     setError(null);
@@ -133,7 +145,7 @@ export function NotificationBell() {
         aria-label={unread > 0 ? `الإشعارات، ${unread} غير مقروء` : 'الإشعارات'}
         aria-expanded={open}
         aria-haspopup="true"
-        className="relative flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-white transition-colors hover:bg-white/10"
+        className="relative flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:min-w-[44px] max-[900px]:justify-center"
       >
         <span className="relative grid place-items-center">
           <Bell className="h-[23px] w-[23px]" strokeWidth={1.7} aria-hidden="true" />
@@ -147,7 +159,10 @@ export function NotificationBell() {
       </button>
 
       {open ? (
-        <div className="menu-panel absolute end-0 top-[calc(100%+12px)] z-70 w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-md bg-surface shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)]">
+        <div
+          style={panelTop ? { '--panel-top': panelTop + 'px' } : undefined}
+          className="menu-panel absolute end-0 top-[calc(100%+12px)] z-70 w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-md bg-surface shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)] max-[900px]:fixed max-[900px]:inset-x-3 max-[900px]:top-[var(--panel-top,90px)] max-[900px]:w-auto"
+        >
           <header className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
             <p className="font-head text-[13.5px] font-extrabold">الإشعارات</p>
             {unread > 0 ? (

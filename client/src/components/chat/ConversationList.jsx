@@ -109,7 +109,7 @@ export function ConversationList({ conversations, activeId, onPick, loading, isS
     <div className="flex h-full min-h-0 flex-col border-e border-line">
       <div className="border-b border-line px-3.5 py-3">
         <h1 className="font-head text-[17px] font-extrabold text-body">الرسائل</h1>
-        <label className="mt-2.5 flex items-center gap-2 rounded-sm bg-surface2 px-2.5 py-2">
+        <label className="mt-2.5 flex items-center gap-2 rounded-sm bg-surface2 px-2.5 py-2 max-[900px]:min-h-[44px]">
           <Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.9} aria-hidden="true" />
           <span className="sr-only">دوّر في رسايلك</span>
           <input
