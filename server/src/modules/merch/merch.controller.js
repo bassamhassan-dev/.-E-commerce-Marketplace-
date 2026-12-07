@@ -21,6 +21,12 @@ export function createMerchController(service) {
       return sendSuccess(res, serializeBrandWindow(row));
     }),
 
+    street: asyncHandler(async (_req, res) => {
+      const row = await service.street();
+
+      return sendSuccess(res, row.doors);
+    }),
+
     strip: asyncHandler(async (_req, res) => {
       const row = await service.strip();
 
