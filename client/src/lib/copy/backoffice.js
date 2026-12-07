@@ -619,4 +619,41 @@ export const backoffice = {
     en: '{count} photos',
     enOne: '{count} photo',
   },
+
+  'bo.count.conditions': {
+    ar: { one: 'شرط واحد', two: 'شرطين', few: 'شروط', many: 'شرط' },
+    en: '{count} conditions',
+    enOne: '{count} condition',
+  },
+  'bo.pub.check.image': { ar: 'صورة واحدة على الأقل', en: 'At least one photo' },
+  'bo.pub.check.variant': {
+    ar: 'خيار واحد على الأقل متاح للبيع',
+    en: 'At least one option on sale',
+  },
+  'bo.pub.check.codes': {
+    ar: 'كل خيار ليه كود وسعر أكبر من صفر',
+    en: 'Every option has a code and a price above zero',
+  },
+  'bo.pub.check.compare': {
+    ar: 'السعر قبل الخصم أعلى من السعر',
+    en: 'The compare-at price is above the price',
+  },
+  'bo.pub.check.category': { ar: 'الفئة متحددة', en: 'The category is set' },
+  'bo.pub.title': { ar: 'النشر', en: 'Publishing' },
+  'bo.pub.hint': {
+    ar: 'النشر مباشر: أول ما الشروط تكتمل، المنتج يظهر في المتجر.',
+    en: 'Publishing is immediate: the moment the conditions are met, the product shows in the shop.',
+  },
+  'bo.pub.hiddenByAdmin': {
+    ar: 'الإدارة شالت المنتج من المتجر',
+    en: 'The admin removed the product from the shop',
+  },
+  'bo.pub.cannot': {
+    ar: '{prefix} مينفعش تنشره تاني لوحدك.',
+    en: '{prefix} You cannot publish it again on your own.',
+  },
+  'bo.pub.working': { ar: 'بننفّذ…', en: 'Working…' },
+  'bo.pub.unpublish': { ar: 'شيله من المتجر', en: 'Take it off the shop' },
+  'bo.pub.publish': { ar: 'انشر المنتج', en: 'Publish the product' },
+  'bo.pub.missing': { ar: 'كمّل {count} عشان تقدر تنشر.', en: 'Complete {count} to publish.' },
 };
