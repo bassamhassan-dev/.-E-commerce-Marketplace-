@@ -52,6 +52,18 @@ export const reverseEntrySchema = z.object({
   body: z.object({ reason: z.string().trim().min(3).max(300) }),
 });
 
+const day = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Send a date like 2026-12-01');
+
+export const reconciliationSchema = z.object({
+  query: z.object({ from: day, to: day }).refine((query) => query.from <= query.to, {
+    message: 'from has to be on or before to',
+    path: ['from'],
+  }),
+});
+
 export const listLedgerSchema = z.object({
   query: z.object({
     sellerId: objectId.optional(),

@@ -7,6 +7,7 @@ import { createLedgerAdminController } from './ledger.admin.controller.js';
 import {
   commissionRateParamsSchema,
   listLedgerSchema,
+  reconciliationSchema,
   recordCommissionPaymentSchema,
   reverseEntrySchema,
   reviewRemittanceSchema,
@@ -33,6 +34,7 @@ export function createLedgerAdminRouter({ service }) {
   );
 
   router.get('/ledger/summary', controller.summary);
+  router.get('/ledger/reconciliation', validate(reconciliationSchema), controller.reconciliation);
   router.get('/ledger', validate(listLedgerSchema), controller.list);
   router.post('/ledger/:id/reverse', validate(reverseEntrySchema), controller.reverse);
 
