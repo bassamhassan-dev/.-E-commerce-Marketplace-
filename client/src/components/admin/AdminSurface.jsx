@@ -1,4 +1,7 @@
+import { AdminApplicationsScreen } from './applications/AdminApplicationsScreen';
 import { AdminMessagesScreen } from './messages/AdminMessagesScreen';
+import { AdminProductsScreen } from './products/AdminProductsScreen';
+import { AdminReturnsScreen } from './returns/AdminReturnsScreen';
 import { AdminOrderScreen } from './orders/AdminOrderScreen';
 import { AdminOrdersScreen } from './orders/AdminOrdersScreen';
 import { AdminGate } from './AdminGate';
@@ -22,7 +25,19 @@ import { SiteSettingsScreen } from './SiteSettingsScreen';
 export function AdminSurface({ route }) {
   return (
     <AdminGate>
-      {route.name === 'admin-messages' ? (
+      {route.name === 'admin-applications' ? (
+        <AdminApplicationsScreen />
+      ) : route.name === 'admin-application' ? (
+        <AdminApplicationsScreen focusId={route.id} />
+      ) : route.name === 'admin-returns' ? (
+        <AdminReturnsScreen />
+      ) : route.name === 'admin-return' ? (
+        <AdminReturnsScreen focusId={route.id} />
+      ) : route.name === 'admin-products' ? (
+        <AdminProductsScreen />
+      ) : route.name === 'admin-product' ? (
+        <AdminProductsScreen focusId={route.id} />
+      ) : route.name === 'admin-messages' ? (
         <AdminMessagesScreen />
       ) : route.name === 'admin-orders' ? (
         <AdminOrdersScreen />

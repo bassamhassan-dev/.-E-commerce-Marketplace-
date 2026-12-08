@@ -17,6 +17,7 @@ export function attentionItems(dashboard, t) {
   if (approvals.pending > 0) {
     items.push({
       key: 'approvals',
+      href: '/admin/applications',
       Icon: BadgeCheck,
       tone: 'gold',
       count: formatCount(approvals.pending),
@@ -31,6 +32,7 @@ export function attentionItems(dashboard, t) {
   if (totals.disputed.amount > 0) {
     items.push({
       key: 'disputed',
+      href: '/admin/orders',
       Icon: TriangleAlert,
       tone: 'danger',
       count: formatMoney(totals.disputed, { compact: true }),
@@ -42,6 +44,7 @@ export function attentionItems(dashboard, t) {
   if (orders.stalePending > 0) {
     items.push({
       key: 'stale',
+      href: '/admin/orders',
       Icon: Clock,
       tone: 'gold',
       count: formatCount(orders.stalePending),
@@ -53,6 +56,7 @@ export function attentionItems(dashboard, t) {
   if (returns.awaiting > 0) {
     items.push({
       key: 'returns',
+      href: '/admin/returns',
       Icon: RotateCcw,
       tone: 'link',
       count: formatCount(returns.awaiting),
@@ -64,6 +68,7 @@ export function attentionItems(dashboard, t) {
   if (catalog.outOfStock > 0) {
     items.push({
       key: 'stock',
+      href: '/admin/products',
       Icon: PackageX,
       tone: 'danger',
       count: formatCount(catalog.outOfStock),

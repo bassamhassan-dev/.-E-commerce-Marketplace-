@@ -78,8 +78,16 @@ export function DashboardScreen() {
         setLoading(false);
       });
 
+    /* The page keeps itself current: a dashboard someone leaves open while
+       they work is the one most likely to be out of date, and a card that says
+       "one order today" should not still say it an hour later. */
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setAttempt((value) => value + 1);
+    }, 60000);
+
     return () => {
       alive = false;
+      window.clearInterval(timer);
     };
   }, [days, attempt]);
 
@@ -133,6 +141,7 @@ export function DashboardScreen() {
             delta={orderDelta === null ? null : { value: orderDelta }}
             Icon={ShoppingBag}
             tone="gold"
+            href="/admin/orders"
           />
           <KpiCard
             label={t('bo.ad.kpi.salesRange', { days: formatCount(days) })}
@@ -140,13 +149,17 @@ export function DashboardScreen() {
             hint={t('bo.ad.kpi.fromOrders', { count: formatCount(data.totals.pricedOrders) })}
             Icon={TrendingUp}
             tone="link"
+            href="/admin/orders"
           />
           <KpiCard
             label={t('bo.ad.kpi.collected')}
             value={formatMoney(data.totals.collected, { compact: true })}
-            hint={t('bo.ad.kpi.collectedOrders', { count: formatCount(data.totals.collectedOrders) })}
+            hint={t('bo.ad.kpi.collectedOrders', {
+              count: formatCount(data.totals.collectedOrders),
+            })}
             Icon={Banknote}
             tone="ink"
+            href="/admin/orders"
           />
           <KpiCard
             label={t('bo.ad.kpi.receivable')}
@@ -154,6 +167,7 @@ export function DashboardScreen() {
             hint={t('bo.ad.kpi.receivableHint')}
             Icon={HandCoins}
             tone="gold"
+            href="/admin/orders"
           />
         </div>
 

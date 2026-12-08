@@ -51,9 +51,7 @@ export function TrendChart({ series, rangeDays }) {
   const t = useCopy();
   const [metric, setMetric] = useState('value');
 
-  const values = series.map((day) =>
-    metric === 'value' ? day.value.amount / 100 : day.orders,
-  );
+  const values = series.map((day) => (metric === 'value' ? day.value.amount / 100 : day.orders));
   const points = pointsFor(values);
   const total = values.reduce((sum, value) => sum + value, 0);
   const peak = Math.max(...values, 0);
