@@ -871,6 +871,54 @@ export const backoffice = {
   'bo.var.deleteAria': { ar: 'احذف {sku}', en: 'Delete {sku}' },
   'bo.var.add': { ar: 'زوّد الخيار', en: 'Add the option' },
   'bo.err.generic': { ar: 'حصلت مشكلة، جرّب تاني.', en: 'Something went wrong, try again.' },
+  'bo.err.notFound': {
+    ar: 'الحاجة اللي بتحاول تفتحها مش موجودة. حدّث الصفحة وجرّب تاني.',
+    en: 'What you are opening is not there. Refresh the page and try again.',
+  },
+  'bo.err.serverBusy': {
+    ar: 'السيرفر مش قادر يخدم دلوقتي. جرّب تاني بعد شوية.',
+    en: 'The server cannot answer right now. Try again in a moment.',
+  },
+  'bo.err.tooMany': {
+    ar: 'عملت حركات كتير ورا بعض. استنى شوية وجرّب تاني.',
+    en: 'That is a lot of changes in a row. Wait a moment and try again.',
+  },
+  'bo.err.stockConflict': {
+    ar: 'المخزون اتغيّر من ناحية تانية. حدّث المنتج وشوف الرقم الحالي.',
+    en: 'The stock changed somewhere else. Refresh the product and check the current number.',
+  },
+  'bo.err.skuTaken': {
+    ar: 'كود المنتج (SKU) ده مستخدم في منتج تاني في متجرك.',
+    en: 'That SKU is already used by another product in your shop.',
+  },
+  'bo.err.duplicate': {
+    ar: 'الحاجة دي متسجلة قبل كده. افتحها من القايمة بدل ما تعملها تاني.',
+    en: 'This already exists. Open it from the list instead of creating it again.',
+  },
+  'bo.err.sellerNotApproved': {
+    ar: 'حساب المتجر لسه مستني موافقة الإدارة، فمش قادر تعدّل حاجة دلوقتي.',
+    en: 'Your shop account is still waiting for admin approval, so it cannot change anything yet.',
+  },
+  'bo.err.storeNotActive': {
+    ar: 'المتجر موقوف دلوقتي، فمش قادر تنشر أو تبيع لحد ما الإدارة ترجّعه.',
+    en: 'The shop is suspended, so nothing can be published or sold until the admin restores it.',
+  },
+  'bo.err.applicationExists': {
+    ar: 'في طلب فتح متجر متسجل بالفعل. افتح الإعدادات وشوفه.',
+    en: 'A shop application already exists. Open the settings to see it.',
+  },
+  'bo.err.returnExists': {
+    ar: 'في طلب إرجاع متسجل للطلب ده بالفعل.',
+    en: 'A return is already recorded for this order.',
+  },
+  'bo.err.imageUploadOff': {
+    ar: 'رفع الصور مش متظبط على السيرفر دلوقتي. الإدارة محتاجة تظبط إعدادات التخزين.',
+    en: 'Image upload is not configured on the server right now. An admin needs to set up the storage.',
+  },
+  'bo.err.checkFields': {
+    ar: 'في خانة محتاجة تصحيح. راجع البيانات وجرّب تاني.',
+    en: 'A field needs fixing. Check the details and try again.',
+  },
 
   /* ---- the admin panel ---- */
   'bo.ad.brand': { ar: 'لوحة تحكم السوق', en: 'Marketplace panel' },

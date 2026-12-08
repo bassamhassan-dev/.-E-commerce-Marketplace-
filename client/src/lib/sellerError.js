@@ -5,7 +5,7 @@ import { ApiError } from './api';
  *
  * The API answers in codes; the words are the client's, the same split the
  * admin screens use. Nothing here falls back to the server's own sentence: an
- * English message from the API is a line the seller cannot read, and "something
+ * English message from the API is a line a seller cannot read, and "something
  * went wrong" is worse than the specific reason the code carries.
  */
 const MESSAGES = {
@@ -15,20 +15,42 @@ const MESSAGES = {
   TRACKING_REQUIRED: 'bo.order.trackingRequired',
   SHIPPING_COMPANY_UNKNOWN: 'bo.order.courierUnknown',
   PAYMENT_AMOUNT_INVALID: 'bo.order.amountMismatch',
-  NOT_FOUND: 'bo.order.notFound',
+  NOT_FOUND: 'bo.err.notFound',
   FORBIDDEN: 'bo.order.notAllowed',
+  NOT_RESOURCE_OWNER: 'bo.order.notAllowed',
   TIMEOUT: 'bo.order.serverSlow',
   NETWORK: 'bo.order.serverUnreachable',
+  DATABASE_UNAVAILABLE: 'bo.err.serverBusy',
+  INTERNAL_ERROR: 'bo.err.serverBusy',
+  RATE_LIMITED: 'bo.err.tooMany',
+  STOCK_CONFLICT: 'bo.err.stockConflict',
+  SKU_TAKEN: 'bo.err.skuTaken',
+  DUPLICATE_KEY: 'bo.err.duplicate',
+  SELLER_NOT_APPROVED: 'bo.err.sellerNotApproved',
+  STORE_NOT_ACTIVE: 'bo.err.storeNotActive',
+  SELLER_APPLICATION_EXISTS: 'bo.err.applicationExists',
+  RETURN_ALREADY_EXISTS: 'bo.err.returnExists',
+  IMAGE_UPLOAD_UNAVAILABLE: 'bo.err.imageUploadOff',
+  VALIDATION_ERROR: 'bo.err.checkFields',
 };
 
-export function sellerMessage(error, t) {
-  if (!(error instanceof ApiError)) return t('bo.order.moveFailed');
+/**
+ * The line the screen shows for a failed read or write.
+ *
+ * `fallback` is the screen's own sentence, used when the code says nothing the
+ * seller can act on: every seller screen passes the copy it already had, so a
+ * plain failure still reads like the panel it happened in.
+ */
+export function sellerMessage(error, t, fallback = 'bo.err.generic') {
+  if (!(error instanceof ApiError)) return t(fallback);
   if (MESSAGES[error.code]) return t(MESSAGES[error.code]);
 
-  // A field the seller filled is the reason, and the server names it in its
-  // details; when it does not, the screen's own line is the honest answer.
-  const field = (error.details ?? []).find((detail) => detail.field)?.field;
-  if (error.status === 422 && field) return t('bo.order.checkField');
+  // A field the seller filled is the reason and the server names it in its
+  // details; the detail text is English, so the screen says to check the fields
+  // rather than repeating it.
+  if (error.status === 422) return t('bo.err.checkFields');
+  if (error.status === 403) return t('bo.order.notAllowed');
+  if (error.status >= 500) return t('bo.err.serverBusy');
 
-  return t('bo.order.moveFailed');
+  return t(fallback);
 }

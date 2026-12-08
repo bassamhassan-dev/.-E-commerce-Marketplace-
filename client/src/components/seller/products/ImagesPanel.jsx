@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { attachSellerImage, removeSellerImage, requestImageUpload } from '../../../api/seller';
 import { useCopy } from '../../../lib/copy';
+import { sellerMessage } from '../../../lib/sellerError';
 import { useConfirm } from '../../../stores/confirm';
 import { nameOf } from '../../../lib/format';
 import { Panel } from '../../backoffice/Panel';
@@ -14,23 +15,15 @@ const MAX_BYTES = 8 * 1024 * 1024;
 
 /** The upload is signed by our API and done by the browser; these are its two refusals. */
 function uploadProblem(error, t) {
-  if (error?.code === 'IMAGE_UPLOAD_UNAVAILABLE') {
-    return {
-      message: t('bo.ed.uploadOff'),
-      details: (error.details ?? []).map((detail) => ({
-        field: detail.field,
-        message: detail.field,
-      })),
-    };
-  }
-
   if (error?.code === 'IMAGE_LIMIT_REACHED') {
     return {
       message: t('bo.ed.maxImages', { count: t('bo.count.photos', { count: MAX }) }),
     };
   }
 
-  return { message: error?.message || t('bo.ed.uploadFailed') };
+  // A missing upload setting used to be shown as the server named it, which is
+  // the env variable in English; the seller gets the sentence, not the name.
+  return { message: sellerMessage(error, t, 'bo.ed.uploadFailed') };
 }
 
 export function ImagesPanel({ product, onSaved }) {

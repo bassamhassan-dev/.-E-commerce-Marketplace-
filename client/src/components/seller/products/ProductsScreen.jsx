@@ -17,6 +17,7 @@ import { Skeleton } from '../../ui/skeleton';
 import { Empty, Panel } from '../../backoffice/Panel';
 import { SellerLayout } from '../SellerLayout';
 import { imageUrl } from '../../../lib/image';
+import { sellerMessage } from '../../../lib/sellerError';
 
 /** The three states a listing can be in, in the words the admin catalogue uses. */
 const STATUS = {
@@ -95,7 +96,7 @@ function StockEditor({ product, onSaved }) {
     try {
       onSaved(await setSellerStock(product.id, variant.id, Number(value)));
     } catch (error) {
-      setProblem(error.message || t('bo.prod.inventoryFailed'));
+      setProblem(sellerMessage(error, t, 'bo.prod.inventoryFailed'));
     } finally {
       setSaving(null);
     }
@@ -239,20 +240,20 @@ export function ProductsScreen() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="fade-x order-2 flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5 sm:order-1">
             {FILTERS.map((filter) => (
-            <button
-              key={filter.key}
-              type="button"
-              onClick={() => setStatus(filter.key)}
-              aria-pressed={status === filter.key}
-              className={cn(
-                'shrink-0 whitespace-nowrap rounded-pill border px-2.5 py-1 font-head text-[11.5px] font-extrabold transition-colors',
-                status === filter.key
-                  ? 'border-transparent bg-ink text-paper'
-                  : 'border-line bg-surface text-muted hover:text-body',
-              )}
-            >
-              {t(filter.label)}
-            </button>
+              <button
+                key={filter.key}
+                type="button"
+                onClick={() => setStatus(filter.key)}
+                aria-pressed={status === filter.key}
+                className={cn(
+                  'shrink-0 whitespace-nowrap rounded-pill border px-2.5 py-1 font-head text-[11.5px] font-extrabold transition-colors',
+                  status === filter.key
+                    ? 'border-transparent bg-ink text-paper'
+                    : 'border-line bg-surface text-muted hover:text-body',
+                )}
+              >
+                {t(filter.label)}
+              </button>
             ))}
           </div>
 
@@ -263,7 +264,11 @@ export function ProductsScreen() {
             }}
             className="order-1 flex w-full items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1.5 sm:order-2 sm:ms-auto sm:w-auto sm:min-w-[200px] sm:max-w-[240px] sm:py-1"
           >
-            <Search className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={2.2} aria-hidden="true" />
+            <Search
+              className="h-3.5 w-3.5 shrink-0 text-muted"
+              strokeWidth={2.2}
+              aria-hidden="true"
+            />
             <input
               value={term}
               onChange={(event) => setTerm(event.target.value)}

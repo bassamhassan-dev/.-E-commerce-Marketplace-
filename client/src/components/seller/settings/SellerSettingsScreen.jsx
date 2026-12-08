@@ -15,6 +15,7 @@ import { formatCount, nameOf } from '../../../lib/format';
 import { GoogleLinkRow } from '../../account/GoogleLinkRow';
 import { Button } from '../../ui/button';
 import { SellerLayout } from '../SellerLayout';
+import { sellerMessage } from '../../../lib/sellerError';
 
 /**
  * إعدادات المتجر: the shop's own record, in the seller's hands.
@@ -113,7 +114,7 @@ export function SellerSettingsScreen() {
       }));
       setGovernorates(list ?? []);
     } catch (error) {
-      show(error?.message || t('bo.set.loadFailed'));
+      show(sellerMessage(error, t, 'bo.set.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -131,7 +132,7 @@ export function SellerSettingsScreen() {
         if (next) applyStore(next);
         show(done);
       } catch (error) {
-        show(error?.message || t('bo.set.saveFailed'));
+        show(sellerMessage(error, t, 'bo.set.saveFailed'));
       } finally {
         setSaving('');
       }
@@ -220,9 +221,7 @@ export function SellerSettingsScreen() {
   );
 
   const controls = (
-    <p className="max-w-[32ch] text-[12px] leading-relaxed text-muted">
-      {t('bo.set.intro')}
-    </p>
+    <p className="max-w-[32ch] text-[12px] leading-relaxed text-muted">{t('bo.set.intro')}</p>
   );
 
   if (loading) {
@@ -307,10 +306,7 @@ export function SellerSettingsScreen() {
           </div>
         </Card>
 
-        <Card
-          title={t('account.googleTitle')}
-          hint={t('account.googleHint')}
-        >
+        <Card title={t('account.googleTitle')} hint={t('account.googleHint')}>
           <GoogleLinkRow />
         </Card>
 
@@ -377,7 +373,10 @@ export function SellerSettingsScreen() {
 
           <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {governorateRows.map((row) => (
-              <label key={row.code} className="flex items-center justify-between gap-2 rounded-sm border border-line bg-surface2 px-3 py-2">
+              <label
+                key={row.code}
+                className="flex items-center justify-between gap-2 rounded-sm border border-line bg-surface2 px-3 py-2"
+              >
                 <span className="text-[13px] text-body">{nameOf(row.name)}</span>
                 <span className="flex items-center gap-1.5">
                   <input
@@ -395,9 +394,7 @@ export function SellerSettingsScreen() {
               </label>
             ))}
           </div>
-          <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-            {t('bo.set.ratesNote')}
-          </p>
+          <p className="mt-2 text-[11.5px] leading-relaxed text-muted">{t('bo.set.ratesNote')}</p>
         </Card>
 
         <Card
@@ -408,7 +405,9 @@ export function SellerSettingsScreen() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setCompanies((rows) => [...rows, { name: '', trackingUrlPattern: '' }])}
+                onClick={() =>
+                  setCompanies((rows) => [...rows, { name: '', trackingUrlPattern: '' }])
+                }
               >
                 <Plus className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 {t('bo.set.addCompany')}
@@ -421,9 +420,7 @@ export function SellerSettingsScreen() {
           }
         >
           {companies.length === 0 ? (
-            <p className="text-[13px] text-muted">
-              {t('bo.set.noCompanies')}
-            </p>
+            <p className="text-[13px] text-muted">{t('bo.set.noCompanies')}</p>
           ) : (
             <div className="grid gap-2">
               {companies.map((company, index) => (

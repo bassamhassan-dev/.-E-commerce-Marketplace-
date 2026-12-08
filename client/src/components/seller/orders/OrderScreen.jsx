@@ -288,7 +288,7 @@ export function OrderScreen({ orderId }) {
         if (fresh.status !== before) return { problem: t('bo.order.stateChanged') };
       }
 
-      return { problem: sellerMessage(problem, t) };
+      return { problem: sellerMessage(problem, t, 'bo.order.moveFailed') };
     }
   }
 
@@ -301,7 +301,7 @@ export function OrderScreen({ orderId }) {
       const conversation = await startConversation({ userId: order.customer.id });
       navigate(messagesPath(conversation.id));
     } catch (problem) {
-      setChatProblem(sellerMessage(problem, t));
+      setChatProblem(sellerMessage(problem, t, 'bo.order.chatFailed'));
     }
   }
 

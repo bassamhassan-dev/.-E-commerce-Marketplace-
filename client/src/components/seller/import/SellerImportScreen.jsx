@@ -8,6 +8,7 @@ import { navigate } from '../../../lib/router';
 import { Panel } from '../../backoffice/Panel';
 import { Button } from '../../ui/button';
 import { SellerLayout } from '../SellerLayout';
+import { sellerMessage } from '../../../lib/sellerError';
 
 /**
  * رفع منتجات بملف: a seller's catalog, uploaded and then reviewed.
@@ -67,7 +68,9 @@ export function SellerImportScreen() {
       setAiUsed(Boolean(answer.aiUsed));
       setStatus('review');
     } catch (problem) {
-      setFailure(problem?.code === 'FILE_TOO_LARGE' ? t('import.tooLarge') : t('import.failedBody'));
+      setFailure(
+        problem?.code === 'FILE_TOO_LARGE' ? t('import.tooLarge') : t('import.failedBody'),
+      );
       setStatus('failed');
     }
   }
@@ -110,7 +113,7 @@ export function SellerImportScreen() {
       setResult(answer);
       setStatus('done');
     } catch (problem) {
-      setFailure(problem?.message || t('import.failedBody'));
+      setFailure(sellerMessage(problem, t, 'import.failedBody'));
       setStatus('review');
     }
   }
@@ -144,7 +147,10 @@ export function SellerImportScreen() {
               className="inline-flex items-center gap-2 rounded-sm border border-dashed border-line-strong bg-surface2 px-5 py-3 text-[13.5px] font-bold text-body transition-colors hover:border-gold hover:bg-gold/15"
             >
               {status === 'reading' ? (
-                <Loader2 className="h-[18px] w-[18px] animate-spin text-gold-deep" aria-hidden="true" />
+                <Loader2
+                  className="h-[18px] w-[18px] animate-spin text-gold-deep"
+                  aria-hidden="true"
+                />
               ) : (
                 <FileSpreadsheet className="h-[18px] w-[18px] text-gold-deep" aria-hidden="true" />
               )}
@@ -208,7 +214,9 @@ export function SellerImportScreen() {
                       <input
                         type="checkbox"
                         checked={row.include}
-                        onChange={(event) => patch(row.rowNumber, { include: event.target.checked })}
+                        onChange={(event) =>
+                          patch(row.rowNumber, { include: event.target.checked })
+                        }
                         className="h-4 w-4 accent-[var(--color-gold)]"
                       />
                       {t('import.include')}
@@ -275,7 +283,9 @@ export function SellerImportScreen() {
                       </span>
                       <select
                         value={row.categoryId}
-                        onChange={(event) => patch(row.rowNumber, { categoryId: event.target.value })}
+                        onChange={(event) =>
+                          patch(row.rowNumber, { categoryId: event.target.value })
+                        }
                         className="w-full rounded-xs border border-line bg-surface px-2.5 py-2 text-[13px] text-body"
                       >
                         <option value="">{t('import.pickCategory')}</option>
