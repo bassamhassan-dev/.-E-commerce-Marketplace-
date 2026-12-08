@@ -80,7 +80,7 @@ export function SellerMoneyCard({ money, commissionOwed }) {
                 })
               : t('bo.money.noTransfer')
           }
-          value={lastRemittance ? formatMoney(lastRemittance.amount) : '—'}
+          value={formatMoney(lastRemittance ? lastRemittance.amount : { amount: 0 })}
         />
       </ul>
     </Panel>
