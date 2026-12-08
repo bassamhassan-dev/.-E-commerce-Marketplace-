@@ -65,7 +65,7 @@ function Thumb({ product }) {
   const image = product.images?.[0];
 
   return (
-    <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface2">
+    <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface2 max-[560px]:col-start-1 max-[560px]:row-span-2 max-[560px]:h-10 max-[560px]:w-10">
       {image?.url ? (
         <img
           src={imageUrl(image.url, 'thumb')}
@@ -344,21 +344,32 @@ export function ProductsScreen() {
 
                   return (
                     <li key={product.id} className="border-b border-line last:border-0">
-                      <div className="group flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3">
+                      <div className="group flex flex-wrap items-center gap-x-3 gap-y-1 py-1 max-[560px]:grid max-[560px]:grid-cols-[auto_auto_1fr_auto] max-[560px]:gap-x-2 max-[560px]:gap-y-1 sm:gap-y-1.5 sm:py-3">
                         <Thumb product={product} />
 
-                        <div className="min-w-0 flex-1">
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/seller/products/${product.id}`)}
-                            className="block max-w-full truncate text-start font-head text-[14px] font-extrabold text-body transition-colors hover:text-gold-deep"
-                          >
-                            {nameOf(product.name)}
-                          </button>
-                          <p className="mt-0.5 truncate text-[11px] text-muted">
+                        {/* On a phone the name and the price share one line, so
+                            the row reads as a block instead of three loose
+                            lines with a gap in the middle. From 560 up the
+                            price returns to the meta line under the name. */}
+                        <div className="min-w-0 flex-1 max-[560px]:col-span-2 max-[560px]:col-start-2 max-[560px]:row-start-1">
+                          <div className="max-[560px]:flex max-[560px]:items-baseline max-[560px]:gap-x-2">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/seller/products/${product.id}`)}
+                              className="block max-w-full truncate text-start font-head text-[14px] font-extrabold text-body transition-colors hover:text-gold-deep max-[560px]:min-w-0 max-[560px]:flex-1"
+                            >
+                              {nameOf(product.name)}
+                            </button>
+                            <span className="hidden shrink-0 text-[11px] font-bold text-muted max-[560px]:inline">
+                              <PriceLine price={product.price} />
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-muted max-[560px]:hidden">
                             {t('bo.count.options', { count: product.variants.length })}
-                            <span className="text-line-strong"> · </span>
-                            <PriceLine price={product.price} />
+                            <span className="hidden text-line-strong sm:inline"> · </span>
+                            <span className="max-[560px]:hidden">
+                              <PriceLine price={product.price} />
+                            </span>
                           </p>
                         </div>
 
@@ -368,11 +379,11 @@ export function ProductsScreen() {
                             setOpenId((current) => (current === product.id ? null : product.id))
                           }
                           aria-expanded={openId === product.id}
-                          className="shrink-0 text-end max-[560px]:order-last max-[560px]:basis-full max-[560px]:text-start"
+                          className="shrink-0 text-end max-[560px]:col-start-3 max-[560px]:row-start-2 max-[560px]:justify-self-start max-[560px]:text-start"
                         >
                           <p
                             className={cn(
-                              'font-head text-[12px] font-extrabold',
+                              'font-head text-[12px] font-extrabold max-[560px]:rounded-pill max-[560px]:border max-[560px]:border-line max-[560px]:px-2 max-[560px]:py-px max-[560px]:text-[11px]',
                               low ? 'text-danger' : 'text-body',
                             )}
                           >
@@ -389,11 +400,14 @@ export function ProductsScreen() {
 
                         <span
                           className={cn(
-                            'hidden shrink-0 rounded-pill border px-2 py-0.5 font-head text-[10.5px] font-extrabold min-[560px]:inline-flex',
+                            'inline-flex shrink-0 rounded-pill border px-2 py-0.5 font-head text-[10.5px] font-extrabold max-[560px]:col-start-2 max-[560px]:row-start-2 max-[560px]:justify-self-start',
                             meta.tone,
                           )}
                         >
                           {t(meta.label)}
+                        </span>
+                        <span className="hidden shrink-0 text-[10.5px] text-muted max-[560px]:col-start-4 max-[560px]:row-start-2 max-[560px]:inline max-[560px]:justify-self-end">
+                          {t('bo.count.options', { count: product.variants.length })}
                         </span>
 
                         {product.status === 'hidden' ? (
@@ -406,13 +420,13 @@ export function ProductsScreen() {
                              act on. Quiet until the row is hovered on a wide
                              screen, and always there on a phone, which has no
                              hover to reveal them. */
-                          <div className="row-actions flex shrink-0 items-center gap-0.5 max-[560px]:order-2">
+                          <div className="row-actions flex shrink-0 items-center gap-0.5 max-[560px]:col-start-4 max-[560px]:row-start-1">
                             <button
                               type="button"
                               onClick={() => navigate(`/seller/products/${product.id}`)}
                               title={t('bo.prod.edit')}
                               aria-label={t('bo.prod.edit')}
-                              className="grid h-8 w-8 place-items-center rounded-sm text-muted transition-colors hover:bg-surface2 hover:text-body"
+                              className="grid h-8 w-8 place-items-center rounded-sm max-[560px]:h-7 max-[560px]:w-7 text-muted transition-colors hover:bg-surface2 hover:text-body"
                             >
                               <Pencil className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                             </button>
@@ -430,7 +444,7 @@ export function ProductsScreen() {
                                   ? t('bo.prod.unpublish')
                                   : t('bo.prod.publish')
                               }
-                              className="grid h-8 w-8 place-items-center rounded-sm text-muted transition-colors hover:bg-surface2 hover:text-body disabled:opacity-50"
+                              className="grid h-8 w-8 place-items-center rounded-sm max-[560px]:h-7 max-[560px]:w-7 text-muted transition-colors hover:bg-surface2 hover:text-body disabled:opacity-50"
                             >
                               {product.status === 'published' ? (
                                 <EyeOff className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
