@@ -34,7 +34,8 @@ import { nameOf, toDigits } from '../../lib/format';
 import { useSiteSettings } from '../../lib/site-settings';
 import { currentUrl, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
-import { BrandLockup } from '../BrandMark';
+import { BRAND } from '../../brand';
+import { BrandLockup, BrandMark } from '../BrandMark';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { PhotoSearchPanel } from '../search/PhotoSearchPanel';
 import { SearchSuggestions, useSuggestionKeys } from './SearchSuggestions';
@@ -228,11 +229,11 @@ export function Header({
     >
       {/* ---- tier 1 ---- */}
       <div className="relative">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-2.5 px-5 py-2.5 max-[560px]:min-h-[60px] max-[900px]:flex-wrap max-[900px]:gap-x-2 max-[900px]:gap-y-1.5 max-[900px]:py-2 max-[560px]:px-3.5">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-2.5 px-5 py-2.5 max-[560px]:min-h-[60px] max-[900px]:flex-wrap max-[900px]:gap-x-2 max-[900px]:gap-y-1.5 max-[900px]:py-2 max-[560px]:px-3.5 max-[560px]:gap-y-1 max-[560px]:py-1.5 min-[1024px]:flex-row min-[1024px]:flex-nowrap min-[1024px]:items-center min-[1024px]:gap-6 min-[1024px]:py-3">
           {/* Row one: the two anchors. The mark on one edge and the place we
               deliver to on the other, so the bar has a left and a right that
               answer each other. */}
-          <div className="flex w-full items-center justify-between gap-3">
+          <div className="flex w-full items-center justify-between gap-3 min-[1024px]:w-auto min-[1024px]:flex-1 min-[1024px]:justify-start min-[1024px]:gap-4">
             <a
               href="/"
               onClick={(event) => {
@@ -244,8 +245,17 @@ export function Header({
               aria-label={t('header.home')}
               className="flex shrink-0 flex-col items-center rounded-sm px-2 py-0.5 max-[900px]:order-1"
             >
-              <span className="origin-top max-[560px]:scale-[0.86]">
+              <span className="origin-top max-[560px]:hidden">
                 <BrandLockup />
+              </span>
+              {/* On the phone the lockup becomes one line: the mark beside the
+                  name, no Latin tagline. It is the same anchor at a height the
+                  three-row bar can afford. */}
+              <span className="hidden items-center gap-1.5 max-[560px]:flex">
+                <BrandMark className="h-[26px] w-[26px]" />
+                <span className="font-head text-[17px] font-extrabold leading-none text-white">
+                  {BRAND.name}
+                </span>
               </span>
             </a>
 
@@ -317,7 +327,7 @@ export function Header({
             ref={searchFormRef}
             role="search"
             onSubmit={submitSearch}
-            className="relative flex h-11 w-full items-stretch rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] min-[1180px]:min-w-[340px]"
+            className="relative flex h-11 w-full items-stretch max-[560px]:h-10 rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] min-[1024px]:min-w-[340px] min-[1024px]:max-w-[620px] min-[1024px]:flex-[0_1_620px]"
           >
             {/* The menu is a real listbox, not a native <select>: a select cannot
                 open on hover, and the panel has to live outside the field's
@@ -442,7 +452,7 @@ export function Header({
               that carries colour, because it is the one a shopper reaches for;
               language, theme, orders, messages and the door to a staff dashboard
               live inside the account menu instead of competing in the row. */}
-          <div className="flex w-full items-center justify-center gap-3">
+          <div className="flex w-full items-center justify-center gap-3 min-[1024px]:w-auto min-[1024px]:flex-1 min-[1024px]:justify-end">
             <div ref={accountMenu.wrapperRef} className="relative" {...accountMenu.handlers}>
               <button
                 type="button"
@@ -552,7 +562,7 @@ export function Header({
 
       {/* ---- tier 2 ---- */}
       <div className="bg-ink2">
-        <div className="mx-auto flex min-h-[46px] w-full max-w-[1280px] items-center gap-1.5 px-5 max-[900px]:flex-wrap max-[900px]:py-1 max-[560px]:px-3.5">
+        <div className="mx-auto flex min-h-[46px] w-full max-w-[1280px] items-center gap-1.5 px-5 max-[900px]:flex-wrap max-[900px]:py-1 max-[560px]:min-h-[40px] max-[560px]:px-3.5">
           <button
             type="button"
             className="inline-flex shrink-0 items-center gap-[7px] rounded-pill px-3 py-1.5 font-head text-sm font-extrabold text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px]"
