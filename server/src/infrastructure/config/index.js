@@ -84,9 +84,9 @@ const envSchema = z.object({
 
   RATE_LIMIT_ENABLED: optionalBool,
   RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
-  RATE_LIMIT_API_MAX: z.coerce.number().int().min(1).max(1000000).default(600),
-  RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).max(100000).default(10),
-  RATE_LIMIT_AUTH_IP_MAX: z.coerce.number().int().min(1).max(1000000).default(120),
+  RATE_LIMIT_API_MAX: z.coerce.number().int().min(1).max(1000000).default(3000),
+  RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).max(100000).default(30),
+  RATE_LIMIT_AUTH_IP_MAX: z.coerce.number().int().min(1).max(1000000).default(300),
   RATE_LIMIT_REFRESH_MAX: z.coerce.number().int().min(1).max(100000).default(60),
   RATE_LIMIT_AI_MAX: z.coerce.number().int().min(1).max(100000).default(20),
   RATE_LIMIT_FEEDBACK_MAX: z.coerce.number().int().min(1).max(100000).default(10),

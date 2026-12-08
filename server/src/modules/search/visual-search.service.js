@@ -8,8 +8,15 @@ import { ProductVector } from './product-vector.model.js';
 
 /** The words a product is matched on. Prices and ids never enter the vector. */
 function textOf(product) {
+  // Attributes come back as a plain object from a lean query and as a Map when
+  // the document is hydrated, so both shapes have to be read here. Assuming a
+  // Map threw on every product and left the catalogue with no vectors at all.
   const attributes = (product.variants ?? [])
-    .flatMap((variant) => [...(variant.attributes ?? new Map()).values()])
+    .flatMap((variant) => {
+      const held = variant?.attributes;
+      if (!held) return [];
+      return held instanceof Map ? [...held.values()] : Object.values(held);
+    })
     .join(' ');
 
   return [
