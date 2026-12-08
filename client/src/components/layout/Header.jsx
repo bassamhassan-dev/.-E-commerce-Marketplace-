@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   ChevronDown,
+  Globe,
   Moon,
   Heart,
   LayoutDashboard,
@@ -9,6 +10,7 @@ import {
   MapPin,
   Menu,
   MessageCircle,
+  Package,
   Search,
   ShoppingCart,
   Sun,
@@ -37,7 +39,6 @@ import { NotificationBell } from '../notifications/NotificationBell';
 import { PhotoSearchPanel } from '../search/PhotoSearchPanel';
 import { SearchSuggestions, useSuggestionKeys } from './SearchSuggestions';
 
-
 /** The categories in the search bar's menu, in the order the shop lists them. */
 const CATEGORY_OPTIONS = [
   { value: 'all', key: 'cat.all' },
@@ -53,6 +54,20 @@ const CATEGORY_OPTIONS = [
  * as the page moves. Everything collapses at 900px into: brand · delivery ·
  * actions on one row, search on its own row, nav scrolling sideways.
  */
+/** One row in the account menu: every entry wears the same shape. */
+function MenuItem({ children, ...props }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      className="flex w-full items-center gap-2.5 rounded-xs px-2.5 py-2 text-start text-[13px] font-bold text-body transition-colors hover:bg-surface2"
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function Header({
   query,
   onQueryChange,
@@ -91,12 +106,12 @@ export function Header({
 
   // Staff work in a dashboard, so the header gives them a door to it instead of
   // leaving them to remember the address.
-  const staffHome =
-    user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : null;
+  const staffHome = user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : null;
   const [city, setCity] = useState(CITIES[0]);
   const { lang, toggle: toggleLang } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const cityMenu = useHoverMenu();
+  const accountMenu = useHoverMenu();
   const catMenu = useHoverMenu();
   const searchFormRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -213,85 +228,96 @@ export function Header({
     >
       {/* ---- tier 1 ---- */}
       <div className="relative">
-        <div className="mx-auto flex min-h-[78px] w-full max-w-[1280px] items-center gap-3.5 px-5 py-2.5 max-[560px]:min-h-[60px] max-[900px]:flex-wrap max-[900px]:gap-x-2 max-[900px]:gap-y-1.5 max-[900px]:py-2 max-[560px]:px-3.5">
-          <a
-            href="/"
-            onClick={(event) => {
-              if (!onHome) return;
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-              event.preventDefault();
-              onHome();
-            }}
-            aria-label={t('header.home')}
-            className="flex shrink-0 flex-col items-center rounded-sm px-2 py-0.5 max-[900px]:order-1"
-          >
-            <span className="origin-top max-[560px]:scale-[0.86]">
-              <BrandLockup />
-            </span>
-          </a>
-
-          <div
-            ref={cityMenu.wrapperRef}
-            className="relative shrink-0 max-[900px]:order-2"
-            {...cityMenu.handlers}
-          >
-            <button
-              type="button"
-              onClick={cityMenu.toggle}
-              aria-expanded={cityMenu.open}
-              aria-haspopup="true"
-              aria-label={nameOf(city)}
-              className="flex items-center gap-1.5 rounded-pill border border-white/15 px-2.5 py-1 text-start text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:min-h-[36px] max-[560px]:px-2"
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-2.5 px-5 py-2.5 max-[560px]:min-h-[60px] max-[900px]:flex-wrap max-[900px]:gap-x-2 max-[900px]:gap-y-1.5 max-[900px]:py-2 max-[560px]:px-3.5">
+          {/* Row one: the two anchors. The mark on one edge and the place we
+              deliver to on the other, so the bar has a left and a right that
+              answer each other. */}
+          <div className="flex w-full items-center justify-between gap-3">
+            <a
+              href="/"
+              onClick={(event) => {
+                if (!onHome) return;
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                event.preventDefault();
+                onHome();
+              }}
+              aria-label={t('header.home')}
+              className="flex shrink-0 flex-col items-center rounded-sm px-2 py-0.5 max-[900px]:order-1"
             >
-              <MapPin className="h-[15px] w-[15px] shrink-0 text-gold" strokeWidth={1.8} aria-hidden="true" />
-              <span className="flex flex-col leading-tight max-[560px]:text-[11px] max-[560px]:font-bold">
-                <span className="text-[11.5px] text-[#B9C4D2] max-[900px]:hidden">
-                  {t('header.deliverTo')}
-                </span>
-                <span className="text-[13.5px] font-bold max-[560px]:text-xs">{nameOf(city)}</span>
+              <span className="origin-top max-[560px]:scale-[0.86]">
+                <BrandLockup />
               </span>
-              <ChevronDown
-                className={cn(
-                  'h-4 w-4 text-[#93A1B4] transition-transform duration-200 ease-out-soft max-[900px]:hidden',
-                  cityMenu.open && 'rotate-180',
-                )}
-                strokeWidth={1.7}
-                aria-hidden="true"
-              />
-            </button>
+            </a>
 
-            {cityMenu.open ? (
-              <div className="menu-panel absolute start-[150px] top-[62px] z-70 w-[236px] rounded-md bg-surface p-2.5 shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)] max-[900px]:start-0 max-[900px]:top-[46px]">
-                <p className="px-2 pb-2 pt-1 text-xs font-bold text-muted">
-                  {t('header.chooseCity')}
-                </p>
-                <ul role="listbox" aria-label={t('header.cityList')} className="flex flex-col">
-                  {CITIES.map((option) => (
-                    <li key={option.en}>
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={option === city}
-                        onClick={() => pickCity(option)}
-                        className={cn(
-                          'w-full rounded-xs px-2.5 py-2 text-start text-sm transition-colors hover:bg-surface2',
-                          option === city && 'bg-link-tint font-bold text-link-text',
-                        )}
-                      >
-                        {nameOf(option)}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
+            <div
+              ref={cityMenu.wrapperRef}
+              className="relative shrink-0 max-[900px]:order-2"
+              {...cityMenu.handlers}
+            >
+              <button
+                type="button"
+                onClick={cityMenu.toggle}
+                aria-expanded={cityMenu.open}
+                aria-haspopup="true"
+                aria-label={nameOf(city)}
+                className="flex items-center gap-1.5 rounded-pill border border-white/15 px-2.5 py-1 text-start text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:min-h-[36px] max-[560px]:px-2"
+              >
+                <MapPin
+                  className="h-[15px] w-[15px] shrink-0 text-gold"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+                <span className="flex flex-col leading-tight max-[560px]:text-[11px] max-[560px]:font-bold">
+                  <span className="text-[11.5px] text-[#B9C4D2] max-[900px]:hidden">
+                    {t('header.deliverTo')}
+                  </span>
+                  <span className="text-[13.5px] font-bold max-[560px]:text-xs">
+                    {nameOf(city)}
+                  </span>
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'h-4 w-4 text-[#93A1B4] transition-transform duration-200 ease-out-soft max-[900px]:hidden',
+                    cityMenu.open && 'rotate-180',
+                  )}
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {cityMenu.open ? (
+                <div className="menu-panel absolute start-[150px] top-[62px] z-70 w-[236px] rounded-md bg-surface p-2.5 shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)] max-[900px]:start-0 max-[900px]:top-[46px]">
+                  <p className="px-2 pb-2 pt-1 text-xs font-bold text-muted">
+                    {t('header.chooseCity')}
+                  </p>
+                  <ul role="listbox" aria-label={t('header.cityList')} className="flex flex-col">
+                    {CITIES.map((option) => (
+                      <li key={option.en}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={option === city}
+                          onClick={() => pickCity(option)}
+                          className={cn(
+                            'w-full rounded-xs px-2.5 py-2 text-start text-sm transition-colors hover:bg-surface2',
+                            option === city && 'bg-link-tint font-bold text-link-text',
+                          )}
+                        >
+                          {nameOf(option)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <form
             ref={searchFormRef}
             role="search"
             onSubmit={submitSearch}
-            className="relative flex h-11 flex-1 items-stretch rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] min-[1180px]:min-w-[340px] max-[900px]:order-4 max-[900px]:basis-full"
+            className="relative flex h-11 w-full items-stretch rounded-sm bg-surface transition-shadow duration-300 ease-out-soft focus-within:shadow-[0_0_0_3px_rgba(234,166,52,0.55)] min-[1180px]:min-w-[340px]"
           >
             {/* The menu is a real listbox, not a native <select>: a select cannot
                 open on hover, and the panel has to live outside the field's
@@ -412,131 +438,94 @@ export function Header({
             />
           </form>
 
-          <nav
-            aria-label={t('header.account')}
-            className="flex shrink-0 items-center gap-1 max-[900px]:order-3 max-[900px]:ms-auto"
-          >
-            <button
-              type="button"
-              onClick={toggleLang}
-              aria-label={t('lang.switch')}
-              title={t('lang.switch')}
-              className="inline-flex h-10 min-w-10 items-center justify-center rounded-pill border border-white/15 px-2.5 font-latin text-[12.5px] font-bold tracking-[0.3px] text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:h-10 max-[560px]:h-9 max-[560px]:min-w-9"
-            >
-              {lang === 'en' ? 'EN' : 'AR'}
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={t(isDark ? 'theme.toLight' : 'theme.toDark')}
-              title={t(isDark ? 'theme.toLight' : 'theme.toDark')}
-              aria-pressed={isDark}
-              className="grid h-10 w-10 place-items-center rounded-pill border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:h-10 max-[900px]:w-10 max-[560px]:h-9 max-[560px]:w-9"
-            >
-              {isDark ? (
-                <Moon className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
-              ) : (
-                <Sun className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
-              )}
-            </button>
-
-            {isSignedIn ? (
-              <div className="flex items-center gap-1 rounded-sm px-2.5 py-1.5 leading-tight text-white max-[1180px]:hidden">
-                <span className="flex flex-col">
-                  <span className="text-[11.5px] text-[#B9C4D2]">{t('header.welcome')}</span>
-                  <span className="max-w-[13ch] truncate text-[13.5px] font-bold">
-                    {firstName || t('header.myAccount')}
+          {/* Row three: three controls and one weight. The cart is the only one
+              that carries colour, because it is the one a shopper reaches for;
+              language, theme, orders, messages and the door to a staff dashboard
+              live inside the account menu instead of competing in the row. */}
+          <div className="flex w-full items-center justify-center gap-3">
+            <div ref={accountMenu.wrapperRef} className="relative" {...accountMenu.handlers}>
+              <button
+                type="button"
+                onClick={accountMenu.toggle}
+                aria-haspopup="menu"
+                aria-expanded={accountMenu.open}
+                aria-label={isSignedIn ? t('header.accountMenu') : t('header.signIn')}
+                title={isSignedIn ? t('header.accountMenu') : t('header.signIn')}
+                className="grid h-10 w-10 place-items-center rounded-pill border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[560px]:h-9 max-[560px]:w-9"
+              >
+                {isSignedIn ? (
+                  <span className="font-head text-[13px] font-extrabold text-gold">
+                    {(firstName || '?').slice(0, 1)}
                   </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={askSignOut}
-                  aria-label={t('header.signOut')}
-                  title={t('header.signOut')}
-                  className="ms-1 grid h-7 w-7 place-items-center rounded-full text-[#B9C4D2] transition-colors hover:bg-white/10 hover:text-white"
+                ) : (
+                  <User className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+                )}
+              </button>
+
+              {accountMenu.open ? (
+                <div
+                  role="menu"
+                  className="menu-panel absolute end-0 top-[calc(100%+10px)] z-70 w-[248px] rounded-md bg-surface p-2 shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)]"
                 >
-                  <LogOut className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={goToSignIn}
-                className="flex flex-col rounded-sm px-2.5 py-1.5 text-start leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
-              >
-                <span className="text-[11.5px] text-[#B9C4D2]">{t('header.signInPrompt')}</span>
-                <span className="text-[13.5px] font-bold">{t('header.accountMenu')}</span>
-              </button>
-            )}
-            {staffHome ? (
-              <button
-                type="button"
-                onClick={() => navigate(staffHome)}
-                aria-label={t('header.dashboard')}
-                title={t('header.dashboard')}
-                className="flex shrink-0 items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-[13px] font-bold text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:px-2"
-              >
-                <LayoutDashboard
-                  className="h-[18px] w-[18px] text-gold"
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                />
-                <span className="max-[1180px]:hidden">{t('header.dashboard')}</span>
-              </button>
-            ) : null}
+                  {isSignedIn ? (
+                    <p className="px-2.5 pb-1.5 pt-1 text-[11.5px] text-muted">
+                      {t('header.welcome')}{' '}
+                      <span className="font-bold text-body">
+                        {firstName || t('header.myAccount')}
+                      </span>
+                    </p>
+                  ) : null}
 
-            <button
-              type="button"
-              onClick={() =>
-                navigate(isSignedIn ? '/orders' : '/signin?next=' + encodeURIComponent('/orders'))
-              }
-              className="flex flex-col rounded-sm px-2.5 py-1.5 text-start leading-tight text-white transition-colors hover:bg-white/10 max-[1180px]:hidden"
-            >
-              {lang === 'en' ? (
-                <span className="whitespace-nowrap text-[12.5px] font-bold">
-                  {t('header.ordersOneLine')}
-                </span>
-              ) : (
-                <>
-                  <span className="text-[11.5px] text-[#B9C4D2]">{t('header.returns')}</span>
-                  <span className="text-[13.5px] font-bold">{t('header.orders')}</span>
-                </>
-              )}
-            </button>
+                  <MenuItem onClick={toggleLang}>
+                    <Globe className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    {t('lang.switch')}
+                  </MenuItem>
+                  <MenuItem onClick={toggleTheme}>
+                    {isDark ? (
+                      <Sun className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    ) : (
+                      <Moon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    )}
+                    {isDark ? t('theme.toLight') : t('theme.toDark')}
+                  </MenuItem>
+                  <MenuItem onClick={() => navigate('/orders')}>
+                    <Package className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    {t('header.orders')}
+                  </MenuItem>
+                  {isSignedIn ? (
+                    <MenuItem onClick={() => navigate('/messages')}>
+                      <MessageCircle className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                      {t('header.messages')}
+                      {chatUnread > 0 ? (
+                        <span className="ms-auto rounded-pill bg-gold px-1.5 font-head text-[10.5px] font-extrabold text-ink">
+                          {toDigits(chatUnread > 9 ? '9+' : chatUnread)}
+                        </span>
+                      ) : null}
+                    </MenuItem>
+                  ) : null}
+                  {staffHome ? (
+                    <MenuItem onClick={() => navigate(staffHome)}>
+                      <LayoutDashboard
+                        className="h-4 w-4 text-gold"
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
+                      {t('header.dashboard')}
+                    </MenuItem>
+                  ) : null}
 
-            <button
-              type="button"
-              onClick={isSignedIn ? askSignOut : goToSignIn}
-              aria-label={t(isSignedIn ? 'header.signOut' : 'header.signIn')}
-              title={t(isSignedIn ? 'header.signOut' : 'header.signIn')}
-              className="grid h-10 w-10 place-items-center rounded-pill border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:h-10 max-[900px]:w-10 max-[560px]:h-9 max-[560px]:w-9 min-[1181px]:hidden"
-            >
-              {isSignedIn ? (
-                <span className="font-head text-[13px] font-extrabold text-gold">
-                  {(firstName || '?').slice(0, 1)}
-                </span>
-              ) : (
-                <User className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
-              )}
-            </button>
-
-            {isSignedIn ? (
-              <button
-                type="button"
-                onClick={() => navigate('/messages')}
-                aria-label={t(chatUnread > 0 ? 'header.messagesNew' : 'header.messages')}
-                title={t('header.messages')}
-                className="relative grid h-10 w-10 place-items-center rounded-pill border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:h-10 max-[900px]:w-10 max-[560px]:h-9 max-[560px]:w-9"
-              >
-                <MessageCircle className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
-                {chatUnread > 0 ? (
-                  <span className="absolute -top-0.5 -end-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-pill bg-gold px-1 font-head text-[10.5px] font-extrabold text-ink">
-                    {toDigits(chatUnread > 9 ? '9+' : chatUnread)}
-                  </span>
-                ) : null}
-              </button>
-            ) : null}
+                  <div className="my-1 h-px bg-line" aria-hidden="true" />
+                  <MenuItem onClick={isSignedIn ? askSignOut : goToSignIn}>
+                    {isSignedIn ? (
+                      <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    ) : (
+                      <User className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    )}
+                    {isSignedIn ? t('header.signOut') : t('header.signIn')}
+                  </MenuItem>
+                </div>
+              ) : null}
+            </div>
 
             <NotificationBell />
 
@@ -544,20 +533,20 @@ export function Header({
               type="button"
               onClick={onOpenCart}
               aria-label={t('header.cart')}
-              className="relative grid h-10 w-10 place-items-center rounded-pill border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:h-10 max-[900px]:w-10 max-[560px]:h-9 max-[560px]:w-9"
+              className="relative inline-flex h-10 items-center gap-2 rounded-pill bg-gold px-3.5 text-ink transition-colors hover:bg-gold-strong max-[560px]:h-9 max-[560px]:px-3"
             >
-              <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+              <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
               <span
                 key={pulseKey}
                 className={cn(
-                  'absolute end-0 top-0 grid h-[16px] min-w-[16px] translate-x-[3px] -translate-y-[3px] place-items-center rounded-pill bg-gold px-1 font-head text-[10px] font-extrabold text-ink ring-2 ring-ink',
+                  'font-head text-[12.5px] font-extrabold tabular-nums',
                   pulseKey > 0 && 'card-count is-pulse',
                 )}
               >
-                {count}
+                {toDigits(count)}
               </span>
             </button>
-          </nav>
+          </div>
         </div>
       </div>
 

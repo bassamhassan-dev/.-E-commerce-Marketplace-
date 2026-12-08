@@ -159,7 +159,6 @@ export function NotificationBell() {
             </span>
           ) : null}
         </span>
-        <span className="text-[13.5px] font-bold max-[1180px]:hidden">{t('notify.title')}</span>
       </button>
 
       {open ? (
