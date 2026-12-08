@@ -621,6 +621,7 @@ export const backoffice = {
     en: 'The direct link to its page',
   },
   'bo.prod.unpublishConfirm': { ar: 'اسحب المنتج', en: 'Take it off the shop' },
+  'bo.prod.edit': { ar: 'تعديل المنتج', en: 'Edit the product' },
   'bo.prod.unpublish': { ar: 'إلغاء النشر', en: 'Unpublish' },
   'bo.prod.publish': { ar: 'نشر', en: 'Publish' },
 

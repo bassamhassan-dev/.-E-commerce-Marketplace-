@@ -1,4 +1,4 @@
-import { Boxes, PackageSearch, Plus, Search } from 'lucide-react';
+import { Boxes, Eye, EyeOff, PackageSearch, Pencil, Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import {
@@ -236,8 +236,8 @@ export function ProductsScreen() {
       <div className="flex flex-col gap-3">
         {/* One row on a phone too: the filters keep their own width and scroll
             sideways when they must, and the search takes whatever is left. */}
-        <div className="flex flex-nowrap items-center gap-2">
-          <div className="fade-x flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="fade-x order-2 flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5 sm:order-1">
             {FILTERS.map((filter) => (
             <button
               key={filter.key}
@@ -261,7 +261,7 @@ export function ProductsScreen() {
               event.preventDefault();
               setQuery(term.trim());
             }}
-            className="ms-auto flex min-w-[112px] flex-1 items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1 sm:max-w-[240px]"
+            className="order-1 flex w-full items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1.5 sm:order-2 sm:ms-auto sm:w-auto sm:min-w-[200px] sm:max-w-[240px] sm:py-1"
           >
             <Search className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={2.2} aria-hidden="true" />
             <input
@@ -269,7 +269,7 @@ export function ProductsScreen() {
               onChange={(event) => setTerm(event.target.value)}
               placeholder={t('bo.prod.searchPlaceholder')}
               aria-label={t('bo.prod.searchAria')}
-              className="w-full min-w-0 bg-transparent py-1 text-[11.5px] text-body outline-none placeholder:text-muted"
+              className="w-full min-w-0 bg-transparent py-0.5 text-[12.5px] text-body outline-none placeholder:text-muted sm:py-1 sm:text-[11.5px]"
             />
           </form>
         </div>
@@ -344,14 +344,14 @@ export function ProductsScreen() {
 
                   return (
                     <li key={product.id} className="border-b border-line last:border-0">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3">
+                      <div className="group flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3">
                         <Thumb product={product} />
 
                         <div className="min-w-0 flex-1">
                           <button
                             type="button"
                             onClick={() => navigate(`/seller/products/${product.id}`)}
-                            className="block max-w-full truncate text-start font-head text-[13px] font-extrabold text-body transition-colors hover:text-gold-deep"
+                            className="block max-w-full truncate text-start font-head text-[14px] font-extrabold text-body transition-colors hover:text-gold-deep"
                           >
                             {nameOf(product.name)}
                           </button>
@@ -401,18 +401,44 @@ export function ProductsScreen() {
                             {t('bo.prod.removedByAdmin')}
                           </span>
                         ) : (
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="max-[560px]:order-2"
-                            variant={product.status === 'published' ? 'quiet' : 'outline'}
-                            disabled={busyId === product.id}
-                            onClick={() => toggle(product)}
-                          >
-                            {product.status === 'published'
-                              ? t('bo.prod.unpublish')
-                              : t('bo.prod.publish')}
-                          </Button>
+                          /* Icons, not a filled button per row: fourteen of them
+                             down the edge shouted louder than the products they
+                             act on. Quiet until the row is hovered on a wide
+                             screen, and always there on a phone, which has no
+                             hover to reveal them. */
+                          <div className="row-actions flex shrink-0 items-center gap-0.5 max-[560px]:order-2">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/seller/products/${product.id}`)}
+                              title={t('bo.prod.edit')}
+                              aria-label={t('bo.prod.edit')}
+                              className="grid h-8 w-8 place-items-center rounded-sm text-muted transition-colors hover:bg-surface2 hover:text-body"
+                            >
+                              <Pencil className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggle(product)}
+                              disabled={busyId === product.id}
+                              title={
+                                product.status === 'published'
+                                  ? t('bo.prod.unpublish')
+                                  : t('bo.prod.publish')
+                              }
+                              aria-label={
+                                product.status === 'published'
+                                  ? t('bo.prod.unpublish')
+                                  : t('bo.prod.publish')
+                              }
+                              className="grid h-8 w-8 place-items-center rounded-sm text-muted transition-colors hover:bg-surface2 hover:text-body disabled:opacity-50"
+                            >
+                              {product.status === 'published' ? (
+                                <EyeOff className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                              ) : (
+                                <Eye className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
                         )}
                       </div>
 
