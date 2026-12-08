@@ -466,6 +466,19 @@ export function Header({
               language, theme, orders, messages and the door to a staff dashboard
               live inside the account menu instead of competing in the row. */}
           <div className="flex w-full items-center justify-center gap-3 min-[1024px]:w-auto min-[1024px]:flex-1 min-[1024px]:justify-end">
+            {/* A seller or an admin should see the door to their own panel in the
+                bar, not only inside the account menu. */}
+            {staffHome ? (
+              <a
+                href={staffHome}
+                aria-label={t('header.dashboard')}
+                title={t('header.dashboard')}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-pill border border-gold/55 px-3 font-head text-[12.5px] font-extrabold text-gold transition-colors hover:bg-gold/15 max-[560px]:h-9 max-[560px]:w-9 max-[560px]:justify-center max-[560px]:px-0"
+              >
+                <LayoutDashboard className="h-[17px] w-[17px]" strokeWidth={1.9} aria-hidden="true" />
+                <span className="max-[560px]:hidden">{t('header.dashboard')}</span>
+              </a>
+            ) : null}
             <div ref={accountMenu.wrapperRef} className="relative" {...accountMenu.handlers}>
               <button
                 ref={accountBtnRef}
