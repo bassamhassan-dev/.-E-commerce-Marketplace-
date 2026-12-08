@@ -7,7 +7,7 @@ import { copyFor, useCopy } from '../../lib/copy';
 import { navigate } from '../../lib/router';
 import { readLanguage } from '../../stores/language';
 import { cn } from '../../lib/utils';
-import { BrandLockup, BrandMark } from '../BrandMark';
+import { BrandMark } from '../BrandMark';
 import { BRAND } from '../../brand';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
@@ -165,8 +165,7 @@ export function SignInPage({ next = '/' }) {
   // Someone who runs a dashboard should land on it, not on the shop. The
   // requested page still wins when it is a real one; only the bare "/" is
   // replaced by the dashboard their role works in.
-  const roleHome =
-    user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : '/';
+  const roleHome = user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : '/';
   const landing = target === '/' ? roleHome : target;
 
   useEffect(() => {
@@ -253,9 +252,17 @@ export function SignInPage({ next = '/' }) {
   }
 
   const heading =
-    mode === 'register' ? t('signin.title.register') : mode === 'forgot' ? t('signin.title.forgot') : t('signin.title.signin');
+    mode === 'register'
+      ? t('signin.title.register')
+      : mode === 'forgot'
+        ? t('signin.title.forgot')
+        : t('signin.title.signin');
   const submitLabel =
-    mode === 'register' ? t('signin.action.register') : mode === 'forgot' ? t('signin.action.forgot') : t('signin.action.signin');
+    mode === 'register'
+      ? t('signin.action.register')
+      : mode === 'forgot'
+        ? t('signin.action.forgot')
+        : t('signin.action.signin');
 
   return (
     <main className="mx-auto w-full max-w-[1080px] px-5 py-8 max-[560px]:px-3.5 max-[560px]:py-5">
@@ -269,18 +276,17 @@ export function SignInPage({ next = '/' }) {
       </button>
 
       <div className="grid overflow-hidden rounded-lg border border-line bg-surface shadow-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
-        <aside className="hidden flex-col justify-between gap-8 bg-ink p-7 text-white md:flex">
-          <BrandLockup />
-          <div>
+        <aside className="hidden flex-col gap-8 bg-ink p-7 text-white md:flex">
+          <div className="my-auto">
             <p className="font-head text-[22px] font-extrabold leading-[1.5]">
-              {t('signin.heroPre')} <span className="text-gold">{t('signin.heroEm')}</span>
+              {mode === 'register' ? t('signin.heroRegisterPre') : t('signin.heroPre')}{' '}
+              <span className="text-gold">
+                {mode === 'register' ? t('signin.heroRegisterEm') : t('signin.heroEm')}
+              </span>
+              {mode === 'register' ? t('signin.heroRegisterTail') : null}
             </p>
             <ul className="mt-5 flex flex-col gap-3">
-              {[
-                t('signin.bullet1'),
-                t('signin.bullet2'),
-                t('signin.bullet3'),
-              ].map((line) => (
+              {[t('signin.bullet1'), t('signin.bullet2'), t('signin.bullet3')].map((line) => (
                 <li
                   key={line}
                   className="flex items-start gap-2.5 text-[13.5px] leading-relaxed text-[#D8DED6]"
@@ -293,9 +299,7 @@ export function SignInPage({ next = '/' }) {
               ))}
             </ul>
           </div>
-          <p className="text-[11.5px] leading-relaxed text-[#9FB0A8]">
-            {t('signin.footNote')}
-          </p>
+          <p className="text-[11.5px] leading-relaxed text-[#9FB0A8]">{t('signin.footNote')}</p>
         </aside>
 
         <section className="p-6 max-[560px]:p-4">
@@ -429,7 +433,6 @@ export function SignInPage({ next = '/' }) {
               ) : null}
             </>
           ) : null}
-
 
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]">
             {mode === 'signin' ? (

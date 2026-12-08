@@ -33,7 +33,10 @@ export const signin = {
     ar: 'مش قادرين نوصل بالسيرفر. اتأكد من الاتصال وجرّب تاني.',
     en: 'We cannot reach the server. Check your connection and try again.',
   },
-  'signin.err.timeout': { ar: 'السيرفر اتأخر في الرد. جرّب تاني.', en: 'The server was slow to answer. Try again.' },
+  'signin.err.timeout': {
+    ar: 'السيرفر اتأخر في الرد. جرّب تاني.',
+    en: 'The server was slow to answer. Try again.',
+  },
   'signin.err.googleOff': {
     ar: 'الدخول بجوجل لسه مش متفعّل. استخدم إيميلك وكلمة السر.',
     en: 'Signing in with Google is not switched on yet. Use your email and password.',
@@ -46,10 +49,19 @@ export const signin = {
     ar: 'محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.',
     en: 'Too many attempts in a short time. Wait a little and try again.',
   },
-  'signin.err.generic': { ar: 'حصلت مشكلة مش متوقعة. جرّب تاني.', en: 'Something unexpected went wrong. Try again.' },
-  'signin.err.nameShort': { ar: 'اكتب اسمك (حرفين على الأقل).', en: 'Write your name (two letters at least).' },
+  'signin.err.generic': {
+    ar: 'حصلت مشكلة مش متوقعة. جرّب تاني.',
+    en: 'Something unexpected went wrong. Try again.',
+  },
+  'signin.err.nameShort': {
+    ar: 'اكتب اسمك (حرفين على الأقل).',
+    en: 'Write your name (two letters at least).',
+  },
   'signin.err.emailInvalid': { ar: 'اكتب إيميل صحيح.', en: 'Write an email that is correct.' },
-  'signin.err.passwordShort': { ar: 'كلمة السر ٨ حروف على الأقل.', en: 'The password is 8 characters at least.' },
+  'signin.err.passwordShort': {
+    ar: 'كلمة السر ٨ حروف على الأقل.',
+    en: 'The password is 8 characters at least.',
+  },
   'signin.err.passwordWeak': {
     ar: 'كلمة السر لازم فيها حرف ورقم.',
     en: 'The password needs a letter and a number.',
@@ -70,18 +82,30 @@ export const signin = {
   'signin.action.signin': { ar: 'دخول', en: 'Sign in' },
   'signin.back': { ar: 'رجوع', en: 'Back' },
   'signin.heroPre': { ar: 'سجّل دخولك، ', en: 'Sign in, ' },
+  'signin.heroRegisterPre': { ar: 'افتح', en: 'Open' },
+  'signin.heroRegisterEm': { ar: 'دكانك', en: 'your shop' },
+  'signin.heroRegisterTail': { ar: '، وابدأ تبيع', en: ', and start selling' },
   'signin.heroEm': { ar: 'وكمّل طلبك', en: 'and finish your order' },
   'signin.bullet1': {
     ar: 'عربتك بتتحفظ على حسابك، مش على الجهاز',
     en: 'Your cart is kept on your account, not on this device',
   },
-  'signin.bullet2': { ar: 'تتابع طلبك من التحضير لحد التسليم', en: 'Follow your order from packing to delivery' },
+  'signin.bullet2': {
+    ar: 'تتابع طلبك من التحضير لحد التسليم',
+    en: 'Follow your order from packing to delivery',
+  },
   'signin.bullet3': {
     ar: 'عناوينك ورقم التواصل محفوظين للمرة الجاية',
     en: 'Your addresses and contact number are kept for next time',
   },
-  'signin.footNote': { ar: 'الدفع عند الاستلام، وإرجاع خلال ١٤ يوم.', en: 'Cash on delivery, and 14-day returns.' },
-  'signin.sub.register': { ar: 'إيميل وكلمة سر، وخلاص.', en: 'An email and a password, that is all.' },
+  'signin.footNote': {
+    ar: 'الدفع عند الاستلام، وإرجاع خلال ١٤ يوم.',
+    en: 'Cash on delivery, and 14-day returns.',
+  },
+  'signin.sub.register': {
+    ar: 'إيميل وكلمة سر، وخلاص.',
+    en: 'An email and a password, that is all.',
+  },
   'signin.sub.forgot': {
     ar: 'اكتب إيميلك وهنبعتلك لينك تعيّن بيه كلمة سر جديدة.',
     en: 'Write your email and we will send a link to set a new password.',
