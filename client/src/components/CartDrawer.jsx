@@ -1,12 +1,14 @@
 import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
 import { useCopy } from '../lib/copy';
 import { moneyFromMinor, nameOf } from '../lib/format';
 import { navigate } from '../lib/router';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
 import { Sheet, SheetCloseButton, SheetTitle } from './ui/sheet';
+import { Toast } from './ui/toast';
 import { imageUrl } from '../lib/image';
 
 /**
@@ -34,6 +36,10 @@ export function CartDrawer() {
     refresh,
     isSignedIn,
   } = useCart();
+
+  /* The page's own toast stands down while this drawer is open, so the line a
+     cart action produces lands here, above the checkout row it is about. */
+  const { message } = useToast();
 
   const goToCheckout = () => {
     close();
@@ -174,6 +180,8 @@ export function CartDrawer() {
           </div>
         )}
       </div>
+
+      <Toast message={message} className="mx-[18px] mb-3 justify-center text-center" />
 
       {items.length ? (
         <footer className="border-t border-line bg-surface px-[18px] pb-5 pt-4">

@@ -27,6 +27,7 @@ import { SectionRow } from './components/home/SectionRow';
 import { StoreCards } from './components/home/StoreCards';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
+import { Toast } from './components/ui/toast';
 import { useCopy } from './lib/copy';
 import { TickerStrip } from './components/layout/TickerStrip';
 import { orderedSections, useSiteSettings } from './lib/site-settings';
@@ -116,7 +117,7 @@ export default function App() {
     const slug = readQuery().get('store');
     return slug ? { slug, name: null } : null;
   });
-  const { open: openCart } = useCart();
+  const { open: openCart, isOpen: cartOpen } = useCart();
 
   /* The shelves are the admin's rows, resolved by the server. One cached read:
      they change when the admin changes them, not while someone is reading, and
@@ -499,16 +500,14 @@ export default function App() {
       <CartDrawer />
       <BrandBookDialog open={brandBookOpen} onOpenChange={setBrandBookOpen} />
 
-      {message ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-[26px] start-1/2 z-110 flex translate-x-1/2 items-center gap-2 rounded-pill bg-toast-bg px-5 py-2.5 text-[13.5px] font-bold text-white shadow-3 ring-1 ring-toast-ring max-[560px]:inset-x-3.5 max-[560px]:translate-x-0"
-        >
-          <span className="h-2 w-2 rounded-full bg-gold" aria-hidden="true" />
-          {message}
-        </div>
-      ) : null}
+      {/* The drawer shows the same line above its own footer, so this one stands
+          down while it is open rather than float over the checkout row. */}
+      {cartOpen ? null : (
+        <Toast
+          message={message}
+          className="fixed bottom-[26px] start-1/2 z-110 translate-x-1/2 max-[560px]:inset-x-3.5 max-[560px]:bottom-[92px] max-[560px]:translate-x-0"
+        />
+      )}
     </div>
   );
 }
