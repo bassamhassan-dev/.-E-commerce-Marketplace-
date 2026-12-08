@@ -209,8 +209,11 @@ export function BackOfficeLayout({
             <div className="flex items-center justify-between gap-3 px-4 pt-3">
               <BrandLockup size="sm" tone="light" />
               <div className="flex items-center gap-1">
+                {/* The bell and the way out are what a phone needs. The theme
+                    switch goes at 560 and below, where the strip is cramped; a
+                    tablet keeps it. */}
                 <NotificationBell allHref={bellHref} allLabel={bellLabel} />
-                <div className="flex items-center gap-0.5">
+                <div className="flex items-center gap-0.5 max-[560px]:hidden">
                   <ThemeToggle />
                 </div>
                 <button
