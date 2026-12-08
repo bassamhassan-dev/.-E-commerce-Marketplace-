@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   ChevronDown,
+  Moon,
   Heart,
   LayoutDashboard,
   LogOut,
@@ -10,6 +11,7 @@ import {
   MessageCircle,
   Search,
   ShoppingCart,
+  Sun,
   User,
   Wallet,
   Zap,
@@ -21,6 +23,7 @@ import { useCart } from '../../context/CartContext';
 import { useChatUnread } from '../../hooks/useChatUnread';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useHoverMenu } from '../../hooks/useHoverMenu';
+import { useTheme } from '../../hooks/useTheme';
 import { useToast } from '../../context/ToastContext';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
 import { useCopy } from '../../lib/copy';
@@ -33,7 +36,7 @@ import { BrandLockup } from '../BrandMark';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { PhotoSearchPanel } from '../search/PhotoSearchPanel';
 import { SearchSuggestions, useSuggestionKeys } from './SearchSuggestions';
-import { ThemeToggle } from './ThemeToggle';
+
 
 /** The categories in the search bar's menu, in the order the shop lists them. */
 const CATEGORY_OPTIONS = [
@@ -70,6 +73,8 @@ export function Header({
   const { unread: chatUnread } = useChatUnread();
   const { show } = useToast();
   const { isSignedIn, user, signOut } = useAuth();
+  const { theme, toggle: toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
   const confirm = useConfirm();
 
   /* Signing out is the one thing in the header a person cannot take back by
@@ -220,7 +225,9 @@ export function Header({
             aria-label={t('header.home')}
             className="flex shrink-0 flex-col items-center rounded-sm px-2 py-0.5 max-[900px]:order-1"
           >
-            <BrandLockup />
+            <span className="origin-top max-[560px]:scale-[0.86]">
+              <BrandLockup />
+            </span>
           </a>
 
           <div
@@ -234,10 +241,10 @@ export function Header({
               aria-expanded={cityMenu.open}
               aria-haspopup="true"
               aria-label={nameOf(city)}
-              className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:gap-1.5 max-[900px]:px-0.5 max-[560px]:min-w-11 max-[560px]:justify-center"
+              className="flex items-center gap-1.5 rounded-pill border border-white/15 px-2.5 py-1 text-start text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:min-h-[36px] max-[560px]:px-2"
             >
-              <MapPin className="h-5 w-5 shrink-0 text-gold" strokeWidth={1.7} aria-hidden="true" />
-              <span className="flex flex-col leading-tight max-[560px]:hidden">
+              <MapPin className="h-[15px] w-[15px] shrink-0 text-gold" strokeWidth={1.8} aria-hidden="true" />
+              <span className="flex flex-col leading-tight max-[560px]:text-[11px] max-[560px]:font-bold">
                 <span className="text-[11.5px] text-[#B9C4D2] max-[900px]:hidden">
                   {t('header.deliverTo')}
                 </span>
@@ -413,22 +420,26 @@ export function Header({
               type="button"
               onClick={toggleLang}
               aria-label={t('lang.switch')}
-              className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:px-2.5"
+              title={t('lang.switch')}
+              className="inline-flex h-10 min-w-10 items-center justify-center rounded-pill border border-white/15 px-2.5 font-latin text-[12.5px] font-bold tracking-[0.3px] text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:h-10 max-[560px]:h-9 max-[560px]:min-w-9"
             >
-              <span
-                className={cn(
-                  'grid h-[22px] w-[26px] place-items-center rounded-md font-latin text-[11px] font-semibold tracking-[0.4px] transition-colors',
-                  lang === 'en' ? 'bg-gold text-ink' : 'bg-ink-soft text-gold',
-                )}
-              >
-                {lang === 'en' ? 'EN' : 'AR'}
-              </span>
-              <span className="font-bold max-[1180px]:hidden">
-                {lang === 'en' ? 'English' : 'عربي'}
-              </span>
+              {lang === 'en' ? 'EN' : 'AR'}
             </button>
 
-            <ThemeToggle />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={t(isDark ? 'theme.toLight' : 'theme.toDark')}
+              title={t(isDark ? 'theme.toLight' : 'theme.toDark')}
+              aria-pressed={isDark}
+              className="grid h-10 w-10 place-items-center rounded-pill border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:h-10 max-[900px]:w-10 max-[560px]:h-9 max-[560px]:w-9"
+            >
+              {isDark ? (
+                <Moon className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+              ) : (
+                <Sun className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+              )}
+            </button>
 
             {isSignedIn ? (
               <div className="flex items-center gap-1 rounded-sm px-2.5 py-1.5 leading-tight text-white max-[1180px]:hidden">
@@ -499,14 +510,14 @@ export function Header({
               onClick={isSignedIn ? askSignOut : goToSignIn}
               aria-label={t(isSignedIn ? 'header.signOut' : 'header.signIn')}
               title={t(isSignedIn ? 'header.signOut' : 'header.signIn')}
-              className="grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10 max-[900px]:h-11 max-[900px]:w-11 min-[1181px]:hidden"
+              className="grid h-10 w-10 place-items-center rounded-pill border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:h-10 max-[900px]:w-10 max-[560px]:h-9 max-[560px]:w-9 min-[1181px]:hidden"
             >
               {isSignedIn ? (
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-gold font-head text-[11.5px] font-extrabold text-ink">
+                <span className="font-head text-[13px] font-extrabold text-gold">
                   {(firstName || '?').slice(0, 1)}
                 </span>
               ) : (
-                <User className="h-[19px] w-[19px]" strokeWidth={1.8} aria-hidden="true" />
+                <User className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
               )}
             </button>
 
@@ -516,9 +527,9 @@ export function Header({
                 onClick={() => navigate('/messages')}
                 aria-label={t(chatUnread > 0 ? 'header.messagesNew' : 'header.messages')}
                 title={t('header.messages')}
-                className="relative grid h-9 w-9 place-items-center rounded-full text-white transition-colors hover:bg-white/10 max-[900px]:h-11 max-[900px]:w-11"
+                className="relative grid h-10 w-10 place-items-center rounded-pill border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:h-10 max-[900px]:w-10 max-[560px]:h-9 max-[560px]:w-9"
               >
-                <MessageCircle className="h-[20px] w-[20px]" strokeWidth={1.8} aria-hidden="true" />
+                <MessageCircle className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
                 {chatUnread > 0 ? (
                   <span className="absolute -top-0.5 -end-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-pill bg-gold px-1 font-head text-[10.5px] font-extrabold text-ink">
                     {toDigits(chatUnread > 9 ? '9+' : chatUnread)}
@@ -533,22 +544,17 @@ export function Header({
               type="button"
               onClick={onOpenCart}
               aria-label={t('header.cart')}
-              className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px]"
+              className="relative grid h-10 w-10 place-items-center rounded-pill border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[900px]:h-10 max-[900px]:w-10 max-[560px]:h-9 max-[560px]:w-9"
             >
-              <span className="relative grid place-items-center">
-                <ShoppingCart className="h-[26px] w-[26px]" strokeWidth={1.7} aria-hidden="true" />
-                <span
-                  key={pulseKey}
-                  className={cn(
-                    'absolute -top-2 -start-2.5 grid h-5 min-w-5 place-items-center rounded-pill bg-gold px-1 font-head text-[11.5px] font-extrabold text-ink',
-                    pulseKey > 0 && 'card-count is-pulse',
-                  )}
-                >
-                  {count}
-                </span>
-              </span>
-              <span className="text-[13.5px] font-bold max-[560px]:hidden">
-                {t('header.cart')}
+              <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+              <span
+                key={pulseKey}
+                className={cn(
+                  'absolute -top-1 -end-1 grid h-[17px] min-w-[17px] place-items-center rounded-pill bg-gold px-1 font-head text-[10.5px] font-extrabold text-ink',
+                  pulseKey > 0 && 'card-count is-pulse',
+                )}
+              >
+                {count}
               </span>
             </button>
           </nav>
@@ -611,7 +617,7 @@ export function Header({
         </div>
 
         {/* the same line, as its own row, once the header collapses */}
-        <p className="hidden items-center justify-center gap-[7px] border-t border-ink-line py-2 text-[13.5px] font-bold text-gold max-[900px]:flex max-[900px]:py-1.5 max-[900px]:text-[12.5px]">
+        <p className="hidden items-center justify-center gap-[7px] border-t border-ink-line py-2 text-[13.5px] font-bold text-gold max-[900px]:flex max-[900px]:py-1.5 max-[900px]:text-[12.5px] max-[560px]:hidden">
           <Wallet className="h-[18px] w-[18px]" strokeWidth={1.7} aria-hidden="true" />
           {notice.href ? (
             <a href={notice.href} className="hover:underline">
