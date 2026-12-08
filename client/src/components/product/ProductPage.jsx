@@ -262,7 +262,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             </div>
 
             {images.length > 1 ? (
-              <ul className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+              <ul className="no-scrollbar fade-x mt-3 flex flex-wrap gap-2 overflow-x-auto max-[560px]:overflow-visible">
                 {images.map((src, index) => (
                   <li key={src + index}>
                     <button

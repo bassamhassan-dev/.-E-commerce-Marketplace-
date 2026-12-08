@@ -19,12 +19,12 @@ export function SectionRow({ title, products, seeAllLabel, onSeeAll, onOpen }) {
     <Section title={title} action={onSeeAll ? <SeeAll onClick={onSeeAll} label={seeAllLabel} /> : null}>
       <ul
         aria-label={title}
-        className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5"
+        className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 max-[560px]:flex-wrap max-[560px]:gap-2 max-[560px]:overflow-visible"
       >
         {products.map((product) => (
           <li
             key={product.id}
-            className="w-[calc((100%-48px)/5)] shrink-0 snap-start max-[1400px]:w-[calc((100%-36px)/4)] max-[1180px]:w-[calc((100%-24px)/3)] max-[760px]:w-[calc((100%-12px)/2)] max-[560px]:w-[calc((100%-10px)/2)]"
+            className="w-[calc((100%-48px)/5)] shrink-0 snap-start max-[1400px]:w-[calc((100%-36px)/4)] max-[1180px]:w-[calc((100%-24px)/3)] max-[760px]:w-[calc((100%-12px)/2)] max-[560px]:w-[calc((100%-8px)/2)]"
           >
             <ProductCard product={product} variant="grid" onOpen={onOpen} />
           </li>

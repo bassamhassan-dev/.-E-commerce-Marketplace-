@@ -440,6 +440,26 @@
 .no-scrollbar {
   scrollbar-width: none;
 }
+/* A row that scrolls sideways on a narrow screen fades at both ends, so the
+   item at the edge reads as continuing rather than chopped. */
+@media (max-width: 900px) {
+  .fade-x {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 18px,
+      #000 calc(100% - 18px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 18px,
+      #000 calc(100% - 18px),
+      transparent 100%
+    );
+  }
+}
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

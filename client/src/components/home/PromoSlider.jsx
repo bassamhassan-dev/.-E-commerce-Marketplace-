@@ -68,7 +68,7 @@ function PromoCard({ card, onPick }) {
         event.preventDefault();
         onPick(card.category);
       }}
-      className="group/card flex h-full w-[268px] shrink-0 snap-start flex-col overflow-hidden rounded-md border border-line bg-surface shadow-1 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:border-line-strong hover:shadow-2 max-[900px]:w-[232px] max-[560px]:w-[76vw]"
+      className="group/card flex h-full w-[268px] shrink-0 snap-start flex-col overflow-hidden rounded-md border border-line bg-surface shadow-1 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:border-line-strong hover:shadow-2 max-[900px]:w-[232px] max-[560px]:w-[calc(100vw-28px)]"
     >
       <span className="relative block min-h-0 flex-1 overflow-hidden bg-surface2">
         <img
@@ -221,7 +221,7 @@ export function PromoSlider({ cards = PROMO_CARDS, onPick }) {
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 end-0 w-16 bg-[linear-gradient(to_left,var(--color-paper)_18%,transparent)]"
+          className="pointer-events-none absolute inset-y-0 end-0 w-16 bg-[linear-gradient(to_left,var(--color-paper)_18%,transparent)] max-[560px]:hidden"
         />
 
         <button

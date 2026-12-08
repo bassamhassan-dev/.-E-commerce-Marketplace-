@@ -15,7 +15,7 @@ function Bar({ className }) {
 
 function CardPlaceholder() {
   return (
-    <li className="w-[calc((100%-60px)/6)] shrink-0 max-[1024px]:w-[calc((100%-36px)/4)] max-[760px]:w-[46%]">
+    <li className="w-[calc((100%-60px)/6)] shrink-0 max-[1024px]:w-[calc((100%-36px)/4)] max-[760px]:w-[calc((100%-12px)/2)] max-[560px]:w-[calc((100%-8px)/2)]">
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
         <div className="aspect-[4/3] w-full bg-line" aria-hidden="true" />
         <div className="space-y-2 p-3">
@@ -41,7 +41,7 @@ function RowPlaceholder({ title }) {
         </div>
         <Bar className="h-3 w-[64px]" />
       </div>
-      <ul className="no-scrollbar flex gap-3 overflow-hidden pb-1.5">
+      <ul className="no-scrollbar flex gap-3 overflow-hidden pb-1.5 max-[560px]:flex-wrap max-[560px]:gap-2">
         {[0, 1, 2, 3, 4, 5].map((index) => (
           <CardPlaceholder key={index} />
         ))}

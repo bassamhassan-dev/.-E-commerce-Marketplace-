@@ -193,7 +193,7 @@ export function BackOfficeLayout({
                 </button>
               </div>
             </div>
-            <nav aria-label={ariaLabel} className="mt-2 flex gap-1.5 overflow-x-auto px-3 pb-3">
+            <nav aria-label={ariaLabel} className="fade-x mt-2 flex flex-wrap gap-1.5 overflow-x-auto px-3 pb-3 max-[560px]:overflow-visible">
               {nav
                 .flatMap((group) => group.items)
                 .map((entry) => {
