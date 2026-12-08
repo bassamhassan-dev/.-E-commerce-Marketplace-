@@ -159,6 +159,14 @@ export function AdminReturnsScreen({ focusId = null }) {
         </div>
       ) : null}
 
+      {/* The count comes before the list, so a page with one row says so
+          before the eye reaches the gap under it. */}
+      {rows !== null ? (
+        <p className="mb-3 text-[11.5px] text-muted">
+          {t('bo.ad.ret.count', { count: rows.length })}
+        </p>
+      ) : null}
+
       {ordered.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {ordered.map((row) => {
@@ -276,12 +284,6 @@ export function AdminReturnsScreen({ focusId = null }) {
             );
           })}
         </ul>
-      ) : null}
-
-      {rows !== null ? (
-        <p className="mt-3 text-[11.5px] text-muted">
-          {t('bo.ad.ret.count', { count: rows.length })}
-        </p>
       ) : null}
     </AdminLayout>
   );
