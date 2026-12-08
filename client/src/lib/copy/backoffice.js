@@ -417,6 +417,10 @@ export const backoffice = {
     ar: 'مش قادرين نوصل بالسيرفر. جرّب تاني بعد شوية.',
     en: 'We cannot reach the server. Try again in a moment.',
   },
+  'bo.order.tooMany': {
+    ar: 'حركات كتير في وقت قصير. استنى شوية وجرّب تاني.',
+    en: 'Too many moves in a short time. Wait a moment and try again.',
+  },
   'bo.order.checkField': {
     ar: 'في خانة محتاجة تصحيح قبل ما الحركة تتنفّذ. راجع البيانات وجرّب تاني.',
     en: 'A field needs fixing before this move can run. Check it and try again.',

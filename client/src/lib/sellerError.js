@@ -19,6 +19,7 @@ const MESSAGES = {
   FORBIDDEN: 'bo.order.notAllowed',
   TIMEOUT: 'bo.order.serverSlow',
   NETWORK: 'bo.order.serverUnreachable',
+  RATE_LIMITED: 'bo.order.tooMany',
 };
 
 export function sellerMessage(error, t) {
