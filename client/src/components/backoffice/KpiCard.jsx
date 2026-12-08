@@ -1,6 +1,7 @@
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
 import { toDigits } from '../../lib/format';
+import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 
 const TONES = {
@@ -16,9 +17,28 @@ const TONES = {
  * The icon is not decoration: it is the same icon the screen's own section
  * uses, so a reader can find the card again from its shape alone.
  */
-export function KpiCard({ label, value, unit, hint, Icon, tone = 'gold', delta = null }) {
+export function KpiCard({
+  label,
+  value,
+  unit,
+  hint,
+  Icon,
+  tone = 'gold',
+  delta = null,
+  href = null,
+}) {
+  /* A card that counts something is a door to the thing it counts. Without a
+     destination it stays a plain card rather than pretending to be one. */
+  const Wrapper = href ? 'button' : 'article';
+
   return (
-    <article className="flex min-w-0 flex-col rounded-md border border-line bg-surface p-4 shadow-1">
+    <Wrapper
+      {...(href ? { type: 'button', onClick: () => navigate(href) } : {})}
+      className={cn(
+        'flex min-w-0 flex-col rounded-md border border-line bg-surface p-4 text-start shadow-1',
+        href && 'transition-colors hover:border-gold/60 hover:shadow-2',
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 font-head text-[12px] font-extrabold leading-snug text-muted">
           {label}
@@ -54,10 +74,8 @@ export function KpiCard({ label, value, unit, hint, Icon, tone = 'gold', delta =
             {toDigits(Math.abs(delta.value))}%
           </span>
         ) : null}
-        {hint ? (
-          <p className="min-w-0 text-[11.5px] leading-relaxed text-muted">{hint}</p>
-        ) : null}
+        {hint ? <p className="min-w-0 text-[11.5px] leading-relaxed text-muted">{hint}</p> : null}
       </div>
-    </article>
+    </Wrapper>
   );
 }

@@ -140,14 +140,60 @@ export const listAdminMessages = (params = {}) =>
   request(`/api/v1/admin/messages${withQuery(params)}`).then((data) => data.messages ?? []);
 
 export const updateAdminMessage = (id, body) =>
-  request(`/api/v1/admin/messages/${id}`, { method: 'PATCH', body }).then(
-    (data) => data.message,
-  );
+  request(`/api/v1/admin/messages/${id}`, { method: 'PATCH', body }).then((data) => data.message);
 
 export const listAdminReviews = (params = {}) =>
   request(`/api/v1/admin/reviews${withQuery(params)}`).then((data) => data.reviews ?? []);
 
 export const updateAdminReview = (id, body) =>
-  request(`/api/v1/admin/reviews/${id}`, { method: 'PATCH', body }).then(
-    (data) => data.review,
+  request(`/api/v1/admin/reviews/${id}`, { method: 'PATCH', body }).then((data) => data.review);
+
+/* The shop applications waiting for a decision, and the three decisions. */
+export const listApplications = (query = '') =>
+  request(`/api/v1/admin/seller-applications?limit=100${query}`);
+
+export const approveApplication = (id) =>
+  request(`/api/v1/admin/seller-applications/${id}/approve`, { method: 'POST' }).then(
+    (data) => data.application,
   );
+
+export const rejectApplication = (id, reason) =>
+  request(`/api/v1/admin/seller-applications/${id}/reject`, {
+    method: 'POST',
+    body: { reason },
+  }).then((data) => data.application);
+
+export const requestApplicationInfo = (id, message) =>
+  request(`/api/v1/admin/seller-applications/${id}/request-information`, {
+    method: 'POST',
+    body: { message },
+  }).then((data) => data.application);
+
+/* Returns the desk is the last word on: an appeal after the shop said no, and
+   the refund the shop recorded, which an admin verifies before it is posted. */
+export const listAdminReturns = (query = '') =>
+  request(`/api/v1/admin/returns?limit=100${query}`).then((data) => data.returns);
+
+export const decideReturnAsAdmin = (id, decision, note) =>
+  request(`/api/v1/admin/returns/${id}/decision`, {
+    method: 'POST',
+    body: { decision, note },
+  }).then((data) => data.return);
+
+export const verifyReturnRefund = (id, approved, note) =>
+  request(`/api/v1/admin/returns/${id}/refund/verify`, {
+    method: 'POST',
+    body: { approved, note },
+  }).then((data) => data.return);
+
+/* The catalogue as the desk sees it: everything, with stock, hidden or not. */
+export const listAdminProducts = (query = '') =>
+  request(`/api/v1/admin/products?limit=100${query}`);
+
+export const hideProduct = (id, reason) =>
+  request(`/api/v1/admin/products/${id}/hide`, { method: 'POST', body: { reason } }).then(
+    (data) => data.product,
+  );
+
+export const restoreProduct = (id) =>
+  request(`/api/v1/admin/products/${id}/restore`, { method: 'POST' }).then((data) => data.product);

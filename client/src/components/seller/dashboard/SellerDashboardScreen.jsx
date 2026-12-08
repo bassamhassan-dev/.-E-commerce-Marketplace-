@@ -69,8 +69,15 @@ export function SellerDashboardScreen() {
         setLoading(false);
       });
 
+    /* A shop screen left open while the owner packs parcels should not still
+       say "two orders to confirm" an hour after the third arrived. */
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setAttempt((value) => value + 1);
+    }, 60000);
+
     return () => {
       alive = false;
+      window.clearInterval(timer);
     };
   }, [days, attempt]);
 
@@ -124,6 +131,7 @@ export function SellerDashboardScreen() {
             delta={orderDelta === null ? null : { value: orderDelta }}
             Icon={ShoppingBag}
             tone="gold"
+            href="/seller/orders"
           />
           <KpiCard
             label={t('bo.kpi.sales', { days: formatCount(days) })}
@@ -131,6 +139,7 @@ export function SellerDashboardScreen() {
             hint={t('bo.kpi.fromOrders', { count: formatCount(data.totals.pricedOrders) })}
             Icon={TrendingUp}
             tone="link"
+            href="/seller/orders"
           />
           <KpiCard
             label={t('bo.kpi.collected')}
@@ -138,6 +147,7 @@ export function SellerDashboardScreen() {
             hint={t('bo.kpi.collectedHint', { count: formatCount(data.totals.collectedOrders) })}
             Icon={Banknote}
             tone="ink"
+            href="/seller/orders"
           />
           <KpiCard
             label={t('bo.kpi.commission')}
@@ -145,6 +155,7 @@ export function SellerDashboardScreen() {
             hint={t('bo.kpi.commissionHint')}
             Icon={HandCoins}
             tone="gold"
+            href="/seller/orders"
           />
         </div>
 

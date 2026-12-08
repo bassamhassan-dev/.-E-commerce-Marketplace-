@@ -15,11 +15,7 @@ export function TopProductsCard({ rows, rangeDays }) {
       hint={rows.length ? t('bo.dash.topHint', { days: rangeDays }) : null}
     >
       {rows.length === 0 ? (
-        <Empty
-          Icon={Package}
-          title={t('bo.dash.topEmpty')}
-          hint={t('bo.dash.topEmptyHint')}
-        />
+        <Empty Icon={Package} title={t('bo.dash.topEmpty')} hint={t('bo.dash.topEmptyHint')} />
       ) : (
         <ul className="flex flex-col gap-2.5">
           {rows.map((row) => (
