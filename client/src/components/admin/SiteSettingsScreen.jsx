@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 import { getSiteSettings, saveSiteSettings } from '../../api/admin';
-import { FOOTER_COLUMNS, HERO_SLIDES, NAV_LINKS, PAY_METHODS, TRUST_ITEMS } from '../../data/sample';
+import {
+  FOOTER_COLUMNS,
+  HERO_SLIDES,
+  NAV_LINKS,
+  PAY_METHODS,
+  TRUST_ITEMS,
+} from '../../data/sample';
 import { useCopy } from '../../lib/copy';
 import { useLanguage } from '../../stores/language';
 import { adminMessage } from '../../lib/adminError';
@@ -61,7 +67,9 @@ function asText(value, lang) {
       return value[lang] ?? value.ar ?? value.en ?? '';
     }
 
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, asText(item, lang)]));
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, asText(item, lang)]),
+    );
   }
 
   return value;
@@ -85,7 +93,8 @@ function seed(stored, lang) {
       payMethods: stored?.footer?.payMethods ?? PAY_METHODS,
     },
     sections:
-      stored?.sections ?? HOME_SECTIONS.map((section, index) => ({ ...section, isVisible: true, order: index })),
+      stored?.sections ??
+      HOME_SECTIONS.map((section, index) => ({ ...section, isVisible: true, order: index })),
   };
 
   /* The Arabic promise is the one block the API takes as a pair, so it keeps
@@ -187,7 +196,9 @@ export function SiteSettingsScreen() {
   }
 
   const savedLine = (block) =>
-    saved === block ? <p className="text-[11.5px] font-bold text-link-deep">{t('bo.ad.site.saved')}</p> : null;
+    saved === block ? (
+      <p className="text-[11.5px] font-bold text-link-deep">{t('bo.ad.site.saved')}</p>
+    ) : null;
 
   const errorLine = problem ? (
     <p className="mt-2 text-[11.5px] font-bold text-danger">{adminMessage(problem)}</p>
@@ -196,10 +207,7 @@ export function SiteSettingsScreen() {
   return (
     <AdminLayout current="site-settings">
       <div className="flex flex-col gap-4">
-        <Panel
-          title={t('bo.ad.site.copyTitle')}
-          hint={t('bo.ad.site.copyHint')}
-        >
+        <Panel title={t('bo.ad.site.copyTitle')} hint={t('bo.ad.site.copyHint')}>
           <div className="grid gap-3">
             <Field
               id="announcement-text"
@@ -232,7 +240,9 @@ export function SiteSettingsScreen() {
                   })
                 }
               />
-              <span className="text-[12.5px] font-bold text-body">{t('bo.ad.site.tickerVisible')}</span>
+              <span className="text-[12.5px] font-bold text-body">
+                {t('bo.ad.site.tickerVisible')}
+              </span>
             </div>
             <Field
               id="promise-ar"
@@ -247,9 +257,7 @@ export function SiteSettingsScreen() {
               label={t('bo.ad.site.footer')}
               value={form.footer.about}
               maxLength={240}
-              onChange={(event) =>
-                patch({ footer: { ...form.footer, about: event.target.value } })
-              }
+              onChange={(event) => patch({ footer: { ...form.footer, about: event.target.value } })}
             />
             <Field
               id="footer-note"
@@ -331,7 +339,11 @@ export function SiteSettingsScreen() {
                   <div className="flex items-center gap-2">
                     <Toggle
                       checked={link.isActive !== false}
-                      label={link.isActive !== false ? t('bo.ad.site.linkShown') : t('bo.ad.site.linkHidden')}
+                      label={
+                        link.isActive !== false
+                          ? t('bo.ad.site.linkShown')
+                          : t('bo.ad.site.linkHidden')
+                      }
                       onChange={() => {
                         const nav = [...form.nav];
                         nav[index] = { ...link, isActive: link.isActive === false };
@@ -463,7 +475,11 @@ export function SiteSettingsScreen() {
                   <div className="flex items-center gap-2">
                     <Toggle
                       checked={banner.isActive !== false}
-                      label={banner.isActive !== false ? t('bo.ad.site.bannerShown') : t('bo.ad.site.bannerHidden')}
+                      label={
+                        banner.isActive !== false
+                          ? t('bo.ad.site.bannerShown')
+                          : t('bo.ad.site.bannerHidden')
+                      }
                       onChange={() => {
                         const banners = [...form.banners];
                         banners[index] = { ...banner, isActive: banner.isActive === false };
@@ -553,7 +569,10 @@ export function SiteSettingsScreen() {
                       }}
                     />
                     <span className="text-[13px] font-bold text-body">
-                      {known?.label ?? section.key}
+                      {/* The label in the list is a copy key, so it is translated
+                          here. Rendering it raw is what put bo.ad.sec.ticker on
+                          a back-office row. */}
+                      {known ? t(known.label) : section.key}
                     </span>
                   </div>
                   <RowTools

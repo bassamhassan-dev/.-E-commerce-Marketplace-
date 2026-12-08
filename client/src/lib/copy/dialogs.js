@@ -93,6 +93,7 @@ export const dialogs = {
 
   'shell.pageLoading': { ar: 'بنجهّز الصفحة…', en: 'Getting the page ready…' },
   'confirm.cancel': { ar: 'لا، سيبه', en: 'No, leave it' },
+  'confirm.lostHeading': { ar: 'اللي هيضيع', en: 'What you lose' },
   'confirm.typeToConfirm': { ar: 'اكتب {word} للتأكيد', en: 'Type {word} to confirm' },
   'confirm.window': {
     ar: 'تقدر تلغي خلال {count} ثانية',

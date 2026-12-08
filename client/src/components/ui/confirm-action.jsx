@@ -68,7 +68,11 @@ export function ConfirmAction({
   const held = left > 0;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => !next && onCancel()}
+      widthClass="w-[min(520px,calc(100vw-32px))]"
+    >
       <div className="w-full p-6 max-[560px]:p-5">
         <DialogTitle className="font-head text-[19px] font-extrabold text-body">
           {title}
@@ -85,23 +89,29 @@ export function ConfirmAction({
         ) : null}
 
         {consequences?.length ? (
-          <ul className="mt-3 flex flex-col gap-1.5">
-            {consequences.map((line) => (
-              <li
-                key={line}
-                className="flex items-start gap-2 text-[13px] leading-relaxed text-muted"
-              >
-                <span
-                  className={cn(
-                    'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full',
-                    tone === 'danger' ? 'bg-danger-bg' : 'bg-gold',
-                  )}
-                  aria-hidden="true"
-                />
-                {line}
-              </li>
-            ))}
-          </ul>
+          <>
+            {/* The heading is what tells a reader these lines are the loss, not
+                what survives, so a destructive dialog never leaves them to
+                infer it from the dots. */}
+            <p className="mt-4 text-[12px] font-bold text-body">{t('confirm.lostHeading')}</p>
+            <ul className="mt-1.5 flex flex-col gap-1.5">
+              {consequences.map((line) => (
+                <li
+                  key={line}
+                  className="flex items-start gap-2 text-[13px] leading-relaxed text-muted"
+                >
+                  <span
+                    className={cn(
+                      'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full',
+                      tone === 'danger' ? 'bg-danger-bg' : 'bg-gold',
+                    )}
+                    aria-hidden="true"
+                  />
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </>
         ) : null}
 
         {requireText ? (
@@ -164,7 +174,11 @@ export function ConfirmAction({
               /* While it counts the button is inert, so it is drawn as a quiet
                  surface with readable ink rather than a washed-out gold. */
               (held || !typedOk) &&
-                'cursor-not-allowed bg-surface2 text-body shadow-none hover:bg-surface2 hover:shadow-none',
+                (tone === 'danger'
+                  ? /* Waiting on the typed confirmation still has to look like a
+                       red button that is switched off, not a blank one. */
+                    'cursor-not-allowed bg-danger-bg text-white opacity-60'
+                  : 'cursor-not-allowed bg-surface2 text-body shadow-none hover:bg-surface2 hover:shadow-none'),
             )}
           >
             {confirmLabel}
