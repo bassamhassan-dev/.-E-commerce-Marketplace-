@@ -263,17 +263,41 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
    * the lines it cannot price instead of refusing the whole cart, because that
    * is what the buyer needs to see and fix.
    */
-  async function quote({ user, governorate }) {
+  async function quote({ user, governorate, couponCode }) {
     const cart = await Cart.findOne({ customer: idOf(user) });
     const items = cart?.items ?? [];
 
     if (items.length === 0) throw new AppError('CART_EMPTY', 'Your cart is empty');
 
     const { groups, unavailable } = await priceLines({ cart, governorate, strict: false });
+    const subtotalMinor = groups.reduce((total, group) => total + group.subtotal, 0);
+
+    /* The coupon is priced here by the same function the checkout uses, so the
+       total on the page is the total the order will charge. A code the buyer
+       cannot use is reported beside the price rather than thrown, because the
+       rest of the quote is still worth showing. */
+    let coupon = null;
+    let couponError = null;
+
+    if (couponCode) {
+      try {
+        const applied = await coupons.quote({
+          code: couponCode,
+          userId: idOf(user),
+          subtotalMinor,
+        });
+        coupon = { code: applied.coupon.code, discountMinor: applied.discountMinor };
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+        couponError = error.code;
+      }
+    }
 
     return {
       quote: {
         governorate,
+        coupon,
+        couponError,
         stores: groups.map((group) => ({
           store: group.store,
           subtotal: group.subtotal,

@@ -14,6 +14,7 @@ import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { copyFor, useCopy } from '../../lib/copy';
 import { moneyFromMinor, nameOf, toDigits } from '../../lib/format';
+import { quoteDiscountMinor, quoteTotalMinor } from '../../lib/quote';
 import { readLanguage } from '../../stores/language';
 import { deliveryText } from '../../lib/orderStatus';
 import { navigate } from '../../lib/router';
@@ -211,9 +212,20 @@ export function CheckoutPage() {
     setQuoteError(null);
 
     const timer = setTimeout(() => {
-      quoteCart(governorate)
+      quoteCart(governorate, coupon?.code)
         .then((next) => {
-          if (alive) setQuote(next);
+          if (!alive) return;
+          setQuote(next);
+          // A code the server will not price is dropped here, so the page never
+          // shows a discount the order would not honour.
+          if (next.couponError) {
+            setCoupon(null);
+            setCouponError(
+              COUPON_MESSAGES[next.couponError]
+                ? say(COUPON_MESSAGES[next.couponError])
+                : say('checkout.coupon.notForOrder'),
+            );
+          }
         })
         .catch((error) => {
           if (!alive) return;
@@ -229,7 +241,7 @@ export function CheckoutPage() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [governorate, itemCount]);
+  }, [governorate, itemCount, coupon?.code]);
 
   const pickAddress = (address) => {
     setSelectedId(address.id);
@@ -254,8 +266,16 @@ export function CheckoutPage() {
 
   const phoneReady = PHONE.test(digits(contactPhone));
   const nothingToFix = quote ? quote.unavailable.length === 0 : false;
+  /* A zero total is not something to confirm, and neither is a cart the server
+     would not price. The number on this screen is the server's own. */
   const canConfirm =
-    !placing && !quoting && Boolean(quote) && nothingToFix && addressReady && phoneReady;
+    !placing &&
+    !quoting &&
+    Boolean(quote) &&
+    nothingToFix &&
+    addressReady &&
+    phoneReady &&
+    quoteTotalMinor(quote) > 0;
 
   /* The quote never spends the code: the order is what uses it, once. */
   const applyCoupon = async () => {
@@ -667,16 +687,21 @@ export function CheckoutPage() {
                   <dt className="text-muted">{t('checkout.taxes')}</dt>
                   <dd>{moneyFromMinor(quote.taxMinor)}</dd>
                 </div>
-                {coupon ? (
+                {quote.coupon ? (
                   <div className="flex items-center justify-between text-link-deep">
-                    <dt className="font-bold">{t('checkout.discount')}</dt>
-                    <dd className="font-bold">-{moneyFromMinor(coupon.discount)}</dd>
+                    <dt className="flex items-center gap-1.5 font-bold">
+                      {t('checkout.discount')}
+                      <span className="rounded-pill bg-link-tint px-1.5 py-0.5 font-head text-[10.5px] font-extrabold">
+                        {quote.coupon.code}
+                      </span>
+                    </dt>
+                    <dd className="font-bold">-{moneyFromMinor(quoteDiscountMinor(quote))}</dd>
                   </div>
                 ) : null}
                 <div className="mt-1 flex items-center justify-between border-t border-line pt-2">
                   <dt className="font-head text-[14px] font-extrabold">{t('checkout.total')}</dt>
                   <dd className="font-head text-[17px] font-extrabold text-body">
-                    {moneyFromMinor(quote.grandTotal - (coupon?.discount?.amount ?? 0))}
+                    {moneyFromMinor(quoteTotalMinor(quote))}
                   </dd>
                 </div>
               </dl>

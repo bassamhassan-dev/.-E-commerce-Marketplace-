@@ -69,6 +69,7 @@ export function createOrderController(service, reviews) {
       const { quote } = await service.quote({
         user: req.user,
         governorate: req.body.governorate,
+        couponCode: req.body.couponCode,
       });
 
       return sendSuccess(res, { quote: serializeQuote(quote) });

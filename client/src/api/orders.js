@@ -46,11 +46,15 @@ export function loadGovernorates() {
   return request('/api/v1/governorates', { auth: false }).then((data) => data.governorates);
 }
 
-/** The cart priced for one governorate: the fee and the wait per store. */
-export function quoteCart(governorate) {
+/**
+ * The cart priced for one governorate: the fee and the wait per store, and the
+ * coupon if one was typed. The server prices the code, so the total this
+ * returns is the total the order will charge.
+ */
+export function quoteCart(governorate, couponCode) {
   return request('/api/v1/orders/quote', {
     method: 'POST',
-    body: { governorate },
+    body: couponCode ? { governorate, couponCode } : { governorate },
     timeout: 15000,
   }).then((data) => data.quote);
 }
