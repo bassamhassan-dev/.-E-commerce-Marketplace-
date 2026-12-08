@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit';
+import rateLimit, { MemoryStore } from 'express-rate-limit';
 import { AppError } from '../errors/app-error.js';
 
 /**
@@ -43,8 +43,38 @@ function accountKey(req) {
   return email ? `account:${email}` : `ip:${addressKey(req.ip)}`;
 }
 
+/**
+ * The in-memory stores the limiters count in, kept so the memory sampler can
+ * report how many keys they hold.
+ *
+ * The library builds its own store and does not hand it back, so each limiter is
+ * given an explicit MemoryStore: the same class it would have made, created the
+ * same way, and now reachable. A Map that grows per address is the one thing in
+ * this process that is not per-request state, so it is worth a number in the log.
+ */
+const STORES = [];
+
+/** How many keys the limiters are holding right now, or 0 if they cannot be read. */
+export function rateLimitStoreSize() {
+  let total = 0;
+
+  for (const store of STORES) {
+    try {
+      total += (store.current?.size ?? 0) + (store.previous?.size ?? 0);
+    } catch {
+      /* a store that cannot be read is not a reason to fail a log line */
+    }
+  }
+
+  return total;
+}
+
 function createLimiter({ windowMs, limit, name, enabled, keyGenerator }) {
+  const store = new MemoryStore();
+  STORES.push(store);
+
   return rateLimit({
+    store,
     windowMs,
     limit,
     standardHeaders: 'draft-7',
