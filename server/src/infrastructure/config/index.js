@@ -109,6 +109,19 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: optionalString,
   CLOUDINARY_API_SECRET: optionalString,
 
+  // The storefront's read cache, over Upstash's REST API. Both or neither:
+  // without them every read goes to the database, which is what the API did
+  // before the cache existed, so a missing cache is never a broken deploy.
+  UPSTASH_REDIS_REST_URL: optionalString,
+  UPSTASH_REDIS_REST_TOKEN: optionalString,
+  // Short on purpose: the TTL covers catalogue changes (a product taken down,
+  // a shop closed), which the cache cannot be told about; an admin save on the
+  // shelves clears the cache instead of waiting this out.
+  MERCH_CACHE_TTL_SECONDS: z.coerce.number().int().min(1).max(600).default(30),
+  // A cache that answers slower than this has cost more than the query it was
+  // meant to save, so the read falls through to the database.
+  MERCH_CACHE_TIMEOUT_MS: z.coerce.number().int().min(20).max(2000).default(200),
+
   SMTP_HOST: optionalString,
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_SECURE: bool.default(false),
@@ -207,6 +220,13 @@ function toConfig(values) {
             apiSecret: values.CLOUDINARY_API_SECRET,
           }
         : null,
+
+    cache: {
+      redisUrl: values.UPSTASH_REDIS_REST_URL ?? null,
+      redisToken: values.UPSTASH_REDIS_REST_TOKEN ?? null,
+      ttlSeconds: values.MERCH_CACHE_TTL_SECONDS,
+      timeoutMs: values.MERCH_CACHE_TIMEOUT_MS,
+    },
 
     mail: {
       from: values.MAIL_FROM ?? 'Marketplace <no-reply@localhost>',
