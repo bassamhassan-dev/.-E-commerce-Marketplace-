@@ -383,7 +383,7 @@ export function ProductsScreen() {
                         >
                           <p
                             className={cn(
-                              'font-head text-[12px] font-extrabold max-[560px]:rounded-pill max-[560px]:border max-[560px]:border-line max-[560px]:px-2 max-[560px]:py-px max-[560px]:text-[11px]',
+                              'font-head text-[12px] font-extrabold max-[560px]:rounded-pill max-[560px]:border max-[560px]:border-line max-[560px]:px-2 max-[560px]:py-px max-[560px]:text-[11px] max-[560px]:text-muted',
                               low ? 'text-danger' : 'text-body',
                             )}
                           >

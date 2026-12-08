@@ -17,7 +17,7 @@ import { BestSellers } from './components/home/BestSellers';
 import { BrandWindow } from './components/home/BrandWindow';
 import { SectionNotice } from './components/home/SectionNotice';
 import { ShelfSkeletons } from './components/home/ShelfSkeletons';
-import { ShopDoor } from './components/home/ShopDoor';
+import { BrandMoment } from './components/home/BrandMoment';
 
 import { CategoryTiles } from './components/home/CategoryTiles';
 import { HeroSlider } from './components/home/HeroSlider';
@@ -424,7 +424,7 @@ export default function App() {
               if (!brandWindow) return null;
 
               return !legacyWindow && street.length ? (
-                <ShopDoor key={key} doors={street} line={t('app.portalLine')} />
+                <BrandMoment key={key} />
               ) : (
                 <BrandWindow key={key} line={brandWindow.line} photos={brandWindow.photos} />
               );

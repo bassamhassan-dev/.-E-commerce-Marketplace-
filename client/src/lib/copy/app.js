@@ -4,6 +4,7 @@
  */
 export const app = {
   'app.portalLine': { ar: 'من باب الدكان لباب بيتك', en: 'From the shop door to your door' },
+  'app.brandMoment': { ar: 'لحظة العلامة', en: 'Brand moment' },
   'app.title': { ar: 'تسوّق كل ما تحتاجه', en: 'shop everything you need' },
   'app.notFoundTitle': { ar: 'الصفحة مش موجودة', en: 'Page not found' },
   'app.notFoundBody': {
