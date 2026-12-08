@@ -261,7 +261,7 @@ export function notificationPath(notification) {
     return role === 'customer'
       ? `/messages/${refs.conversation.id}`
       : role === 'admin'
-        ? `/admin/messages/${refs.conversation.id}`
+        ? '/admin/messages'
         : `/seller/messages/${refs.conversation.id}`;
   }
 

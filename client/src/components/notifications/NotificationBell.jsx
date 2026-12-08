@@ -1,32 +1,37 @@
 import { useCopy } from '../../lib/copy';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 
 import {
   loadNotifications,
-  loadUnreadCount,
   markAllNotificationsRead,
   markNotificationRead,
 } from '../../api/account';
 import { useAuth } from '../../context/AuthContext';
-import { notificationCopy, timeAgo } from '../../lib/orderStatus';
+import { useBadges } from '../../hooks/useBadges';
+import { notificationCopy, notificationPath } from '../../lib/notifications';
+import { timeAgo } from '../../lib/orderStatus';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 
-const POLL_MS = 60000;
-
 /**
- * The customer's bell.
+ * The bell, for whoever is signed in.
  *
- * It polls one number - how many are unread - once a minute, and on the moment
- * the tab comes back into focus, because a notification is only useful while the
- * customer is looking. The list itself is read when the panel is opened, not on
- * the timer.
+ * The number is the server's, pushed over the socket the app already holds, so
+ * the bell does not poll to notice something happened: `notification:new`
+ * carries the row and the count to the person it is for. The list itself is
+ * read when the panel is opened, because a panel nobody opened does not need
+ * its twenty rows.
+ *
+ * It is the same control for a buyer, a shop and the desk. What changes is the
+ * words in the rows (lib/notifications.js) and where a row takes you, which is
+ * the record it is about.
  */
-export function NotificationBell() {
+export function NotificationBell({ allHref = '/orders', allLabel = 'notify.allOrders' }) {
   const t = useCopy();
   const { isSignedIn } = useAuth();
-  const [unread, setUnread] = useState(0);
+  const { badges, refresh: refreshBadges } = useBadges();
+  const unread = badges.notifications ?? 0;
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -36,33 +41,12 @@ export function NotificationBell() {
   const [panelTop, setPanelTop] = useState(null);
   const wrapperRef = useRef(null);
 
-  const refreshCount = useCallback(() => {
-    if (!isSignedIn) return;
-    loadUnreadCount()
-      .then((count) => setUnread(count))
-      .catch(() => {
-        /* a failed count is not a reason to take the bell away */
-      });
-  }, [isSignedIn]);
-
   useEffect(() => {
     if (!isSignedIn) {
-      setUnread(0);
       setOpen(false);
       setItems(null);
-      return undefined;
     }
-
-    refreshCount();
-    const timer = window.setInterval(refreshCount, POLL_MS);
-    const onFocus = () => refreshCount();
-    window.addEventListener('focus', onFocus);
-
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [isSignedIn, refreshCount]);
+  }, [isSignedIn]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -103,7 +87,7 @@ export function NotificationBell() {
     loadNotifications({ limit: 20 })
       .then((data) => {
         setItems(data.notifications ?? []);
-        setUnread(data.meta?.unread ?? 0);
+        refreshBadges();
       })
       .catch((failure) => setError(failure.message || t('notify.err.load')))
       .finally(() => setLoading(false));
@@ -115,24 +99,27 @@ export function NotificationBell() {
     if (!notification.read) {
       markNotificationRead(notification.id)
         .then(() => {
-          setUnread((count) => Math.max(0, count - 1));
           setItems((current) =>
             (current ?? []).map((item) =>
               item.id === notification.id ? { ...item, read: true } : item,
             ),
           );
+          refreshBadges();
         })
         .catch(() => {});
     }
 
-    if (notification.order?.id) navigate('/orders/' + notification.order.id);
+    /* A row that names a record opens that record. A row that does not is
+       still worth reading, and it does not pretend to be a link. */
+    const path = notificationPath(notification);
+    if (path) navigate(path);
   }
 
   function markAll() {
     markAllNotificationsRead()
       .then(() => {
-        setUnread(0);
         setItems((current) => (current ?? []).map((item) => ({ ...item, read: true })));
+        refreshBadges();
       })
       .catch(() => {});
   }
@@ -224,11 +211,11 @@ export function NotificationBell() {
               type="button"
               onClick={() => {
                 setOpen(false);
-                navigate('/orders');
+                navigate(allHref);
               }}
               className="w-full text-center text-[12px] font-bold text-link-text hover:underline"
             >
-              {t('notify.allOrders')}
+              {t(allLabel)}
             </button>
           </footer>
         </div>

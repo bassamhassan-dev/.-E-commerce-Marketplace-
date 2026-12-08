@@ -14,6 +14,7 @@ export function AdminLayout(props) {
       panelName={t('bo.ad.panel')}
       userFallback={t('bo.ad.admin')}
       ariaLabel={t('bo.ad.navAria')}
+      bellHref="/admin/orders"
       {...props}
     />
   );

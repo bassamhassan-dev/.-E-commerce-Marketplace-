@@ -14,6 +14,7 @@ export function SellerLayout(props) {
       panelName={t('bo.panel.sellerTitle')}
       userFallback={t('bo.panel.sellerRole')}
       ariaLabel={t('bo.rail.seller')}
+      bellHref="/seller/orders"
       {...props}
     />
   );
