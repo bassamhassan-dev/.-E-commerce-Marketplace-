@@ -19,6 +19,8 @@ import { createReadStream } from 'node:fs';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { startMemorySampler } from './server/src/infrastructure/observability/memory-sample.js';
+
 const PUBLIC_PORT = Number(process.env.PORT || 10000);
 const API_PORT = Number(process.env.API_INTERNAL_PORT || 4000);
 const DIST = path.resolve('client/dist');
@@ -211,7 +213,23 @@ const api = spawn(process.execPath, ['server/src/server.js'], {
   env: { ...process.env, PORT: String(API_PORT) },
 });
 
+/* This process has no logger, so the sampler writes through a shim that emits the
+   same JSON shape pino does: one line, greppable, next to the API's own samples. */
+const proxyLogger = {
+  info: (fields, message) => {
+    console.log(JSON.stringify({ level: 30, time: Date.now(), ...fields, msg: message }));
+  },
+};
+
+// The API samples its own memory; this one is for the process holding the public
+// port, which the API's sampler cannot see.
+const stopMemorySample = startMemorySampler({
+  logger: proxyLogger,
+  prefix: 'proxy memory sample',
+});
+
 const shutdown = (signal) => {
+  stopMemorySample();
   api.kill(signal);
   server.close(() => process.exit(0));
 };

@@ -2,21 +2,24 @@
  * The memory line.
  *
  * Written for the out-of-memory crash loop of 9 December, when the only trace of
- * the failure was Render's word for it. The sampler logs three numbers and two
- * counts on a fixed interval, so the next crash is a curve in the log instead of
- * a guess: rss, heapUsed and heapTotal say whether memory climbs steadily or
- * spikes, the socket and room counts say whether the chat is holding anything,
- * and the rate-limit store size says whether the one Map that is not per-request
- * state is the thing growing.
+ * the failure was Render's word for it. The sampler logs three numbers and, when
+ * it is given them, the socket, room and rate-limit counts on a fixed interval,
+ * so the next crash is a curve in the log instead of a guess: rss, heapUsed and
+ * heapTotal say whether memory climbs steadily or spikes, the socket and room
+ * counts say whether the chat is holding anything, and the rate-limit store size
+ * says whether the one Map that is not per-request state is the thing growing.
+ *
+ * Two processes run on the host and both call this: the API under the
+ * "memory sample" prefix, and the proxy that owns the public port under
+ * "proxy memory sample". The proxy passes no io and no store, so its line is the
+ * three numbers only.
  *
  * It is a courtesy, not a feature: it runs on a demo build, so it never throws
- * into the server and it does not keep the process alive.
+ * into the process it watches and it does not keep that process alive.
  */
 const PREFIX = 'memory sample';
 
 function countsOf(io) {
-  if (!io) return { sockets: null, rooms: null };
-
   const namespace = io.of('/');
 
   return {
@@ -36,26 +39,24 @@ export function startMemorySampler({
   io,
   rateLimitEntries,
   intervalMs = 30000,
+  prefix = PREFIX,
   memoryUsage = process.memoryUsage,
 }) {
   const timer = setInterval(() => {
     try {
       const usage = memoryUsage();
-      const { sockets, rooms } = countsOf(io);
-
-      logger.info(
-        {
-          mem: {
-            rssMB: Math.round(usage.rss / 1048576),
-            heapUsedMB: Math.round(usage.heapUsed / 1048576),
-            heapTotalMB: Math.round(usage.heapTotal / 1048576),
-          },
-          sockets,
-          rooms,
-          rateLimitEntries: rateLimitEntries ? rateLimitEntries() : null,
+      const sample = {
+        mem: {
+          rssMB: Math.round(usage.rss / 1048576),
+          heapUsedMB: Math.round(usage.heapUsed / 1048576),
+          heapTotalMB: Math.round(usage.heapTotal / 1048576),
         },
-        PREFIX,
-      );
+      };
+
+      if (io) Object.assign(sample, countsOf(io));
+      if (rateLimitEntries) sample.rateLimitEntries = rateLimitEntries();
+
+      logger.info(sample, prefix);
     } catch {
       /* A sampler that breaks the process it is watching is worse than none. */
     }
