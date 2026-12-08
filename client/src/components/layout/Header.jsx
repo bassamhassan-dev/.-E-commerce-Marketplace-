@@ -550,7 +550,7 @@ export function Header({
               <span
                 key={pulseKey}
                 className={cn(
-                  'absolute -top-1 -end-1 grid h-[17px] min-w-[17px] place-items-center rounded-pill bg-gold px-1 font-head text-[10.5px] font-extrabold text-ink',
+                  'absolute end-0 top-0 grid h-[16px] min-w-[16px] translate-x-[3px] -translate-y-[3px] place-items-center rounded-pill bg-gold px-1 font-head text-[10px] font-extrabold text-ink ring-2 ring-ink',
                   pulseKey > 0 && 'card-count is-pulse',
                 )}
               >
