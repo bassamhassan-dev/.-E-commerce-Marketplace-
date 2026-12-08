@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 import { useCopy } from '../../../lib/copy';
-import { nameOf, timeAgo } from '../../../lib/format';
+import { formatCount, nameOf, timeAgo } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { Empty, Panel } from '../../backoffice/Panel';
 
@@ -57,8 +57,11 @@ const ACTIONS = {
     Icon: TriangleAlert,
     tone: 'gold',
   },
-  'dealBlock.set_active': { label: { ar: 'شغّل أو وقف رف عروض', en: 'Turned a deal shelf on or off' }, Icon: Tag, tone: 'muted' },
-  'promo.set_active': { label: { ar: 'شغّل أو وقف كارت عرض', en: 'Turned a promo card on or off' }, Icon: Tag, tone: 'muted' },
+  /* The log records that a shelf's switch was changed, not which way, so the
+     row says what it knows: the thing and the act, no invented direction. */
+  'user.role': { label: { ar: 'غيّر صلاحية حساب', en: 'Changed an account role' }, Icon: BadgeCheck, tone: 'gold' },
+  'dealBlock.set_active': { label: { ar: 'عدّل تشغيل رف عروض', en: 'Changed a deal shelf' }, Icon: Tag, tone: 'muted' },
+  'promo.set_active': { label: { ar: 'عدّل تشغيل كارت عرض', en: 'Changed a promo card' }, Icon: Tag, tone: 'muted' },
   'promo.update': { label: { ar: 'عدّل كارت عرض', en: 'Edited a promo card' }, Icon: Tag, tone: 'muted' },
 };
 
@@ -113,6 +116,26 @@ function describe(action) {
   return { label: { ar: `${verb.ar} ${noun.ar}`.trim(), en: `${verb.en} ${noun.en}`.trim() }, Icon: CircleSlash, tone: 'muted' };
 }
 
+/**
+ * Nine identical rows in a card is a feed saying nothing nine times. Neighbours
+ * with the same action become one row that carries the count, keeping the
+ * newest time and the actor who did it first.
+ */
+function collapse(rows) {
+  const groups = [];
+
+  for (const row of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last.action === row.action) {
+      last.count += 1;
+      continue;
+    }
+    groups.push({ ...row, count: 1 });
+  }
+
+  return groups;
+}
+
 /** The admin's own trail: decisions, in the order they were taken. */
 export function ActivityCard({ rows }) {
   const t = useCopy();
@@ -127,7 +150,7 @@ export function ActivityCard({ rows }) {
         />
       ) : (
         <ul className="flex flex-col">
-          {rows.map((row) => {
+          {collapse(rows).map((row) => {
             const meta = describe(row.action);
             const Icon = meta.Icon;
 
@@ -150,9 +173,16 @@ export function ActivityCard({ rows }) {
                   <p className="truncate font-head text-[12px] font-extrabold text-body">
                     {nameOf(meta.label)}
                   </p>
-                  <p className="truncate text-[10.5px] text-muted">
-                    {row.actor ? `${row.actor} · ` : ''}
-                    {timeAgo(row.at)}
+                  <p className="flex items-center gap-1.5 truncate text-[10.5px] text-muted">
+                    <span className="truncate">
+                      {row.actor ? `${row.actor} · ` : ''}
+                      {timeAgo(row.at)}
+                    </span>
+                    {row.count > 1 ? (
+                      <span className="shrink-0 rounded-pill bg-surface2 px-1.5 py-px font-head text-[10px] font-extrabold text-muted">
+                        ×{formatCount(row.count)}
+                      </span>
+                    ) : null}
                   </p>
                 </div>
               </li>
