@@ -32,8 +32,13 @@ function textOf(product) {
     .join(' \n ');
 }
 
-function hashOf(text) {
-  return createHash('sha1').update(text).digest('hex');
+/**
+ * The hash carries the model that made the vector. Switching embed models then
+ * retires the whole catalogue on the next search instead of comparing a new
+ * query vector against old vectors from a different space.
+ */
+function hashOf(text, model) {
+  return createHash('sha1').update(`${model}\n${text}`).digest('hex');
 }
 
 /** Cosine similarity, the only number this feature reports. */
@@ -82,7 +87,7 @@ export function createVisualSearchService({ ai, logger }) {
     const missing = [];
     for (const product of products) {
       const text = textOf(product);
-      const hash = hashOf(text);
+      const hash = hashOf(text, ai.embedModel);
       const row = byId.get(String(product._id));
 
       if (row && row.hash === hash) continue;
