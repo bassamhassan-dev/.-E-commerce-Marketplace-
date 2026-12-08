@@ -13,6 +13,7 @@ import { createInventoryService } from './modules/inventory/inventory.service.js
 import { createLedgerService } from './modules/ledger/ledger.service.js';
 import { createMerchService } from './modules/merch/merch.service.js';
 import { createMerchCache } from './modules/merch/merch.cache.js';
+import { createNotificationEvents } from './modules/notification/notification.events.js';
 import { createNotificationService } from './modules/notification/notification.service.js';
 import { createOrderService } from './modules/order/order.service.js';
 import { createImageStorage } from './modules/product/image.storage.js';
@@ -27,6 +28,7 @@ import { createWishlistService } from './modules/wishlist/wishlist.service.js';
 import { createSellerService } from './modules/seller/seller.service.js';
 import { createSiteSettingsService } from './modules/settings/site-settings.service.js';
 import { createUserAdminService } from './modules/user/user.admin.service.js';
+import { createBadgeService } from './modules/notification/badge.service.js';
 import { createFieldEncryptor } from './shared/crypto/field-encryption.js';
 
 /**
@@ -44,13 +46,26 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
   // The notifier is built before the order service because the order is what
   // writes a notification: the row is created in the same transaction as the
   // status it describes, and the email is sent after it commits.
-  const notifications = createNotificationService({ logger, mailer });
-  const seller = createSellerService({ logger, payoutEncryption, ledger });
+  // The push channel the bell rides: the same socket the chat opened, attached
+  // beside it in server.js. Built before the notifier because the notifier is
+  // what publishes on it.
+  const notificationEvents = createNotificationEvents({ logger });
+  const notifications = createNotificationService({ logger, mailer, events: notificationEvents });
+  const seller = createSellerService({ logger, payoutEncryption, ledger, notifier: notifications });
   const coupons = createCouponService({ logger });
   // The writing service is built before the others because search by photo asks
   // it for a description and a vector.
   const aiService = createAiService({ config, logger });
-  const productService = createProductService({ logger, inventory, imageStorage });
+  const productService = createProductService({
+    logger,
+    inventory,
+    imageStorage,
+    notifier: notifications,
+  });
+  const chatService = createChatService({ imageStorage, notifier: notifications });
+  const dashboardAdmin = createDashboardAdminService({ ledger });
+  // One place counts every badge, after the services it asks exist.
+  const badges = createBadgeService({ seller, dashboardAdmin, chat: chatService });
 
   return {
     auth: createAuthService({ config, logger, mailer, googleVerifier }),
@@ -63,7 +78,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     address: createAddressService(),
     cart: createCartService(),
     order: createOrderService({ inventory, ledger, notifier: notifications, coupons }),
-    return: createReturnService({ ledger }),
+    return: createReturnService({ ledger, notifier: notifications }),
     search: createSearchService(),
     merch: createMerchService({ logger, imageStorage, cache: merchCache }),
     ledger,
@@ -76,13 +91,15 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     ai: aiService,
     coupon: coupons,
     userAdmin: createUserAdminService({ logger, config }),
-    chat: createChatService({ imageStorage }),
+    chat: chatService,
     siteSettings: createSiteSettingsService(),
     // The bus the REST handlers announce on; server.js attaches the socket.
     chatEvents: createChatEvents({ logger }),
     // The dashboards read across every module, so they are wired here with the
     // services they ask rather than reaching for models on their own.
-    dashboardAdmin: createDashboardAdminService({ ledger }),
+    dashboardAdmin,
     dashboardSeller: createDashboardSellerService({ seller, ledger }),
+    notificationEvents,
+    badges,
   };
 }

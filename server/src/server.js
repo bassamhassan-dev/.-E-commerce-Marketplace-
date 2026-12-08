@@ -65,6 +65,7 @@ async function main() {
     logger,
     service: services.chat,
     events: services.chatEvents,
+    notificationEvents: services.notificationEvents,
   });
 
   const shutdown = (signal) => {
