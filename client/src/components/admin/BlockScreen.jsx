@@ -163,7 +163,7 @@ export function BlockScreen() {
                 </div>
 
                 <div className="min-w-[190px]">
-                  <ResolutionBadge resolution={row.resolution} verbose />
+                  <ResolutionBadge resolution={row.resolution} kind={row.kind} verbose />
                 </div>
 
                 <p className="ms-auto text-[11.5px] text-muted">{windowLabel(row, t, lang)}</p>

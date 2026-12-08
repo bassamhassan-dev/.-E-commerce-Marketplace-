@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useCopy } from '../../lib/copy';
+import { nameOf } from '../../lib/format';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { BrandLockup } from '../BrandMark';
 
@@ -22,13 +23,20 @@ const GAP_MS = 380;
  * every frame would cost frames on the phones this is mostly read on; a
  * transform is handed to the compositor.
  */
-export function BrandMoment() {
+export function BrandMoment({ line }) {
   const t = useCopy();
   const reduced = useReducedMotion();
   const ref = useRef(null);
   const [seen, setSeen] = useState(false);
 
-  const words = t('app.portalLine').split(' ').filter(Boolean);
+  /* The line is the admin's, not the component's: the panel next to this block
+     in the back office edits exactly this sentence. The built-in line is only
+     what shows when the record has none. */
+  const text = nameOf(line) || t('app.portalLine');
+  const words = text.split(/\s+/).filter(Boolean);
+  /* A line longer than the one this was drawn for wraps to a second line inside
+     the ring, so it steps down a size rather than running out of the circle. */
+  const long = words.length > 5;
 
   /* Once, when a third of the section is on screen, and never again: a line that
      replays every time the reader scrolls past it is a flicker, not a moment. */
@@ -94,7 +102,13 @@ export function BrandMoment() {
 
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center">
           <BrandLockup size="sm" tone="dark" />
-          <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 font-head text-[14px] font-extrabold leading-relaxed text-body sm:text-[15.5px]">
+          <p
+            className={
+              long
+                ? 'flex max-w-[88%] flex-wrap items-center justify-center gap-x-1.5 gap-y-1 font-head text-[12.5px] font-extrabold leading-relaxed text-body sm:text-[13.5px]'
+                : 'flex max-w-[88%] flex-wrap items-center justify-center gap-x-1.5 gap-y-1 font-head text-[14px] font-extrabold leading-relaxed text-body sm:text-[15.5px]'
+            }
+          >
             {words.map((word, index) => (
               <span
                 key={`${word}-${index}`}

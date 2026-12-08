@@ -424,7 +424,7 @@ export default function App() {
               if (!brandWindow) return null;
 
               return !legacyWindow && street.length ? (
-                <BrandMoment key={key} />
+                <BrandMoment key={key} line={brandWindow.line} />
               ) : (
                 <BrandWindow key={key} line={brandWindow.line} photos={brandWindow.photos} />
               );

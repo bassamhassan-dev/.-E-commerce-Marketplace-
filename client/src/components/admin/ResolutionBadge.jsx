@@ -1,5 +1,4 @@
 import { useCopy } from '../../lib/copy';
-import { formatCount } from '../../lib/format';
 import { Badge } from '../ui/badge';
 
 const REASONS = {
@@ -16,6 +15,14 @@ const PROMO_NOTES = {
   not_live: 'bo.ad.res.notLive',
 };
 
+/* A shelf that resolves to nothing puts nothing on the page, whatever the
+   minimum says, so the badge never prints a zero. */
+function countOf(resolution, kind) {
+  if (kind === 'categories') return resolution.categories ?? 0;
+  if (kind === 'stores') return resolution.stores ?? 0;
+  return resolution.products ?? 0;
+}
+
 /**
  * Whether a shelf actually shows anything, and why not.
  *
@@ -23,16 +30,26 @@ const PROMO_NOTES = {
  * shelf that resolves to nothing is dropped by the storefront without a word, so
  * without this the admin sees a saved shelf and a storefront that ignores it.
  */
-export function ResolutionBadge({ resolution, verbose = false }) {
+export function ResolutionBadge({ resolution, kind, verbose = false }) {
   const t = useCopy();
 
   if (!resolution) return null;
 
-  if (resolution.renders) {
+  if (resolution.renders && countOf(resolution, kind) > 0) {
+    /* A shelf is measured in what it puts on the page: products for a shelf of
+       products, tiles for a shelf of categories or shops. Counting tiles in
+       products printed a zero beside a shelf showing six of them. */
+    const [count, key] =
+      kind === 'categories'
+        ? [resolution.categories ?? 0, 'bo.ad.res.rendersCategories']
+        : kind === 'stores'
+          ? [resolution.stores ?? 0, 'bo.ad.res.rendersStores']
+          : [resolution.products ?? 0, 'bo.ad.res.rendersProducts'];
+
     return (
       <div>
         <Badge kind="gold" size="md">
-          {t('bo.ad.res.renders', { n: formatCount(resolution.products) })}
+          {t('bo.ad.res.shows')} {t(key, { count })}
         </Badge>
         {verbose && resolution.promo ? (
           <p className="mt-1.5 text-[11.5px] text-muted">

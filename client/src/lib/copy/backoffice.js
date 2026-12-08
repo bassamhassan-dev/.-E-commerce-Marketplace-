@@ -956,7 +956,24 @@ export const backoffice = {
     en: 'The first completed order puts its shop here.',
   },
   'bo.ad.top.unnamed': { ar: 'متجر من غير اسم', en: 'Unnamed shop' },
-  'bo.ad.res.renders': { ar: 'بيظهر · {n} منتجات', en: 'Shows · {n} products' },
+  /* The count is in the shelf's own unit: a shelf of categories shows tiles,
+     not products, so counting it in products printed a zero it never had. */
+  'bo.ad.res.shows': { ar: 'بيظهر ·', en: 'Shows ·' },
+  'bo.ad.res.rendersProducts': {
+    ar: { one: 'منتج واحد', two: 'منتجين', few: 'منتجات', many: 'منتج' },
+    en: '{count} products',
+    enOne: '{count} product',
+  },
+  'bo.ad.res.rendersCategories': {
+    ar: { one: 'قسم واحد', two: 'قسمين', few: 'أقسام', many: 'قسم' },
+    en: '{count} categories',
+    enOne: '{count} category',
+  },
+  'bo.ad.res.rendersStores': {
+    ar: { one: 'متجر واحد', two: 'متجرين', few: 'متاجر', many: 'متجر' },
+    en: '{count} stores',
+    enOne: '{count} store',
+  },
   'bo.ad.res.live': { ar: 'والكارت المرتبط بيه شغّال.', en: 'Its linked card is live.' },
   'bo.ad.res.hidden': { ar: 'مش بيظهر', en: 'Not showing' },
   'bo.ad.res.missing': {
@@ -1600,8 +1617,8 @@ export const backoffice = {
   'bo.ad.sec.trust': { ar: 'سطر الطمأنة', en: 'The reassurance line' },
   'bo.ad.win.title': { ar: 'الشباك', en: 'The window' },
   'bo.ad.win.body': {
-    ar: 'بلوك ثابت في الصفحة الرئيسية، مش رف: مكانه بين الأرفف ومش بيتحرك بالترتيب. القوس الذهبي بيترسم، والصور اللي بتمر وراه هي أحدث منتجات المتجر نفسه، بتتجاب من الكتالوج كل مرة، فمفيش صورة هنا تتثبت على منتج اتشال.',
-    en: 'A fixed block on the home page, not a shelf: it sits between the shelves and does not move with the order. The gold arc is drawn, and the pictures passing behind it are the newest products of the shop itself, read from the catalogue each time, so nothing here stays pinned to a product that was removed.',
+    ar: 'بلوك ثابت في الصفحة الرئيسية، مش رف: مكانه بين الأرفف ومش بيتحرك بالترتيب. دايرة رفيعة، جوّاها اسم دكان، وتحتها جملة واحدة بتظهر كلمة كلمة. قوس ذهبي بيلف حوالين الدايرة مرة كل ١٥ ثانية، وبيقف لو الزائر طالب من جهازه تقليل الحركة.',
+    en: 'A fixed block on the home page, not a shelf: it sits between the shelves and does not move with the order. A hairline ring with the Dokkan lockup inside it and one line underneath, revealed a word at a time. A gold arc turns round the ring once every 15 seconds, and stands still for anyone whose device asks for less motion.',
   },
   'bo.ad.win.shown': { ar: 'ظاهر على المتجر', en: 'Showing in the shop' },
   'bo.ad.win.off': { ar: 'مقفول', en: 'Switched off' },
@@ -1619,7 +1636,7 @@ export const backoffice = {
   },
   'bo.ad.win.onToast': { ar: 'الشباك اتشغّل', en: 'The window is on' },
   'bo.ad.win.loading': { ar: 'بنحمّل الشباك…', en: 'Loading the window…' },
-  'bo.ad.win.line': { ar: 'الجملة اللي بتظهر تحت القوس', en: 'The line under the arc' },
+  'bo.ad.win.line': { ar: 'الجملة اللي بتظهر تحت الاسم', en: 'The line under the lockup' },
   'bo.ad.win.lineHint': {
     ar: 'جملة واحدة. مفيش سطر تاني عن الشحن، لأن الشحن مش بيظهر قبل تأكيد الطلب.',
     en: 'One line. No second line about shipping, because shipping does not show before the order is confirmed.',
