@@ -2,7 +2,7 @@ import { useCopy } from '../../lib/copy';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, CheckCheck, ImagePlus, Send } from 'lucide-react';
 
-import { shortDay, toDigits } from '../../lib/format';
+import { nameOf, shortDay, toDigits } from '../../lib/format';
 import { cn } from '../../lib/utils';
 import { PeerAvatar, peerTitle } from './ConversationList';
 
@@ -108,10 +108,13 @@ export function ChatThread({
   const atBottom = useRef(true);
 
   const title = peerTitle(peer);
-  const roleLabel = ROLE_LABEL[peer?.role] || '';
+  // Both labels are written in two languages, so each is read through nameOf:
+  // rendering the pair itself put "[object Object]" under the name.
+  const roleLabel = nameOf(ROLE_LABEL[peer?.role]);
   // The title already names them; the line under it says what they are, and the
   // shop only when the title is a person's name.
-  const context = peer?.store?.name && peer.store.name !== title ? peer.store.name : null;
+  const shopName = nameOf(peer?.store?.name);
+  const context = shopName && shopName !== title ? shopName : null;
   const subtitle = [roleLabel, context].filter(Boolean).join(' · ');
 
   useEffect(() => {
