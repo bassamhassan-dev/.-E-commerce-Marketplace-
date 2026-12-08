@@ -71,9 +71,19 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
     }
   }
 
-  function addToCart() {
-    add(product, 1);
-    show(t('card.addedToCart', { title: nameOf(product.name) || product.title }));
+  async function addToCart() {
+    /* A cart line is a variant, not a product: the card carries the id of the
+       variant it is priced with, and that pair is what the API takes. */
+    if (!product.variantId) {
+      show(t('card.cantAdd'));
+      return;
+    }
+
+    const added = await add({ productId: product.id, variantId: product.variantId, quantity: 1 });
+
+    /* Only a line the server accepted is announced: the confirmation used to be
+       printed before the answer came back, so a rejected add still read as one. */
+    if (added) show(t('card.addedToCart', { title: nameOf(product.name) || product.title }));
   }
 
   return (

@@ -116,6 +116,16 @@ function toCard(product, categories) {
   const category = categories.get(product.categoryId);
   const root = category ? rootOf(category, categories) : null;
   const variants = product.variants || [];
+  /* The card buys the variant its price comes from: the cheapest one that is
+     actually on sale. The add call needs that id, and a card that cannot name
+     it must not pretend the tap worked. */
+  const buyable =
+    variants
+      .filter(
+        (variant) =>
+          variant.isActive !== false && Number.isFinite(variant.price) && variant.price > 0,
+      )
+      .sort((a, b) => a.price - b.price)[0] ?? null;
   const prices = variants.map((variant) => variant.price).filter(Number.isFinite);
   const from = Number.isFinite(product.price && product.price.from)
     ? product.price.from
@@ -141,6 +151,7 @@ function toCard(product, categories) {
         ? product.images[0].url
         : 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg',
     price: piastresToPounds(from),
+    variantId: buyable ? buyable.id : null,
     old: compareAt.length ? piastresToPounds(Math.max(...compareAt)) : null,
     rating: null,
     reviews: null,
@@ -174,6 +185,7 @@ function shelfProductToCard(product) {
     img:
       product.image && product.image.url ? product.image.url : 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg',
     price: piastresToPounds(product.price && product.price.amount),
+    variantId: product.variantId || null,
     old: product.compareAtPrice ? piastresToPounds(product.compareAtPrice.amount) : null,
     rating: null,
     reviews: null,

@@ -61,6 +61,10 @@ export const home = {
   'card.reviews': { ar: '({count} تقييم)', en: '({count} reviews)', enOne: '({count} review)' },
   'card.currency': { ar: 'ج.م', en: 'EGP' },
   'card.addToCart': { ar: 'أضف إلى العربة', en: 'Add to the cart' },
+  'card.cantAdd': {
+    ar: 'الحاجة دي مش متاحة للشراء دلوقتي.',
+    en: 'This item cannot be bought right now.',
+  },
 
   'section.seeAll': { ar: 'شوف الكل', en: 'See all' },
   'section.retry': { ar: 'حاول تاني', en: 'Try again' },

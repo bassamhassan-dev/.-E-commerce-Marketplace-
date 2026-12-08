@@ -101,6 +101,10 @@ export function serializeDealProduct(product) {
   return {
     id: String(product._id),
     slug: product.slug,
+    /* The card buys the variant it is priced with. Without this id the add call
+       has nothing to point at, and the API answers a missing variant with a
+       validation error rather than a line in the cart. */
+    variantId: cheapest ? String(cheapest._id) : null,
     name: localized(product.name),
     image: product.images?.[0]
       ? { url: product.images[0].url, alt: product.images[0].alt ?? null }

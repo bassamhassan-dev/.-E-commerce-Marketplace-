@@ -27,17 +27,19 @@ const MESSAGES = {
   PRODUCT_UNAVAILABLE: 'الحاجة دي مش متاحة للشراء دلوقتي.',
   NOT_FOUND: 'السطر ده مش في العربة.',
   CART_EMPTY: 'العربة فاضية.',
+  VALIDATION_ERROR: 'مش قادرين نضيف الحاجة للعربة. جرّب تاني.',
+  UNAUTHENTICATED: 'سجّل دخولك تاني عشان نكمل.',
   NETWORK: 'مش قادرين نوصل بالسيرفر. جرّب تاني.',
   TIMEOUT: 'السيرفر اتأخر في الرد. جرّب تاني.',
 };
 
 function messageFor(error) {
   if (error && MESSAGES[error.code]) return MESSAGES[error.code];
-  if (error && error.status === 422 && error.details && error.details.length) {
-    return error.details[0].message;
-  }
 
-  return (error && error.message) || 'حصلت مشكلة. جرّب تاني.';
+  /* The API's own text is written for whoever calls it: "Required", "body.variantId",
+     "Request validation failed". None of that is a sentence a shopper can act on,
+     so an unmapped failure is said in Arabic like every other one. */
+  return 'حصلت مشكلة. جرّب تاني.';
 }
 
 /**
