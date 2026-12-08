@@ -12,6 +12,7 @@ import { createDashboardSellerService } from './modules/dashboard/dashboard.sell
 import { createInventoryService } from './modules/inventory/inventory.service.js';
 import { createLedgerService } from './modules/ledger/ledger.service.js';
 import { createMerchService } from './modules/merch/merch.service.js';
+import { createMerchCache } from './modules/merch/merch.cache.js';
 import { createNotificationService } from './modules/notification/notification.service.js';
 import { createOrderService } from './modules/order/order.service.js';
 import { createImageStorage } from './modules/product/image.storage.js';
@@ -36,6 +37,9 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
   const payoutEncryption = createFieldEncryptor({ key: config.payout.encryptionKey });
   const inventory = createInventoryService();
   const imageStorage = createImageStorage({ config, logger });
+  // The storefront's read cache. Without the Upstash pair in the environment it
+  // is a no-op and every merch read is a query, exactly as before.
+  const merchCache = createMerchCache({ config, logger });
   const ledger = createLedgerService({ defaultRateBps: config.commission.defaultRateBps });
   // The notifier is built before the order service because the order is what
   // writes a notification: the row is created in the same transaction as the
@@ -61,7 +65,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     order: createOrderService({ inventory, ledger, notifier: notifications, coupons }),
     return: createReturnService({ ledger }),
     search: createSearchService(),
-    merch: createMerchService({ logger, imageStorage }),
+    merch: createMerchService({ logger, imageStorage, cache: merchCache }),
     ledger,
     review: createReviewService(),
     visualSearch: createVisualSearchService({ ai: aiService, logger }),

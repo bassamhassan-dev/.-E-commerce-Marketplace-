@@ -27,7 +27,36 @@ function clamp(value, min, max) {
  * expired is simply not returned. The client never hides a live row and never
  * shows a dead one, because it never sees a dead one.
  */
-export function createMerchService({ logger, imageStorage }) {
+export function createMerchService({ logger, imageStorage, cache = null }) {
+  /**
+   * The read cache, when one is configured.
+   *
+   * Without a cache every read below is what it always was: a query. With one,
+   * the five public reads answer from Redis for a short TTL and a save in the
+   * admin clears them before the admin's own response goes out.
+   */
+  const cached = (key, produce) => (cache ? cache.read(key, produce) : produce());
+  const forgetCached = async () => {
+    if (cache) await cache.invalidate();
+  };
+
+  /**
+   * A write that changes what the storefront reads.
+   *
+   * The write answers with its own row, and the cache is cleared before that
+   * answer leaves: the next read, whoever makes it, cannot be served the state
+   * from before the save. A write that throws changes nothing and clears
+   * nothing.
+   */
+  function withInvalidation(write) {
+    return async (...args) => {
+      const result = await write(...args);
+      await forgetCached();
+
+      return result;
+    };
+  }
+
   /** Switched on, and inside its window when it has one. */
   function live(now) {
     return {
@@ -166,7 +195,7 @@ export function createMerchService({ logger, imageStorage }) {
     );
   }
 
-  async function promos({ placement, now = new Date() } = {}) {
+  async function resolvePromos({ placement, now = new Date() } = {}) {
     const filter = live(now);
     if (placement) filter.placement = placement;
 
@@ -401,7 +430,7 @@ export function createMerchService({ logger, imageStorage }) {
     return promo;
   }
 
-  async function sections({ now = new Date(), scope = requestScope() } = {}) {
+  async function resolveSections({ now = new Date(), scope = requestScope() } = {}) {
     const blocks = await DealBlock.find(live(now))
       .sort({ order: 1, createdAt: 1 })
       .populate('promo');
@@ -806,7 +835,7 @@ export function createMerchService({ logger, imageStorage }) {
    * product that was taken down. A window the admin switched off returns
    * nothing at all rather than an empty frame.
    */
-  async function brandWindow({ limit = 14, scope = requestScope() } = {}) {
+  async function resolveBrandWindow({ limit = 14, scope = requestScope() } = {}) {
     const settings = await BrandWindow.findOne({ key: BRAND_WINDOW_KEY });
 
     if (settings && settings.isActive === false) {
@@ -837,7 +866,7 @@ export function createMerchService({ logger, imageStorage }) {
    * sign on the wall, not a live feed, so it can only say things that stay true
    * while the catalogue says them.
    */
-  async function strip({ limit = 8, scope = requestScope() } = {}) {
+  async function resolveStrip({ limit = 8, scope = requestScope() } = {}) {
     const filter = await publicProductFilter(scope);
 
     const [products, productCount, storeCount] = await Promise.all([
@@ -860,7 +889,7 @@ export function createMerchService({ logger, imageStorage }) {
    * never repeated to fill the street. If there are fewer shops than the street
    * can hold, the street is shorter.
    */
-  async function street({ limit = 10, scope = requestScope() } = {}) {
+  async function resolveStreet({ limit = 10, scope = requestScope() } = {}) {
     const filter = await publicProductFilter(scope);
 
     const stores = await Store.find({ status: STORE_STATUS.ACTIVE })
@@ -940,24 +969,59 @@ export function createMerchService({ logger, imageStorage }) {
     return settings;
   }
 
+  // ------------------------------------------------------------- the cache
+
+  /**
+   * The five reads the storefront makes, in front of the queries above.
+   *
+   * A caller that pins `now` bypasses the cache on purpose: asking about a
+   * specific moment is a different question from "what is live for the next
+   * thirty seconds", and that is how the admin's preview and the tests ask.
+   * Every other caller gets the same public answer as every other visitor, so
+   * one key serves them all.
+   */
+  async function promos(options = {}) {
+    if (options.now) return resolvePromos(options);
+
+    return cached(`promos:${options.placement ?? 'all'}`, () => resolvePromos(options));
+  }
+
+  async function sections(options = {}) {
+    if (options.now) return resolveSections(options);
+
+    return cached('sections', () => resolveSections(options));
+  }
+
+  async function brandWindow(options = {}) {
+    return cached(`window:${options.limit ?? 14}`, () => resolveBrandWindow(options));
+  }
+
+  async function strip(options = {}) {
+    return cached(`strip:${options.limit ?? 8}`, () => resolveStrip(options));
+  }
+
+  async function street(options = {}) {
+    return cached(`street:${options.limit ?? 10}`, () => resolveStreet(options));
+  }
+
   return {
     promos,
     sections,
     brandWindow,
-    saveBrandWindow,
     strip,
     street,
     listPromos,
-    createPromo,
-    updatePromo,
-    setPromoActive,
-    reorderPromos,
     listDealBlocks,
     previewDealBlock,
     signPromoImage,
-    createDealBlock,
-    updateDealBlock,
-    setDealBlockActive,
-    reorderDealBlocks,
+    saveBrandWindow: withInvalidation(saveBrandWindow),
+    createPromo: withInvalidation(createPromo),
+    updatePromo: withInvalidation(updatePromo),
+    setPromoActive: withInvalidation(setPromoActive),
+    reorderPromos: withInvalidation(reorderPromos),
+    createDealBlock: withInvalidation(createDealBlock),
+    updateDealBlock: withInvalidation(updateDealBlock),
+    setDealBlockActive: withInvalidation(setDealBlockActive),
+    reorderDealBlocks: withInvalidation(reorderDealBlocks),
   };
 }
