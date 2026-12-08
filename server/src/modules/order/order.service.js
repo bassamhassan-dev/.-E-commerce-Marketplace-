@@ -984,7 +984,11 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
     // reach them, and the thread is started from this screen.
     const sellerOrder = await SellerOrder.findById(sellerOrderId)
       .populate('store', 'name slug')
-      .populate({ path: 'order', select: 'customer', populate: { path: 'customer', select: 'name' } });
+      .populate({
+        path: 'order',
+        select: 'customer',
+        populate: { path: 'customer', select: 'name' },
+      });
     if (!sellerOrder) throw new AppError('NOT_FOUND', 'Order not found');
 
     const [shipment, transitions] = await Promise.all([
@@ -1032,6 +1036,21 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
   async function getMine({ user, orderId }) {
     const order = await Order.findOne({ _id: orderId, customer: idOf(user) });
     if (!order) throw new AppError('NOT_FOUND', 'Order not found');
+
+    return loadDetail(order._id);
+  }
+
+  /**
+   * The order a checkout key already made, or nothing.
+   *
+   * This is the question a client asks when the answer to its checkout never
+   * arrived: the order can exist under that key even though the browser gave up
+   * waiting for it. Scoped to the caller, so a key is only ever answered to the
+   * customer who sent it.
+   */
+  async function findMineByKey({ user, idempotencyKey }) {
+    const order = await Order.findOne({ customer: idOf(user), idempotencyKey });
+    if (!order) return null;
 
     return loadDetail(order._id);
   }
@@ -1179,6 +1198,7 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
     checkout,
     listMine,
     getMine,
+    findMineByKey,
     cancelMine,
     listForStore,
     getForStore,

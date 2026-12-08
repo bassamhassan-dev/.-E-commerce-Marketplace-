@@ -206,6 +206,14 @@ export const OPERATIONS = {
     summary: "The buyer's own orders",
     returns: "one page of the caller's parent orders, newest first.",
   },
+  'GET /orders/by-key/{idempotencyKey}': {
+    summary: 'Did this checkout land',
+    description:
+      'The order a given `Idempotency-Key` already made, or `null`. A client whose checkout answer ' +
+      'was lost asks this before it tells the buyer anything, so a slow reply is never reported as ' +
+      'a failed order. Scoped to the caller: a key is only answered to the customer who sent it.',
+    returns: 'the order that key made, or `null` when it made none.',
+  },
   'GET /orders/{id}': {
     summary: "One of the buyer's orders",
     description: 'Carries the review of the order, so the order screen is one request.',

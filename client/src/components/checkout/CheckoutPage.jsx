@@ -5,6 +5,7 @@ import {
   createAddress,
   loadAddresses,
   loadGovernorates,
+  lookupOrderByKey,
   placeOrder,
   quoteCart,
   quoteCoupon,
@@ -12,7 +13,9 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
-import { copyFor, useCopy } from '../../lib/copy';
+import { copyOr, answerWasLost, checkoutMessage } from '../../lib/checkoutError';
+import { reconcileCheckout } from '../../lib/checkoutReconcile';
+import { useCopy } from '../../lib/copy';
 import { moneyFromMinor, nameOf, toDigits } from '../../lib/format';
 import { quoteDiscountMinor, quoteTotalMinor } from '../../lib/quote';
 import { readLanguage } from '../../stores/language';
@@ -36,7 +39,7 @@ const COUPON_MESSAGES = {
 
 /* Outside a component there is no hook to read, so these helpers ask the
    language store directly. */
-const say = (key) => copyFor(readLanguage(), key);
+const say = (key) => copyOr(readLanguage(), key);
 
 const EMPTY_FORM = {
   recipientName: '',
@@ -59,26 +62,6 @@ function newKey() {
 
 function digits(value) {
   return String(value || '').replace(/[\s-]/g, '');
-}
-
-const MESSAGES = {
-  CART_EMPTY: 'checkout.err.cartEmpty',
-  OUT_OF_STOCK: 'checkout.err.outOfStock',
-  PRODUCT_UNAVAILABLE: 'checkout.err.unavailable',
-  SHIPPING_NOT_AVAILABLE: 'checkout.err.shipping',
-  VALIDATION_ERROR: 'checkout.err.validation',
-  NETWORK: 'checkout.err.network',
-  TIMEOUT: 'checkout.err.timeout',
-  ADDRESS_LIMIT_REACHED: 'checkout.err.addressLimit',
-};
-
-function messageFor(error) {
-  if (error && MESSAGES[error.code]) {
-    const detail = error.details && error.details[0];
-    return detail && error.code === 'VALIDATION_ERROR' ? detail.message : MESSAGES[error.code];
-  }
-
-  return (error && error.message) || say('checkout.err.generic');
 }
 
 function Field({ id, label, value, onChange, placeholder, hint, invalid, inputMode }) {
@@ -136,6 +119,7 @@ export function CheckoutPage() {
   const [quoteError, setQuoteError] = useState(null);
   const [quoting, setQuoting] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [failure, setFailure] = useState(null);
   const [coupon, setCoupon] = useState(null);
   const [couponInput, setCouponInput] = useState('');
@@ -230,7 +214,7 @@ export function CheckoutPage() {
         .catch((error) => {
           if (!alive) return;
           setQuote(null);
-          setQuoteError(messageFor(error));
+          setQuoteError(checkoutMessage(error, readLanguage()));
         })
         .finally(() => {
           if (alive) setQuoting(false);
@@ -288,15 +272,30 @@ export function CheckoutPage() {
       setCoupon(await quoteCoupon(code));
     } catch (problem) {
       setCoupon(null);
-      setCouponError(problem?.code ? say(COUPON_MESSAGES[problem.code]) : say('checkout.coupon.notForOrder'));
+      setCouponError(
+        problem?.code ? say(COUPON_MESSAGES[problem.code]) : say('checkout.coupon.notForOrder'),
+      );
     } finally {
       setCouponBusy(false);
     }
   };
 
+  /** The order is the buyer's own success, however late its answer arrived. */
+  const done = (order) => {
+    cart.reset();
+    show(t('checkout.placed'));
+    navigate('/orders/' + order.id);
+  };
+
   const confirm = async () => {
     setFailure(null);
+    setChecking(false);
     setPlacing(true);
+
+    // The key belongs to this attempt, not to this press: a retry after a lost
+    // answer carries the same one, which is what makes a second order
+    // impossible on the server.
+    const key = idempotencyKey.current;
 
     try {
       let addressId = null;
@@ -325,14 +324,29 @@ export function CheckoutPage() {
         contactPhone: digits(contactPhone),
         note: note.trim() || undefined,
         couponCode: coupon?.code,
-        idempotencyKey: idempotencyKey.current,
+        idempotencyKey: key,
       });
 
-      cart.reset();
-      show(t('checkout.placed'));
-      navigate('/orders/' + order.id);
+      done(order);
     } catch (error) {
-      setFailure(messageFor(error));
+      /* A timeout or a dropped answer is not a failure: the order may have been
+         made and only its answer lost. The server is asked about the key before
+         the buyer is told anything, and the wait says what it is doing. */
+      if (answerWasLost(error)) {
+        setChecking(true);
+        const { order, checked } = await reconcileCheckout({ key, lookup: lookupOrderByKey });
+        setChecking(false);
+
+        if (order) {
+          done(order);
+          return;
+        }
+
+        setFailure(say(checked ? 'checkout.err.notPlaced' : 'checkout.err.unconfirmed'));
+        return;
+      }
+
+      setFailure(checkoutMessage(error, readLanguage()));
       if (error.code === 'CART_EMPTY') cart.refresh();
     } finally {
       setPlacing(false);
@@ -355,9 +369,7 @@ export function CheckoutPage() {
     return (
       <main className="mx-auto w-full max-w-[720px] px-5 py-16 text-center max-[560px]:px-3.5">
         <h1 className="text-[22px] font-extrabold">{t('checkout.emptyTitle')}</h1>
-        <p className="mt-2 text-[14px] text-muted">
-          {t('checkout.emptyBody')}
-        </p>
+        <p className="mt-2 text-[14px] text-muted">{t('checkout.emptyBody')}</p>
         <Button className="mt-6" onClick={() => navigate('/')}>
           {t('checkout.backToMarket')}
         </Button>
@@ -368,9 +380,7 @@ export function CheckoutPage() {
   return (
     <main className="mx-auto w-full max-w-[1080px] px-5 py-10 max-[560px]:px-3.5">
       <h1 className="text-[26px] font-extrabold">{t('checkout.title')}</h1>
-      <p className="mt-1.5 text-[14px] text-muted">
-        {t('checkout.subtitle')}
-      </p>
+      <p className="mt-1.5 text-[14px] text-muted">{t('checkout.subtitle')}</p>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-4">
@@ -403,7 +413,9 @@ export function CheckoutPage() {
                       </span>
                       <span className="mt-1 block text-[12.5px] text-muted">
                         {address.street}
-                        {address.building ? t('checkout.buildingPart', { n: address.building }) : ''}
+                        {address.building
+                          ? t('checkout.buildingPart', { n: address.building })
+                          : ''}
                         {t('order.listSep')}
                         {address.city}
                         {t('order.listSep')}
@@ -539,9 +551,7 @@ export function CheckoutPage() {
 
           <section className="rounded-lg border border-line bg-surface p-4 shadow-2">
             <h2 className="font-head text-[15px] font-extrabold">{t('checkout.contactTitle')}</h2>
-            <p className="mt-1 text-[12px] text-muted">
-              {t('checkout.contactNote')}
-            </p>
+            <p className="mt-1 text-[12px] text-muted">{t('checkout.contactNote')}</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Field
                 id="contactPhone"
@@ -624,7 +634,9 @@ export function CheckoutPage() {
               ) : null}
 
               <div className="border-t border-line pt-2">
-                <p className="mb-1.5 font-head text-[12.5px] font-extrabold text-muted">{t('checkout.couponLabel')}</p>
+                <p className="mb-1.5 font-head text-[12.5px] font-extrabold text-muted">
+                  {t('checkout.couponLabel')}
+                </p>
                 {coupon ? (
                   <div className="flex items-center justify-between gap-2 rounded-sm bg-link-tint px-3 py-2">
                     <span
@@ -706,14 +718,24 @@ export function CheckoutPage() {
                 </div>
               </dl>
 
-              <p className="text-[11.5px] leading-[1.6] text-muted">
-                {t('checkout.codNote')}
-              </p>
+              <p className="text-[11.5px] leading-[1.6] text-muted">{t('checkout.codNote')}</p>
             </div>
           ) : null}
 
+          {checking ? (
+            <p
+              role="status"
+              className="mt-3 rounded-sm bg-surface2 px-3 py-2 text-[12.5px] font-bold text-muted"
+            >
+              {t('checkout.checkingNote')}
+            </p>
+          ) : null}
+
           {failure ? (
-            <p className="mt-3 rounded-sm bg-danger-tint px-3 py-2 text-[12.5px] font-bold text-danger">
+            <p
+              role="alert"
+              className="mt-3 rounded-sm bg-danger-tint px-3 py-2 text-[12.5px] font-bold text-danger"
+            >
               {failure}
             </p>
           ) : null}
@@ -725,7 +747,11 @@ export function CheckoutPage() {
             onClick={confirm}
             aria-busy={placing || undefined}
           >
-            {placing ? t('checkout.placing') : t('checkout.confirm')}
+            {checking
+              ? t('checkout.checking')
+              : placing
+                ? t('checkout.placing')
+                : t('checkout.confirm')}
           </Button>
 
           {quote && quote.unavailable.length === 0 ? (
