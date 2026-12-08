@@ -96,9 +96,27 @@ const server = http.createServer((req, res) => {
   });
 });
 
+// Live WebSocket upgrades. Each tunnel holds two sockets, the client's and a raw
+// TCP connection to the API, and nothing else in this process grows with
+// connections rather than requests. The memory line reports it.
+let openTunnels = 0;
+
 // WebSocket upgrades are a raw TCP tunnel to the API; the handshake is the API's.
 server.on('upgrade', (req, socket, head) => {
-  const upstream = net.connect(API_PORT, '127.0.0.1', () => {
+  openTunnels += 1;
+
+  let closed = false;
+  let upstream = null;
+  const close = () => {
+    // Both sides close a tunnel; the count comes down once.
+    if (closed) return;
+    closed = true;
+    openTunnels -= 1;
+    upstream?.destroy();
+    socket.destroy();
+  };
+
+  upstream = net.connect(API_PORT, '127.0.0.1', () => {
     const headers = [];
     for (let i = 0; i < req.rawHeaders.length; i += 2) {
       const name = req.rawHeaders[i];
@@ -110,12 +128,15 @@ server.on('upgrade', (req, socket, head) => {
     upstream.pipe(socket);
     socket.pipe(upstream);
   });
-  const close = () => {
-    upstream.destroy();
-    socket.destroy();
-  };
   upstream.on('error', close);
+  upstream.on('close', close);
   socket.on('error', close);
+  socket.on('close', close);
+  // An upgraded socket arrives with allowHalfOpen, so a peer's FIN leaves both
+  // sockets open and the tunnel counted for ever. Either end finishing is the
+  // end of the tunnel.
+  upstream.on('end', close);
+  socket.on('end', close);
 });
 
 server.listen(PUBLIC_PORT, '0.0.0.0', () => {
@@ -140,6 +161,7 @@ const proxyLogger = {
 const stopMemorySample = startMemorySampler({
   logger: proxyLogger,
   prefix: 'proxy memory sample',
+  counters: { tunnels: () => openTunnels },
 });
 
 const shutdown = (signal) => {

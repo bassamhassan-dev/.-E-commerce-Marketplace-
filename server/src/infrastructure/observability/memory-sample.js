@@ -12,7 +12,10 @@
  * Two processes run on the host and both call this: the API under the
  * "memory sample" prefix, and the proxy that owns the public port under
  * "proxy memory sample". The proxy passes no io and no store, so its line is the
- * three numbers only.
+ * three numbers and its own tunnel count.
+ *
+ * `counters` is how a caller adds a number of its own: a name and a function
+ * that reads it, merged into the sample.
  *
  * It is a courtesy, not a feature: it runs on a demo build, so it never throws
  * into the process it watches and it does not keep that process alive.
@@ -38,6 +41,7 @@ export function startMemorySampler({
   logger,
   io,
   rateLimitEntries,
+  counters = {},
   intervalMs = 30000,
   prefix = PREFIX,
   memoryUsage = process.memoryUsage,
@@ -55,6 +59,7 @@ export function startMemorySampler({
 
       if (io) Object.assign(sample, countsOf(io));
       if (rateLimitEntries) sample.rateLimitEntries = rateLimitEntries();
+      for (const [name, read] of Object.entries(counters)) sample[name] = read();
 
       logger.info(sample, prefix);
     } catch {

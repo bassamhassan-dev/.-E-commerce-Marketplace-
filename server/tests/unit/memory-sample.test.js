@@ -121,11 +121,12 @@ describe('memory sampler', () => {
     stop();
   });
 
-  it('takes a prefix, so the proxy line is found under its own name', () => {
+  it('takes a prefix and adds a counter the caller supplies', () => {
     const logger = fakeLogger();
     const stop = startMemorySampler({
       logger,
       prefix: 'proxy memory sample',
+      counters: { tunnels: () => 4 },
       memoryUsage: () => usage,
     });
 
@@ -134,6 +135,7 @@ describe('memory sampler', () => {
     expect(logger.lines[0].message).toBe('proxy memory sample');
     expect(logger.lines[0].fields).toEqual({
       mem: { rssMB: 200, heapUsedMB: 51, heapTotalMB: 80 },
+      tunnels: 4,
     });
 
     stop();
