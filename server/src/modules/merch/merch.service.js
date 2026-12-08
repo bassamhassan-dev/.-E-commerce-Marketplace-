@@ -48,16 +48,122 @@ export function createMerchService({ logger, imageStorage }) {
    * round trips to a database that may be an ocean away.
    */
   function requestScope() {
-    return { activeStores: null };
+    return { stores: null };
+  }
+
+  /** The active stores, with the name and slug a card needs, read once. */
+  async function activeStores(scope = requestScope()) {
+    if (!scope.stores) {
+      scope.stores = await Store.find({ status: STORE_STATUS.ACTIVE })
+        .select('_id name slug')
+        .lean();
+    }
+
+    return scope.stores;
+  }
+
+  /**
+   * The shop a card names, attached from that one read.
+   *
+   * It used to be populate('store') on every find, which is a second query per
+   * shelf; the shops are a handful of rows and the request already holds them.
+   */
+  function attachStores(products, scope) {
+    const byId = new Map((scope.stores ?? []).map((store) => [String(store._id), store]));
+
+    for (const product of products) {
+      const reference = product.store;
+      const id =
+        reference && reference._id ? String(reference._id) : reference ? String(reference) : null;
+      const store = id ? byId.get(id) : null;
+
+      if (store) product.store = { name: store.name, slug: store.slug };
+      else product.store = null;
+    }
+
+    return products;
   }
 
   /** The same rule the public catalogue uses: published, in an active store. */
   async function publicProductFilter(scope = requestScope()) {
-    if (!scope.activeStores) {
-      scope.activeStores = await Store.distinct('_id', { status: STORE_STATUS.ACTIVE });
-    }
+    const stores = await activeStores(scope);
 
-    return { status: PRODUCT_STATUS.PUBLISHED, store: { $in: scope.activeStores } };
+    return { status: PRODUCT_STATUS.PUBLISHED, store: { $in: stores.map((store) => store._id) } };
+  }
+
+  /** Products by id, in the order asked for, with their shop attached. */
+  async function findPublicByIds(ids = [], scope = requestScope()) {
+    if (ids.length === 0) return [];
+
+    await activeStores(scope);
+    const found = attachStores(await Product.find({ _id: { $in: ids } }).lean(), scope);
+    const byId = new Map(found.map((product) => [String(product._id), product]));
+
+    return ids.map((id) => byId.get(String(id))).filter(Boolean);
+  }
+
+  /**
+   * Every product that carries a real discount, once, deepest cut first.
+   *
+   * The discount shelves in one request ask the same question of the same
+   * catalogue and differ only in the floor they accept and how many rows they
+   * show, so the catalogue is unwound once and each shelf slices its own answer
+   * out of the result.
+   */
+  async function discountRanking(scope = requestScope()) {
+    const filter = await publicProductFilter(scope);
+
+    return Product.aggregate([
+      { $match: filter },
+      { $unwind: '$variants' },
+      {
+        $match: {
+          'variants.isActive': true,
+          'variants.price': { $gt: 0 },
+          $expr: { $gt: ['$variants.compareAtPrice', '$variants.price'] },
+        },
+      },
+      {
+        $addFields: {
+          discount: {
+            $multiply: [
+              {
+                $divide: [
+                  { $subtract: ['$variants.compareAtPrice', '$variants.price'] },
+                  '$variants.compareAtPrice',
+                ],
+              },
+              100,
+            ],
+          },
+        },
+      },
+      { $group: { _id: '$_id', discount: { $max: '$discount' } } },
+      { $sort: { discount: -1, _id: 1 } },
+    ]);
+  }
+
+  /** The ids one discount shelf shows, taken from the shared ranking. */
+  function discountSelection(block, ranking) {
+    const threshold = clamp(block.query?.minDiscountPercent ?? 0, 0, 90);
+    const limit = clamp(block.query?.limit ?? 6, 1, MAX_PRODUCTS_PER_BLOCK);
+
+    return ranking
+      .filter((row) => row.discount >= threshold)
+      .slice(0, limit)
+      .map((row) => row._id);
+  }
+
+  /** A discount shelf that also pins a category or a shop keeps its own scan. */
+  function sharesDiscountRanking(block) {
+    return (
+      block.kind !== DEAL_KIND.STORES &&
+      block.kind !== DEAL_KIND.CATEGORIES &&
+      block.source !== DEAL_SOURCE.CURATED &&
+      clamp(block.query?.minDiscountPercent ?? 0, 0, 90) > 0 &&
+      !block.query?.categorySlug &&
+      !block.query?.storeSlug
+    );
   }
 
   async function promos({ placement, now = new Date() } = {}) {
@@ -127,12 +233,8 @@ export function createMerchService({ logger, imageStorage }) {
       ]);
 
       const ids = ranked.map((row) => row._id);
-      if (ids.length === 0) return [];
 
-      const found = await Product.find({ _id: { $in: ids } }).populate('store', 'name slug');
-      const byId = new Map(found.map((product) => [String(product._id), product]));
-
-      return ids.map((id) => byId.get(String(id))).filter(Boolean);
+      return findPublicByIds(ids, scope);
     }
 
     const spec =
@@ -142,7 +244,7 @@ export function createMerchService({ logger, imageStorage }) {
           ? { priceFrom: -1, _id: 1 }
           : { publishedAt: -1, createdAt: -1 };
 
-    return Product.find(filter).sort(spec).limit(limit).populate('store', 'name slug');
+    return attachStores(await Product.find(filter).sort(spec).limit(limit).lean(), scope);
   }
 
   async function productsForCurated(ids = [], scope = requestScope()) {
@@ -151,7 +253,7 @@ export function createMerchService({ logger, imageStorage }) {
     const filter = await publicProductFilter(scope);
     filter._id = { $in: ids };
 
-    const found = await Product.find(filter).populate('store', 'name slug');
+    const found = attachStores(await Product.find(filter).lean(), scope);
     const byId = new Map(found.map((product) => [String(product._id), product]));
 
     // The admin's order is the order, and an unpublished product just leaves a gap.
@@ -304,6 +406,19 @@ export function createMerchService({ logger, imageStorage }) {
       .sort({ order: 1, createdAt: 1 })
       .populate('promo');
 
+    /* The discount shelves share one scan and one read: the ranking is built
+       once for all of them, each shelf slices its own answer out of it, and the
+       products they name are fetched together. */
+    const shared = blocks.filter(sharesDiscountRanking);
+    const ranking = shared.length > 0 ? await discountRanking(scope) : [];
+    const selection = new Map(
+      shared.map((block) => [String(block._id), discountSelection(block, ranking)]),
+    );
+    const wanted = [...new Set([...selection.values()].flat().map(String))];
+    const sharedProducts = new Map(
+      (await findPublicByIds(wanted, scope)).map((product) => [String(product._id), product]),
+    );
+
     const resolved = [];
 
     for (const block of blocks) {
@@ -338,8 +453,11 @@ export function createMerchService({ logger, imageStorage }) {
         continue;
       }
 
-      const products =
-        block.source === DEAL_SOURCE.CURATED
+      const ids = selection.get(String(block._id));
+
+      const products = ids
+        ? ids.map((id) => sharedProducts.get(String(id))).filter(Boolean)
+        : block.source === DEAL_SOURCE.CURATED
           ? await productsForCurated(block.productIds, scope)
           : await productsForQuery(block.query ?? {}, scope);
 
