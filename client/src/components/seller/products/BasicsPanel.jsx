@@ -1,7 +1,9 @@
+import { Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { updateSellerProduct, writeProductDescription } from '../../../api/seller';
 import { useCopy } from '../../../lib/copy';
+import { useConfirm } from '../../../stores/confirm';
 import { nameOf } from '../../../lib/format';
 import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
@@ -55,6 +57,8 @@ export function BasicsPanel({ product, categories, onSaved }) {
     }
   };
 
+  const confirm = useConfirm();
+
   const options = categoryOptions(categories);
 
   /**
@@ -63,6 +67,17 @@ export function BasicsPanel({ product, categories, onSaved }) {
    * it actually is (colour, size), so nothing new has to be asked for.
    */
   const write = async () => {
+    /* The suggestion lands in a field the seller may already have written in, so
+       it asks first instead of quietly replacing their words. */
+    if (description.trim() || descriptionEn.trim()) {
+      const ok = await confirm({
+        title: t('bo.ed.replaceAskTitle'),
+        body: t('bo.ed.replaceAskBody'),
+        confirmLabel: t('bo.ed.replaceConfirm'),
+      });
+      if (!ok) return;
+    }
+
     setWriting(true);
     setWriteProblem(false);
 
@@ -80,8 +95,10 @@ export function BasicsPanel({ product, categories, onSaved }) {
 
       setDescription(written.ar);
       if (written.en) setDescriptionEn(written.en);
-    } catch {
-      setWriteProblem(true);
+    } catch (error) {
+      /* A spent quota and a broken key both arrive as AI_UNAVAILABLE, and the
+         seller deserves to know it is the writing service and not their form. */
+      setWriteProblem(error?.code === 'AI_UNAVAILABLE' ? 'unavailable' : 'failed');
     } finally {
       setWriting(false);
     }
@@ -90,10 +107,7 @@ export function BasicsPanel({ product, categories, onSaved }) {
   const canWrite = Boolean(name.trim() && categoryId) && !writing;
 
   return (
-    <Panel
-      title={t('bo.ed.details')}
-      hint={t('bo.ed.detailsHint')}
-    >
+    <Panel title={t('bo.ed.details')} hint={t('bo.ed.detailsHint')}>
       <form onSubmit={save} className="flex flex-col gap-3">
         <div className="grid gap-3 min-[720px]:grid-cols-2">
           <Field
@@ -116,32 +130,39 @@ export function BasicsPanel({ product, categories, onSaved }) {
           />
         </div>
 
-        <div className="rounded-sm border border-line bg-surface2 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={!canWrite} onClick={write}>
-              {writing ? t('bo.ed.writing') : t('bo.ed.writeWithAi')}
+        <div>
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+            <span className="font-head text-[12px] font-extrabold text-muted">
+              {t('bo.ed.descAr')}
+            </span>
+            <Button
+              type="button"
+              variant="quiet"
+              size="sm"
+              disabled={!canWrite}
+              onClick={write}
+              aria-label={t('bo.ed.suggestWithAi')}
+            >
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              {writing ? t('bo.ed.writing') : t('bo.ed.suggestWithAi')}
             </Button>
-            <p className="text-[11.5px] text-muted">
-              {t('bo.ed.writeHint')}
-            </p>
           </div>
+          <Area
+            id="description-ar"
+            label={t('bo.ed.descAr')}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder={t('bo.ed.descPlaceholder')}
+            required
+            minLength={2}
+            maxLength={5000}
+          />
           {writeProblem ? (
-            <p className="mt-2 text-[11.5px] font-bold text-danger">
-              {t('bo.ed.writeFailed')}
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-danger" role="status">
+              {writeProblem === 'unavailable' ? t('bo.ed.aiUnavailable') : t('bo.ed.writeFailed')}
             </p>
           ) : null}
         </div>
-
-        <Area
-          id="description-ar"
-          label={t('bo.ed.descAr')}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          placeholder={t('bo.ed.descPlaceholder')}
-          required
-          minLength={2}
-          maxLength={5000}
-        />
 
         <Area
           id="description-en"

@@ -147,12 +147,14 @@ export function NotificationBell() {
         aria-label={unread > 0 ? t('notify.ariaUnread', { count: unread }) : t('notify.ariaAll')}
         aria-expanded={open}
         aria-haspopup="true"
-        className="relative flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:min-w-[44px] max-[900px]:justify-center"
+        /* The same control shape as every other icon in the header: one pill,
+           one stroke, one size, whether or not the row is signed in. */
+        className="relative flex h-10 w-10 items-center justify-center rounded-pill border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/10 max-[560px]:h-9 max-[560px]:w-9"
       >
         <span className="relative grid place-items-center">
-          <Bell className="h-[23px] w-[23px]" strokeWidth={1.7} aria-hidden="true" />
+          <Bell className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
           {unread > 0 ? (
-            <span className="absolute -top-1.5 -start-2 grid h-5 min-w-5 place-items-center rounded-pill bg-gold px-1 font-head text-[11px] font-extrabold text-ink">
+            <span className="absolute end-0 top-0 grid h-[16px] min-w-[16px] translate-x-[3px] -translate-y-[3px] place-items-center rounded-pill bg-gold px-1 font-head text-[10px] font-extrabold text-ink ring-2 ring-ink">
               {unread > 9 ? t('notify.moreThanNine') : unread}
             </span>
           ) : null}
@@ -214,9 +216,7 @@ export function NotificationBell() {
                 })}
               </ul>
             ) : (
-              <p className="px-4 py-6 text-center text-[13px] text-muted">
-                {t('notify.empty')}
-              </p>
+              <p className="px-4 py-6 text-center text-[13px] text-muted">{t('notify.empty')}</p>
             )}
           </div>
 

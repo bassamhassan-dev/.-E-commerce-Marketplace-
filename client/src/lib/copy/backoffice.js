@@ -627,6 +627,17 @@ export const backoffice = {
   'bo.ed.namePlaceholder': { ar: 'سماعة بلوتوث', en: 'Bluetooth headphones' },
   'bo.ed.nameEn': { ar: 'الاسم بالإنجليزي (اختياري)', en: 'Name in English (optional)' },
   'bo.ed.writing': { ar: 'بيكتب…', en: 'Writing…' },
+  'bo.ed.suggestWithAi': { ar: 'اقترح وصف بالذكاء الاصطناعي', en: 'Suggest a description with AI' },
+  'bo.ed.replaceAskTitle': { ar: 'في وصف مكتوب بالفعل', en: 'There is already a description' },
+  'bo.ed.replaceAskBody': {
+    ar: 'الاقتراح هيستبدل اللي مكتوب في الخانتين. لو عايز تحتفظ بيه، انسخه الأول أو الغِ الطلب.',
+    en: 'The suggestion replaces what is written in both fields. If you want to keep it, copy it first or cancel.',
+  },
+  'bo.ed.replaceConfirm': { ar: 'اقترح واستبدل', en: 'Suggest and replace' },
+  'bo.ed.aiUnavailable': {
+    ar: 'خدمة الكتابة مش متاحة دلوقتي، جرّب تاني بعد شوية أو اكتب الوصف بنفسك.',
+    en: 'The writing service is not available right now. Try again in a while, or write the description yourself.',
+  },
   'bo.ed.writeWithAi': { ar: 'اكتب الوصف بالذكاء الاصطناعي', en: 'Write the description with AI' },
   'bo.ed.writeHint': {
     ar: 'بيكتب عربي وإنجليزي من الاسم والفئة، وتقدر تعدّل بعدها.',
