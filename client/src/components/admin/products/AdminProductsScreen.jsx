@@ -58,8 +58,25 @@ export function AdminProductsScreen({ focusId = null }) {
     error: loadProblem,
     isPending,
   } = useQuery({
-    queryKey: ['admin-products', status],
-    queryFn: () => listAdminProducts(status === 'all' ? '' : `&status=${status}`),
+    queryKey: ['admin-products', status, focusId],
+    queryFn: async () => {
+      const query = status === 'all' ? '' : `&status=${status}`;
+      const rows = await listAdminProducts(query);
+
+      /* A notification names one product, and that product may sit on a later
+         page of a catalogue this size. Reading on until it is found is what
+         makes the landing land, rather than sorting a page it is not on. */
+      if (!focusId || rows.some((row) => row.id === focusId)) return rows;
+
+      for (const page of [2, 3]) {
+        const next = await listAdminProducts(`${query}&page=${page}`);
+        if (!next.length) break;
+        rows.push(...next);
+        if (rows.some((row) => row.id === focusId)) break;
+      }
+
+      return rows;
+    },
   });
 
   const rows = isPending ? null : data || [];
