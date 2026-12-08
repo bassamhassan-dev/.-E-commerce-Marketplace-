@@ -108,16 +108,32 @@ describe('memory sampler', () => {
     stop();
   });
 
-  it('reports null counts when there is no socket server yet', () => {
+  it('logs only the three numbers when there is no socket server and no store', () => {
     const logger = fakeLogger();
     const stop = startMemorySampler({ logger, memoryUsage: () => usage });
 
     vi.advanceTimersByTime(30000);
 
-    expect(logger.lines[0].fields).toMatchObject({
-      sockets: null,
-      rooms: null,
-      rateLimitEntries: null,
+    expect(logger.lines[0].fields).toEqual({
+      mem: { rssMB: 200, heapUsedMB: 51, heapTotalMB: 80 },
+    });
+
+    stop();
+  });
+
+  it('takes a prefix, so the proxy line is found under its own name', () => {
+    const logger = fakeLogger();
+    const stop = startMemorySampler({
+      logger,
+      prefix: 'proxy memory sample',
+      memoryUsage: () => usage,
+    });
+
+    vi.advanceTimersByTime(30000);
+
+    expect(logger.lines[0].message).toBe('proxy memory sample');
+    expect(logger.lines[0].fields).toEqual({
+      mem: { rssMB: 200, heapUsedMB: 51, heapTotalMB: 80 },
     });
 
     stop();
