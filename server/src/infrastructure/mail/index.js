@@ -45,10 +45,29 @@ export function createMailer(config, logger) {
     return { transport: 'smtp', messageId: info.messageId };
   }
 
+  /**
+   * The same message, off the request's path.
+   *
+   * A mail server that is slow or unreachable must not be part of how long a
+   * person waits: the row or the token this message carries is already written,
+   * and the only thing left is delivery. A failure is logged with the recipient
+   * and the subject and then dropped; it never reaches the person as an error,
+   * because nothing they can do at the screen would send it.
+   */
+  function sendLater(message) {
+    send(message).catch((error) => {
+      logger.warn(
+        { err: error, to: message?.to, subject: message?.subject },
+        'mail send failed after the response',
+      );
+    });
+  }
+
   return {
     mode,
     outbox,
     send,
+    sendLater,
     clearOutbox() {
       outbox.length = 0;
     },

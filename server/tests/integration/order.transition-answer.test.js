@@ -2,35 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { Notification } from '../../src/modules/notification/notification.model.js';
 import { buildTestApp } from '../helpers/app.js';
+import { testMailer } from '../helpers/mail.js';
 import { checkout, readyCustomer, sellerWithProduct, transition } from '../helpers/checkout.js';
-
-/**
- * A mailbox whose server can be made to stop answering.
- *
- * This is what the live SMTP host did: the connection opened and then sat
- * there, and nodemailer's own defaults wait minutes before giving up. The API
- * awaited that send inside the request, so the order changed in the database
- * and the response never came back. The seller saw a timeout on a change that
- * had already happened, and believed nothing had moved until he refreshed.
- *
- * The setup emails still go through, so only the send under test is silent.
- */
-function testMailer() {
-  return {
-    mode: 'smtp',
-    outbox: [],
-    silent: false,
-    send(message) {
-      this.outbox.push({ ...message, sentAt: new Date() });
-      if (this.silent) return new Promise(() => {});
-
-      return Promise.resolve({ transport: 'smtp', messageId: `test-${this.outbox.length}` });
-    },
-    clearOutbox() {
-      this.outbox.length = 0;
-    },
-  };
-}
 
 async function setup() {
   const mailer = testMailer();

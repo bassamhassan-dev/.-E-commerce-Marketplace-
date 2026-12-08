@@ -397,7 +397,9 @@ export function createAuthService({ config, logger, mailer, googleVerifier }) {
     const link = `${config.clientUrl}/verify-email?token=${encodeURIComponent(secret)}`;
     const { text, html } = emailVerificationMessage({ link });
 
-    await mailer.send({ to: user.email, subject: 'تأكيد الإيميل', text, html });
+    // The token is saved above; the message goes out on its own, so a slow or
+    // dead mail server cannot hold the sign-up or the resend open.
+    mailer.sendLater({ to: user.email, subject: 'تأكيد الإيميل', text, html });
   }
 
   async function verifyEmail({ token }) {
@@ -441,16 +443,15 @@ export function createAuthService({ config, logger, mailer, googleVerifier }) {
       const link = `${config.clientUrl}/reset-password?token=${encodeURIComponent(secret)}`;
       const { text, html } = passwordResetMessage({ link, ttlMinutes });
 
-      try {
-        await mailer.send({
-          to: user.email,
-          subject: 'إعادة تعيين كلمة المرور',
-          text,
-          html,
-        });
-      } catch (error) {
-        logger.error({ err: error, userId: String(user._id) }, 'could not send the reset email');
-      }
+      // The token is saved above and the answer is the same whether the address
+      // exists or not; the message leaves on its own, so the person does not sit
+      // there while an unreachable mail server is given ten seconds to fail.
+      mailer.sendLater({
+        to: user.email,
+        subject: 'إعادة تعيين كلمة المرور',
+        text,
+        html,
+      });
     }
 
     // Same answer either way: the endpoint must not reveal which emails exist.
