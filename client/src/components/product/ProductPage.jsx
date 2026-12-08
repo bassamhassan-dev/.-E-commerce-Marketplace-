@@ -202,7 +202,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
     );
   }
 
-  const images = product.images.length ? product.images : ['/img/p-headphones.jpg'];
+  const images = product.images.length ? product.images : ['https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg'];
   const storeName = nameOf(product.store) || t('product.storeFallback');
 
   return (

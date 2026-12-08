@@ -139,7 +139,7 @@ function toCard(product, categories) {
     img:
       product.images && product.images[0] && product.images[0].url
         ? product.images[0].url
-        : '/img/p-headphones.jpg',
+        : 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg',
     price: piastresToPounds(from),
     old: compareAt.length ? piastresToPounds(Math.max(...compareAt)) : null,
     rating: null,
@@ -172,7 +172,7 @@ function shelfProductToCard(product) {
     catLabel: (product.store && product.store.name) || nameOf({ ar: 'متجر', en: 'Shop' }),
     store: product.store ? product.store.name : null,
     img:
-      product.image && product.image.url ? product.image.url : '/img/p-headphones.jpg',
+      product.image && product.image.url ? product.image.url : 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg',
     price: piastresToPounds(product.price && product.price.amount),
     old: product.compareAtPrice ? piastresToPounds(product.compareAtPrice.amount) : null,
     rating: null,

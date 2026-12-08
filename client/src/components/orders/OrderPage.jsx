@@ -66,7 +66,7 @@ function SellerCard({ seller }) {
         {seller.items.map((item, index) => (
           <li key={`${item.sku}-${index}`} className="flex items-center gap-3 px-4 py-3">
             <img
-              src={imageUrl(item.image, 'thumb') || '/img/p-headphones.jpg'}
+              src={imageUrl(item.image, 'thumb') || 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg'}
               alt=""
               width={56}
               height={56}

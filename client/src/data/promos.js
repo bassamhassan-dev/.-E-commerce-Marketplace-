@@ -15,7 +15,7 @@ export const PROMO_CARDS = [
   {
     id: 'kitchen',
     tone: 'ink',
-    image: '/img/hero-home.jpg',
+    image: 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/hero-home.jpg',
     alt: { ar: 'أدوات مطبخ وأجهزة منزلية', en: 'Kitchen tools and home appliances' },
     kicker: { ar: 'المنزل والمطبخ', en: 'Home and kitchen' },
     title: { ar: 'بيتك أهدى وأرتب', en: 'A calmer, tidier home' },
@@ -25,7 +25,7 @@ export const PROMO_CARDS = [
   {
     id: 'coffee',
     tone: 'gold',
-    image: '/img/f-carafe.jpg',
+    image: 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/f-carafe.jpg',
     alt: { ar: 'ترمس قهوة زجاجي', en: 'Glass coffee carafe' },
     kicker: { ar: 'ركن القهوة', en: 'The coffee corner' },
     title: { ar: 'قهوة الصبح على أصولها', en: 'Mornings, done properly' },
@@ -36,7 +36,7 @@ export const PROMO_CARDS = [
   {
     id: 'sound',
     tone: 'ink',
-    image: '/img/p-headphones.jpg',
+    image: 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg',
     alt: { ar: 'سماعات رأس', en: 'Headphones' },
     kicker: { ar: 'إلكترونيات', en: 'Electronics' },
     title: { ar: 'صوت نقي بلا ضجيج', en: 'Clean sound, no noise' },
@@ -46,7 +46,7 @@ export const PROMO_CARDS = [
   {
     id: 'cod',
     tone: 'ink2',
-    image: '/img/hero-tech.jpg',
+    image: 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/hero-tech.jpg',
     alt: { ar: 'أجهزة إلكترونية على مكتب', en: 'Electronics on a desk' },
     kicker: { ar: 'اطمن وانت بتشتري', en: 'Buy with confidence' },
     title: { ar: 'استلم واتفرج قبل ما تدفع', en: 'See it before you pay' },
@@ -56,7 +56,7 @@ export const PROMO_CARDS = [
   {
     id: 'fashion',
     tone: 'paper',
-    image: '/img/hero-fashion.jpg',
+    image: 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/hero-fashion.jpg',
     alt: { ar: 'أزياء', en: 'Fashion' },
     kicker: { ar: 'الأزياء والموضة', en: 'Fashion' },
     title: { ar: 'لوك تلبسه كل يوم', en: 'A look you wear every day' },
@@ -66,7 +66,7 @@ export const PROMO_CARDS = [
   {
     id: 'gaming',
     tone: 'link',
-    image: '/img/p-controller.jpg',
+    image: 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-controller.jpg',
     alt: { ar: 'ذراع تحكم', en: 'Controller' },
     kicker: { ar: 'ألعاب الفيديو', en: 'Video games' },
     title: { ar: 'ليلتك مع الأصحاب', en: 'Your night with friends' },

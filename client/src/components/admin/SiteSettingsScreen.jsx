@@ -523,7 +523,7 @@ export function SiteSettingsScreen() {
                     ...form.banners,
                     {
                       key: `banner-${form.banners.length + 1}`,
-                      bg: '/img/hero-fashion.jpg',
+                      bg: 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/hero-fashion.jpg',
                       titleFirst: '',
                       sub: '',
                       ctaLabel: t('bo.ad.site.ctaDefault'),
