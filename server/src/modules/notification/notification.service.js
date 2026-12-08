@@ -154,6 +154,24 @@ export function createNotificationService({ logger, mailer }) {
     }
   }
 
+  /**
+   * The same sends, off the request's path.
+   *
+   * The rows are committed before this runs, so the customer already has the
+   * notification in the app and the order already has its new status. What is
+   * left is a mail server: fast when it is healthy, and able to hang for
+   * minutes when it is not. Waiting for it inside the request is what made a
+   * status change look like it never happened - the seller's screen gave up on
+   * the answer long before the API had one, and then showed the old status for
+   * a change that had already committed. A failure here is logged and left on
+   * the row; it never fails the change that already happened.
+   */
+  function dispatchAfterCommit(notifications) {
+    dispatch(notifications).catch((error) => {
+      logger.warn({ err: error }, 'notification email dispatch failed');
+    });
+  }
+
   /** The customer's own inbox, newest first, with the unread count beside it. */
   async function list({ user, page, limit, unreadOnly }) {
     const recipient = idOf(user);
@@ -197,5 +215,14 @@ export function createNotificationService({ logger, mailer }) {
     return { marked: result.modifiedCount ?? 0 };
   }
 
-  return { orderStatus, shipmentStatus, dispatch, list, unreadCount, markRead, markAllRead };
+  return {
+    orderStatus,
+    shipmentStatus,
+    dispatch,
+    dispatchAfterCommit,
+    list,
+    unreadCount,
+    markRead,
+    markAllRead,
+  };
 }

@@ -1,5 +1,6 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, PackageSearch } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { loadSellerOrders } from '../../../api/seller';
 import { useCopy } from '../../../lib/copy';
@@ -7,6 +8,7 @@ import { formatMoney, nameOf, timeAgo } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { navigate } from '../../../lib/router';
 import { orderStatus } from '../../../lib/orderStatus';
+import { sellerMessage } from '../../../lib/sellerError';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { Empty, Panel } from '../../backoffice/Panel';
@@ -32,35 +34,30 @@ const FILTERS = [
   { key: 'cancelled' },
 ];
 
+/**
+ * How often the desk re-reads the list on its own.
+ *
+ * A shop is a place where an order arrives while nobody is looking: a seller
+ * who has to press refresh to find out is a seller who confirms an order an
+ * hour late. Twenty seconds is under the time it takes to pack a parcel and far
+ * from the traffic a busy API would notice, and react-query stops the interval
+ * while the tab is hidden.
+ */
+const LIVE_MS = 20_000;
+
 export function OrdersScreen() {
   const t = useCopy();
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState('all');
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setError(null);
-
-    loadSellerOrders(status === 'all' ? {} : { status })
-      .then((next) => {
-        if (!alive) return;
-        setData(next);
-        setLoading(false);
-      })
-      .catch((problem) => {
-        if (!alive) return;
-        setError(problem);
-        setLoading(false);
-      });
-
-    return () => {
-      alive = false;
-    };
-  }, [status, attempt]);
+  /* The list lives in the cache, not in this component: a status change made on
+     the order screen invalidates this key and the row it belongs to is already
+     correct when the seller comes back. */
+  const { data, error, isPending, isFetching, refetch } = useQuery({
+    queryKey: ['seller-orders', status],
+    queryFn: () => loadSellerOrders(status === 'all' ? {} : { status }),
+    refetchInterval: LIVE_MS,
+  });
 
   const orders = data?.orders ?? [];
 
@@ -68,13 +65,8 @@ export function OrdersScreen() {
     <SellerLayout
       current="orders"
       action={
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setAttempt((value) => value + 1)}
-          disabled={loading}
-        >
-          {t('bo.orders.refresh')}
+        <Button type="button" variant="outline" onClick={() => refetch()} disabled={isFetching}>
+          {isFetching ? t('bo.orders.updating') : t('bo.orders.refresh')}
         </Button>
       }
     >
@@ -98,13 +90,24 @@ export function OrdersScreen() {
           ))}
         </div>
 
+        <p className="text-[11px] leading-relaxed text-muted">{t('bo.orders.liveHint')}</p>
+
         {error ? (
           <Panel title={t('bo.orders.loadFailed')}>
-            <p className="text-[13px] leading-relaxed text-muted">
+            <p className="text-[13px] leading-relaxed text-danger">{sellerMessage(error, t)}</p>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
               {t('bo.orders.loadFailedHint')}
             </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2"
+              onClick={() => queryClient.invalidateQueries({ queryKey: ['seller-orders'] })}
+            >
+              {t('bo.orders.refresh')}
+            </Button>
           </Panel>
-        ) : loading && !data ? (
+        ) : isPending && !data ? (
           <div className="flex flex-col gap-2">
             {[0, 1, 2].map((key) => (
               <Skeleton key={key} className="h-[74px] w-full rounded-md" />
@@ -149,8 +152,8 @@ export function OrdersScreen() {
                             {order.order?.number ?? order.number}
                           </p>
                           <p className="mt-0.5 text-[11px] leading-snug text-muted">
-                            {nameOf(order.shippingAddress?.recipientName) || t('bo.dash.customer')} —{' '}
-                            {t('bo.dash.pieces', { count: order.itemCount })} —{' '}
+                            {nameOf(order.shippingAddress?.recipientName) || t('bo.dash.customer')}{' '}
+                            — {t('bo.dash.pieces', { count: order.itemCount })} —{' '}
                             {timeAgo(order.createdAt)}
                           </p>
                         </div>

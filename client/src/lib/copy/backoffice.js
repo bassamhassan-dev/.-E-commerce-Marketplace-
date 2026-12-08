@@ -384,8 +384,50 @@ export const backoffice = {
   'bo.order.history': { ar: 'اللي حصل في الطلب', en: 'What happened on the order' },
   'bo.order.historyHint': { ar: 'بالترتيب، من أول لحظة', en: 'In order, from the first moment' },
   'bo.order.placed': { ar: 'العميل عمل الطلب', en: 'The customer placed the order' },
+  'bo.order.moved': { ar: 'اتسجلت الحركة: {status}', en: 'Recorded: {status}' },
+  'bo.order.stateChanged': {
+    ar: 'الطلب اتغيّر من ناحية تانية قبل الحركة دي. الصفحة بتقرا آخر حالة دلوقتي.',
+    en: 'The order changed somewhere else before this move. The page is reading the latest state now.',
+  },
+  'bo.order.trackingRequired': {
+    ar: 'لازم شركة الشحن ورقم التتبع عشان تسجّل إن الطلب في الطريق.',
+    en: 'The courier and a tracking number are needed before the order can be marked as shipped.',
+  },
+  'bo.order.courierUnknown': {
+    ar: 'شركة الشحن دي مش في ليستة متجرك. اختار واحدة من الليستة.',
+    en: 'That courier is not on the shop list. Pick one from the list.',
+  },
+  'bo.order.amountMismatch': {
+    ar: 'المبلغ اللي اتحصّل لازم يساوي إجمالي الطلب بالظبط.',
+    en: 'The collected amount has to match the order total exactly.',
+  },
+  'bo.order.notFound': {
+    ar: 'الطلب ده مش موجود في متجرك. ارجع للطلبات وافتحه من القايمة.',
+    en: 'This order is not in your shop. Go back to the orders and open it from the list.',
+  },
+  'bo.order.notAllowed': {
+    ar: 'الحساب ده مش من حقه يغيّر الطلب ده.',
+    en: 'This account cannot change this order.',
+  },
+  'bo.order.serverSlow': {
+    ar: 'السيرفر اتأخر في الرد. بنتأكد من الحالة الحقيقية للطلب دلوقتي.',
+    en: 'The server took too long to answer. We are checking the real state of the order now.',
+  },
+  'bo.order.serverUnreachable': {
+    ar: 'مش قادرين نوصل بالسيرفر. جرّب تاني بعد شوية.',
+    en: 'We cannot reach the server. Try again in a moment.',
+  },
+  'bo.order.checkField': {
+    ar: 'في خانة محتاجة تصحيح قبل ما الحركة تتنفّذ. راجع البيانات وجرّب تاني.',
+    en: 'A field needs fixing before this move can run. Check it and try again.',
+  },
   'bo.filter.all': { ar: 'الكل', en: 'All' },
   'bo.orders.refresh': { ar: 'تحديث', en: 'Refresh' },
+  'bo.orders.updating': { ar: 'بنحدّث…', en: 'Updating…' },
+  'bo.orders.liveHint': {
+    ar: 'القايمة بتحدّث لوحدها — مش محتاج تعمل refresh عشان تشوف طلب جديد أو حالة اتغيرت.',
+    en: 'The list keeps itself current. A new order or a status change shows up without a refresh.',
+  },
   'bo.orders.loadFailed': { ar: 'الطلبات مش راضية تيجي', en: 'The orders will not load' },
   'bo.orders.loadFailedHint': {
     ar: 'جرّب تحديث الصفحة. لو المشكلة فضلت، الإدارة تقدر تشوفها من عندها.',

@@ -593,7 +593,8 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
       await session.endSession();
     }
 
-    await notifier.dispatch(notifications);
+    // The commit is done and the answer is owed now; the email is not.
+    notifier.dispatchAfterCommit(notifications);
 
     return { order: await loadDetail(orderId), replayed: false };
   }
@@ -885,7 +886,8 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
       await session.endSession();
     }
 
-    await notifier.dispatch(notifications);
+    // The commit is done and the answer is owed now; the email is not.
+    notifier.dispatchAfterCommit(notifications);
 
     return loadSellerOrder(updatedId);
   }
@@ -971,7 +973,8 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
       await session.endSession();
     }
 
-    await notifier.dispatch(notifications);
+    // The commit is done and the answer is owed now; the email is not.
+    notifier.dispatchAfterCommit(notifications);
 
     return loadSellerOrder(sellerOrderId);
   }

@@ -1,5 +1,6 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CircleCheck, MessageCircle, Truck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { startConversation } from '../../../api/chat';
 import { loadSellerOrder, loadSellerStore, transitionSellerOrder } from '../../../api/seller';
@@ -8,6 +9,8 @@ import { formatCount, formatMoney, nameOf, timeAgo } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { messagesPath, navigate } from '../../../lib/router';
 import { orderStatus, paymentStatus } from '../../../lib/orderStatus';
+import { sellerMessage } from '../../../lib/sellerError';
+import { useToast } from '../../../stores/toast';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { Panel } from '../../backoffice/Panel';
@@ -49,6 +52,15 @@ const MOVES = {
 };
 
 /**
+ * How often the open order re-reads itself.
+ *
+ * The customer can cancel while the seller has the page open, and a courier
+ * event can move the parcel: the screen reads the order again on its own so the
+ * buttons offered are the ones that still exist.
+ */
+const LIVE_MS = 20_000;
+
+/**
  * The address as the buyer typed it. The governorate is stored as a slug, so the
  * server sends its name too, and it is only worth printing when it says
  * something the city did not.
@@ -79,7 +91,7 @@ const ACTOR = {
   system: 'bo.actor.system',
 };
 
-function Move({ move, order, store, onDone }) {
+function Move({ move, order, store, onMove }) {
   const t = useCopy();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -101,15 +113,14 @@ function Move({ move, order, store, onDone }) {
     }
     if (move.needs === 'collected') body.collectedAmount = Math.round(Number(collected) * 100);
 
-    try {
-      const next = await transitionSellerOrder(order.id, body);
-      onDone(next);
-      setOpen(false);
-    } catch (error) {
-      setProblem(error.message || t('bo.order.moveFailed'));
-    } finally {
-      setBusy(false);
-    }
+    /* The parent owns the write and the re-read, so the message that comes back
+       is the one the seller reads: the server's own English sentence never
+       reaches this screen. */
+    const answer = await onMove(move, body);
+
+    setBusy(false);
+    if (answer.problem) setProblem(answer.problem);
+    else setOpen(false);
   };
 
   if (!move.needs) {
@@ -213,35 +224,73 @@ function Move({ move, order, store, onDone }) {
 
 export function OrderScreen({ orderId }) {
   const t = useCopy();
-  const [order, setOrder] = useState(null);
+  const queryClient = useQueryClient();
+  const toast = useToast();
   const [chatProblem, setChatProblem] = useState(null);
-  const [store, setStore] = useState(null);
-  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    let alive = true;
+  /* The order is the cache's, and the write answers with the row it changed, so
+     the status, the next move and the history all move together the moment the
+     server answers. Nothing here needs a manual reload. */
+  const {
+    data: order,
+    error: loadProblem,
+    isPending,
+  } = useQuery({
+    queryKey: ['seller-order', orderId],
+    queryFn: () => loadSellerOrder(orderId),
+    refetchInterval: LIVE_MS,
+  });
 
-    loadSellerOrder(orderId)
-      .then((next) => {
-        if (alive) setOrder(next);
-      })
-      .catch((problem) => {
-        if (alive) setError(problem);
-      });
-
-    loadSellerStore()
-      .then((next) => {
-        if (alive) setStore(next);
-      })
-      .catch(() => {});
-
-    return () => {
-      alive = false;
-    };
-  }, [orderId]);
+  /* The store only changes in its settings; it is read once per visit. */
+  const { data: store } = useQuery({
+    queryKey: ['seller-store'],
+    queryFn: () => loadSellerStore(),
+    staleTime: 5 * 60 * 1000,
+  });
 
   const meta = order ? orderStatus(order.status) : null;
   const moves = order ? (MOVES[order.status] ?? []) : [];
+  const error = loadProblem ? sellerMessage(loadProblem, t) : null;
+
+  /**
+   * One move, and what the seller is told about it.
+   *
+   * A write can land and still lose its answer: a slow API, a dropped
+   * connection, a timeout. That is exactly the state the seller was stuck in,
+   * a status that had changed on the server while the screen still showed the
+   * old one. So a failed write is never reported as a failure on its own: the
+   * order is read again first, and only a state that really did not move is
+   * called a failure.
+   */
+  async function runMove(move, body) {
+    const before = order?.status;
+
+    try {
+      const next = await transitionSellerOrder(orderId, { to: move.to, ...body });
+      queryClient.setQueryData(['seller-order', orderId], next);
+      queryClient.invalidateQueries({ queryKey: ['seller-orders'] });
+      toast.show(t('bo.order.moved', { status: orderStatus(next.status).label }));
+
+      return { problem: null };
+    } catch (problem) {
+      const fresh = await loadSellerOrder(orderId).catch(() => null);
+
+      if (fresh) {
+        queryClient.setQueryData(['seller-order', orderId], fresh);
+        queryClient.invalidateQueries({ queryKey: ['seller-orders'] });
+
+        if (fresh.status === move.to) {
+          toast.show(t('bo.order.moved', { status: orderStatus(fresh.status).label }));
+
+          return { problem: null };
+        }
+
+        if (fresh.status !== before) return { problem: t('bo.order.stateChanged') };
+      }
+
+      return { problem: sellerMessage(problem, t) };
+    }
+  }
 
   /* The buyer is one tap from the order they are waiting on: the same thread
      the product page opens, so the question and the answer stay together. */
@@ -252,7 +301,7 @@ export function OrderScreen({ orderId }) {
       const conversation = await startConversation({ userId: order.customer.id });
       navigate(messagesPath(conversation.id));
     } catch (problem) {
-      setChatProblem(problem?.message || t('bo.order.chatFailed'));
+      setChatProblem(sellerMessage(problem, t));
     }
   }
 
@@ -278,9 +327,10 @@ export function OrderScreen({ orderId }) {
 
         {error ? (
           <Panel title={t('bo.order.loadFailed')}>
-            <p className="text-[13px] text-muted">{t('bo.order.loadFailedHint')}</p>
+            <p className="text-[13px] text-danger">{error}</p>
+            <p className="mt-1 text-[12.5px] text-muted">{t('bo.order.loadFailedHint')}</p>
           </Panel>
-        ) : !order ? (
+        ) : isPending || !order ? (
           <Skeleton className="h-[320px] w-full rounded-md" />
         ) : (
           <>
@@ -395,20 +445,18 @@ export function OrderScreen({ orderId }) {
               >
                 <div className="flex flex-wrap items-start gap-2">
                   {moves.map((move) => (
-                    <Move
-                      key={move.to}
-                      move={move}
-                      order={order}
-                      store={store}
-                      onDone={(next) => setOrder(next)}
-                    />
+                    <Move key={move.to} move={move} order={order} store={store} onMove={runMove} />
                   ))}
                 </div>
               </Panel>
             ) : (
               <Panel title={t('bo.order.next')} hint={meta.hint}>
                 <p className="flex items-center gap-2 text-[12.5px] text-muted">
-                  <CircleCheck className="h-4 w-4 text-link-deep" strokeWidth={2.2} aria-hidden="true" />
+                  <CircleCheck
+                    className="h-4 w-4 text-link-deep"
+                    strokeWidth={2.2}
+                    aria-hidden="true"
+                  />
                   {t('bo.order.nothingToDo')}
                 </p>
               </Panel>

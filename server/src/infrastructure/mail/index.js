@@ -14,6 +14,15 @@ export function createMailer(config, logger) {
       ? nodemailer.createTransport({
           ...config.mail.smtp,
           ...(config.mail.smtp.auth ? {} : { auth: undefined }),
+          // A mail server that never answers must not become a request that
+          // never answers. Every one of these has a nodemailer default in the
+          // minutes, which is longer than the person at the screen will wait
+          // and longer than the API's own client timeout, so a blocked SMTP
+          // port used to hold the order status change open until the browser
+          // gave up on it.
+          connectionTimeout: config.mail.smtp.connectionTimeout ?? 10_000,
+          greetingTimeout: config.mail.smtp.greetingTimeout ?? 10_000,
+          socketTimeout: config.mail.smtp.socketTimeout ?? 20_000,
         })
       : null;
 
