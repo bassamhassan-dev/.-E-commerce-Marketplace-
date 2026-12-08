@@ -13,6 +13,7 @@ import { useCopy } from '../../lib/copy';
 import { useLanguage } from '../../stores/language';
 import { adminMessage } from '../../lib/adminError';
 import { FOOTER_ABOUT, HOME_SECTIONS } from '../../lib/site-settings';
+import { GoogleLinkRow } from '../account/GoogleLinkRow';
 import { Panel } from '../backoffice/Panel';
 import { Button } from '../ui/button';
 import { AdminLayout } from './AdminLayout';
@@ -207,6 +208,12 @@ export function SiteSettingsScreen() {
   return (
     <AdminLayout current="site-settings">
       <div className="flex flex-col gap-4">
+        {/* The admin's own account, not the site's: which Google account is
+            bound to the person doing the editing. */}
+        <Panel title={t('account.googleTitle')} hint={t('account.googleHint')}>
+          <GoogleLinkRow />
+        </Panel>
+
         <Panel title={t('bo.ad.site.copyTitle')} hint={t('bo.ad.site.copyHint')}>
           <div className="grid gap-3">
             <Field

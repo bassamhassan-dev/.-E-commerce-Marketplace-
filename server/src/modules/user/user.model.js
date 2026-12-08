@@ -22,6 +22,9 @@ const userSchema = new mongoose.Schema(
     // Google's subject (`sub`), never the email: the subject is what stays stable
     // when someone changes their address on Google's side.
     googleId: { type: String, unique: true, sparse: true },
+    // The address Google showed when the identity was attached, kept only so the
+    // account screen can say which identity is linked. It is never a sign-in key.
+    googleEmail: { type: String, lowercase: true, trim: true },
     role: {
       type: String,
       enum: ROLE_VALUES,

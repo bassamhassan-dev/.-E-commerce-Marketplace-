@@ -526,6 +526,12 @@ export function Header({
                     )}
                     {isDark ? t('theme.toLight') : t('theme.toDark')}
                   </MenuItem>
+                  {isSignedIn ? (
+                    <MenuItem onClick={() => navigate('/account')}>
+                      <User className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                      {t('header.myAccount')}
+                    </MenuItem>
+                  ) : null}
                   <MenuItem onClick={() => navigate('/orders')}>
                     <Package className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                     {t('header.orders')}

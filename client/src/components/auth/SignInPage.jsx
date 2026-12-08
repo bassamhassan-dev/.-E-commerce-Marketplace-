@@ -4,14 +4,13 @@ import { ArrowRight, Check, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError, request } from '../../lib/api';
 import { copyFor, useCopy } from '../../lib/copy';
+import { GOOGLE_CLIENT_ID, promptGoogle } from '../../lib/google-identity';
 import { navigate } from '../../lib/router';
 import { readLanguage } from '../../stores/language';
 import { cn } from '../../lib/utils';
 import { BrandMark } from '../BrandMark';
 import { BRAND } from '../../brand';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 /** The server's codes, said the way a person would say them. */
 const MESSAGES = {
@@ -490,52 +489,4 @@ function GoogleMark() {
       />
     </svg>
   );
-}
-
-/**
- * Google Identity Services, loaded on demand. Only reached when a client id is
- * configured; without one the button explains itself instead of failing.
- */
-function promptGoogle(clientId) {
-  return new Promise((resolve, reject) => {
-    const start = () => {
-      try {
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: (response) => resolve(response.credential || null),
-        });
-        window.google.accounts.id.prompt((notification) => {
-          if (notification.isNotDisplayed && notification.isNotDisplayed()) resolve(null);
-          if (notification.isSkippedMoment && notification.isSkippedMoment()) resolve(null);
-        });
-      } catch (error) {
-        reject(error);
-      }
-    };
-
-    if (window.google && window.google.accounts) {
-      start();
-      return;
-    }
-
-    const existing = document.querySelector('script[data-google-identity]');
-    if (existing) {
-      existing.addEventListener('load', start, { once: true });
-      existing.addEventListener('error', () => reject(new Error('google script failed')), {
-        once: true,
-      });
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.dataset.googleIdentity = 'true';
-    script.addEventListener('load', start, { once: true });
-    script.addEventListener('error', () => reject(new Error('google script failed')), {
-      once: true,
-    });
-    document.head.appendChild(script);
-  });
 }

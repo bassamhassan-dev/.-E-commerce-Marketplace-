@@ -34,6 +34,7 @@ import { Header } from './components/layout/Header';
 import { SignInPage } from './components/auth/SignInPage';
 import { ChatPage } from './components/chat/ChatPage';
 import { OrderPage } from './components/orders/OrderPage';
+import { AccountScreen } from './components/account/AccountScreen';
 import { OrdersPage } from './components/orders/OrdersPage';
 import { AdminSurface } from './components/admin/AdminSurface';
 import { SellerSurface } from './components/seller/SellerSurface';
@@ -344,6 +345,8 @@ export default function App() {
         <SignInPage next={searchParam('next') || '/'} />
       ) : route.name === 'messages' || route.name === 'conversation' ? (
         <ChatPage conversationId={route.id ?? null} />
+      ) : route.name === 'account' ? (
+        <AccountScreen />
       ) : route.name === 'orders' ? (
         <OrdersPage />
       ) : route.name === 'order' ? (

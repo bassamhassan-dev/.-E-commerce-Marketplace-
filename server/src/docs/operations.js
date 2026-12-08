@@ -32,6 +32,21 @@ export const OPERATIONS = {
       'and answers 503 when no Google client id is configured.',
     returns: 'the account, an access token, and the refresh cookie.',
   },
+  'POST /auth/google/link': {
+    summary: 'Attach a Google identity to the signed-in account',
+    description:
+      'Verifies the ID token and binds its Google subject to the account making the request, ' +
+      'never to an account named in the body. An identity already bound to a different account ' +
+      'is refused, and a cancelled or failed prompt leaves the account exactly as it was.',
+    returns: 'the account, with the Google address now attached to it.',
+  },
+  'DELETE /auth/google/link': {
+    summary: 'Remove the Google identity from the signed-in account',
+    description:
+      'Refused when Google is the only way into the account: set a password first, so removing ' +
+      'the link cannot lock the person out of their own account.',
+    returns: 'the account, with no Google identity attached.',
+  },
   'POST /auth/refresh': {
     summary: 'Renew the access token',
     description:

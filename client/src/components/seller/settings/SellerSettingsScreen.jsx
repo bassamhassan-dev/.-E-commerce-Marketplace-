@@ -12,6 +12,7 @@ import { loadGovernorates } from '../../../api/orders';
 import { useToast } from '../../../context/ToastContext';
 import { useCopy } from '../../../lib/copy';
 import { formatCount, nameOf } from '../../../lib/format';
+import { GoogleLinkRow } from '../../account/GoogleLinkRow';
 import { Button } from '../../ui/button';
 import { SellerLayout } from '../SellerLayout';
 
@@ -304,6 +305,13 @@ export function SellerSettingsScreen() {
               </p>
             </div>
           </div>
+        </Card>
+
+        <Card
+          title={t('account.googleTitle')}
+          hint={t('account.googleHint')}
+        >
+          <GoogleLinkRow />
         </Card>
 
         <Card

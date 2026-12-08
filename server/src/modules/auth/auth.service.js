@@ -275,6 +275,72 @@ export function createAuthService({ config, logger, mailer, googleVerifier }) {
     return { user, refreshToken, ...accessTokenFor(user) };
   }
 
+  /**
+   * Attach a Google identity to the account that is already signed in.
+   *
+   * The account is the session's own, never one named in the request body, and
+   * an identity already bound elsewhere is refused instead of moved.
+   */
+  async function linkGoogle({ user, idToken }) {
+    if (!config.google.enabled || !verifyGoogleIdToken) {
+      throw new AppError(
+        'GOOGLE_SIGN_IN_DISABLED',
+        'Google sign-in is not configured on this server',
+      );
+    }
+
+    const identity = await verifyGoogleIdToken(idToken);
+
+    if (!identity.emailVerified) {
+      throw new AppError(
+        'GOOGLE_EMAIL_NOT_VERIFIED',
+        'Google has not confirmed this email address',
+      );
+    }
+
+    const taken = await User.findOne({ googleId: identity.subject, _id: { $ne: user._id } });
+
+    if (taken) {
+      throw new AppError(
+        'GOOGLE_ACCOUNT_TAKEN',
+        'That Google account is already linked to a different account',
+      );
+    }
+
+    const account = await User.findById(user._id);
+
+    if (!account) throw new AppError('UNAUTHENTICATED');
+
+    account.googleId = identity.subject;
+    account.googleEmail = identity.email;
+    account.emailVerifiedAt ??= new Date();
+    await account.save();
+
+    return { user: account };
+  }
+
+  /** Take the Google identity off the signed-in account, never off anyone else's. */
+  async function unlinkGoogle({ user }) {
+    const account = await User.findById(user._id).select('+passwordHash');
+
+    if (!account) throw new AppError('UNAUTHENTICATED');
+    if (!account.googleId) return { user: account };
+
+    // Removing the only way in would lock the account out of itself.
+    if (!account.passwordHash) {
+      throw new AppError(
+        'GOOGLE_LINK_ONLY_SIGN_IN',
+        'Set a password on this account before removing Google',
+      );
+    }
+
+    account.googleId = undefined;
+    account.googleEmail = undefined;
+    await account.save();
+
+    return { user: account };
+  }
+
   async function findOrCreateGoogleUser(identity) {
     const linked = await User.findOne({ googleId: identity.subject });
     if (linked) return linked;
@@ -292,6 +358,7 @@ export function createAuthService({ config, logger, mailer, googleVerifier }) {
       // The same person: Google just confirmed the address the account already
       // uses, so the account is linked rather than copied.
       byEmail.googleId = identity.subject;
+      byEmail.googleEmail = identity.email;
       byEmail.emailVerifiedAt ??= new Date();
 
       return byEmail;
@@ -302,6 +369,7 @@ export function createAuthService({ config, logger, mailer, googleVerifier }) {
         name: identity.name ?? identity.email.split('@')[0],
         email: identity.email,
         googleId: identity.subject,
+        googleEmail: identity.email,
         // Google confirmed the address, so the account starts confirmed.
         emailVerifiedAt: new Date(),
       });
@@ -435,6 +503,8 @@ export function createAuthService({ config, logger, mailer, googleVerifier }) {
     register,
     login,
     googleSignIn,
+    linkGoogle,
+    unlinkGoogle,
     refresh,
     logout,
     verifyEmail,

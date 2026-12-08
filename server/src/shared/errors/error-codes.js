@@ -44,6 +44,10 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 503,
     message: 'Google sign-in is not configured on this server',
   },
+  GOOGLE_LINK_ONLY_SIGN_IN: {
+    status: 409,
+    message: 'This account signs in with Google only; set a password before removing it',
+  },
   PASSWORD_NOT_SET: {
     status: 409,
     message: 'This account signs in with Google; set a password from the reset link first',

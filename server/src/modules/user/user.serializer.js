@@ -11,6 +11,8 @@ export function serializeUser(user) {
     email: user.email,
     role: user.role,
     emailVerified: Boolean(user.emailVerifiedAt),
+    googleLinked: Boolean(user.googleId),
+    googleEmail: user.googleEmail ?? null,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

@@ -136,6 +136,7 @@ const ROUTES = [
       return found ? { id: decodeURIComponent(found[1]) } : null;
     },
   },
+  { name: 'account', match: (path) => (path === '/account' || path === '/account/' ? {} : null) },
   { name: 'orders', match: (path) => (path === '/orders' || path === '/orders/' ? {} : null) },
   { name: 'checkout', match: (path) => (/^\/checkout\/?$/.test(path) ? {} : null) },
   {
@@ -154,6 +155,10 @@ const ROUTES = [
 
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
+}
+
+export function accountPath() {
+  return '/account';
 }
 
 export function ordersPath() {

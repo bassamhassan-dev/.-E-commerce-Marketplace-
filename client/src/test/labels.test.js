@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { account } from '../lib/copy/account';
 import { app } from '../lib/copy/app';
 import { backoffice } from '../lib/copy/backoffice';
 import { cart } from '../lib/copy/cart';
@@ -27,6 +28,7 @@ import { HOME_SECTIONS } from '../lib/site-settings';
  * instead of translating it, and nothing failed.
  */
 const COPY = {
+  ...account,
   ...shell,
   ...backoffice,
   ...sellerImport,
