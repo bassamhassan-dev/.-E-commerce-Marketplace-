@@ -562,7 +562,7 @@ export function Header({
 
       {/* ---- tier 2 ---- */}
       <div className="bg-ink2">
-        <div className="mx-auto flex min-h-[46px] w-full max-w-[1280px] items-center gap-1.5 px-5 max-[900px]:flex-wrap max-[900px]:py-1 max-[560px]:min-h-[40px] max-[560px]:px-3.5">
+        <div className="mx-auto flex min-h-[46px] w-full max-w-[1280px] items-center gap-1.5 px-5 max-[900px]:flex-wrap max-[900px]:items-start max-[900px]:py-1 max-[560px]:min-h-[40px] max-[560px]:px-3.5">
           <button
             type="button"
             className="inline-flex shrink-0 items-center gap-[7px] rounded-pill px-3 py-1.5 font-head text-sm font-extrabold text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px]"
@@ -571,7 +571,7 @@ export function Header({
             <span>{t('header.all')}</span>
           </button>
 
-          <ul className="no-scrollbar fade-x flex flex-1 items-center gap-0.5 overflow-hidden max-[900px]:overflow-x-auto">
+          <ul className="no-scrollbar flex flex-1 items-center gap-0.5 overflow-hidden max-[900px]:flex-wrap max-[900px]:gap-x-0.5 max-[900px]:gap-y-1 max-[900px]:overflow-visible">
             <li className="shrink-0">
               <a
                 href="#flash"
