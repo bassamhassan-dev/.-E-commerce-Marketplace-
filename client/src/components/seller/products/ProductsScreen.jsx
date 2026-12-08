@@ -173,6 +173,9 @@ export function ProductsScreen() {
   }, [status, query, attempt]);
 
   const products = Array.isArray(data) ? data : (data?.items ?? []);
+  /* Nothing yet and nothing matching are different answers, and the screen
+     offers a different way out of each. */
+  const filtered = status !== 'all' || Boolean(query);
 
   const replace = (next) =>
     setData((current) => {
@@ -214,11 +217,16 @@ export function ProductsScreen() {
     <SellerLayout
       current="products"
       action={
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
             {t('bo.prod.refresh')}
           </Button>
-          <Button type="button" onClick={() => navigate('/seller/products/new')}>
+          <Button type="button" size="sm" onClick={() => navigate('/seller/products/new')}>
             <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
             {t('bo.prod.new')}
           </Button>
@@ -226,38 +234,42 @@ export function ProductsScreen() {
       }
     >
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {FILTERS.map((filter) => (
+        {/* One row on a phone too: the filters keep their own width and scroll
+            sideways when they must, and the search takes whatever is left. */}
+        <div className="flex flex-nowrap items-center gap-2">
+          <div className="fade-x flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5">
+            {FILTERS.map((filter) => (
             <button
               key={filter.key}
               type="button"
               onClick={() => setStatus(filter.key)}
               aria-pressed={status === filter.key}
               className={cn(
-                'rounded-pill border px-3 py-1.5 font-head text-[12px] font-extrabold transition-colors',
+                'shrink-0 whitespace-nowrap rounded-pill border px-2.5 py-1 font-head text-[11.5px] font-extrabold transition-colors',
                 status === filter.key
-                  ? 'border-transparent bg-gold text-ink shadow-gold'
+                  ? 'border-transparent bg-ink text-paper'
                   : 'border-line bg-surface text-muted hover:text-body',
               )}
             >
               {t(filter.label)}
             </button>
-          ))}
+            ))}
+          </div>
 
           <form
             onSubmit={(event) => {
               event.preventDefault();
               setQuery(term.trim());
             }}
-            className="ms-auto flex items-center gap-1.5 rounded-pill border border-line bg-surface px-2 py-1"
+            className="ms-auto flex min-w-[112px] flex-1 items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1 sm:max-w-[240px]"
           >
-            <Search className="h-3.5 w-3.5 text-muted" strokeWidth={2.2} aria-hidden="true" />
+            <Search className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={2.2} aria-hidden="true" />
             <input
               value={term}
               onChange={(event) => setTerm(event.target.value)}
               placeholder={t('bo.prod.searchPlaceholder')}
               aria-label={t('bo.prod.searchAria')}
-              className="w-[150px] bg-transparent py-1 text-[12px] text-body outline-none placeholder:text-muted"
+              className="w-full min-w-0 bg-transparent py-1 text-[11.5px] text-body outline-none placeholder:text-muted"
             />
           </form>
         </div>
@@ -274,8 +286,7 @@ export function ProductsScreen() {
           </div>
         ) : (
           <Panel
-            title={t('bo.prod.title')}
-            hint={
+            title={
               products.length
                 ? status === 'all' && !query
                   ? t('bo.count.products', { count: products.length })
@@ -286,11 +297,43 @@ export function ProductsScreen() {
             }
           >
             {products.length === 0 ? (
-              <Empty
-                Icon={PackageSearch}
-                title={t('bo.prod.empty')}
-                hint={t('bo.prod.emptyHint')}
-              />
+              filtered ? (
+                <Empty
+                  Icon={PackageSearch}
+                  title={t('bo.prod.noMatch')}
+                  hint={t('bo.prod.noMatchHint')}
+                  action={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setStatus('all');
+                        setQuery('');
+                        setTerm('');
+                      }}
+                    >
+                      {t('bo.prod.showAll')}
+                    </Button>
+                  }
+                />
+              ) : (
+                <Empty
+                  Icon={PackageSearch}
+                  title={t('bo.prod.empty')}
+                  hint={t('bo.prod.emptyHint')}
+                  action={
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => navigate('/seller/products/new')}
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+                      {t('bo.prod.new')}
+                    </Button>
+                  }
+                />
+              )
             ) : (
               <ul className="flex flex-col">
                 {products.map((product) => {
@@ -361,7 +404,8 @@ export function ProductsScreen() {
                           <Button
                             type="button"
                             size="sm"
-                            variant={product.status === 'published' ? 'quiet' : 'gold'}
+                            className="max-[560px]:order-2"
+                            variant={product.status === 'published' ? 'quiet' : 'outline'}
                             disabled={busyId === product.id}
                             onClick={() => toggle(product)}
                           >

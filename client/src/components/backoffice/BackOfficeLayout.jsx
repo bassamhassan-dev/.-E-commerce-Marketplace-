@@ -240,7 +240,14 @@ export function BackOfficeLayout({
                     </p>
                   ) : null}
                 </div>
-                {action ? <div className="flex min-w-0 items-center gap-2">{action}</div> : null}
+                {/* Opposite the heading on a wide screen; on a phone the
+                    actions take their own row but keep the same starting edge,
+                    instead of floating in the middle of the page. */}
+                {action ? (
+                  <div className="flex min-w-0 items-center gap-2 max-[639px]:w-full max-[639px]:justify-start">
+                    {action}
+                  </div>
+                ) : null}
               </header>
 
               {children}

@@ -583,6 +583,12 @@ export const backoffice = {
   },
   'bo.prod.inResult': { ar: '{count} في النتيجة دي', en: '{count} in this result' },
   'bo.prod.empty': { ar: 'مفيش منتجات هنا', en: 'No products here' },
+  'bo.prod.noMatch': { ar: 'مفيش منتج بالفلتر ده', en: 'Nothing matches that filter' },
+  'bo.prod.noMatchHint': {
+    ar: 'الفلتر أو البحث ضيّق على النتائج. اعرض الكل ترجع تشوف متجرك كله.',
+    en: 'The filter or the search is narrow. Show all to see the whole shop again.',
+  },
+  'bo.prod.showAll': { ar: 'اعرض الكل', en: 'Show all' },
   'bo.prod.emptyHint': {
     ar: 'لو الفلتر أو البحث ضيّق، جرّب الكل. المنتجات اللي تنشرها تظهر هنا.',
     en: 'If the filter or the search is tight, try All. The products you publish show up here.',

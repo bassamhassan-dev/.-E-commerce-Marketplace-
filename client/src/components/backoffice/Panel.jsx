@@ -29,7 +29,7 @@ export function Panel({ title, hint, action, children, className, bodyClassName 
  * Nothing to show, said plainly: an icon, what the box would have held, and why
  * it is empty. A zero is a fact; a blank box is a bug the reader has to guess at.
  */
-export function Empty({ Icon, title, hint }) {
+export function Empty({ Icon, title, hint, action }) {
   return (
     <div className="flex flex-col items-center gap-2 px-2 py-6 text-center">
       {Icon ? (
@@ -39,6 +39,7 @@ export function Empty({ Icon, title, hint }) {
       ) : null}
       <p className="font-head text-[12.5px] font-extrabold text-body">{title}</p>
       {hint ? <p className="max-w-[34ch] text-[11.5px] leading-relaxed text-muted">{hint}</p> : null}
+      {action ? <div className="mt-1.5">{action}</div> : null}
     </div>
   );
 }
