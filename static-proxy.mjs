@@ -15,104 +15,18 @@
 import http from 'node:http';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
-import { createReadStream } from 'node:fs';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { startMemorySampler } from './server/src/infrastructure/observability/memory-sample.js';
+import { createSendFile } from './scripts/proxy/serve-file.js';
 
 const PUBLIC_PORT = Number(process.env.PORT || 10000);
 const API_PORT = Number(process.env.API_INTERNAL_PORT || 4000);
 const DIST = path.resolve('client/dist');
 const API_PREFIXES = ['/api', '/health', '/docs', '/openapi.json', '/socket.io'];
 
-const TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.avif': 'image/avif',
-  '.gif': 'image/gif',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.txt': 'text/plain; charset=utf-8',
-  '.map': 'application/json; charset=utf-8',
-};
-
-/* Directories whose files never change under the same name: a build hash, or a
-   photo the seed names once. Those can be kept by the browser. Everything else,
-   index.html above all, still has to be revalidated. */
-const IMMUTABLE_DIRS = new Set(['assets', 'seed', 'img', 'fonts']);
-
-function cacheControlFor(file) {
-  const top = path.relative(DIST, file).split(path.sep)[0];
-
-  return IMMUTABLE_DIRS.has(top) ? 'public, max-age=31536000, immutable' : 'no-cache';
-}
-
-/**
- * One file, with the two headers that stop a repeat visit paying for it again.
- *
- * Without an ETag every reload sent the whole thing: the photos under /seed/
- * are 1.7MB, and a phone re-downloaded all of it on every visit. With one, the
- * browser asks and gets a 304.
- */
-function sendFile(req, res, file, status = 200, known = null) {
-  const respond = (stat) => {
-    const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
-    const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
-    const lastModified = new Date(Math.floor(stat.mtimeMs / 1000) * 1000).toUTCString();
-    const cacheControl = cacheControlFor(file);
-
-    const ifNoneMatch = req.headers['if-none-match'];
-    const ifModifiedSince = req.headers['if-modified-since'];
-    const unchanged = ifNoneMatch
-      ? ifNoneMatch.split(',').some((tag) => tag.trim() === etag || tag.trim() === '*')
-      : ifModifiedSince
-        ? Date.parse(ifModifiedSince) >= Date.parse(lastModified)
-        : false;
-
-    if (unchanged) {
-      res.writeHead(304, {
-        ETag: etag,
-        'Last-Modified': lastModified,
-        'Cache-Control': cacheControl,
-      });
-      return res.end();
-    }
-
-    res.writeHead(status, {
-      'Content-Type': type,
-      'Content-Length': stat.size,
-      'Cache-Control': cacheControl,
-      ETag: etag,
-      'Last-Modified': lastModified,
-    });
-
-    if (req.method === 'HEAD') return res.end();
-
-    return createReadStream(file).pipe(res);
-  };
-
-  if (known) return respond(known);
-
-  return fs.stat(file, (error, stat) => {
-    if (error) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      return res.end('Not found');
-    }
-
-    return respond(stat);
-  });
-}
+const sendFile = createSendFile({ dist: DIST });
 
 function proxyHeaders(req) {
   return {
