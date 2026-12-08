@@ -29,7 +29,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useToast } from '../../context/ToastContext';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
 import { useCopy } from '../../lib/copy';
-import { nameOf, toDigits } from '../../lib/format';
+import { initialOf, nameOf, toDigits } from '../../lib/format';
 import { useSiteSettings } from '../../lib/site-settings';
 import { currentUrl, navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
@@ -489,7 +489,7 @@ export function Header({
               >
                 {isSignedIn ? (
                   <span className="font-head text-[13px] font-extrabold text-gold">
-                    {(firstName || '?').slice(0, 1)}
+                    {initialOf(firstName, '?')}
                   </span>
                 ) : (
                   <User className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />

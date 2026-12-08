@@ -848,33 +848,14 @@ export const backoffice = {
   'bo.ad.kpi.todayOrders': { ar: 'طلبات النهارده', en: 'Orders today' },
   'bo.ad.kpi.orderUnit': { ar: 'طلب', en: 'orders' },
   'bo.ad.kpi.orderOne': { ar: 'طلب', en: 'order' },
-  'bo.ad.kpi.yesterday': {
-    ar: {
-      one: 'امبارح طلب واحد',
-      two: 'امبارح طلبين',
-      few: 'امبارح {count} طلبات',
-      many: 'امبارح {count} طلب',
-    },
-    en: '{count} yesterday',
-    enOne: '{count} yesterday',
-  },
+  /* A plain line with {count}, like the seller's dashboard, not the four plural
+     forms: `arabicCount` prefixes the number itself, so a form that also holds
+     {count} printed it twice ("٠ امبارح 0 طلب"). */
+  'bo.ad.kpi.yesterday': { ar: 'امبارح {count} طلب', en: '{count} yesterday' },
   'bo.ad.kpi.salesRange': { ar: 'مبيعات آخر {days} يوم', en: 'Sales in the last {days} days' },
-  'bo.ad.kpi.fromOrders': {
-    ar: { one: 'من طلب واحد', two: 'من طلبين', few: 'من {count} طلبات', many: 'من {count} طلب' },
-    en: 'from {count} orders',
-    enOne: 'from {count} order',
-  },
+  'bo.ad.kpi.fromOrders': { ar: 'من {count} طلب', en: 'from {count} orders' },
   'bo.ad.kpi.collected': { ar: 'كاش اتحصّل', en: 'Cash collected' },
-  'bo.ad.kpi.collectedOrders': {
-    ar: {
-      one: 'طلب واحد اتحصّل',
-      two: 'طلبين اتحصّلوا',
-      few: '{count} طلبات اتحصّلوا',
-      many: '{count} طلب اتحصّل',
-    },
-    en: '{count} orders collected',
-    enOne: '{count} order collected',
-  },
+  'bo.ad.kpi.collectedOrders': { ar: '{count} طلب اتحصّل', en: '{count} orders collected' },
   'bo.ad.kpi.receivable': { ar: 'عمولة مستحقة للمنصة', en: 'Commission owed to the platform' },
   'bo.ad.kpi.receivableHint': {
     ar: 'مديونية على البائعين، من الدفتر',

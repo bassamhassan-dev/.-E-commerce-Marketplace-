@@ -205,6 +205,21 @@ export function currentLang() {
  * is what the catalogue is full of today: a half-translated page reads worse
  * than an honest one, and a missing name is worse than both.
  */
+/**
+ * The letter a person or a shop is known by until they have a photo.
+ *
+ * The first letter of the first word, with the Arabic definite article dropped:
+ * النور gives ن, not the bare alef, which at 14px in a circle reads as the digit
+ * 1 rather than as a letter. A name that is not a string is read through
+ * nameOf, so a translated name gives the letter of the language on screen.
+ */
+export function initialOf(name, fallback = 'د') {
+  const text = (typeof name === 'string' ? name : nameOf(name)) || '';
+  const word = text.trim().split(/\s+/)[0] || '';
+  const bare = word.length >= 5 ? word.replace(/^ال/, '') : word;
+  return [...(bare || fallback)][0] || fallback;
+}
+
 export function nameOf(value) {
   if (!value) return '';
   if (typeof value === 'string') return value;

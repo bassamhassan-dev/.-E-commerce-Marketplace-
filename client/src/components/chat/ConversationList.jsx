@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 
 import { copyFor, useCopy } from '../../lib/copy';
-import { nameOf, timeAgo } from '../../lib/format';
+import { initialOf, nameOf, timeAgo } from '../../lib/format';
 import { readLanguage } from '../../stores/language';
 import { cn } from '../../lib/utils';
 
@@ -11,7 +11,7 @@ const say = (key) => copyFor(readLanguage(), key);
 
 /** The letter a person is known by until they have a photo. */
 export function PeerAvatar({ name, size = 'md' }) {
-  const letter = (name || say('chat.unknownLetter')).trim().charAt(0);
+  const letter = initialOf(name, say('chat.unknownLetter'));
 
   return (
     <span

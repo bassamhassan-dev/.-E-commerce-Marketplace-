@@ -129,7 +129,7 @@ export function DashboardScreen() {
             label={t('bo.ad.kpi.todayOrders')}
             value={formatCount(data.today.orders)}
             unit={t(data.today.orders === 1 ? 'bo.ad.kpi.orderOne' : 'bo.ad.kpi.orderUnit')}
-            hint={t('bo.ad.kpi.yesterday', { count: yesterday.orders })}
+            hint={t('bo.ad.kpi.yesterday', { count: formatCount(yesterday.orders) })}
             delta={orderDelta === null ? null : { value: orderDelta }}
             Icon={ShoppingBag}
             tone="gold"
@@ -137,14 +137,14 @@ export function DashboardScreen() {
           <KpiCard
             label={t('bo.ad.kpi.salesRange', { days: formatCount(days) })}
             value={formatMoney(data.totals.value, { compact: true })}
-            hint={t('bo.ad.kpi.fromOrders', { count: data.totals.pricedOrders })}
+            hint={t('bo.ad.kpi.fromOrders', { count: formatCount(data.totals.pricedOrders) })}
             Icon={TrendingUp}
             tone="link"
           />
           <KpiCard
             label={t('bo.ad.kpi.collected')}
             value={formatMoney(data.totals.collected, { compact: true })}
-            hint={t('bo.ad.kpi.collectedOrders', { count: data.totals.collectedOrders })}
+            hint={t('bo.ad.kpi.collectedOrders', { count: formatCount(data.totals.collectedOrders) })}
             Icon={Banknote}
             tone="ink"
           />

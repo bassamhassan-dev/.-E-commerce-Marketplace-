@@ -49,6 +49,16 @@ const ACTIONS = {
   'category.update': { label: { ar: 'عدّل تصنيف', en: 'Edited a category' }, Icon: Shapes, tone: 'muted' },
   'category.delete': { label: { ar: 'حذف تصنيف', en: 'Deleted a category' }, Icon: Shapes, tone: 'muted' },
   'promo.create': { label: { ar: 'أضاف كارت عرض', en: 'Added a promo card' }, Icon: Tag, tone: 'muted' },
+  /* The codes the server writes with an underscore, and the switches, which
+     fell through to "إجراء على رف عروض": an audit row that says what it was
+     done to but not what was done is not an audit row. */
+  'seller.application.request_information': {
+    label: { ar: 'طلب بيانات إضافية من بائع', en: 'Asked a seller for more details' },
+    Icon: TriangleAlert,
+    tone: 'gold',
+  },
+  'dealBlock.set_active': { label: { ar: 'شغّل أو وقف رف عروض', en: 'Turned a deal shelf on or off' }, Icon: Tag, tone: 'muted' },
+  'promo.set_active': { label: { ar: 'شغّل أو وقف كارت عرض', en: 'Turned a promo card on or off' }, Icon: Tag, tone: 'muted' },
   'promo.update': { label: { ar: 'عدّل كارت عرض', en: 'Edited a promo card' }, Icon: Tag, tone: 'muted' },
 };
 
@@ -78,6 +88,7 @@ const NOUNS = {
   brandWindow: { ar: 'الشباك', en: 'the window' },
   'seller.application': { ar: 'طلب بائع', en: 'a seller application' },
   store: { ar: 'متجر', en: 'a shop' },
+  siteSettings: { ar: 'إعدادات الموقع', en: 'the site settings' },
   ledgerEntry: { ar: 'قيد', en: 'an entry' },
   remittance: { ar: 'تحويل', en: 'a remittance' },
   commissionRate: { ar: 'نسبة عمولة', en: 'a commission rate' },

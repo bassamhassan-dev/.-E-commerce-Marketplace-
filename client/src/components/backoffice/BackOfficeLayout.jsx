@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useCopy } from '../../lib/copy';
-import { nameOf } from '../../lib/format';
+import { initialOf, nameOf } from '../../lib/format';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
@@ -12,7 +12,7 @@ import { ThemeToggle } from '../layout/ThemeToggle';
 
 /** The admin's own mark in the sidebar: their initial, not an icon of a person. */
 function Initial({ name }) {
-  const letter = (name || 'د').trim().charAt(0);
+  const letter = initialOf(name);
 
   return (
     <span
