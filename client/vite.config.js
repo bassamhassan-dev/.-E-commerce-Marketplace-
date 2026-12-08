@@ -30,7 +30,9 @@ function contentSecurityPolicy() {
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: https://res.cloudinary.com",
         "font-src 'self' data:",
-        `connect-src 'self' ${api} ${socket} https://accounts.google.com`,
+        // A photo goes from the browser straight to Cloudinary, which is a
+        // connection of its own and is not covered by the API's origin.
+        `connect-src 'self' ${api} ${socket} https://api.cloudinary.com https://accounts.google.com`,
         'frame-src https://accounts.google.com',
         "object-src 'none'",
         "base-uri 'self'",
