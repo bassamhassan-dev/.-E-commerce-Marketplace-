@@ -571,7 +571,7 @@ export function Header({
             <span>{t('header.all')}</span>
           </button>
 
-          <ul className="no-scrollbar flex flex-1 items-center gap-0.5 overflow-hidden max-[900px]:flex-wrap max-[900px]:gap-x-0.5 max-[900px]:gap-y-1 max-[900px]:overflow-visible">
+          <ul className="no-scrollbar flex flex-1 items-center gap-0.5 overflow-hidden max-[900px]:basis-full max-[900px]:flex-wrap max-[900px]:gap-x-0.5 max-[900px]:gap-y-1 max-[900px]:overflow-visible">
             <li className="shrink-0">
               <a
                 href="#flash"
