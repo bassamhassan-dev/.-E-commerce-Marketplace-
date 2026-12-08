@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { attachSellerImage, removeSellerImage, requestImageUpload } from '../../../api/seller';
 import { useCopy } from '../../../lib/copy';
+import { useConfirm } from '../../../stores/confirm';
 import { nameOf } from '../../../lib/format';
 import { Panel } from '../../backoffice/Panel';
 import { Problem } from './problem';
@@ -86,7 +87,16 @@ export function ImagesPanel({ product, onSaved }) {
     }
   };
 
+  const confirm = useConfirm();
+
   const remove = async (publicId) => {
+    const ok = await confirm({
+      title: t('bo.ed.removeImageAskTitle'),
+      body: t('bo.ed.removeImageAskBody'),
+      confirmLabel: t('bo.ed.removeImageConfirm'),
+      tone: 'danger',
+    });
+    if (!ok) return;
     setRemoving(publicId);
     setProblem(null);
 
@@ -153,9 +163,7 @@ export function ImagesPanel({ product, onSaved }) {
           ) : null}
         </div>
 
-        <p className="text-[11px] leading-relaxed text-muted">
-          {t('bo.ed.imagesNote')}
-        </p>
+        <p className="text-[11px] leading-relaxed text-muted">{t('bo.ed.imagesNote')}</p>
 
         <Problem error={problem} />
       </div>

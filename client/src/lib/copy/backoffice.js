@@ -600,6 +600,21 @@ export const backoffice = {
   'bo.prod.lowStock': { ar: 'قرب يخلص · عدّل المخزون', en: 'Running low · adjust the stock' },
   'bo.prod.inSale': { ar: 'متاح للبيع · عدّل المخزون', en: 'On sale · adjust the stock' },
   'bo.prod.removedByAdmin': { ar: 'الإدارة شالته', en: 'Removed by the admin' },
+  'bo.prod.object': { ar: 'المنتج', en: 'Product' },
+  'bo.prod.unpublishAskTitle': { ar: 'تسحب «{name}» من المتجر؟', en: 'Take {name} off the shop?' },
+  'bo.prod.unpublishAskBody': {
+    ar: 'المنتج هيختفي من الرفوف والبحث، واللينك بتاعه مش هيوصل لحاجة. ترجّعه وقت ما تحب.',
+    en: 'The product disappears from the shelves and from search, and its link stops working. You can put it back whenever you like.',
+  },
+  'bo.prod.unpublishLost1': {
+    ar: 'ظهوره في المتجر والبحث',
+    en: 'Its place in the shop and in search',
+  },
+  'bo.prod.unpublishLost2': {
+    ar: 'اللينك المباشر للصفحة بتاعته',
+    en: 'The direct link to its page',
+  },
+  'bo.prod.unpublishConfirm': { ar: 'اسحب المنتج', en: 'Take it off the shop' },
   'bo.prod.unpublish': { ar: 'إلغاء النشر', en: 'Unpublish' },
   'bo.prod.publish': { ar: 'نشر', en: 'Publish' },
 
@@ -640,6 +655,12 @@ export const backoffice = {
     ar: 'أول صورة هي اللي بتظهر في المتجر. {count} من {max}.',
     en: 'The first photo is the one shown in the shop. {count} of {max}.',
   },
+  'bo.ed.removeImageAskTitle': { ar: 'تحذف الصورة دي؟', en: 'Delete this photo?' },
+  'bo.ed.removeImageAskBody': {
+    ar: 'الصورة هتتشال من المنتج ومن مكتبة الوسائط، ومش هينفع ترجّعها.',
+    en: 'The photo comes off the product and out of the media library, and it cannot be brought back.',
+  },
+  'bo.ed.removeImageConfirm': { ar: 'احذف الصورة', en: 'Delete the photo' },
   'bo.ed.removeImage': { ar: 'شيل الصورة', en: 'Remove the photo' },
   'bo.ed.uploading': { ar: 'بنرفع…', en: 'Uploading…' },
   'bo.ed.addImage': { ar: 'زوّد صورة', en: 'Add a photo' },

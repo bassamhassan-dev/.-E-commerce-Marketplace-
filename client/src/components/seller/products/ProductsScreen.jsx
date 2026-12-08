@@ -8,6 +8,7 @@ import {
   unpublishSellerProduct,
 } from '../../../api/seller';
 import { useCopy } from '../../../lib/copy';
+import { useConfirm } from '../../../stores/confirm';
 import { formatCount, formatMoney, nameOf } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { navigate } from '../../../lib/router';
@@ -19,7 +20,10 @@ import { imageUrl } from '../../../lib/image';
 
 /** The three states a listing can be in, in the words the admin catalogue uses. */
 const STATUS = {
-  published: { label: 'bo.prod.status.published', tone: 'border-link/30 bg-link-tint text-link-deep' },
+  published: {
+    label: 'bo.prod.status.published',
+    tone: 'border-link/30 bg-link-tint text-link-deep',
+  },
   draft: { label: 'bo.prod.status.draft', tone: 'border-line bg-surface2 text-muted' },
   hidden: { label: 'bo.prod.status.hidden', tone: 'border-danger/35 bg-danger-tint text-danger' },
 };
@@ -132,9 +136,7 @@ function StockEditor({ product, onSaved }) {
       </ul>
 
       {problem ? <p className="mt-1.5 text-[11px] text-danger">{problem}</p> : null}
-      <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
-        {t('bo.prod.stockNote')}
-      </p>
+      <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">{t('bo.prod.stockNote')}</p>
     </div>
   );
 }
@@ -178,7 +180,20 @@ export function ProductsScreen() {
       return list.map((item) => (item.id === next.id ? next : item));
     });
 
+  const confirm = useConfirm();
+
   const toggle = async (product) => {
+    if (product.status === 'published') {
+      const ok = await confirm({
+        title: t('bo.prod.unpublishAskTitle', { name: nameOf(product.name) }),
+        body: t('bo.prod.unpublishAskBody'),
+        object: nameOf(product.name),
+        objectLabel: t('bo.prod.object'),
+        consequences: [t('bo.prod.unpublishLost1'), t('bo.prod.unpublishLost2')],
+        confirmLabel: t('bo.prod.unpublishConfirm'),
+      });
+      if (!ok) return;
+    }
     setBusyId(product.id);
     setError(null);
 
@@ -249,9 +264,7 @@ export function ProductsScreen() {
 
         {error ? (
           <Panel title={t('bo.prod.loadFailed')}>
-            <p className="text-[13px] leading-relaxed text-muted">
-              {t('bo.prod.loadFailedHint')}
-            </p>
+            <p className="text-[13px] leading-relaxed text-muted">{t('bo.prod.loadFailedHint')}</p>
           </Panel>
         ) : data === null ? (
           <div className="flex flex-col gap-2">
