@@ -26,7 +26,10 @@ export const dialogs = {
     ar: 'Cairo 400 / 600 — النصوص وأسماء المنتجات',
     en: 'Cairo 400 / 600, body and product names',
   },
-  'brand.typeLatin': { ar: 'Archivo — الأرقام اللاتينية والكلمات الإنجليزية', en: 'Archivo, Latin numerals and English words' },
+  'brand.typeLatin': {
+    ar: 'Archivo — الأرقام اللاتينية والكلمات الإنجليزية',
+    en: 'Archivo, Latin numerals and English words',
+  },
   'brand.motionTitle': { ar: 'الحركة', en: 'Motion' },
   'brand.motionBody': {
     ar: 'ظهور متدرّج عند التمرير، تكبير بطيء للصور عند التحويم، نبضة على عدّاد العربة عند الإضافة. كل الحركة تُلغى تلقائياً عند تفعيل «تقليل الحركة».',
@@ -37,7 +40,10 @@ export const dialogs = {
   'feedback.type.complaint': { ar: 'شكوى', en: 'Complaint' },
   'feedback.type.bug': { ar: 'مشكلة في الموقع', en: 'Something broken on the site' },
   'feedback.type.other': { ar: 'حاجة تانية', en: 'Something else' },
-  'feedback.err.details': { ar: 'راجع البيانات وجرّب تاني.', en: 'Check the details and try again.' },
+  'feedback.err.details': {
+    ar: 'راجع البيانات وجرّب تاني.',
+    en: 'Check the details and try again.',
+  },
   'feedback.err.send': {
     ar: 'ما قدرناش نبعت الرسالة، جرّب تاني.',
     en: 'We could not send the message. Try again.',
@@ -60,7 +66,10 @@ export const dialogs = {
     ar: 'اكتب التفاصيل اللي تساعدنا نفهم ونصلّح.',
     en: 'Write the details that help us understand and fix it.',
   },
-  'feedback.emailLabel': { ar: 'إيميلك (لو حابب نرد)', en: 'Your email (if you would like a reply)' },
+  'feedback.emailLabel': {
+    ar: 'إيميلك (لو حابب نرد)',
+    en: 'Your email (if you would like a reply)',
+  },
   'feedback.emailNote': {
     ar: 'هنرد على إيميل حسابك لو محتاجين نتواصل.',
     en: 'We reply to your account email if we need to get in touch.',
@@ -84,6 +93,11 @@ export const dialogs = {
 
   'shell.pageLoading': { ar: 'بنجهّز الصفحة…', en: 'Getting the page ready…' },
   'confirm.cancel': { ar: 'لا، سيبه', en: 'No, leave it' },
-  'confirm.window': { ar: 'تقدر تلغي خلال {count} ثانية', en: 'You can cancel within {count} seconds', enOne: 'You can cancel within {count} second' },
+  'confirm.typeToConfirm': { ar: 'اكتب {word} للتأكيد', en: 'Type {word} to confirm' },
+  'confirm.window': {
+    ar: 'تقدر تلغي خلال {count} ثانية',
+    en: 'You can cancel within {count} seconds',
+    enOne: 'You can cancel within {count} second',
+  },
   'confirm.expired': { ar: 'الوقت خلص، تقدر تكمّل.', en: 'Time is up, you can carry on.' },
 };

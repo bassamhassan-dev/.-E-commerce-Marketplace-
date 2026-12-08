@@ -24,6 +24,10 @@ export function ConfirmAction({
   open,
   title,
   body,
+  object,
+  objectLabel,
+  consequences,
+  requireText,
   confirmLabel,
   cancelLabel,
   countdown = 0,
@@ -33,7 +37,17 @@ export function ConfirmAction({
 }) {
   const t = useCopy();
   const [left, setLeft] = useState(countdown);
+  const [typed, setTyped] = useState('');
   const timer = useRef(null);
+
+  /* A second, deliberate step for the one action nobody can undo. The confirm
+     button stays inert until the name is typed, so a stray tap cannot delete an
+     account the way it can dismiss a dialog. */
+  useEffect(() => {
+    if (!open) setTyped('');
+  }, [open]);
+
+  const typedOk = !requireText || typed.trim() === requireText;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -56,8 +70,54 @@ export function ConfirmAction({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
       <div className="w-full p-6 max-[560px]:p-5">
-        <DialogTitle className="font-head text-[19px] font-extrabold text-body">{title}</DialogTitle>
+        <DialogTitle className="font-head text-[19px] font-extrabold text-body">
+          {title}
+        </DialogTitle>
         {body ? <p className="mt-2 text-[14px] leading-relaxed text-muted">{body}</p> : null}
+
+        {object ? (
+          <div className="mt-3 rounded-sm border border-line bg-surface2 px-3 py-2">
+            {objectLabel ? <p className="text-[11px] font-bold text-muted">{objectLabel}</p> : null}
+            <p className="mt-0.5 break-all text-[13.5px] font-extrabold text-body" dir="auto">
+              {object}
+            </p>
+          </div>
+        ) : null}
+
+        {consequences?.length ? (
+          <ul className="mt-3 flex flex-col gap-1.5">
+            {consequences.map((line) => (
+              <li
+                key={line}
+                className="flex items-start gap-2 text-[13px] leading-relaxed text-muted"
+              >
+                <span
+                  className={cn(
+                    'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full',
+                    tone === 'danger' ? 'bg-danger-bg' : 'bg-gold',
+                  )}
+                  aria-hidden="true"
+                />
+                {line}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {requireText ? (
+          <label className="mt-4 block">
+            <span className="text-[12px] font-bold text-body">
+              {t('confirm.typeToConfirm', { word: requireText })}
+            </span>
+            <input
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+              className="mt-1.5 h-[42px] w-full rounded-sm border border-line bg-surface px-3 text-[13.5px] text-body outline-none focus:border-gold-strong"
+              autoComplete="off"
+              dir="auto"
+            />
+          </label>
+        ) : null}
 
         {countdown ? (
           /* Red is for what cannot be undone. Turning a shelf off can be turned
@@ -87,13 +147,14 @@ export function ConfirmAction({
           <button
             type="button"
             onClick={onCancel}
+            autoFocus
             className="inline-flex min-h-[42px] items-center justify-center rounded-pill border border-line-strong px-5 text-[13.5px] font-bold text-body transition-colors duration-200 hover:bg-hover-solid hover:text-hover-solid-text"
           >
             {cancelLabel || t('confirm.cancel')}
           </button>
           <button
             type="button"
-            disabled={held}
+            disabled={held || !typedOk}
             onClick={onConfirm}
             className={cn(
               'inline-flex min-h-[42px] items-center justify-center rounded-pill px-6 font-head text-[14px] font-extrabold transition-all duration-200 active:scale-[0.98]',
@@ -102,7 +163,8 @@ export function ConfirmAction({
                 : 'bg-gold text-ink hover:bg-gold-strong hover:shadow-gold',
               /* While it counts the button is inert, so it is drawn as a quiet
                  surface with readable ink rather than a washed-out gold. */
-              held && 'cursor-not-allowed bg-surface2 text-body shadow-none hover:bg-surface2 hover:shadow-none',
+              (held || !typedOk) &&
+                'cursor-not-allowed bg-surface2 text-body shadow-none hover:bg-surface2 hover:shadow-none',
             )}
           >
             {confirmLabel}

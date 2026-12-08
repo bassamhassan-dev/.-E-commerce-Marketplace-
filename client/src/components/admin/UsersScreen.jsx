@@ -9,6 +9,7 @@ import {
   suspendUser,
 } from '../../api/admin';
 import { useAuth } from '../../context/AuthContext';
+import { useConfirm } from '../../stores/confirm';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage } from '../../lib/adminError';
 import { useCopy } from '../../lib/copy';
@@ -60,7 +61,11 @@ export function UsersScreen() {
   /* The list is the cache's. A write answers with the row it changed, so the
      screen patches that row in place instead of re-reading the whole list. */
   const queryClient = useQueryClient();
-  const { data, error: loadProblem, isPending } = useQuery({
+  const {
+    data,
+    error: loadProblem,
+    isPending,
+  } = useQuery({
     queryKey: ['admin-users'],
     queryFn: () => listUsers(),
   });
@@ -70,13 +75,12 @@ export function UsersScreen() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(null);
   const [suspending, setSuspending] = useState(null);
   const [reason, setReason] = useState('');
   const toast = useToast();
+  const confirm = useConfirm();
   // The signed-in admin's own row offers nothing the server will refuse.
   const { user: me } = useAuth();
-
 
   const replace = (updated) =>
     queryClient.setQueryData(['admin-users'], (current) =>
@@ -92,9 +96,44 @@ export function UsersScreen() {
   });
 
   function askSuspend(row) {
-    setConfirming(null);
     setSuspending(row.id);
     setReason('');
+  }
+
+  /* Deleting an account is the one action here nobody can undo, so it asks with
+     the account named and the email typed back before the button works. */
+  async function askDelete(row) {
+    const ok = await confirm({
+      title: t('bo.ad.users.deleteAskTitle', { name: row.name }),
+      body: t('bo.ad.users.deleteAskBody'),
+      object: row.email,
+      objectLabel: t('bo.ad.users.deleteObject'),
+      consequences: [t('bo.ad.users.deleteLost1'), t('bo.ad.users.deleteLost2')],
+      requireText: row.email,
+      tone: 'danger',
+      confirmLabel: t('bo.ad.users.deleteConfirm'),
+    });
+    if (!ok) return;
+    await act(() => deleteUser(row.id), t('bo.ad.users.deletedToast'));
+  }
+
+  /* A role change moves the line on what someone can see and do, so it asks
+     with the person and the new role named before it goes. */
+  async function askRole(row, role) {
+    if (role === row.role) return;
+    const ok = await confirm({
+      title: t('bo.ad.users.roleAskTitle', { name: row.name }),
+      body: t('bo.ad.users.roleAskBody', { role: t(ROLE_LABEL[role]) }),
+      object: row.email,
+      objectLabel: t('bo.ad.users.deleteObject'),
+      tone: role === 'admin' ? 'danger' : 'gold',
+      confirmLabel: t('bo.ad.users.roleConfirm'),
+    });
+    if (!ok) return;
+    await act(
+      () => changeUserRole(row.id, role),
+      t('bo.ad.users.roleChanged', { role: t(ROLE_LABEL[role]) }),
+    );
   }
 
   async function act(work, done) {
@@ -107,7 +146,6 @@ export function UsersScreen() {
       toast.show(messageFor(problem, t));
     } finally {
       setBusy(false);
-      setConfirming(null);
       setSuspending(null);
       setReason('');
     }
@@ -129,8 +167,12 @@ export function UsersScreen() {
             placeholder={t('bo.ad.users.searchPlaceholder')}
           />
         </div>
-        <Chips value={status} onChange={setStatus} options={STATUSES.map((row) => ({ ...row, label: t(row.label) }))}
-          label={t('bo.ad.users.state')} />
+        <Chips
+          value={status}
+          onChange={setStatus}
+          options={STATUSES.map((row) => ({ ...row, label: t(row.label) }))}
+          label={t('bo.ad.users.state')}
+        />
       </div>
 
       {error ? (
@@ -139,11 +181,15 @@ export function UsersScreen() {
         </div>
       ) : null}
 
-      {rows === null && !error ? <p className="text-[13px] text-muted">{t('bo.ad.users.loading')}</p> : null}
+      {rows === null && !error ? (
+        <p className="text-[13px] text-muted">{t('bo.ad.users.loading')}</p>
+      ) : null}
 
       {rows !== null && visible.length === 0 ? (
         <div className="rounded-md border border-line bg-surface p-8 text-center shadow-1">
-          <p className="font-head text-[15px] font-extrabold text-body">{t('bo.ad.users.emptyTitle')}</p>
+          <p className="font-head text-[15px] font-extrabold text-body">
+            {t('bo.ad.users.emptyTitle')}
+          </p>
           <p className="mt-1.5 text-[12.5px] text-muted">{t('bo.ad.users.emptyHint')}</p>
         </div>
       ) : null}
@@ -151,11 +197,11 @@ export function UsersScreen() {
       {suspending ? (
         <section className="mb-3 rounded-md border border-line bg-surface2 p-3.5">
           <p className="font-head text-[13px] font-extrabold text-body">
-            {t('bo.ad.users.suspendTitle', { name: rows.find((row) => row.id === suspending)?.name })}
+            {t('bo.ad.users.suspendTitle', {
+              name: rows.find((row) => row.id === suspending)?.name,
+            })}
           </p>
-          <p className="mt-1 text-[11.5px] text-muted">
-            {t('bo.ad.users.suspendBody')}
-          </p>
+          <p className="mt-1 text-[11.5px] text-muted">{t('bo.ad.users.suspendBody')}</p>
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <Field
               id="reason"
@@ -170,7 +216,10 @@ export function UsersScreen() {
               size="sm"
               disabled={busy}
               onClick={() =>
-                act(() => suspendUser(suspending, reason.trim() || undefined), t('bo.ad.users.suspendedToast'))
+                act(
+                  () => suspendUser(suspending, reason.trim() || undefined),
+                  t('bo.ad.users.suspendedToast'),
+                )
               }
             >
               {t('bo.ad.users.confirmSuspend')}
@@ -212,12 +261,7 @@ export function UsersScreen() {
                     className="h-[34px] rounded-sm border border-line bg-surface2 px-2 text-[12px] font-bold text-body"
                     value={row.role}
                     disabled={busy || row.status === 'deleted' || row.id === me?.id}
-                    onChange={(event) =>
-                      act(
-                        () => changeUserRole(row.id, event.target.value),
-                        t('bo.ad.users.roleChanged', { role: t(ROLE_LABEL[event.target.value]) }),
-                      )
-                    }
+                    onChange={(event) => askRole(row, event.target.value)}
                   >
                     {ROLES.map((role) => (
                       <option key={role.value} value={role.value}>
@@ -234,7 +278,9 @@ export function UsersScreen() {
                       variant="outline"
                       size="sm"
                       disabled={busy || row.id === me?.id}
-                      onClick={() => act(() => reactivateUser(row.id), t('bo.ad.users.reactivatedToast'))}
+                      onClick={() =>
+                        act(() => reactivateUser(row.id), t('bo.ad.users.reactivatedToast'))
+                      }
                     >
                       {t('bo.ad.users.activate')}
                     </Button>
@@ -250,36 +296,15 @@ export function UsersScreen() {
                     </Button>
                   )}
 
-                  {confirming === row.id ? (
-                    <>
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => act(() => deleteUser(row.id), t('bo.ad.users.deletedToast'))}
-                      >
-                        {t('bo.ad.users.confirmDelete')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="quiet"
-                        size="sm"
-                        onClick={() => setConfirming(null)}
-                      >
-                        {t('bo.ad.users.cancel')}
-                      </Button>
-                    </>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="quiet"
-                      size="sm"
-                      disabled={busy || row.status === 'deleted' || row.id === me?.id}
-                      onClick={() => setConfirming(row.id)}
-                    >
-                      {t('bo.ad.users.delete')}
-                    </Button>
-                  )}
+                  <Button
+                    type="button"
+                    variant="quiet"
+                    size="sm"
+                    disabled={busy || row.status === 'deleted' || row.id === me?.id}
+                    onClick={() => askDelete(row)}
+                  >
+                    {t('bo.ad.users.delete')}
+                  </Button>
                 </div>
               </li>
             );
@@ -288,7 +313,9 @@ export function UsersScreen() {
       ) : null}
 
       {rows !== null ? (
-        <p className="mt-3 text-[11.5px] text-muted">{t('bo.ad.users.count', { count: rows.length })}</p>
+        <p className="mt-3 text-[11.5px] text-muted">
+          {t('bo.ad.users.count', { count: rows.length })}
+        </p>
       ) : null}
     </AdminLayout>
   );

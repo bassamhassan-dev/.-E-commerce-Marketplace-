@@ -21,6 +21,10 @@ export function ConfirmProvider({ children }) {
         body={request ? request.body : ''}
         confirmLabel={request ? request.confirmLabel : 'تمام'}
         cancelLabel={request ? request.cancelLabel : undefined}
+        object={request ? request.object : undefined}
+        objectLabel={request ? request.objectLabel : undefined}
+        consequences={request ? request.consequences : undefined}
+        requireText={request ? request.requireText : undefined}
         countdown={request ? request.countdown : 0}
         tone={request ? request.tone : 'gold'}
         onConfirm={() => close(true)}
