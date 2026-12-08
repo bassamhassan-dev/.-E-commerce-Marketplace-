@@ -150,7 +150,7 @@ export const updateAdminReview = (id, body) =>
 
 /* The shop applications waiting for a decision, and the three decisions. */
 export const listApplications = (query = '') =>
-  request(`/api/v1/admin/seller-applications?limit=100${query}`);
+  request(`/api/v1/admin/seller-applications?limit=50${query}`);
 
 export const approveApplication = (id) =>
   request(`/api/v1/admin/seller-applications/${id}/approve`, { method: 'POST' }).then(
@@ -172,7 +172,7 @@ export const requestApplicationInfo = (id, message) =>
 /* Returns the desk is the last word on: an appeal after the shop said no, and
    the refund the shop recorded, which an admin verifies before it is posted. */
 export const listAdminReturns = (query = '') =>
-  request(`/api/v1/admin/returns?limit=100${query}`).then((data) => data.returns);
+  request(`/api/v1/admin/returns?limit=50${query}`).then((data) => data.returns);
 
 export const decideReturnAsAdmin = (id, decision, note) =>
   request(`/api/v1/admin/returns/${id}/decision`, {
@@ -187,8 +187,7 @@ export const verifyReturnRefund = (id, approved, note) =>
   }).then((data) => data.return);
 
 /* The catalogue as the desk sees it: everything, with stock, hidden or not. */
-export const listAdminProducts = (query = '') =>
-  request(`/api/v1/admin/products?limit=100${query}`);
+export const listAdminProducts = (query = '') => request(`/api/v1/admin/products?limit=50${query}`);
 
 export const hideProduct = (id, reason) =>
   request(`/api/v1/admin/products/${id}/hide`, { method: 'POST', body: { reason } }).then(
