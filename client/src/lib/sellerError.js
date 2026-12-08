@@ -22,7 +22,6 @@ const MESSAGES = {
   NETWORK: 'bo.order.serverUnreachable',
   DATABASE_UNAVAILABLE: 'bo.err.serverBusy',
   INTERNAL_ERROR: 'bo.err.serverBusy',
-  RATE_LIMITED: 'bo.err.tooMany',
   STOCK_CONFLICT: 'bo.err.stockConflict',
   SKU_TAKEN: 'bo.err.skuTaken',
   DUPLICATE_KEY: 'bo.err.duplicate',
@@ -32,7 +31,8 @@ const MESSAGES = {
   RETURN_ALREADY_EXISTS: 'bo.err.returnExists',
   IMAGE_UPLOAD_UNAVAILABLE: 'bo.err.imageUploadOff',
   VALIDATION_ERROR: 'bo.err.checkFields',
-};
+
+  RATE_LIMITED: 'bo.order.tooMany',};
 
 /**
  * The line the screen shows for a failed read or write.
