@@ -44,6 +44,9 @@ export const header = {
   'header.cart': { ar: 'عربة التسوق', en: 'Shopping cart' },
 
   'header.all': { ar: 'الكل', en: 'All' },
+  'header.sections': { ar: 'الأقسام', en: 'Sections' },
+  'header.sectionsTitle': { ar: 'أقسام المتجر', en: 'Shop sections' },
+  'header.close': { ar: 'إغلاق', en: 'Close' },
   'header.deals': { ar: 'عروض اليوم', en: "Today's deals" },
   'header.wishlist': { ar: 'المفضلة', en: 'Wishlist' },
   'header.promise': {

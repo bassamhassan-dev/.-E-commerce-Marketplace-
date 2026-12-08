@@ -16,6 +16,7 @@ import {
   Sun,
   User,
   Wallet,
+  X,
   Zap,
 } from 'lucide-react';
 
@@ -117,6 +118,8 @@ export function Header({
   const searchFormRef = useRef(null);
   const searchInputRef = useRef(null);
   const [photoOpen, setPhotoOpen] = useState(false);
+  /* the phone's category drawer: below 900 the nav collapses to one row */
+  const [navOpen, setNavOpen] = useState(false);
   const suggestions = useSearchSuggestions(query);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
@@ -565,13 +568,27 @@ export function Header({
         <div className="mx-auto flex min-h-[46px] w-full max-w-[1280px] items-center gap-1.5 px-5 max-[900px]:flex-wrap max-[900px]:items-start max-[900px]:py-1 max-[560px]:min-h-[40px] max-[560px]:px-3.5">
           <button
             type="button"
-            className="inline-flex shrink-0 items-center gap-[7px] rounded-pill px-3 py-1.5 font-head text-sm font-extrabold text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px]"
+            onClick={() => setNavOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={navOpen}
+            className="inline-flex shrink-0 items-center gap-[7px] rounded-pill px-3 py-1.5 font-head text-sm font-extrabold text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[40px]"
           >
             <Menu className="h-5 w-5 text-gold" strokeWidth={1.7} aria-hidden="true" />
-            <span>{t('header.all')}</span>
+            <span className="max-[900px]:hidden">{t('header.all')}</span>
+            <span className="hidden max-[900px]:inline">{t('header.sections')}</span>
           </button>
 
-          <ul className="no-scrollbar flex flex-1 items-center gap-0.5 overflow-hidden max-[900px]:basis-full max-[900px]:flex-wrap max-[900px]:gap-x-0.5 max-[900px]:gap-y-1 max-[900px]:overflow-visible">
+          {/* On the phone the row is the door and the one offer; the rest of the
+              list is in the drawer, so nothing is cut and the bar stays short. */}
+          <a
+            href="#flash"
+            className="hidden shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm font-extrabold text-gold transition-colors hover:bg-white/10 max-[900px]:inline-flex max-[900px]:min-h-[40px]"
+          >
+            <Zap className="h-4 w-4 fill-gold text-gold" strokeWidth={1.7} aria-hidden="true" />
+            {t('header.deals')}
+          </a>
+
+          <ul className="no-scrollbar flex flex-1 items-center gap-0.5 overflow-hidden max-[900px]:hidden">
             <li className="shrink-0">
               <a
                 href="#flash"
@@ -614,6 +631,69 @@ export function Header({
             )}
           </p>
         </div>
+
+        {navOpen ? (
+          <div className="fixed inset-0 z-80 max-[900px]:block min-[901px]:hidden">
+            <button
+              type="button"
+              aria-label={t('header.close')}
+              onClick={() => setNavOpen(false)}
+              className="absolute inset-0 bg-ink/55 backdrop-blur-sm"
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('header.sectionsTitle')}
+              className="absolute inset-y-0 end-0 flex w-[min(320px,86vw)] flex-col bg-ink2 shadow-3"
+            >
+              <div className="flex items-center justify-between border-b border-ink-line px-4 py-3">
+                <p className="font-head text-[15px] font-extrabold text-white">
+                  {t('header.sectionsTitle')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setNavOpen(false)}
+                  aria-label={t('header.close')}
+                  className="grid h-9 w-9 place-items-center rounded-pill text-white/70 hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+
+              <nav className="flex flex-col gap-0.5 overflow-y-auto p-2.5">
+                <a
+                  href="#flash"
+                  onClick={() => setNavOpen(false)}
+                  className="flex items-center gap-2 rounded-sm px-3 py-2.5 font-head text-[13.5px] font-extrabold text-gold hover:bg-white/10"
+                >
+                  <Zap className="h-4 w-4 fill-gold text-gold" strokeWidth={1.7} aria-hidden="true" />
+                  {t('header.deals')}
+                </a>
+                {site.nav.map((link) => (
+                  <a
+                    key={link.cat ?? link.label}
+                    href={link.href}
+                    onClick={(event) => {
+                      setNavOpen(false);
+                      if (link.cat) goToCategory(event, link.cat);
+                    }}
+                    className="rounded-sm px-3 py-2.5 text-[13.5px] text-[#E7EBF1] hover:bg-white/10 hover:text-white"
+                  >
+                    {nameOf(link.label)}
+                  </a>
+                ))}
+                <a
+                  href="/wishlist"
+                  onClick={() => setNavOpen(false)}
+                  className="flex items-center gap-2 rounded-sm px-3 py-2.5 text-[13.5px] text-[#E7EBF1] hover:bg-white/10 hover:text-white"
+                >
+                  <Heart className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
+                  {t('header.wishlist')}
+                </a>
+              </nav>
+            </div>
+          </div>
+        ) : null}
 
         {/* the same line, as its own row, once the header collapses */}
         <p className="hidden items-center justify-center gap-[7px] border-t border-ink-line py-2 text-[13.5px] font-bold text-gold max-[900px]:flex max-[900px]:py-1.5 max-[900px]:text-[12.5px] max-[560px]:hidden">
