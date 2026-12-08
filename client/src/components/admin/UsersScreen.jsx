@@ -75,8 +75,6 @@ export function UsersScreen() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [busy, setBusy] = useState(false);
-  const [suspending, setSuspending] = useState(null);
-  const [reason, setReason] = useState('');
   const toast = useToast();
   const confirm = useConfirm();
   // The signed-in admin's own row offers nothing the server will refuse.
@@ -95,9 +93,20 @@ export function UsersScreen() {
     return row.name.toLowerCase().includes(term) || row.email.toLowerCase().includes(term);
   });
 
-  function askSuspend(row) {
-    setSuspending(row.id);
-    setReason('');
+  /* Suspending stops a shop, so it asks through the same dialog as everything
+     else and keeps the optional reason as the dialog's own note field. */
+  async function askSuspend(row) {
+    const answer = await confirm({
+      title: t('bo.ad.users.suspendTitle', { name: row.name }),
+      body: t('bo.ad.users.suspendBody'),
+      object: row.email,
+      objectLabel: t('bo.ad.users.deleteObject'),
+      noteLabel: t('bo.ad.users.reason'),
+      notePlaceholder: t('bo.ad.users.optional'),
+      confirmLabel: t('bo.ad.users.confirmSuspend'),
+    });
+    if (!answer) return;
+    await act(() => suspendUser(row.id, answer.note || undefined), t('bo.ad.users.suspendedToast'));
   }
 
   /* Deleting an account is the one action here nobody can undo, so it asks with
@@ -146,8 +155,6 @@ export function UsersScreen() {
       toast.show(messageFor(problem, t));
     } finally {
       setBusy(false);
-      setSuspending(null);
-      setReason('');
     }
   }
 
@@ -192,43 +199,6 @@ export function UsersScreen() {
           </p>
           <p className="mt-1.5 text-[12.5px] text-muted">{t('bo.ad.users.emptyHint')}</p>
         </div>
-      ) : null}
-
-      {suspending ? (
-        <section className="mb-3 rounded-md border border-line bg-surface2 p-3.5">
-          <p className="font-head text-[13px] font-extrabold text-body">
-            {t('bo.ad.users.suspendTitle', {
-              name: rows.find((row) => row.id === suspending)?.name,
-            })}
-          </p>
-          <p className="mt-1 text-[11.5px] text-muted">{t('bo.ad.users.suspendBody')}</p>
-          <div className="mt-3 flex flex-wrap items-end gap-2">
-            <Field
-              id="reason"
-              className="min-w-[220px] flex-1"
-              label={t('bo.ad.users.reason')}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              placeholder={t('bo.ad.users.optional')}
-            />
-            <Button
-              type="button"
-              size="sm"
-              disabled={busy}
-              onClick={() =>
-                act(
-                  () => suspendUser(suspending, reason.trim() || undefined),
-                  t('bo.ad.users.suspendedToast'),
-                )
-              }
-            >
-              {t('bo.ad.users.confirmSuspend')}
-            </Button>
-            <Button type="button" variant="quiet" size="sm" onClick={() => setSuspending(null)}>
-              {t('bo.ad.users.cancel')}
-            </Button>
-          </div>
-        </section>
       ) : null}
 
       {visible.length > 0 ? (

@@ -27,7 +27,13 @@ export function ConfirmProvider({ children }) {
         requireText={request ? request.requireText : undefined}
         countdown={request ? request.countdown : 0}
         tone={request ? request.tone : 'gold'}
-        onConfirm={() => close(true)}
+        noteLabel={request ? request.noteLabel : undefined}
+        notePlaceholder={request ? request.notePlaceholder : undefined}
+        onConfirm={(result) =>
+          /* A dialog with a note resolves { ok, note }; the plain ones keep
+             resolving true, which every existing caller already treats as yes. */
+          close(result && result.note !== undefined ? { ok: true, note: result.note } : true)
+        }
         onCancel={() => close(false)}
       />
     </>

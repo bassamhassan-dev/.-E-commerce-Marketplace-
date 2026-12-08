@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { addSellerVariant, removeSellerVariant, updateSellerVariant } from '../../../api/seller';
 import { useCopy } from '../../../lib/copy';
+import { useConfirm } from '../../../stores/confirm';
 import { formatCount, formatMoney } from '../../../lib/format';
 import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
@@ -53,7 +54,10 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2.5 rounded-md border border-line bg-surface2 p-3">
+    <form
+      onSubmit={submit}
+      className="flex flex-col gap-2.5 rounded-md border border-line bg-surface2 p-3"
+    >
       <div className="grid gap-2.5 min-[720px]:grid-cols-2">
         <Field
           id="variant-sku"
@@ -186,7 +190,23 @@ export function VariantsPanel({ product, onSaved }) {
   const t = useCopy();
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [confirmId, setConfirmId] = useState(null);
+  const confirm = useConfirm();
+
+  /* A variant carries its own stock and SKU, so deleting one is a small,
+     permanent loss that names itself before it goes. */
+  async function askDelete(variant) {
+    const ok = await confirm({
+      title: t('bo.var.deleteAskTitle', { sku: variant.sku }),
+      body: t('bo.var.deleteAskBody'),
+      object: variant.sku,
+      objectLabel: t('bo.var.skuLabel'),
+      consequences: [t('bo.var.deleteLost1')],
+      tone: 'danger',
+      confirmLabel: t('bo.var.deleteConfirm'),
+    });
+    if (!ok) return;
+    await run(() => removeSellerVariant(product.id, variant.id));
+  }
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
 
@@ -198,7 +218,6 @@ export function VariantsPanel({ product, onSaved }) {
       onSaved(await action());
       setAdding(false);
       setEditingId(null);
-      setConfirmId(null);
     } catch (error) {
       setProblem(error);
     } finally {
@@ -221,9 +240,7 @@ export function VariantsPanel({ product, onSaved }) {
     >
       <div className="flex flex-col gap-2.5">
         {product.variants.length === 0 ? (
-          <p className="text-[12.5px] text-muted">
-            {t('bo.var.empty')}
-          </p>
+          <p className="text-[12.5px] text-muted">{t('bo.var.empty')}</p>
         ) : (
           <ul className="flex flex-col">
             {product.variants.map((variant) => {
@@ -277,25 +294,7 @@ export function VariantsPanel({ product, onSaved }) {
                         {variant.isActive ? t('bo.var.on') : t('bo.var.off')}
                       </span>
 
-                      {confirmId === variant.id ? (
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => run(() => removeSellerVariant(product.id, variant.id))}
-                            className="font-head text-[11px] font-extrabold text-danger"
-                          >
-                            {t('bo.var.confirmDelete')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmId(null)}
-                            className="font-head text-[11px] font-extrabold text-muted"
-                          >
-                            {t('bo.var.keep')}
-                          </button>
-                        </div>
-                      ) : (
+                      {
                         <div className="flex shrink-0 items-center gap-1">
                           <Button
                             type="button"
@@ -307,14 +306,14 @@ export function VariantsPanel({ product, onSaved }) {
                           </Button>
                           <button
                             type="button"
-                            onClick={() => setConfirmId(variant.id)}
+                            onClick={() => askDelete(variant)}
                             aria-label={t('bo.var.deleteAria', { sku: variant.sku })}
                             className="rounded-sm p-1.5 text-muted transition-colors hover:text-danger"
                           >
                             <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                           </button>
                         </div>
-                      )}
+                      }
                     </div>
                   )}
                 </li>

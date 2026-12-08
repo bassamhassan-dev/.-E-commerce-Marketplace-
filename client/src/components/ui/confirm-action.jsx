@@ -28,6 +28,8 @@ export function ConfirmAction({
   objectLabel,
   consequences,
   requireText,
+  noteLabel,
+  notePlaceholder,
   confirmLabel,
   cancelLabel,
   countdown = 0,
@@ -38,13 +40,17 @@ export function ConfirmAction({
   const t = useCopy();
   const [left, setLeft] = useState(countdown);
   const [typed, setTyped] = useState('');
+  const [note, setNote] = useState('');
   const timer = useRef(null);
 
   /* A second, deliberate step for the one action nobody can undo. The confirm
      button stays inert until the name is typed, so a stray tap cannot delete an
      account the way it can dismiss a dialog. */
   useEffect(() => {
-    if (!open) setTyped('');
+    if (!open) {
+      setTyped('');
+      setNote('');
+    }
   }, [open]);
 
   const typedOk = !requireText || typed.trim() === requireText;
@@ -114,6 +120,19 @@ export function ConfirmAction({
           </>
         ) : null}
 
+        {noteLabel ? (
+          <label className="mt-4 block">
+            <span className="text-[12px] font-bold text-body">{noteLabel}</span>
+            <input
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder={notePlaceholder}
+              className="mt-1.5 h-[42px] w-full rounded-sm border border-line bg-surface px-3 text-[13.5px] text-body outline-none focus:border-gold-strong"
+              autoComplete="off"
+            />
+          </label>
+        ) : null}
+
         {requireText ? (
           <label className="mt-4 block">
             <span className="text-[12px] font-bold text-body">
@@ -165,7 +184,7 @@ export function ConfirmAction({
           <button
             type="button"
             disabled={held || !typedOk}
-            onClick={onConfirm}
+            onClick={() => onConfirm({ note: note.trim() })}
             className={cn(
               'inline-flex min-h-[42px] items-center justify-center rounded-pill px-6 font-head text-[14px] font-extrabold transition-all duration-200 active:scale-[0.98]',
               tone === 'danger'

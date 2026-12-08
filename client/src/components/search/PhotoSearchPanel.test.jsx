@@ -32,7 +32,7 @@ describe('the photo search panel', () => {
     );
 
     const fallback = await screen.findByRole('button', { name: /ابحث بالكلمة/ });
-    expect(screen.getByText('البحث بالصورة مش متاح دلوقتي')).toBeInTheDocument();
+    expect(screen.getByText('البحث بالصورة مش متاح دلوقتي')).toBeTruthy();
 
     await user.click(fallback);
     expect(onTextFallback).toHaveBeenCalledTimes(1);
@@ -41,7 +41,7 @@ describe('the photo search panel', () => {
   it('asks for a photo first, and says the search needs an account', () => {
     render(<PhotoSearchPanel open onOpenChange={() => {}} onTextFallback={() => {}} />);
 
-    expect(screen.getByText(/البحث بالصورة بيحتاج تكون داخل حسابك/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'اختر صورة' })).toBeInTheDocument();
+    expect(screen.getByText(/البحث بالصورة بيحتاج تكون داخل حسابك/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'اختر صورة' })).toBeTruthy();
   });
 });

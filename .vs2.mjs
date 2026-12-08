@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const BASE='https://dokkan-cqum.onrender.com';
+const dir='client/public/seed';
+const img = fs.readFileSync(dir+'/'+fs.readdirSync(dir)[0]).toString('base64');
+const login = await fetch(BASE+'/api/v1/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'customer@example.com',password:'Customer12345'})});
+const lj = await login.json();
+const token = lj?.data?.accessToken || lj?.data?.token;
+const r = await fetch(BASE+'/api/v1/search/by-image',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({image:img,mimeType:'image/jpeg'})});
+const j = await r.json();
+const rows = j?.data?.results || [];
+console.log('status', r.status, 'n', rows.length);
+console.log(rows.slice(0,5).map(x=>({s:x.score ?? x.similarity, n:x.product?.name?.en})).map(JSON.stringify).join('\n'));
