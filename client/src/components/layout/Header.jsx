@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   ChevronDown,
-  Globe,
   Moon,
   Heart,
   LayoutDashboard,
@@ -30,7 +29,6 @@ import { useTheme } from '../../hooks/useTheme';
 import { useToast } from '../../context/ToastContext';
 import { useSearchSuggestions } from '../../hooks/useSearchSuggestions';
 import { useCopy } from '../../lib/copy';
-import { useLanguage } from '../../stores/language';
 import { nameOf, toDigits } from '../../lib/format';
 import { useSiteSettings } from '../../lib/site-settings';
 import { currentUrl, navigate } from '../../lib/router';
@@ -110,7 +108,6 @@ export function Header({
   // leaving them to remember the address.
   const staffHome = user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : null;
   const [city, setCity] = useState(CITIES[0]);
-  const { lang, toggle: toggleLang } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const cityMenu = useHoverMenu();
   const accountMenu = useHoverMenu();
@@ -514,10 +511,6 @@ export function Header({
                     </p>
                   ) : null}
 
-                  <MenuItem onClick={toggleLang}>
-                    <Globe className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                    {t('lang.switch')}
-                  </MenuItem>
                   <MenuItem onClick={toggleTheme}>
                     {isDark ? (
                       <Sun className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />

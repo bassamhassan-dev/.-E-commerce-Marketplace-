@@ -161,12 +161,16 @@ export function AuthProvider({ children }) {
   );
 
   const signOut = useCallback(async () => {
-    try {
-      await request('/api/v1/auth/logout', { method: 'POST' });
-    } catch {
+    /* The stored token goes first and the call is awaited after it. A logout
+       that is slow, or that never answers, used to leave the session in
+       localStorage until something else cleared it, which on a shared machine
+       leaves the next person inside the account. The request keeps the token it
+       started with, so the server can still revoke the session. */
+    const pending = request('/api/v1/auth/logout', { method: 'POST' }).catch(() => {
       /* the cookie is cleared server-side; a failure here must not trap the user */
-    }
+    });
     forget();
+    await pending;
   }, [forget]);
 
   const user = (session && session.user) || null;
