@@ -7,7 +7,9 @@ import { copyFor, useCopy } from '../../lib/copy';
 import { navigate } from '../../lib/router';
 import { readLanguage } from '../../stores/language';
 import { cn } from '../../lib/utils';
-import { BrandLockup } from '../BrandMark';
+import { BrandLockup, BrandMark } from '../BrandMark';
+import { BRAND } from '../../brand';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
@@ -50,7 +52,50 @@ function validate(mode, form) {
   if (form.password.length < 8) return say('signin.err.passwordShort');
   if (!/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password))
     return say('signin.err.passwordWeak');
+  // The confirm field is a typing check, not a second rule: it can only ever
+  // agree with the password the server receives, so it runs last and leaves the
+  // strength rules above untouched.
+  if (mode === 'register' && (form.confirm ?? '') !== form.password)
+    return say('signin.err.confirmMismatch');
   return null;
+}
+
+/**
+ * The mark, then the word, then the latin name: once, in about a second.
+ *
+ * It leads the card because this is the one screen a signed-out visitor sees.
+ * Vector, not a video: the mark settles, the three Arabic letters rise in turn,
+ * DOKKAN follows. Anyone whose system asks for less motion gets the finished
+ * lockup with no animation at all.
+ */
+function BrandIntro({ reduced }) {
+  const letters = [...BRAND.name];
+
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <BrandMark className={cn('h-9 w-9', !reduced && 'brand-in-mark')} title={BRAND.name} />
+      <span className="flex items-end font-head text-[26px] font-extrabold leading-none text-body">
+        {letters.map((letter, index) => (
+          <span
+            key={`${letter}-${index}`}
+            className={cn(!reduced && 'brand-in-letter')}
+            style={reduced ? undefined : { animationDelay: `${200 + index * 90}ms` }}
+          >
+            {letter}
+          </span>
+        ))}
+      </span>
+      <span
+        className={cn(
+          'font-latin text-[9px] font-semibold uppercase tracking-[0.38em] text-gold [text-indent:0.38em]',
+          !reduced && 'brand-in-letter',
+        )}
+        style={reduced ? undefined : { animationDelay: '560ms' }}
+      >
+        {BRAND.latin}
+      </span>
+    </div>
+  );
 }
 
 function Field({
@@ -106,8 +151,9 @@ export function SignInPage({ next = '/' }) {
   const t = useCopy();
   const { status, user, signIn, registerUser, signInWithGoogle } = useAuth();
   const [mode, setMode] = useState('signin');
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
   const [showPassword, setShowPassword] = useState(false);
+  const reduced = useReducedMotion();
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -253,8 +299,11 @@ export function SignInPage({ next = '/' }) {
         </aside>
 
         <section className="p-6 max-[560px]:p-4">
-          <h1 className="text-[22px] font-extrabold max-[560px]:text-[19px]">{heading}</h1>
-          <p className="mt-1.5 text-[13px] text-muted">
+          <BrandIntro reduced={reduced} />
+          <h1 className="mt-4 text-center text-[22px] font-extrabold max-[560px]:text-[19px]">
+            {heading}
+          </h1>
+          <p className="mt-1.5 text-center text-[13px] text-muted">
             {mode === 'register'
               ? t('signin.sub.register')
               : mode === 'forgot'
@@ -263,35 +312,6 @@ export function SignInPage({ next = '/' }) {
                   ? t('signin.sub.signin')
                   : t('signin.welcome')}
           </p>
-
-          {mode !== 'forgot' ? (
-            <>
-              <button
-                type="button"
-                onClick={handleGoogle}
-                disabled={busy}
-                className="mt-5 flex h-[46px] w-full items-center justify-center gap-2.5 rounded-sm border border-line bg-surface text-[14px] font-bold text-body transition-all duration-200 hover:-translate-y-px hover:border-line-strong disabled:opacity-60"
-              >
-                <GoogleMark />
-                {t('signin.google')}
-              </button>
-
-              {googleNote ? (
-                <p
-                  className="mt-2 rounded-sm bg-surface2 px-3 py-2 text-[12px] leading-relaxed text-muted"
-                  role="status"
-                >
-                  {googleNote}
-                </p>
-              ) : null}
-
-              <div className="my-4 flex items-center gap-3 text-[11.5px] text-muted">
-                <span className="h-px flex-1 bg-line" aria-hidden="true" />
-                {t('signin.or')}
-                <span className="h-px flex-1 bg-line" aria-hidden="true" />
-              </div>
-            </>
-          ) : null}
 
           <form onSubmit={submit} noValidate className="flex flex-col gap-3.5">
             {mode === 'register' ? (
@@ -341,6 +361,18 @@ export function SignInPage({ next = '/' }) {
               />
             ) : null}
 
+            {mode === 'register' ? (
+              <Field
+                id="confirm"
+                label={t('signin.fieldConfirm')}
+                type={showPassword ? 'text' : 'password'}
+                value={form.confirm}
+                onChange={set('confirm')}
+                autoComplete="new-password"
+                invalid={Boolean(error) && (form.confirm ?? '') !== form.password}
+              />
+            ) : null}
+
             {error ? (
               <p
                 role="alert"
@@ -368,6 +400,36 @@ export function SignInPage({ next = '/' }) {
               {submitLabel}
             </button>
           </form>
+
+          {mode !== 'forgot' ? (
+            <>
+              <div className="my-4 flex items-center gap-3 text-[11.5px] text-muted">
+                <span className="h-px flex-1 bg-line" aria-hidden="true" />
+                {t('signin.or')}
+                <span className="h-px flex-1 bg-line" aria-hidden="true" />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGoogle}
+                disabled={busy}
+                className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-pill border border-line-strong bg-surface text-[14px] font-bold text-body transition-all duration-200 hover:-translate-y-px hover:bg-surface2 disabled:opacity-60"
+              >
+                <GoogleMark />
+                {t('signin.google')}
+              </button>
+
+              {googleNote ? (
+                <p
+                  className="mt-2 rounded-sm bg-surface2 px-3 py-2 text-[12px] leading-relaxed text-muted"
+                  role="status"
+                >
+                  {googleNote}
+                </p>
+              ) : null}
+            </>
+          ) : null}
+
 
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]">
             {mode === 'signin' ? (

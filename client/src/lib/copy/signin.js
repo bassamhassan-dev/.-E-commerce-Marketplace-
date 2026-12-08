@@ -38,6 +38,10 @@ export const signin = {
     ar: 'الدخول بجوجل لسه مش متفعّل. استخدم إيميلك وكلمة السر.',
     en: 'Signing in with Google is not switched on yet. Use your email and password.',
   },
+  'signin.err.confirmMismatch': {
+    ar: 'كلمتا السر مش متطابقتين. اكتب نفس الكلمة في الخانتين.',
+    en: 'The two passwords do not match. Type the same password in both fields.',
+  },
   'signin.err.tooMany': {
     ar: 'محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.',
     en: 'Too many attempts in a short time. Wait a little and try again.',
@@ -91,6 +95,7 @@ export const signin = {
   'signin.or': { ar: 'أو', en: 'or' },
   'signin.fieldName': { ar: 'الاسم', en: 'Name' },
   'signin.fieldEmail': { ar: 'الإيميل', en: 'Email' },
+  'signin.fieldConfirm': { ar: 'تأكيد كلمة السر', en: 'Confirm password' },
   'signin.fieldPassword': { ar: 'كلمة السر', en: 'Password' },
   'signin.passwordHint': {
     ar: '٨ حروف على الأقل، وفيها حرف ورقم.',
