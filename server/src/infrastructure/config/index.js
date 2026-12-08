@@ -122,6 +122,11 @@ const envSchema = z.object({
   // meant to save, so the read falls through to the database.
   MERCH_CACHE_TIMEOUT_MS: z.coerce.number().int().min(20).max(2000).default(200),
 
+  // Mail goes out over the provider's HTTPS API when a key is set, and over
+  // SMTP when it is not: an HTTPS transport is the only one a host that blocks
+  // outbound SMTP can actually use, and SMTP stays for local development.
+  BREVO_API_KEY: optionalString,
+  BREVO_API_URL: optionalString,
   SMTP_HOST: optionalString,
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_SECURE: bool.default(false),
@@ -230,6 +235,12 @@ function toConfig(values) {
 
     mail: {
       from: values.MAIL_FROM ?? 'Marketplace <no-reply@localhost>',
+      brevo: values.BREVO_API_KEY
+        ? {
+            apiKey: values.BREVO_API_KEY,
+            baseUrl: values.BREVO_API_URL ?? 'https://api.brevo.com',
+          }
+        : null,
       smtp: values.SMTP_HOST
         ? {
             host: values.SMTP_HOST,
@@ -277,7 +288,11 @@ export function loadConfig(rawEnv) {
 
   if (values.NODE_ENV === 'production') {
     const missing = [];
-    if (!values.SMTP_HOST) missing.push('SMTP_HOST: required in production (password reset email)');
+    if (!values.SMTP_HOST && !values.BREVO_API_KEY) {
+      missing.push(
+        'SMTP_HOST or BREVO_API_KEY: one of them is required in production (account email)',
+      );
+    }
     if (!values.MAIL_FROM) missing.push('MAIL_FROM: required in production');
     if (missing.length > 0) throw new ConfigError(missing);
   }
