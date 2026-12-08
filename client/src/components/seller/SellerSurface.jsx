@@ -1,8 +1,13 @@
+import { SellerReturnsScreen } from './returns/SellerReturnsScreen';
 import { SellerDashboardScreen } from './dashboard/SellerDashboardScreen';
 import { OrderScreen } from './orders/OrderScreen';
 import { OrdersScreen } from './orders/OrdersScreen';
 import { ProductEditorScreen } from './products/ProductEditorScreen';
 import { ProductsScreen } from './products/ProductsScreen';
+import { SellerImportScreen } from './import/SellerImportScreen';
+import { SellerSettingsScreen } from './settings/SellerSettingsScreen';
+import { ChatPage } from '../chat/ChatPage';
+import { SellerLayout } from './SellerLayout';
 import { SellerGate } from './SellerGate';
 
 /**
@@ -22,6 +27,18 @@ export function SellerSurface({ route }) {
         <ProductEditorScreen />
       ) : route.name === 'seller-product' ? (
         <ProductEditorScreen productId={route.id} />
+      ) : route.name === 'seller-returns' ? (
+        <SellerReturnsScreen />
+      ) : route.name === 'seller-settings' ? (
+        <SellerSettingsScreen />
+      ) : route.name === 'seller-messages' ? (
+        <SellerLayout current="messages">
+          <div className="h-[calc(100vh-140px)] min-h-[420px] overflow-hidden">
+            <ChatPage conversationId={route.id ?? null} />
+          </div>
+        </SellerLayout>
+      ) : route.name === 'seller-import' ? (
+        <SellerImportScreen />
       ) : route.name === 'seller-products' ? (
         <ProductsScreen />
       ) : (

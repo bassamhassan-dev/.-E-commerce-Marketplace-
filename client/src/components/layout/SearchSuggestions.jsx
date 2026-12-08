@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { cn } from '../../lib/utils';
 
 /**
@@ -54,6 +55,7 @@ export function SearchSuggestions({
   onHover,
   listLabel,
 }) {
+  const t = useCopy();
   if (!open) return null;
 
   const empty = ready && !loading && items.length === 0;
@@ -65,7 +67,7 @@ export function SearchSuggestions({
     >
       {empty ? (
         <p role="status" className="px-3 py-4 text-center text-[13px] text-muted">
-          مفيش نتائج للكلمة دي. جرّب كلمة أقصر أو اسم قسم.
+          {t('search.noResults')}
         </p>
       ) : (
         <ul
@@ -92,7 +94,7 @@ export function SearchSuggestions({
                     {item.title}
                   </span>
                   {item.sub ? (
-                    <span className="block truncate text-[11.5px] text-muted">{item.sub}</span>
+                    <span className="block truncate text-[11.5px] text-muted">{t(item.sub)}</span>
                   ) : null}
                 </span>
               </button>

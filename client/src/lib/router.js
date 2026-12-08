@@ -29,6 +29,8 @@ const CONVERSATION = /^\/messages\/([^/]+)\/?$/;
 const ADMIN_BLOCKS = /^\/admin\/merch\/blocks(?:\/([^/]+))?\/?$/;
 const ADMIN_COUPONS = /^\/admin\/coupons\/?$/;
 const ADMIN_USERS = /^\/admin\/users\/?$/;
+const ADMIN_SETTINGS = /^\/admin\/settings\/?$/;
+const ADMIN_WINDOW = /^\/admin\/merch\/window\/?$/;
 
 /** /admin/promos, /admin/promos/new, /admin/promos/<id>: the same three shapes twice. */
 function adminParams(found) {
@@ -46,6 +48,8 @@ const ROUTES = [
   { name: 'admin-blocks', match: (path) => adminParams(ADMIN_BLOCKS.exec(path)) },
   { name: 'admin-coupons', match: (path) => (ADMIN_COUPONS.test(path) ? {} : null) },
   { name: 'admin-users', match: (path) => (ADMIN_USERS.test(path) ? {} : null) },
+  { name: 'admin-settings', match: (path) => (ADMIN_SETTINGS.test(path) ? {} : null) },
+  { name: 'admin-window', match: (path) => (ADMIN_WINDOW.test(path) ? {} : null) },
   {
     name: 'admin-dashboard',
     match: (path) =>
@@ -74,6 +78,40 @@ const ROUTES = [
     match: (path) => (path === '/seller/products' || path === '/seller/products/' ? {} : null),
   },
   {
+    name: 'seller-import',
+    match: (path) => (path === '/seller/import' || path === '/seller/import/' ? {} : null),
+  },
+  {
+    name: 'admin-order',
+    match: (path) => {
+      const found = /^\/admin\/orders\/([^/]+)\/?$/.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  {
+    name: 'admin-messages',
+    match: (path) => (path === '/admin/messages' || path === '/admin/messages/' ? {} : null),
+  },
+  {
+    name: 'admin-orders',
+    match: (path) => (path === '/admin/orders' || path === '/admin/orders/' ? {} : null),
+  },
+  {
+    name: 'seller-returns',
+    match: (path) => (path === '/seller/returns' || path === '/seller/returns/' ? {} : null),
+  },
+  {
+    name: 'seller-settings',
+    match: (path) => (path === '/seller/settings' || path === '/seller/settings/' ? {} : null),
+  },
+  {
+    name: 'seller-messages',
+    match: (path) => {
+      const found = /^\/seller\/messages(?:\/([^/]+))?\/?$/.exec(path);
+      return found ? (found[1] ? { id: decodeURIComponent(found[1]) } : {}) : null;
+    },
+  },
+  {
     name: 'seller-orders',
     match: (path) => (path === '/seller/orders' || path === '/seller/orders/' ? {} : null),
   },
@@ -90,6 +128,7 @@ const ROUTES = [
     },
   },
   { name: 'messages', match: (path) => (path === '/messages' || path === '/messages/' ? {} : null) },
+  { name: 'wishlist', match: (path) => (path === '/wishlist' || path === '/wishlist/' ? {} : null) },
   {
     name: 'order',
     match: (path) => {
@@ -97,6 +136,7 @@ const ROUTES = [
       return found ? { id: decodeURIComponent(found[1]) } : null;
     },
   },
+  { name: 'account', match: (path) => (path === '/account' || path === '/account/' ? {} : null) },
   { name: 'orders', match: (path) => (path === '/orders' || path === '/orders/' ? {} : null) },
   { name: 'checkout', match: (path) => (/^\/checkout\/?$/.test(path) ? {} : null) },
   {
@@ -115,6 +155,10 @@ const ROUTES = [
 
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
+}
+
+export function accountPath() {
+  return '/account';
 }
 
 export function ordersPath() {

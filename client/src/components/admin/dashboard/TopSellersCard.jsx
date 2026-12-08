@@ -1,6 +1,7 @@
 import { Store } from 'lucide-react';
 
-import { formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, formatMoney } from '../../../lib/format';
 import { Empty, Panel } from '../../backoffice/Panel';
 
 /**
@@ -11,15 +12,16 @@ import { Empty, Panel } from '../../backoffice/Panel';
  * orders does not read the same as one with many small ones.
  */
 export function TopSellersCard({ rows, rangeDays }) {
+  const t = useCopy();
   const peak = Math.max(...rows.map((row) => row.value.amount), 1);
 
   return (
     <Panel
-      title="أكتر متاجر بتبيع"
-      hint={rows.length ? `بترتيب القيمة في آخر ${toArabicDigits(rangeDays)} يوم` : null}
+      title={t('bo.ad.top.title')}
+      hint={rows.length ? t('bo.ad.top.hint', { days: formatCount(rangeDays) }) : null}
     >
       {rows.length === 0 ? (
-        <Empty Icon={Store} title="مفيش مبيعات لسه" hint="أول طلب يتم، المتجر بتاعه هيظهر هنا." />
+        <Empty Icon={Store} title={t('bo.ad.top.emptyTitle')} hint={t('bo.ad.top.emptyHint')} />
       ) : (
         <ol className="flex flex-col gap-2.5">
           {rows.map((row, index) => (
@@ -28,13 +30,13 @@ export function TopSellersCard({ rows, rangeDays }) {
                 aria-hidden="true"
                 className="grid h-6 w-6 shrink-0 place-items-center rounded-pill bg-surface2 font-head text-[11px] font-extrabold text-muted"
               >
-                {toArabicDigits(index + 1)}
+                {formatCount(index + 1)}
               </span>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate font-head text-[12.5px] font-extrabold text-body">
-                    {row.name ?? 'متجر من غير اسم'}
+                    {row.name ?? t('bo.ad.top.unnamed')}
                   </p>
                   <p className="shrink-0 font-head text-[12.5px] font-extrabold text-body">
                     {formatMoney(row.value, { compact: true })}
@@ -48,7 +50,7 @@ export function TopSellersCard({ rows, rangeDays }) {
                     />
                   </span>
                   <span className="shrink-0 text-[10.5px] text-muted">
-                    {formatCount(row.orders)} طلب
+                    {t('bo.count.orders', { count: row.orders })}
                   </span>
                 </div>
               </div>

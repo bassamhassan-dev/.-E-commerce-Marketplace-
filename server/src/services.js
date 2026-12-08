@@ -16,11 +16,15 @@ import { createNotificationService } from './modules/notification/notification.s
 import { createOrderService } from './modules/order/order.service.js';
 import { createImageStorage } from './modules/product/image.storage.js';
 import { Product } from './modules/product/product.model.js';
+import { createImportService } from './modules/import/import.service.js';
 import { createProductService } from './modules/product/product.service.js';
 import { createReturnService } from './modules/return/return.service.js';
 import { createReviewService } from './modules/review/review.service.js';
 import { createSearchService } from './modules/search/search.service.js';
+import { createVisualSearchService } from './modules/search/visual-search.service.js';
+import { createWishlistService } from './modules/wishlist/wishlist.service.js';
 import { createSellerService } from './modules/seller/seller.service.js';
+import { createSiteSettingsService } from './modules/settings/site-settings.service.js';
 import { createUserAdminService } from './modules/user/user.admin.service.js';
 import { createFieldEncryptor } from './shared/crypto/field-encryption.js';
 
@@ -39,6 +43,10 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
   const notifications = createNotificationService({ logger, mailer });
   const seller = createSellerService({ logger, payoutEncryption, ledger });
   const coupons = createCouponService({ logger });
+  // The writing service is built before the others because search by photo asks
+  // it for a description and a vector.
+  const aiService = createAiService({ config, logger });
+  const productService = createProductService({ logger, inventory, imageStorage });
 
   return {
     auth: createAuthService({ config, logger, mailer, googleVerifier }),
@@ -47,7 +55,7 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
       logger,
       productsInCategory: (categoryId) => Product.exists({ category: categoryId }),
     }),
-    product: createProductService({ logger, inventory, imageStorage }),
+    product: productService,
     address: createAddressService(),
     cart: createCartService(),
     order: createOrderService({ inventory, ledger, notifier: notifications, coupons }),
@@ -56,12 +64,16 @@ export function createServices({ config, logger, mailer, googleVerifier }) {
     merch: createMerchService({ logger, imageStorage }),
     ledger,
     review: createReviewService(),
+    visualSearch: createVisualSearchService({ ai: aiService, logger }),
+    import: createImportService({ ai: aiService, logger, product: productService }),
+    wishlist: createWishlistService(),
     notification: notifications,
     feedback: createFeedbackService(),
-    ai: createAiService({ config, logger }),
+    ai: aiService,
     coupon: coupons,
     userAdmin: createUserAdminService({ logger, config }),
     chat: createChatService({ imageStorage }),
+    siteSettings: createSiteSettingsService(),
     // The bus the REST handlers announce on; server.js attaches the socket.
     chatEvents: createChatEvents({ logger }),
     // The dashboards read across every module, so they are wired here with the

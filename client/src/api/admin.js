@@ -94,7 +94,7 @@ export const loadCategoryTree = () =>
 
 /** Admin product list, used only to put names beside the ids a shelf holds. */
 export const loadAdminProducts = () =>
-  request('/api/v1/admin/products?limit=100').then((data) => data.products ?? []);
+  request('/api/v1/admin/products?limit=50').then((data) => data.products ?? []);
 
 /* الشباك is not a shelf: it has no order and no rule, only a switch and a line. */
 export const loadBrandWindow = () =>
@@ -102,3 +102,52 @@ export const loadBrandWindow = () =>
 
 export const saveBrandWindow = (body) =>
   request('/api/v1/admin/merch/window', { method: 'PATCH', body }).then((data) => data.window);
+
+/** The site's own words: one row, read and written whole. */
+export const getSiteSettings = () =>
+  request('/api/v1/admin/settings').then((data) => data.settings);
+
+export const saveSiteSettings = (blocks) =>
+  request('/api/v1/admin/settings', { method: 'PUT', body: blocks }).then((data) => data.settings);
+
+/* The order desk: one row per seller order, because that is the unit that moves. */
+export const listAdminOrders = (params = {}) => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, value);
+  }
+  const query = search.toString();
+
+  return request(`/api/v1/admin/orders${query ? `?${query}` : ''}`);
+};
+
+export const loadAdminOrder = (id) =>
+  request(`/api/v1/admin/orders/${id}`).then((data) => data.order);
+
+export const listAdminStores = () => request('/api/v1/admin/stores?limit=100');
+
+/* What people write to the site, and what buyers say about what arrived. */
+function withQuery(params) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, value);
+  }
+  const query = search.toString();
+  return query ? `?${query}` : '';
+}
+
+export const listAdminMessages = (params = {}) =>
+  request(`/api/v1/admin/messages${withQuery(params)}`).then((data) => data.messages ?? []);
+
+export const updateAdminMessage = (id, body) =>
+  request(`/api/v1/admin/messages/${id}`, { method: 'PATCH', body }).then(
+    (data) => data.message,
+  );
+
+export const listAdminReviews = (params = {}) =>
+  request(`/api/v1/admin/reviews${withQuery(params)}`).then((data) => data.reviews ?? []);
+
+export const updateAdminReview = (id, body) =>
+  request(`/api/v1/admin/reviews/${id}`, { method: 'PATCH', body }).then(
+    (data) => data.review,
+  );

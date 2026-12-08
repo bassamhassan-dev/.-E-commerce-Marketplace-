@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { MAX_RATING, MIN_RATING } from './review.states.js';
+import { MAX_RATING, MIN_RATING, REVIEW_STATUS_VALUES } from './review.states.js';
 import { MAX_REVIEW_COMMENT } from './review.model.js';
 
 const objectId = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id');
@@ -31,4 +31,23 @@ export const updateReviewSchema = z.object({
     .refine((data) => data.rating !== undefined || data.comment !== undefined, {
       message: 'Send a new rating, a new comment, or both',
     }),
+});
+
+/** The moderation list: every review, narrowed by state or by stars. */
+export const listReviewsSchema = z.object({
+  query: z.object({
+    status: z.enum(REVIEW_STATUS_VALUES).optional(),
+    rating: rating.optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+  }),
+});
+
+/** Hiding needs a reason; publishing again is the same call with no reason. */
+export const moderateReviewSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({
+    status: z.enum(REVIEW_STATUS_VALUES),
+    reason: z.string().trim().max(500).optional(),
+  }),
 });

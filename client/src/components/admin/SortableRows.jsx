@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, GripVertical } from 'lucide-react';
 
 import { cn } from '../../lib/utils';
+import { useCopy } from '../../lib/copy';
 
 /**
  * A list whose order is the list.
@@ -13,6 +14,7 @@ import { cn } from '../../lib/utils';
  * a keyboard or on a phone.
  */
 export function SortableRows({ items, onReorder, renderRow, busy = false }) {
+  const t = useCopy();
   const [order, setOrder] = useState(items);
   const [dragging, setDragging] = useState(null);
   const listRef = useRef(null);
@@ -71,22 +73,31 @@ export function SortableRows({ items, onReorder, renderRow, busy = false }) {
     commit(order);
   }
 
+  /* The order is local, the rows are not: a switch flipped or a shelf that
+     stopped resolving comes back on the row the screen holds, so each row is
+     read from `items` by id rather than from the copy this list froze when it
+     first loaded. */
+  const fresh = new Map(items.map((item) => [item.id, item]));
+
   return (
     <ul ref={listRef} className="flex flex-col gap-2">
-      {order.map((item, index) => (
+      {order.map((item, index) => {
+        const row = fresh.get(item.id) ?? item;
+
+        return (
         <li
           key={item.id}
           data-row
           className={cn(
             'flex items-stretch gap-2 rounded-md border border-line bg-surface shadow-1 transition-shadow',
             dragging === index && 'shadow-3 ring-2 ring-gold/50',
-            !item.isActive && 'opacity-60',
+            !row.isActive && 'opacity-60',
           )}
         >
           <div className="flex flex-col items-center justify-center gap-0.5 border-e border-line px-1">
             <button
               type="button"
-              aria-label="حرّك لفوق"
+              aria-label={t('bo.ad.sort.up')}
               disabled={index === 0 || busy}
               onClick={() => move(index, -1)}
               className="grid h-6 w-6 place-items-center rounded-xs text-muted transition-colors hover:bg-surface2 hover:text-body disabled:opacity-30"
@@ -95,7 +106,7 @@ export function SortableRows({ items, onReorder, renderRow, busy = false }) {
             </button>
             <button
               type="button"
-              aria-label="اسحب للترتيب"
+              aria-label={t('bo.ad.sort.drag')}
               onPointerDown={(event) => startDrag(event, index)}
               onPointerMove={dragTo}
               onPointerUp={endDrag}
@@ -116,7 +127,7 @@ export function SortableRows({ items, onReorder, renderRow, busy = false }) {
             </button>
             <button
               type="button"
-              aria-label="حرّك لتحت"
+              aria-label={t('bo.ad.sort.down')}
               disabled={index === order.length - 1 || busy}
               onClick={() => move(index, 1)}
               className="grid h-6 w-6 place-items-center rounded-xs text-muted transition-colors hover:bg-surface2 hover:text-body disabled:opacity-30"
@@ -125,9 +136,10 @@ export function SortableRows({ items, onReorder, renderRow, busy = false }) {
             </button>
           </div>
 
-          <div className="min-w-0 flex-1 p-3">{renderRow(item, index)}</div>
+          <div className="min-w-0 flex-1 p-3">{renderRow(row, index)}</div>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

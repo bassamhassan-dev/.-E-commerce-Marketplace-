@@ -90,7 +90,50 @@ export const removeSellerImage = (id, publicId) =>
     { method: 'DELETE' },
   ).then((data) => data.product);
 
+/**
+ * The writing service. The server builds the prompt and calls the provider, so
+ * no key and no provider URL ever reaches this bundle.
+ */
+export const writeProductDescription = (body) =>
+  request('/api/v1/ai/products/description', { method: 'POST', body }).then(
+    (data) => data.description,
+  );
+
 export const loadCategories = () =>
   request('/api/v1/categories', { auth: false }).then((data) =>
     Array.isArray(data) ? data : (data?.tree ?? data?.categories ?? []),
   );
+
+/** The shop's own record: the store and the application that created it. */
+/* المرتجعات: the seller decides, and records the money when it goes back. */
+export const loadSellerReturns = (params = {}) =>
+  request(`/api/v1/seller/returns${withQuery({ limit: 50, ...params })}`).then(
+    (data) => data.returns ?? [],
+  );
+
+export const decideSellerReturn = (id, body) =>
+  request(`/api/v1/seller/returns/${id}/decision`, { method: 'POST', body }).then(
+    (data) => data.return,
+  );
+
+export const recordSellerRefund = (id, body) =>
+  request(`/api/v1/seller/returns/${id}/refund`, { method: 'POST', body }).then(
+    (data) => data.return,
+  );
+
+export const loadSellerApplication = () => request('/api/v1/seller/application');
+
+export const updateSellerApplication = (body) =>
+  request('/api/v1/seller/application', { method: 'PATCH', body });
+
+export const updateSellerStore = (body) =>
+  request('/api/v1/seller/store', { method: 'PATCH', body }).then((data) => data.store);
+
+export const updateSellerShipping = (body) =>
+  request('/api/v1/seller/store/shipping', { method: 'PATCH', body }).then((data) => data.store);
+
+export const updateSellerShippingCompanies = (companies) =>
+  request('/api/v1/seller/store/shipping-companies', {
+    method: 'PUT',
+    body: { companies },
+  }).then((data) => data.store);

@@ -3,7 +3,8 @@ import { ArrowLeft, Package, Star } from 'lucide-react';
 
 import { loadOrders } from '../../api/account';
 import { useAuth } from '../../context/AuthContext';
-import { toArabicDigits } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
+import { nameOf, toDigits } from '../../lib/format';
 import { formatDate, orderMoney, statusInfo } from '../../lib/orderStatus';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
@@ -44,7 +45,8 @@ function figures(order) {
 }
 
 function OrderRow({ order, onOpen }) {
-  const stores = (order.stores ?? []).map((store) => store.name?.ar ?? store.name).filter(Boolean);
+  const t = useCopy();
+  const stores = (order.stores ?? []).map((store) => nameOf(store.name)).filter(Boolean);
   const { pieces, total } = figures(order);
 
   return (
@@ -54,8 +56,8 @@ function OrderRow({ order, onOpen }) {
           <div className="min-w-0">
             <p className="font-head text-[15.5px] font-extrabold">{order.number}</p>
             <p className="mt-0.5 text-[13px] text-muted">
-              {formatDate(order.createdAt)} · {toArabicDigits(pieces)} قطعة
-              {stores.length ? ' · ' + stores.join('، ') : ''}
+              {formatDate(order.createdAt)} · {t('orders.pieces', { count: toDigits(pieces) })}
+              {stores.length ? ' · ' + stores.join(t('orders.listSep')) : ''}
             </p>
           </div>
           <StatusBadge status={order.status} />
@@ -63,7 +65,7 @@ function OrderRow({ order, onOpen }) {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
           <div className="flex items-center gap-2">
-            <span className="text-[12.5px] text-muted">الإجمالي</span>
+            <span className="text-[12.5px] text-muted">{t('orders.total')}</span>
             <strong className="font-head text-[15px] font-extrabold">{orderMoney(total)}</strong>
           </div>
 
@@ -75,11 +77,11 @@ function OrderRow({ order, onOpen }) {
                   strokeWidth={0}
                   aria-hidden="true"
                 />
-                مستني تقييمك
+                {t('orders.awaitingReview')}
               </span>
             ) : null}
             <Button variant="outline" size="sm" onClick={() => onOpen(order.id)}>
-              تفاصيل الطلب
+              {t('orders.details')}
             </Button>
           </div>
         </div>
@@ -102,13 +104,14 @@ function LoadingRows() {
 }
 
 /**
- * "طلباتي": the customer's own orders, newest first.
+ * "{t('orders.title')}": the customer's own orders, newest first.
  *
  * A signed-out visitor is asked to sign in rather than shown an empty list: an
  * empty list would say "you never bought anything", which is not what a 401
  * means.
  */
 export function OrdersPage() {
+  const t = useCopy();
   const { status, isSignedIn } = useAuth();
   const [state, setState] = useState({ loading: true, orders: [], error: null, meta: null });
 
@@ -158,12 +161,12 @@ export function OrdersPage() {
             strokeWidth={1.4}
             aria-hidden="true"
           />
-          <h1 className="mt-3 text-[20px] font-extrabold">طلباتك محتاجة تسجيل دخول</h1>
+          <h1 className="mt-3 text-[20px] font-extrabold">{t('orders.signInTitle')}</h1>
           <p className="mt-2 text-[14px] leading-[1.8] text-muted">
-            سجّل دخولك عشان تشوف طلباتك، تتابع الشحنة، وتقيّم اللي وصلك.
+            {t('orders.signInBody')}
           </p>
           <Button className="mt-5" onClick={() => navigate('/signin?next=/orders')}>
-            تسجيل الدخول
+            {t('orders.signIn')}
           </Button>
         </div>
       </main>
@@ -174,12 +177,12 @@ export function OrdersPage() {
     <main className="mx-auto w-full max-w-[880px] px-5 py-8 max-[560px]:px-3.5">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="text-[12.5px] font-bold text-muted">حسابك</p>
-          <h1 className="font-head text-[24px] font-extrabold">طلباتي</h1>
+          <p className="text-[12.5px] font-bold text-muted">{t('orders.account')}</p>
+          <h1 className="font-head text-[24px] font-extrabold">{t('orders.title')}</h1>
         </div>
         <Button variant="quiet" size="sm" onClick={() => navigate('/')}>
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          كمل تسوّق
+          {t('orders.keepShopping')}
         </Button>
       </div>
 
@@ -189,7 +192,7 @@ export function OrdersPage() {
         <div className="rounded-md border border-line bg-surface p-6 text-center">
           <p className="text-[14px] font-bold text-danger">{state.error}</p>
           <Button variant="outline" size="sm" className="mt-3" onClick={load}>
-            جرّب تاني
+            {t('orders.retry')}
           </Button>
         </div>
       ) : null}
@@ -201,12 +204,12 @@ export function OrdersPage() {
             strokeWidth={1.4}
             aria-hidden="true"
           />
-          <p className="mt-3 font-head text-[16px] font-extrabold">مفيش طلبات لسه</p>
+          <p className="mt-3 font-head text-[16px] font-extrabold">{t('orders.emptyTitle')}</p>
           <p className="mt-1.5 text-[13.5px] text-muted">
-            أول ما تعمل طلب، هتلاقيه هنا بحالته وتفاصيله.
+            {t('orders.emptyBody')}
           </p>
           <Button className="mt-4" onClick={() => navigate('/')}>
-            ابدأ من العروض
+            {t('orders.startDeals')}
           </Button>
         </div>
       ) : null}

@@ -44,6 +44,10 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 503,
     message: 'Google sign-in is not configured on this server',
   },
+  GOOGLE_LINK_ONLY_SIGN_IN: {
+    status: 409,
+    message: 'This account signs in with Google only; set a password before removing it',
+  },
   PASSWORD_NOT_SET: {
     status: 409,
     message: 'This account signs in with Google; set a password from the reset link first',
@@ -97,6 +101,11 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 503,
     message: 'Image uploads are not configured on this server yet',
   },
+  EMPTY_FILE: { status: 422, message: 'The file is empty' },
+  FILE_TOO_LARGE: { status: 413, message: 'The file is larger than 5 MB' },
+  UNREADABLE_FILE: { status: 422, message: 'This file could not be read as a sheet' },
+  NO_ROWS: { status: 422, message: 'The sheet has no rows under its headings' },
+  NO_NAME_COLUMN: { status: 422, message: 'The sheet needs a column for the product name' },
   AI_UNAVAILABLE: {
     status: 503,
     message: 'The writing service is not available right now, write the description yourself',

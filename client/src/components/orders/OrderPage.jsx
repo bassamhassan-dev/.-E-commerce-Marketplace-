@@ -3,7 +3,8 @@ import { ArrowRight, ExternalLink, MapPin, Phone, Truck } from 'lucide-react';
 
 import { loadOrder } from '../../api/account';
 import { cancelOrder } from '../../api/orders';
-import { toArabicDigits } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
+import { nameOf, toDigits } from '../../lib/format';
 import {
   deliveryText,
   formatDateTime,
@@ -18,12 +19,12 @@ import { StatusTrail } from './StatusTrail';
 import { imageUrl } from '../../lib/image';
 
 const TRACKING_LABEL = {
-  picked_up: 'شركة الشحن استلمت الشحنة',
-  in_transit: 'في الطريق',
-  out_for_delivery: 'مع المندوب',
-  delivered: 'وصلت',
-  delivery_failed: 'محاولة تسليم فشلت',
-  returned_to_sender: 'رجعت للمتجر',
+  picked_up: { ar: 'شركة الشحن استلمت الشحنة', en: 'The carrier has the parcel' },
+  in_transit: { ar: 'في الطريق', en: 'On the way' },
+  out_for_delivery: { ar: 'مع المندوب', en: 'With the courier' },
+  delivered: { ar: 'وصلت', en: 'Arrived' },
+  delivery_failed: { ar: 'محاولة تسليم فشلت', en: 'A delivery attempt failed' },
+  returned_to_sender: { ar: 'رجعت للمتجر', en: 'Went back to the shop' },
 };
 
 function StatusBadge({ status }) {
@@ -46,7 +47,8 @@ function StatusBadge({ status }) {
 }
 
 function SellerCard({ seller }) {
-  const store = seller.store?.name ?? 'متجر';
+  const t = useCopy();
+  const store = nameOf(seller.store?.name) || t('order.storeFallback');
   const shipment = seller.shipment;
   const tracking = shipment?.trackingStatus;
 
@@ -55,7 +57,7 @@ function SellerCard({ seller }) {
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface2 px-4 py-3">
         <div>
           <p className="font-head text-[14.5px] font-extrabold">{store}</p>
-          <p className="text-[11.5px] text-muted">طلب {seller.number}</p>
+          <p className="text-[11.5px] text-muted">{t('order.number', { number: seller.number })}</p>
         </div>
         <StatusBadge status={seller.status} />
       </header>
@@ -64,7 +66,7 @@ function SellerCard({ seller }) {
         {seller.items.map((item, index) => (
           <li key={`${item.sku}-${index}`} className="flex items-center gap-3 px-4 py-3">
             <img
-              src={imageUrl(item.image, 'thumb') || '/img/p-headphones.jpg'}
+              src={imageUrl(item.image, 'thumb') || 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg'}
               alt=""
               width={56}
               height={56}
@@ -73,13 +75,13 @@ function SellerCard({ seller }) {
             />
             <div className="min-w-0 flex-1">
               <p className="clamp-2 text-[13.5px] font-bold leading-[1.5]">
-                {item.name?.ar ?? item.name?.en ?? 'منتج'}
+                {nameOf(item.name) || t('order.itemFallback')}
               </p>
               <p className="mt-0.5 text-[12px] text-muted">
                 {Object.values(item.attributes ?? {}).join(' • ') || item.sku}
               </p>
               <p className="mt-0.5 text-[12px] text-muted">
-                {toArabicDigits(item.quantity)} × {orderMoney(item.unitPrice)}
+                {toDigits(item.quantity)} × {orderMoney(item.unitPrice)}
               </p>
             </div>
             <span className="shrink-0 font-head text-[13.5px] font-extrabold">
@@ -91,15 +93,15 @@ function SellerCard({ seller }) {
 
       <footer className="grid gap-1.5 border-t border-line px-4 py-3 text-[12.5px]">
         <div className="flex items-center justify-between text-muted">
-          <span>الشحن</span>
+          <span>{t('order.shipping')}</span>
           <span>{orderMoney(seller.shippingFee)}</span>
         </div>
         <div className="flex items-center justify-between text-muted">
-          <span>المدة</span>
+          <span>{t('order.window')}</span>
           <span>{deliveryText(seller.deliveryDuration)}</span>
         </div>
         <div className="flex items-center justify-between font-bold">
-          <span>إجمالي المتجر</span>
+          <span>{t('order.storeTotal')}</span>
           <span className="font-head text-[14px]">{orderMoney(seller.total)}</span>
         </div>
 
@@ -107,16 +109,16 @@ function SellerCard({ seller }) {
           <div className="mt-2 rounded-sm bg-surface2 px-3 py-2">
             <p className="flex items-center gap-1.5 font-head text-[12.5px] font-extrabold">
               <Truck className="h-4 w-4 text-gold-deep" strokeWidth={2} aria-hidden="true" />
-              {shipment?.shippingCompany ?? 'شركة الشحن'}
+              {shipment?.shippingCompany ?? t('order.carrier')}
               {tracking ? (
                 <span className="font-bold text-muted">
-                  — {TRACKING_LABEL[tracking] ?? tracking}
+                  — {nameOf(TRACKING_LABEL[tracking]) ?? tracking}
                 </span>
               ) : null}
             </p>
             {shipment?.trackingNumber ? (
               <p className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted">
-                رقم التتبع {shipment.trackingNumber}
+                {t('order.tracking', { number: shipment.trackingNumber })}
                 {shipment.trackingUrl ? (
                   <a
                     href={shipment.trackingUrl}
@@ -124,7 +126,7 @@ function SellerCard({ seller }) {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 font-bold text-link-text hover:underline"
                   >
-                    تتبّع الشحنة
+                    {t('order.track')}
                     <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                   </a>
                 ) : null}
@@ -138,25 +140,26 @@ function SellerCard({ seller }) {
 }
 
 function AddressCard({ order }) {
+  const t = useCopy();
   const address = order.address ?? {};
 
   return (
     <section className="rounded-lg border border-line bg-surface p-4 shadow-1">
       <h2 className="mb-2 flex items-center gap-1.5 font-head text-[14.5px] font-extrabold">
         <MapPin className="h-4 w-4 text-gold-deep" strokeWidth={2} aria-hidden="true" />
-        عنوان التوصيل
+        {t('order.address')}
       </h2>
       <p className="text-[13.5px] font-bold">{address.recipientName}</p>
       <p className="mt-1 text-[13px] leading-[1.8] text-muted">
         {[
           address.street,
-          address.building && `عمارة ${address.building}`,
-          address.floor && `دور ${address.floor}`,
-          address.apartment && `شقة ${address.apartment}`,
+          address.building && t('order.building', { n: address.building }),
+          address.floor && t('order.floor', { n: address.floor }),
+          address.apartment && t('order.apartment', { n: address.apartment }),
           address.city,
         ]
           .filter(Boolean)
-          .join('، ')}
+          .join(t('order.listSep'))}
       </p>
       {order.contactPhone ? (
         <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-muted">
@@ -165,7 +168,7 @@ function AddressCard({ order }) {
         </p>
       ) : null}
       {address.notes ? (
-        <p className="mt-1.5 text-[12.5px] text-muted">ملاحظة: {address.notes}</p>
+        <p className="mt-1.5 text-[12.5px] text-muted">{t('order.notes', { notes: address.notes })}</p>
       ) : null}
     </section>
   );
@@ -177,6 +180,7 @@ function AddressCard({ order }) {
  * stopped now, and where that stops. The reason is optional.
  */
 function CancelPanel({ order, onDone }) {
+  const t = useCopy();
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -196,8 +200,8 @@ function CancelPanel({ order, onDone }) {
     } catch (error) {
       setFailure(
         error.code === 'ORDER_NOT_CANCELLABLE'
-          ? 'المتجر بدأ يجهّز الطلب، فمش هينفع يتلغى من هنا. ساعتها ترفض الاستلام لما يوصل.'
-          : error.message || 'مش قادرين نلغي الطلب دلوقتي.',
+          ? t('order.cannotCancel')
+          : error.message || t('order.cancelFailed'),
       );
     } finally {
       setBusy(false);
@@ -208,19 +212,19 @@ function CancelPanel({ order, onDone }) {
     <section className="rounded-lg border border-line bg-surface p-4 shadow-1">
       {confirming ? (
         <div className="flex flex-col gap-3">
-          <p className="text-[13.5px] font-extrabold">متأكد إنك عايز تلغي الطلب؟</p>
+          <p className="text-[13.5px] font-extrabold">{t('order.confirmCancel')}</p>
           <p className="text-[12.5px] leading-[1.8] text-muted">
-            الإلغاء بيرجّع المنتجات للمتجر، ومفيش فلوس هتتحصّل لأن الدفع عند الاستلام.
+            {t('order.cancelBody')}
           </p>
           <label className="flex flex-col gap-1 text-[12.5px] font-bold">
-            سبب الإلغاء (اختياري)
+            {t('order.cancelReason')}
             <textarea
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               rows={2}
               maxLength={300}
               className="w-full rounded-sm border border-line bg-surface2 px-3 py-2 text-[13px] font-normal text-body outline-none transition-colors duration-200 placeholder:text-placeholder focus:border-gold focus:ring-2 focus:ring-gold/25"
-              placeholder="مثال: غيّرت رأيي، أو الطلب اتأخر"
+              placeholder={t('order.cancelReasonPlaceholder')}
             />
           </label>
           {failure ? (
@@ -230,7 +234,7 @@ function CancelPanel({ order, onDone }) {
           ) : null}
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setConfirming(false)}>
-              رجوع
+              {t('order.back')}
             </Button>
             <Button
               size="sm"
@@ -239,18 +243,17 @@ function CancelPanel({ order, onDone }) {
               onClick={submit}
               aria-busy={busy || undefined}
             >
-              {busy ? 'بنلغي…' : 'أكد الإلغاء'}
+              {busy ? t('order.cancelling') : t('order.confirmCancelAction')}
             </Button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[13px] text-muted">
-            الطلب دلوقتي «{statusInfo(order.status).label}»، وتقدر تلغيه من هنا. أول ما المتجر يبدأ
-            يجهّزه، مش هينفع تلغيه، وساعتها ترفض الاستلام.
+            {t('order.cancelNote', { status: statusInfo(order.status).label })}
           </p>
           <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
-            إلغاء الطلب
+            {t('order.cancel')}
           </Button>
         </div>
       )}
@@ -266,6 +269,7 @@ function CancelPanel({ order, onDone }) {
  * transitions that were recorded, and the review is the one this buyer wrote.
  */
 export function OrderPage({ orderId, onBack }) {
+  const t = useCopy();
   const [state, setState] = useState({ loading: true, order: null, error: null });
 
   const load = useCallback(() => {
@@ -303,16 +307,16 @@ export function OrderPage({ orderId, onBack }) {
     return (
       <main className="mx-auto w-full max-w-[560px] px-5 py-16 max-[560px]:px-3.5">
         <div className="rounded-lg border border-line bg-surface p-7 text-center shadow-2">
-          <h1 className="text-[19px] font-extrabold">الطلب مش ظاهر</h1>
+          <h1 className="text-[19px] font-extrabold">{t('order.notFoundTitle')}</h1>
           <p className="mt-2 text-[13.5px] leading-[1.8] text-muted">
-            {state.error || 'الطلب ده مش موجود على حسابك.'}
+            {state.error || t('order.notFoundBody')}
           </p>
           <div className="mt-5 flex justify-center gap-2">
             <Button variant="outline" size="sm" onClick={load}>
-              جرّب تاني
+              {t('order.retry')}
             </Button>
             <Button size="sm" onClick={onBack}>
-              كل الطلبات
+              {t('order.allOrders')}
             </Button>
           </div>
         </div>
@@ -338,21 +342,21 @@ export function OrderPage({ orderId, onBack }) {
         className="mb-4 inline-flex items-center gap-1.5 rounded-pill px-2 py-1 text-[13px] font-bold text-muted transition-colors hover:text-body"
       >
         <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-        كل الطلبات
+        {t('order.allOrders')}
       </button>
 
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-lg border border-line bg-surface p-5 shadow-1 max-[560px]:p-4">
         <div>
-          <p className="text-[12.5px] font-bold text-muted">طلب رقم</p>
+          <p className="text-[12.5px] font-bold text-muted">{t('order.numberLabel')}</p>
           <h1 className="font-head text-[22px] font-extrabold">{order.number}</h1>
           <p className="mt-1 text-[12.5px] text-muted">
-            اتعمل في {formatDateTime(order.createdAt)}
+            {t('order.placedAt', { when: formatDateTime(order.createdAt) })}
           </p>
         </div>
         <div className="flex flex-col items-start gap-2 max-[560px]:w-full">
           <StatusBadge status={order.status} />
           <p className="text-[13px] text-muted">
-            الإجمالي{' '}
+            {t('order.total')}{' '}
             <strong className="font-head text-[16px] font-extrabold text-body">
               {orderMoney(shownTotal)}
             </strong>

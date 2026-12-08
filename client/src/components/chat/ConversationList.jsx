@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 
-import { timeAgo } from '../../lib/format';
+import { copyFor, useCopy } from '../../lib/copy';
+import { initialOf, nameOf, timeAgo } from '../../lib/format';
+import { readLanguage } from '../../stores/language';
 import { cn } from '../../lib/utils';
+
+/** Outside a component there is no hook to read, so these ask the store. */
+const say = (key) => copyFor(readLanguage(), key);
 
 /** The letter a person is known by until they have a photo. */
 export function PeerAvatar({ name, size = 'md' }) {
-  const letter = (name || '؟').trim().charAt(0);
+  const letter = initialOf(name, say('chat.unknownLetter'));
 
   return (
     <span
@@ -23,8 +28,8 @@ export function PeerAvatar({ name, size = 'md' }) {
 
 /** What the row says under the name: the message, or that it is a photo. */
 function previewOf(lastMessage) {
-  if (!lastMessage) return 'لسه مفيش رسايل';
-  if (lastMessage.kind === 'image') return 'صورة';
+  if (!lastMessage) return say('chat.noMessages');
+  if (lastMessage.kind === 'image') return say('chat.image');
 
   return lastMessage.body || '';
 }
@@ -33,12 +38,13 @@ function previewOf(lastMessage) {
 export function peerTitle(peer) {
   // A buyer is looking at a shop, so the shop names the thread. A seller is
   // looking at a person, so the person does and the shop is only context.
-  if (peer?.role === 'customer') return peer?.name || 'عميل';
+  if (peer?.role === 'customer') return nameOf(peer?.name) || say('chat.customerFallback');
 
-  return peer?.store?.name || peer?.name || 'محادثة';
+  return nameOf(peer?.store?.name) || nameOf(peer?.name) || say('chat.conversationFallback');
 }
 
 function ConversationRow({ conversation, active, onPick }) {
+  const t = useCopy();
   const { peer, lastMessage, unread } = conversation;
   const title = peerTitle(peer);
 
@@ -70,7 +76,7 @@ function ConversationRow({ conversation, active, onPick }) {
                 unread > 0 ? 'font-bold text-body' : 'text-muted',
               )}
             >
-              {lastMessage?.mine ? 'أنت: ' : ''}
+              {lastMessage?.mine ? t('chat.you') : ''}
               {previewOf(lastMessage)}
             </span>
             {unread > 0 ? (
@@ -91,6 +97,7 @@ function ConversationRow({ conversation, active, onPick }) {
  * again: the list is short by design and the words are on screen.
  */
 export function ConversationList({ conversations, activeId, onPick, loading, isSeller = false }) {
+  const t = useCopy();
   const [query, setQuery] = useState('');
 
   const rows = useMemo(() => {
@@ -108,33 +115,33 @@ export function ConversationList({ conversations, activeId, onPick, loading, isS
   return (
     <div className="flex h-full min-h-0 flex-col border-e border-line">
       <div className="border-b border-line px-3.5 py-3">
-        <h1 className="font-head text-[17px] font-extrabold text-body">الرسائل</h1>
-        <label className="mt-2.5 flex items-center gap-2 rounded-sm bg-surface2 px-2.5 py-2">
+        <h1 className="font-head text-[17px] font-extrabold text-body">{t('chat.title')}</h1>
+        <label className="mt-2.5 flex items-center gap-2 rounded-sm bg-surface2 px-2.5 py-2 max-[900px]:min-h-[44px]">
           <Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.9} aria-hidden="true" />
-          <span className="sr-only">دوّر في رسايلك</span>
+          <span className="sr-only">{t('chat.search')}</span>
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="دوّر في رسايلك"
+            placeholder={t('chat.search')}
             className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-body outline-none placeholder:text-placeholder"
           />
         </label>
       </div>
 
       {loading ? (
-        <p className="px-3.5 py-6 text-center text-[13px] text-muted">بنجيب رسايلك…</p>
+        <p className="px-3.5 py-6 text-center text-[13px] text-muted">{t('chat.loading')}</p>
       ) : rows.length === 0 ? (
         <div className="px-5 py-8 text-center">
           <p className="font-head text-[14px] font-extrabold text-body">
-            {query ? 'مفيش حد بالاسم ده' : 'لسه مفيش رسايل'}
+            {query ? t('chat.noMatch') : t('chat.noMessages')}
           </p>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
             {query
-              ? 'جرّب اسم تاني، أو امسح البحث.'
+              ? t('chat.tryOtherName')
               : isSeller
-                ? 'أول ما يجيلك سؤال من عميل، المحادثة هتلاقيها هنا.'
-                : 'أول ما تسأل بائع عن أي منتج، المحادثة هتلاقيها هنا.'}
+                ? t('chat.emptySellerFirst')
+                : t('chat.emptyShopperFirst')}
           </p>
         </div>
       ) : (

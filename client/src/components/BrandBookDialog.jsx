@@ -1,15 +1,16 @@
+import { useCopy } from '../lib/copy';
 import { useEffect, useState } from 'react';
 
-import { BRAND } from '../brand';
+import { brandName } from '../brand';
 import { BrandMark } from './BrandMark';
 import { Dialog, DialogCloseButton, DialogTitle } from './ui/dialog';
 
 const TOKENS = [
-  { token: '--color-ink', name: 'حبر — الأسطح الداكنة' },
-  { token: '--color-ink2', name: 'حبر ٢ — السطح الثانوي' },
-  { token: '--color-gold', name: 'ذهبي — التوقيع والأزرار' },
-  { token: '--color-link', name: 'أخضر — الروابط على الورق فقط' },
-  { token: '--color-paper', name: 'ورق — خلفية الصفحة' },
+  { token: '--color-ink', name: 'brand.ink' },
+  { token: '--color-ink2', name: 'brand.ink2' },
+  { token: '--color-gold', name: 'brand.gold' },
+  { token: '--color-link', name: 'brand.link' },
+  { token: '--color-paper', name: 'brand.paper' },
 ];
 
 /**
@@ -18,6 +19,7 @@ const TOKENS = [
  * rendering: change the theme, and this panel tells the truth on the next open.
  */
 export function BrandBookDialog({ open, onOpenChange }) {
+  const t = useCopy();
   const [hexes, setHexes] = useState({});
 
   useEffect(() => {
@@ -41,27 +43,25 @@ export function BrandBookDialog({ open, onOpenChange }) {
             Brand Kit
           </p>
           <DialogTitle id="brandbook-title" className="text-[21px] font-extrabold">
-            هوية {BRAND.name}
+            {t('brand.title', { brand: brandName() })}
           </DialogTitle>
         </div>
-        <DialogCloseButton aria-label="إغلاق" />
+        <DialogCloseButton aria-label={t('brand.close')} />
       </header>
 
       <div className="flex flex-col gap-[22px] overflow-y-auto px-[22px] pb-6 pt-5">
         <section>
-          <h3 className="mb-2.5 text-sm font-extrabold text-muted">الشعار</h3>
+          <h3 className="mb-2.5 text-sm font-extrabold text-muted">{t('brand.logoTitle')}</h3>
           <div className="flex items-center gap-2.5 rounded-md bg-[linear-gradient(165deg,var(--color-ink2),var(--color-ink))] p-[18px] font-head text-xl font-extrabold text-white">
             <BrandMark className="h-[30px] w-[30px]" />
-            {BRAND.name}
+            {brandName()}
           </div>
           <p className="mt-2 text-[12.5px] leading-[1.7] text-muted">
-            العلامة هي حرف الدال مرسومة بخط واحد متصل بالذهبي، وفتحتها تُقرأ كمدخل متجر. حرف لا
-            أيقونة، ولا قوس ابتسامة في الهوية كلها.
-          </p>
+            {t('brand.logoBody')}</p>
         </section>
 
         <section>
-          <h3 className="mb-2.5 text-sm font-extrabold text-muted">الألوان</h3>
+          <h3 className="mb-2.5 text-sm font-extrabold text-muted">{t('brand.colorsTitle')}</h3>
           <ul className="grid grid-cols-5 gap-2 max-[560px]:grid-cols-2">
             {TOKENS.map(({ token, name }) => (
               <li
@@ -80,28 +80,23 @@ export function BrandBookDialog({ open, onOpenChange }) {
             ))}
           </ul>
           <p className="mt-2 text-[12.5px] leading-[1.7] text-muted">
-            الذهبي يحمل نصاً بلون الحبر دائماً (تباين ٨٫٢:١). الأخضر الخام (٢٫٣:١ على الحبر) لا يُستخدم
-            كنص على سطح داكن أبداً؛ في الوضع الداكن يُشتق منه لون أفتح بنفس الدرجة، ويظل الأخضر الخام
-            كما هو في الهوية. الوضعان مشتقّان من نفس الخمسة، وكل القيم معرّفة في كتلة واحدة أعلى
-            <code className="font-latin">index.css</code>.
+            {t('brand.colorsBody')}<code className="font-latin">index.css</code>.
           </p>
         </section>
 
         <section>
-          <h3 className="mb-2.5 text-sm font-extrabold text-muted">الخطوط</h3>
-          <p className="font-head text-lg font-extrabold">Cairo 800 — العناوين</p>
-          <p className="font-body text-base">Cairo 400 / 600 — النصوص وأسماء المنتجات</p>
+          <h3 className="mb-2.5 text-sm font-extrabold text-muted">{t('brand.typeTitle')}</h3>
+          <p className="font-head text-lg font-extrabold">{t('brand.typeHead')}</p>
+          <p className="font-body text-base">{t('brand.typeBody')}</p>
           <p className="font-latin text-[15px] tracking-[0.02em]">
-            Archivo — الأرقام اللاتينية والكلمات الإنجليزية
+            {t('brand.typeLatin')}
           </p>
         </section>
 
         <section>
-          <h3 className="mb-2.5 text-sm font-extrabold text-muted">الحركة</h3>
+          <h3 className="mb-2.5 text-sm font-extrabold text-muted">{t('brand.motionTitle')}</h3>
           <p className="text-[12.5px] leading-[1.7] text-muted">
-            ظهور متدرّج عند التمرير، تكبير بطيء للصور عند التحويم، نبضة على عدّاد العربة عند الإضافة.
-            كل الحركة تُلغى تلقائياً عند تفعيل «تقليل الحركة».
-          </p>
+            {t('brand.motionBody')}</p>
         </section>
       </div>
     </Dialog>

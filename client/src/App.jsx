@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { BRAND } from './brand';
 import {
@@ -10,14 +11,14 @@ import {
   loadStrip,
 } from './api/catalog';
 import { BrandBookDialog } from './components/BrandBookDialog';
+import { WishlistPage } from './components/wishlist/WishlistPage';
 import { CartDrawer } from './components/CartDrawer';
+import { BestSellers } from './components/home/BestSellers';
 import { BrandWindow } from './components/home/BrandWindow';
 import { SectionNotice } from './components/home/SectionNotice';
 import { ShelfSkeletons } from './components/home/ShelfSkeletons';
-import { ShopDoor } from './components/home/ShopDoor';
+import { BrandMoment } from './components/home/BrandMoment';
 
-/* The line under the mark: the shop's door, then the customer's. */
-const PORTAL_LINE = 'من باب الدكان لباب بيتك';
 import { CategoryTiles } from './components/home/CategoryTiles';
 import { HeroSlider } from './components/home/HeroSlider';
 import { ProductGrid } from './components/home/ProductGrid';
@@ -26,11 +27,14 @@ import { SectionRow } from './components/home/SectionRow';
 import { StoreCards } from './components/home/StoreCards';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
+import { useCopy } from './lib/copy';
 import { TickerStrip } from './components/layout/TickerStrip';
+import { orderedSections, useSiteSettings } from './lib/site-settings';
 import { Header } from './components/layout/Header';
 import { SignInPage } from './components/auth/SignInPage';
 import { ChatPage } from './components/chat/ChatPage';
 import { OrderPage } from './components/orders/OrderPage';
+import { AccountScreen } from './components/account/AccountScreen';
 import { OrdersPage } from './components/orders/OrdersPage';
 import { AdminSurface } from './components/admin/AdminSurface';
 import { SellerSurface } from './components/seller/SellerSurface';
@@ -52,28 +56,42 @@ import {
 } from './lib/router';
 
 function NotFound() {
+  const t = useCopy();
+
   return (
     <main className="mx-auto w-full max-w-[1280px] px-5 py-16 max-[560px]:px-3.5">
       <div className="mx-auto max-w-[520px] rounded-lg border border-line bg-surface p-7 text-center shadow-2">
-        <h1 className="text-[20px] font-extrabold">الصفحة مش موجودة</h1>
-        <p className="mt-2 text-[14px] text-muted">
-          الرابط اللي فتحته مش من صفحات دكان. تعال نبدأ من الأول.
-        </p>
+        <h1 className="text-[20px] font-extrabold">{t('app.notFoundTitle')}</h1>
+        <p className="mt-2 text-[14px] text-muted">{t('app.notFoundBody')}</p>
         <button
           type="button"
           onClick={() => navigate('/')}
           className="mt-5 inline-flex min-h-[42px] items-center justify-center rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.98]"
         >
-          الرئيسية
+          {t('app.home')}
         </button>
       </div>
     </main>
   );
 }
 
+/** A value that only moves once it has stopped moving. */
+function useDebounced(value, delay) {
+  const [settled, setSettled] = useState(value);
+
+  useEffect(() => {
+    if (value === settled) return undefined;
+    const timer = setTimeout(() => setSettled(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay, settled]);
+
+  return settled;
+}
+
 export default function App() {
   const path = useRoute();
   const route = matchRoute(path);
+  const t = useCopy();
   /* The filters and the page come from the address bar, so a reload, a back
      button or a shared link lands on the same set of products. */
   const [query, setQuery] = useState(() => readQuery().get('q') || '');
@@ -84,89 +102,53 @@ export default function App() {
   const [sort, setSort] = useState(() => readQuery().get('sort') || null);
   /* null is "not answered yet": the shelves' place is held by a skeleton until
      the merchandising read lands, so the page never shows a silent gap. */
-  const [sections, setSections] = useState(null);
-  const [sectionsFailed, setSectionsFailed] = useState(false);
-  const [sectionsAttempt, setSectionsAttempt] = useState(0);
-  const [brandWindow, setBrandWindow] = useState(null);
+  const site = useSiteSettings();
+  // The admin's order for the blocks that are not shelves. A block he hid is
+  // simply not in this list; one he never mentioned keeps its place at the end.
+  const homeOrder = orderedSections(site.sections);
   /* الشارع takes the same slot as الشباك, and until it has been seen and
      approved it only appears when it is asked for by address. */
-  const [street, setStreet] = useState([]);
   // The shop door is the section now. The old brand window stays in the tree
   // behind its own flag: `VITE_LEGACY_WINDOW=on npm run build:client`.
   const legacyWindow = import.meta.env.VITE_LEGACY_WINDOW === 'on';
-  const [promos, setPromos] = useState(null);
-  const [promosFailed, setPromosFailed] = useState(false);
-  const [promosAttempt, setPromosAttempt] = useState(0);
-  const [gridAttempt, setGridAttempt] = useState(0);
-  const [strip, setStrip] = useState(null);
   const [brandBookOpen, setBrandBookOpen] = useState(false);
-  const [grid, setGrid] = useState({
-    items: [],
-    chips: [],
-    source: null,
-    error: null,
-    total: 0,
-    pages: 1,
-    loading: true,
-    loadingMore: false,
-  });
   const [storeFilter, setStoreFilter] = useState(() => {
     const slug = readQuery().get('store');
     return slug ? { slug, name: null } : null;
   });
   const { open: openCart } = useCart();
 
-  /* The shelves are the admin's rows, resolved by the server. Loaded once: they
-     change when the admin changes them, not while someone is reading. */
-  useEffect(() => {
-    let alive = true;
-    setSectionsFailed(false);
-    loadSections()
-      .then((next) => {
-        if (alive) setSections(next);
-      })
-      .catch(() => {
-        /* The shelves will not load. Say so and offer the one thing that can
-           help, rather than holding a placeholder that never resolves. */
-        if (alive) {
-          setSections([]);
-          setSectionsFailed(true);
-        }
-      });
-    return () => {
-      alive = false;
-    };
-  }, [sectionsAttempt]);
+  /* The shelves are the admin's rows, resolved by the server. One cached read:
+     they change when the admin changes them, not while someone is reading, and
+     the admin screen drops this key when it saves. A read that is still on its
+     way holds the shelves' place with a skeleton rather than a silent gap. */
+  const queryClient = useQueryClient();
+  const sectionsQuery = useQuery({ queryKey: ['sections'], queryFn: loadSections, retry: false });
+  const sections = sectionsQuery.isPending ? null : sectionsQuery.data || [];
+  const sectionsFailed = sectionsQuery.isError;
 
   /* الشباك is the one block on the page that is not a shelf, so it is read on its
      own: a switch and one line, and the photos behind the arch resolved from the
      live catalogue. If it is off or unreachable, the page is complete without it. */
-  useEffect(() => {
-    let alive = true;
-    loadBrandWindow().then((next) => {
-      if (alive) setBrandWindow(next);
-    });
-    setPromosFailed(false);
-    loadPromos()
-      .then((next) => {
-        if (alive) setPromos(next || []);
-      })
-      .catch(() => {
-        if (alive) {
-          setPromos([]);
-          setPromosFailed(true);
-        }
-      });
-    loadStrip().then((next) => {
-      if (alive) setStrip(next);
-    });
-    loadStreet().then((next) => {
-      if (alive) setStreet(next);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [promosAttempt]);
+  const brandWindow = useQuery({
+    queryKey: ['brand-window'],
+    queryFn: loadBrandWindow,
+    retry: false,
+  }).data;
+  const street = useQuery({ queryKey: ['street'], queryFn: loadStreet, retry: false }).data || [];
+  const strip = useQuery({ queryKey: ['strip'], queryFn: loadStrip, retry: false }).data;
+
+  /* The rail keeps the one thing that made it a failure rather than an empty
+     row: `loadPromos` answers null for "no cards", and throws when it could not
+     ask. Only the second one earns the notice. */
+  const promosQuery = useQuery({
+    queryKey: ['promos', 'rail'],
+    queryFn: () => loadPromos('rail'),
+    retry: false,
+  });
+  const promos = promosQuery.isPending ? null : promosQuery.data || [];
+  const promosFailed = promosQuery.isError;
+
   const { message } = useToast();
 
   useEffect(() => {
@@ -176,52 +158,55 @@ export default function App() {
       !route.name.startsWith('admin') &&
       !route.name.startsWith('seller')
     )
-      document.title = BRAND.name + ' — تسوّق كل ما تحتاجه';
+      document.title = BRAND.name + ' — ' + t('app.title');
     /* The guide has its own address and opens itself there, so it can be shown
        to someone without putting a button in a shopper's way. */
     if (route.name === 'brand-book') setBrandBookOpen(true);
-  }, [route.name]);
+  }, [route.name, t]);
 
-  /* The server does the filtering: a chip, a store suggestion or a search is a
-     request, not a sieve over the first page. Typing is debounced so the grid
-     asks once the word has settled, not once per letter. */
-  useEffect(() => {
-    let alive = true;
-    setGrid((current) => ({
-      ...current,
-      loading: page === 1,
-      loadingMore: page > 1,
-      items: page === 1 ? [] : current.items,
-    }));
-
-    const timer = setTimeout(
-      () => {
-        loadGridUpTo({
-          category,
-          store: storeFilter ? storeFilter.slug : undefined,
-          q: query,
-          sort: sort || undefined,
-          upTo: page,
-        }).then((result) => {
-          if (!alive) return;
-          setGrid({ ...result, loading: false, loadingMore: false });
-          // The store filter can arrive from a link as a slug alone; the first
-          // page of its products carries the name the chip shows.
-          if (storeFilter && !storeFilter.name && result.storeName) {
-            setStoreFilter((current) =>
-              current ? { ...current, name: result.storeName } : current,
-            );
-          }
-        });
+  /* The grid is a server read like the shelves: the filters are the key, so a
+     chip, a store or a search asks for its own page, and coming back to a set
+     the reader already looked at costs nothing. Typing is settled before it
+     becomes part of the key, so the grid asks once per word, not per letter. */
+  const settledQuery = useDebounced(query, query ? 300 : 0);
+  const gridQuery = useQuery({
+    queryKey: [
+      'grid',
+      {
+        category,
+        store: storeFilter ? storeFilter.slug : null,
+        q: settledQuery,
+        sort: sort || 'newest',
+        upTo: page,
       },
-      query ? 300 : 0,
-    );
-
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [category, storeFilter, query, page, sort, gridAttempt]);
+    ],
+    queryFn: () =>
+      loadGridUpTo({
+        category,
+        store: storeFilter ? storeFilter.slug : undefined,
+        q: settledQuery,
+        sort: sort || undefined,
+        upTo: page,
+      }),
+    // "شوف المزيد" adds a page to the list already on screen, so those rows stay
+    // put while the next page lands. A new filter starts from nothing.
+    placeholderData: (previous) => (page > 1 ? previous : undefined),
+  });
+  const grid = {
+    items: gridQuery.data?.items || [],
+    chips: gridQuery.data?.chips || [],
+    source: gridQuery.data?.source ?? null,
+    error: gridQuery.data?.error ?? (gridQuery.isError ? t('grid.loadFailed') : null),
+    total: gridQuery.data?.total ?? 0,
+    pages: gridQuery.data?.pages ?? 1,
+    loading: page === 1 && gridQuery.isPending,
+    loadingMore: page > 1 && gridQuery.isFetching,
+  };
+  /* The store filter can arrive from a link as a slug alone; the first page of
+     its products carries the name the chip shows. */
+  const storeChip = storeFilter
+    ? { slug: storeFilter.slug, name: storeFilter.name || gridQuery.data?.storeName || null }
+    : null;
 
   /* Keep the address bar in step with what is on screen. */
   useEffect(() => {
@@ -330,7 +315,9 @@ export default function App() {
         }}
       />
 
-      {route.name === 'product' ? (
+      {route.name === 'wishlist' ? (
+        <WishlistPage />
+      ) : route.name === 'product' ? (
         <ProductPage
           slug={route.slug}
           onOpen={openProduct}
@@ -342,133 +329,166 @@ export default function App() {
         <CheckoutPage />
       ) : route.name === 'brand-book' ? (
         <main className="mx-auto w-full max-w-[720px] px-5 py-16">
-          <h1 className="text-[24px] font-extrabold">دليل هوية {BRAND.name}</h1>
-          <p className="mt-3 text-[14.5px] leading-[1.8] text-muted">
-            صفحة للمشاركة فقط: الألوان والخطوط والمكوّنات في مكان واحد. المتسوّق لا يراها في المتجر،
-            وتفتح من عنوانها ده.
-          </p>
+          <h1 className="text-[24px] font-extrabold">
+            {t('app.brandBookTitle', { brand: BRAND.name })}
+          </h1>
+          <p className="mt-3 text-[14.5px] leading-[1.8] text-muted">{t('app.brandBookNote')}</p>
           <button
             type="button"
             onClick={() => navigate('/')}
             className="mt-6 inline-flex min-h-[42px] items-center rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong"
           >
-            رجوع للمتجر
+            {t('app.backToStore')}
           </button>
         </main>
       ) : route.name === 'signin' ? (
         <SignInPage next={searchParam('next') || '/'} />
       ) : route.name === 'messages' || route.name === 'conversation' ? (
         <ChatPage conversationId={route.id ?? null} />
+      ) : route.name === 'account' ? (
+        <AccountScreen />
       ) : route.name === 'orders' ? (
         <OrdersPage />
       ) : route.name === 'order' ? (
         <OrderPage orderId={route.id} onBack={() => navigate('/orders')} />
       ) : route.name === 'home' ? (
         <main>
-          <TickerStrip products={strip?.products} counts={strip?.counts} />
-          <HeroSlider />
-          {/* The shelves, in the admin's own order, each drawn in the shape its
-              kind asks for. Nothing here decides what a shelf is or where it
-              sits: that is the row's own order field. */}
-          {sections === null ? <ShelfSkeletons /> : null}
-          {sectionsFailed ? (
-            <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
-              <SectionNotice
-                message="الرفوف مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
-                onRetry={() => {
-                  setSections(null);
-                  setSectionsAttempt((n) => n + 1);
-                }}
-              />
-            </section>
-          ) : null}
-          {(sections || []).map((section) =>
-            section.kind === 'categories' ? (
-              <CategoryTiles
-                key={section.id}
-                title={section.title}
-                categories={section.categories}
-                onPick={pickCategory}
-                onSeeAll={() => seeAll(null)}
-              />
-            ) : section.kind === 'stores' ? (
-              <StoreCards
-                key={section.id}
-                title={section.title}
-                stores={section.stores}
-                onPick={(next) => {
-                  setStoreFilter(next);
-                  setCategory('all');
-                  setSort(null);
-                  setPage(1);
-                  const grid = document.getElementById('grid');
-                  if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-                onSeeAll={() => seeAll(null)}
-              />
-            ) : section.kind === 'products' ? (
-              <SectionRow
-                key={section.id}
-                title={section.title}
-                products={section.products}
-                onOpen={openProduct}
-                onSeeAll={() => seeAll(section.key === 'new-arrivals' ? 'newest' : null)}
-              />
-            ) : null,
-          )}
-          {/* The window sits between the shelves and the offers: the store has
-              shown what it sells, now it says what it is. Fixed here, not a shelf. */}
-          {brandWindow ? (
-            !legacyWindow && street.length ? (
-              <ShopDoor doors={street} line={PORTAL_LINE} />
-            ) : (
-              <BrandWindow line={brandWindow.line} photos={brandWindow.photos} />
-            )
-          ) : null}
+          {homeOrder.map((key) => {
+            if (key === 'ticker') {
+              return <TickerStrip key={key} products={strip?.products} counts={strip?.counts} />;
+            }
 
-          {promosFailed ? (
-            <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
-              <SectionNotice
-                message="العروض مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي."
-                onRetry={() => {
-                  setPromos(null);
-                  setPromosAttempt((n) => n + 1);
-                }}
-              />
-            </section>
-          ) : promos === null ? null : (
-            <PromoSlider cards={promos} onPick={pickCategory} />
-          )}
-          <ProductGrid
-            items={grid.items}
-            chips={grid.chips}
-            store={storeFilter}
-            onClearStore={() => {
-              setStoreFilter(null);
-              setPage(1);
-            }}
-            source={grid.source}
-            error={grid.error}
-            loading={grid.loading}
-            query={query}
-            category={category}
-            onCategoryChange={setCategory}
-            onClearSearch={() => {
-              setQuery('');
-              setCategory('all');
-              setStoreFilter(null);
-              setPage(1);
-            }}
-            sort={sort}
-            total={grid.total}
-            page={page}
-            pages={grid.pages}
-            loadingMore={grid.loadingMore}
-            onMore={loadMore}
-            onRetry={() => setGridAttempt((n) => n + 1)}
-            onOpen={openProduct}
-          />
-          <TrustStrip />
+            if (key === 'hero') return <HeroSlider key={key} />;
+
+            // Fills itself from the sales counter; draws nothing until something
+            // has actually been delivered.
+            if (key === 'bestSellers') {
+              return <BestSellers key={key} onOpen={openProduct} />;
+            }
+
+            // The shelves are the admin's own rows, in their own order: this
+            // block decides only where they sit on the page.
+            if (key === 'shelves') {
+              return (
+                <Fragment key={key}>
+                  {sections === null ? <ShelfSkeletons /> : null}
+                  {sectionsFailed ? (
+                    <section className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5">
+                      <SectionNotice
+                        message={t('section.shelvesFailed')}
+                        onRetry={() => queryClient.resetQueries({ queryKey: ['sections'] })}
+                      />
+                    </section>
+                  ) : null}
+                  {(sections || []).map((section) =>
+                    section.kind === 'categories' ? (
+                      <CategoryTiles
+                        key={section.id}
+                        title={section.title}
+                        categories={section.categories}
+                        onPick={pickCategory}
+                        onSeeAll={() => seeAll(null)}
+                      />
+                    ) : section.kind === 'stores' ? (
+                      <StoreCards
+                        key={section.id}
+                        title={section.title}
+                        stores={section.stores}
+                        onPick={(next) => {
+                          setStoreFilter(next);
+                          setCategory('all');
+                          setSort(null);
+                          setPage(1);
+                          const grid = document.getElementById('grid');
+                          if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        onSeeAll={() => seeAll(null)}
+                      />
+                    ) : section.kind === 'products' ? (
+                      <SectionRow
+                        key={section.id}
+                        title={section.title}
+                        products={section.products}
+                        onOpen={openProduct}
+                        onSeeAll={() => seeAll(section.key === 'new-arrivals' ? 'newest' : null)}
+                      />
+                    ) : null,
+                  )}
+                </Fragment>
+              );
+            }
+
+            // The window: the store has shown what it sells, now it says what
+            // it is. Fixed between the sections, not a shelf of its own.
+            if (key === 'window') {
+              if (!brandWindow) return null;
+
+              return !legacyWindow && street.length ? (
+                <BrandMoment key={key} line={brandWindow.line} />
+              ) : (
+                <BrandWindow key={key} line={brandWindow.line} photos={brandWindow.photos} />
+              );
+            }
+
+            if (key === 'promos') {
+              if (promosFailed) {
+                return (
+                  <section
+                    key={key}
+                    className="mx-auto mt-7 w-full max-w-[1280px] px-5 max-[560px]:px-3.5"
+                  >
+                    <SectionNotice
+                      message={t('promos.failed')}
+                      onRetry={() => queryClient.resetQueries({ queryKey: ['promos', 'rail'] })}
+                    />
+                  </section>
+                );
+              }
+
+              return promos === null ? null : (
+                <PromoSlider key={key} cards={promos} onPick={pickCategory} />
+              );
+            }
+
+            if (key === 'grid') {
+              return (
+                <ProductGrid
+                  key={key}
+                  items={grid.items}
+                  chips={grid.chips}
+                  store={storeChip}
+                  onClearStore={() => {
+                    setStoreFilter(null);
+                    setPage(1);
+                  }}
+                  source={grid.source}
+                  error={grid.error}
+                  loading={grid.loading}
+                  query={query}
+                  category={category}
+                  onCategoryChange={setCategory}
+                  onClearSearch={() => {
+                    setQuery('');
+                    setCategory('all');
+                    setStoreFilter(null);
+                    setPage(1);
+                  }}
+                  sort={sort}
+                  total={grid.total}
+                  page={page}
+                  pages={grid.pages}
+                  loadingMore={grid.loadingMore}
+                  onMore={loadMore}
+                  onRetry={() => queryClient.resetQueries({ queryKey: ['grid'] })}
+                  onOpen={openProduct}
+                />
+              );
+            }
+
+            if (key === 'trust') return <TrustStrip key={key} />;
+
+            return null;
+          })}
         </main>
       ) : (
         <NotFound />

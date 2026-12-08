@@ -2,16 +2,16 @@ import { CircleCheck, CircleSlash } from 'lucide-react';
 import { useState } from 'react';
 
 import { publishSellerProduct, unpublishSellerProduct } from '../../../api/seller';
-import { arabicCount } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
 import { cn } from '../../../lib/utils';
 import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
 import { Problem } from './problem';
 
 const STATUS = {
-  published: { label: 'منشور', tone: 'border-link/30 bg-link-tint text-link-deep' },
-  draft: { label: 'مسودة', tone: 'border-line bg-surface2 text-muted' },
-  hidden: { label: 'مخفي', tone: 'border-danger/35 bg-danger-tint text-danger' },
+  published: { label: 'bo.prod.status.published', tone: 'border-link/30 bg-link-tint text-link-deep' },
+  draft: { label: 'bo.prod.status.draft', tone: 'border-line bg-surface2 text-muted' },
+  hidden: { label: 'bo.prod.status.hidden', tone: 'border-danger/35 bg-danger-tint text-danger' },
 };
 
 /**
@@ -22,23 +22,24 @@ function checksFor(product) {
   const active = product.variants.filter((variant) => variant.isActive);
 
   return [
-    { ok: product.images.length > 0, label: 'صورة واحدة على الأقل' },
-    { ok: active.length > 0, label: 'خيار واحد على الأقل متاح للبيع' },
+    { ok: product.images.length > 0, label: 'bo.pub.check.image' },
+    { ok: active.length > 0, label: 'bo.pub.check.variant' },
     {
       ok: active.length > 0 && active.every((variant) => variant.sku && variant.price > 0),
-      label: 'كل خيار ليه كود وسعر أكبر من صفر',
+      label: 'bo.pub.check.codes',
     },
     {
       ok: active.every(
         (variant) => !variant.compareAtPrice || variant.compareAtPrice > variant.price,
       ),
-      label: 'السعر قبل الخصم أعلى من السعر',
+      label: 'bo.pub.check.compare',
     },
-    { ok: Boolean(product.categoryId), label: 'الفئة متحددة' },
+    { ok: Boolean(product.categoryId), label: 'bo.pub.check.category' },
   ];
 }
 
 export function PublishPanel({ product, onSaved }) {
+  const t = useCopy();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
 
@@ -65,8 +66,8 @@ export function PublishPanel({ product, onSaved }) {
 
   return (
     <Panel
-      title="النشر"
-      hint="النشر مباشر: أول ما الشروط تكتمل، المنتج يظهر في المتجر."
+      title={t('bo.pub.title')}
+      hint={t('bo.pub.hint')}
       action={
         <span
           className={cn(
@@ -74,14 +75,14 @@ export function PublishPanel({ product, onSaved }) {
             meta.tone,
           )}
         >
-          {meta.label}
+          {t(meta.label)}
         </span>
       }
     >
       <div className="flex flex-col gap-2.5">
         <ul className="flex flex-col gap-1.5">
           {checks.map((check) => (
-            <li key={check.label} className="flex items-center gap-2 text-[12px]">
+            <li key={t(check.label)} className="flex items-center gap-2 text-[12px]">
               {check.ok ? (
                 <CircleCheck
                   className="h-3.5 w-3.5 shrink-0 text-link-deep"
@@ -95,15 +96,18 @@ export function PublishPanel({ product, onSaved }) {
                   aria-hidden="true"
                 />
               )}
-              <span className={check.ok ? 'text-body' : 'text-muted'}>{check.label}</span>
+              <span className={check.ok ? 'text-body' : 'text-muted'}>{t(check.label)}</span>
             </li>
           ))}
         </ul>
 
         {product.status === 'hidden' ? (
           <p className="text-[11.5px] leading-relaxed text-danger">
-            الإدارة شالت المنتج من المتجر
-            {product.hiddenReason ? `: ${product.hiddenReason}` : '.'} مينفعش تنشره تاني لوحدك.
+            {t('bo.pub.cannot', {
+              prefix: `${t('bo.pub.hiddenByAdmin')}${
+                product.hiddenReason ? `: ${product.hiddenReason}` : '.'
+              }`,
+            })}
           </p>
         ) : (
           <div className="flex items-center gap-2">
@@ -115,19 +119,18 @@ export function PublishPanel({ product, onSaved }) {
               onClick={run}
             >
               {busy
-                ? 'بننفّذ…'
+                ? t('bo.pub.working')
                 : product.status === 'published'
-                  ? 'شيله من المتجر'
-                  : 'انشر المنتج'}
+                  ? t('bo.pub.unpublish')
+                  : t('bo.pub.publish')}
             </Button>
             {product.status === 'draft' && !ready ? (
               <p className="text-[11px] text-muted">
-                {`كمّل ${arabicCount(checks.filter((check) => !check.ok).length, {
-                  one: 'شرط واحد',
-                  two: 'شرطين',
-                  few: 'شروط',
-                  many: 'شرط',
-                })} عشان تقدر تنشر.`}
+                {t('bo.pub.missing', {
+                  count: t('bo.count.conditions', {
+                    count: checks.filter((check) => !check.ok).length,
+                  }),
+                })}
               </p>
             ) : null}
           </div>

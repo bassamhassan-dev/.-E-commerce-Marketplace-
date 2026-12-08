@@ -2,7 +2,9 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { addSellerVariant, removeSellerVariant, updateSellerVariant } from '../../../api/seller';
-import { arabicCount, formatMoney, toArabicDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { useConfirm } from '../../../stores/confirm';
+import { formatCount, formatMoney } from '../../../lib/format';
 import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
 import { Field } from './fields';
@@ -20,6 +22,7 @@ function attributesText(attributes) {
 }
 
 function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
+  const t = useCopy();
   const [sku, setSku] = useState(variant?.sku ?? '');
   const [price, setPrice] = useState(toPounds(variant?.price));
   const [compareAt, setCompareAt] = useState(toPounds(variant?.compareAtPrice));
@@ -51,11 +54,14 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2.5 rounded-md border border-line bg-surface2 p-3">
+    <form
+      onSubmit={submit}
+      className="flex flex-col gap-2.5 rounded-md border border-line bg-surface2 p-3"
+    >
       <div className="grid gap-2.5 min-[720px]:grid-cols-2">
         <Field
           id="variant-sku"
-          label="كود الخيار (SKU)"
+          label={t('bo.var.sku')}
           value={sku}
           onChange={(event) => setSku(event.target.value)}
           placeholder="SKU-1"
@@ -63,11 +69,11 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
           required
           minLength={2}
           maxLength={40}
-          hint="حروف وأرقام ونقطة وشرطة وبس، ومينفعش يتكرر."
+          hint={t('bo.var.skuHint')}
         />
         <Field
           id="variant-stock"
-          label="المخزون"
+          label={t('bo.ed.stockLabel')}
           value={stock}
           onChange={(event) => setStock(event.target.value)}
           type="number"
@@ -78,7 +84,7 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
         />
         <Field
           id="variant-price"
-          label="السعر بالجنيه"
+          label={t('bo.ed.priceEgp')}
           value={price}
           onChange={(event) => setPrice(event.target.value)}
           type="number"
@@ -89,20 +95,20 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
         />
         <Field
           id="variant-compare"
-          label="السعر قبل الخصم (اختياري)"
+          label={t('bo.var.compare')}
           value={compareAt}
           onChange={(event) => setCompareAt(event.target.value)}
           type="number"
           min="0.01"
           step="0.01"
           inputMode="decimal"
-          hint="لازم يكون أعلى من السعر، وبيظهر مشطوب جنبه."
+          hint={t('bo.var.compareHint')}
         />
       </div>
 
       <div>
         <p className="mb-1.5 font-head text-[12px] font-extrabold text-muted">
-          خصائص الخيار (اختياري)
+          {t('bo.var.attrs')}
         </p>
         <div className="flex flex-col gap-1.5">
           {attributes.map((row, index) => (
@@ -116,8 +122,8 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
                     ),
                   )
                 }
-                placeholder="المقاس"
-                aria-label={`اسم الخاصية ${index + 1}`}
+                placeholder={t('bo.var.attrPlaceholder')}
+                aria-label={t('bo.var.attrNameAria', { n: index + 1 })}
                 className="h-[38px] w-[130px] rounded-sm border border-line bg-surface px-2.5 text-[12.5px] text-body outline-none focus:border-gold"
               />
               <input
@@ -130,13 +136,13 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
                   )
                 }
                 placeholder="M"
-                aria-label={`قيمة الخاصية ${index + 1}`}
+                aria-label={t('bo.var.attrValueAria', { n: index + 1 })}
                 className="h-[38px] w-[130px] rounded-sm border border-line bg-surface px-2.5 text-[12.5px] text-body outline-none focus:border-gold"
               />
               <button
                 type="button"
                 onClick={() => setAttributes((current) => current.filter((_, at) => at !== index))}
-                aria-label="شيل الخاصية"
+                aria-label={t('bo.var.removeAttr')}
                 className="rounded-sm p-1.5 text-muted transition-colors hover:text-danger"
               >
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -150,7 +156,7 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
               className="inline-flex w-fit items-center gap-1 rounded-sm px-1 py-1 font-head text-[11.5px] font-extrabold text-link-deep transition-colors hover:text-body"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
-              زوّد خاصية
+              {t('bo.var.addAttr')}
             </button>
           ) : null}
         </div>
@@ -163,16 +169,16 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
           onChange={(event) => setIsActive(event.target.checked)}
           className="h-4 w-4 accent-[var(--gold)]"
         />
-        الخيار ده متاح للبيع
+        {t('bo.var.active')}
       </label>
 
       <div className="flex items-center gap-2">
         <Button type="submit" size="sm" disabled={busy}>
-          {busy ? 'بنحفظ…' : submitLabel}
+          {busy ? t('bo.set.saving') : submitLabel}
         </Button>
         {onCancel ? (
           <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={busy}>
-            إلغاء
+            {t('bo.var.cancel')}
           </Button>
         ) : null}
       </div>
@@ -181,9 +187,26 @@ function VariantForm({ variant, submitLabel, busy, onSubmit, onCancel }) {
 }
 
 export function VariantsPanel({ product, onSaved }) {
+  const t = useCopy();
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [confirmId, setConfirmId] = useState(null);
+  const confirm = useConfirm();
+
+  /* A variant carries its own stock and SKU, so deleting one is a small,
+     permanent loss that names itself before it goes. */
+  async function askDelete(variant) {
+    const ok = await confirm({
+      title: t('bo.var.deleteAskTitle', { sku: variant.sku }),
+      body: t('bo.var.deleteAskBody'),
+      object: variant.sku,
+      objectLabel: t('bo.var.skuLabel'),
+      consequences: [t('bo.var.deleteLost1')],
+      tone: 'danger',
+      confirmLabel: t('bo.var.deleteConfirm'),
+    });
+    if (!ok) return;
+    await run(() => removeSellerVariant(product.id, variant.id));
+  }
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
 
@@ -195,7 +218,6 @@ export function VariantsPanel({ product, onSaved }) {
       onSaved(await action());
       setAdding(false);
       setEditingId(null);
-      setConfirmId(null);
     } catch (error) {
       setProblem(error);
     } finally {
@@ -205,27 +227,20 @@ export function VariantsPanel({ product, onSaved }) {
 
   return (
     <Panel
-      title="الخيارات والمخزون"
-      hint={`كل خيار ليه مخزونه لوحده. المنتج بيقبل ${arabicCount(30, {
-        one: 'خيار واحد',
-        two: 'خيارين',
-        few: 'خيارات',
-        many: 'خيار',
-      })}.`}
+      title={t('bo.var.title')}
+      hint={t('bo.var.hint', { count: t('bo.count.options', { count: 30 }) })}
       action={
         !adding && product.variants.length < 30 ? (
           <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)}>
             <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
-            خيار جديد
+            {t('bo.var.new')}
           </Button>
         ) : null
       }
     >
       <div className="flex flex-col gap-2.5">
         {product.variants.length === 0 ? (
-          <p className="text-[12.5px] text-muted">
-            مفيش خيارات لسه. زوّد خيار واحد على الأقل بكود وسعر عشان المنتج ينفع يتنشر.
-          </p>
+          <p className="text-[12.5px] text-muted">{t('bo.var.empty')}</p>
         ) : (
           <ul className="flex flex-col">
             {product.variants.map((variant) => {
@@ -237,7 +252,7 @@ export function VariantsPanel({ product, onSaved }) {
                   {editing ? (
                     <VariantForm
                       variant={variant}
-                      submitLabel="حفظ الخيار"
+                      submitLabel={t('bo.var.saveVariant')}
                       busy={busy}
                       onSubmit={(body) =>
                         run(() => updateSellerVariant(product.id, variant.id, body))
@@ -251,20 +266,22 @@ export function VariantsPanel({ product, onSaved }) {
                           {variant.sku}
                         </p>
                         <p className="mt-0.5 truncate text-[11px] text-muted">
-                          {attributes ?? 'من غير خصائص'}
+                          {attributes ?? t('bo.var.noAttrs')}
                           <span className="text-line-strong"> · </span>
                           {formatMoney({ amount: variant.price })}
                           {variant.compareAtPrice ? (
                             <span className="text-muted">
                               {' '}
-                              (قبل الخصم {formatMoney({ amount: variant.compareAtPrice })})
+                              {t('bo.var.compareLine', {
+                                amount: formatMoney({ amount: variant.compareAtPrice }),
+                              })}
                             </span>
                           ) : null}
                         </p>
                       </div>
 
                       <p className="shrink-0 font-head text-[11.5px] font-extrabold text-body">
-                        {toArabicDigits(variant.stock)} في المخزن
+                        {t('bo.prod.inStock', { n: formatCount(variant.stock) })}
                       </p>
 
                       <span
@@ -274,28 +291,10 @@ export function VariantsPanel({ product, onSaved }) {
                             : 'shrink-0 rounded-pill border border-line bg-surface2 px-2 py-0.5 font-head text-[10px] font-extrabold text-muted'
                         }
                       >
-                        {variant.isActive ? 'متاح' : 'موقوف'}
+                        {variant.isActive ? t('bo.var.on') : t('bo.var.off')}
                       </span>
 
-                      {confirmId === variant.id ? (
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => run(() => removeSellerVariant(product.id, variant.id))}
-                            className="font-head text-[11px] font-extrabold text-danger"
-                          >
-                            أيوه، احذفه
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmId(null)}
-                            className="font-head text-[11px] font-extrabold text-muted"
-                          >
-                            لأ
-                          </button>
-                        </div>
-                      ) : (
+                      {
                         <div className="flex shrink-0 items-center gap-1">
                           <Button
                             type="button"
@@ -303,18 +302,18 @@ export function VariantsPanel({ product, onSaved }) {
                             variant="quiet"
                             onClick={() => setEditingId(variant.id)}
                           >
-                            تعديل
+                            {t('bo.var.edit')}
                           </Button>
                           <button
                             type="button"
-                            onClick={() => setConfirmId(variant.id)}
-                            aria-label={`احذف ${variant.sku}`}
+                            onClick={() => askDelete(variant)}
+                            aria-label={t('bo.var.deleteAria', { sku: variant.sku })}
                             className="rounded-sm p-1.5 text-muted transition-colors hover:text-danger"
                           >
                             <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                           </button>
                         </div>
-                      )}
+                      }
                     </div>
                   )}
                 </li>
@@ -325,7 +324,7 @@ export function VariantsPanel({ product, onSaved }) {
 
         {adding ? (
           <VariantForm
-            submitLabel="زوّد الخيار"
+            submitLabel={t('bo.var.add')}
             busy={busy}
             onSubmit={(body) => run(() => addSellerVariant(product.id, body))}
             onCancel={() => setAdding(false)}

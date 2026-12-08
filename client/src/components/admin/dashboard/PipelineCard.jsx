@@ -1,4 +1,5 @@
-import { arabicCount, formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, formatMoney } from '../../../lib/format';
 import { ORDER_FLOW, ORDER_OFF_FLOW, orderStatus } from '../../../lib/orderStatus';
 import { cn } from '../../../lib/utils';
 import { Empty, Panel } from '../../backoffice/Panel';
@@ -22,6 +23,7 @@ const TONE_DOT = {
  * shouting over the work that is still moving.
  */
 export function PipelineCard({ pipeline, live, stalePending }) {
+  const t = useCopy();
   const byStatus = new Map(pipeline.map((row) => [row.status, row]));
   const onFlow = ORDER_FLOW.map((status) => byStatus.get(status)).filter(Boolean);
   const offFlow = ORDER_OFF_FLOW.map((status) => byStatus.get(status)).filter(
@@ -33,17 +35,8 @@ export function PipelineCard({ pipeline, live, stalePending }) {
 
   return (
     <Panel
-      title="الطلبات فين دلوقتي"
-      hint={
-        hasOrders
-          ? arabicCount(live, {
-              one: 'طلب لسه محتاج حركة',
-              two: 'طلبين لسه محتاجين حركة',
-              few: 'طلبات لسه محتاجين حركة',
-              many: 'طلب لسه محتاج حركة',
-            })
-          : 'مفيش طلبات مسجلة لسه'
-      }
+      title={t('bo.ad.pipeline.title')}
+      hint={hasOrders ? t('bo.ad.pipeline.live', { count: live }) : t('bo.ad.pipeline.none')}
     >
       {hasOrders ? (
         <ul className="flex flex-col gap-2.5">
@@ -95,19 +88,14 @@ export function PipelineCard({ pipeline, live, stalePending }) {
       ) : (
         <Empty
           Icon={orderStatus('pending').Icon}
-          title="لسه مفيش طلبات"
-          hint="أول ما حد يشتري من المتجر، الطلبات هتظهر هنا بحالتها."
+          title={t('bo.ad.pipeline.emptyTitle')}
+          hint={t('bo.ad.pipeline.emptyHint')}
         />
       )}
 
       {stalePending > 0 ? (
         <p className="mt-3 rounded-sm bg-gold-tint px-2.5 py-2 text-[11.5px] font-bold leading-relaxed text-gold-deep">
-          {arabicCount(stalePending, {
-            one: 'طلب مستني تأكيد',
-            two: 'طلبين مستنيين تأكيد',
-            few: 'طلبات مستنيين تأكيد',
-            many: 'طلب مستني تأكيد',
-          })} أكتر من {toArabicDigits(24)} ساعة.
+          {t('bo.ad.pipeline.stale', { count: stalePending, hours: formatCount(24) })}
         </p>
       ) : null}
     </Panel>

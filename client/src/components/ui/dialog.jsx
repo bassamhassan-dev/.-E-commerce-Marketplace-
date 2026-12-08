@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 /** shadcn/ui Dialog, used for the brand book. */
-export function Dialog({ open, onOpenChange, children, labelledBy }) {
+export function Dialog({ open, onOpenChange, children, labelledBy, widthClass }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -12,7 +12,8 @@ export function Dialog({ open, onOpenChange, children, labelledBy }) {
         <DialogPrimitive.Content
           aria-labelledby={labelledBy}
           className={cn(
-            'dialog-content fixed left-1/2 top-1/2 z-100 flex max-h-[88vh] w-[min(680px,calc(100vw-32px))]',
+            'dialog-content fixed left-1/2 top-1/2 z-100 flex max-h-[88vh]',
+            widthClass || 'w-[min(680px,calc(100vw-32px))]',
             '-translate-x-1/2 -translate-y-1/2 flex-col rounded-lg bg-surface shadow-3 outline-none',
           )}
         >

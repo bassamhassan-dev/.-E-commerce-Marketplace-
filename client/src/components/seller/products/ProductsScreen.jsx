@@ -1,4 +1,4 @@
-import { Boxes, PackageSearch, Plus, Search } from 'lucide-react';
+import { Boxes, Eye, EyeOff, PackageSearch, Pencil, Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import {
@@ -7,7 +7,9 @@ import {
   setSellerStock,
   unpublishSellerProduct,
 } from '../../../api/seller';
-import { arabicCount, formatMoney, nameOf, toArabicDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { useConfirm } from '../../../stores/confirm';
+import { formatCount, formatMoney, nameOf } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { navigate } from '../../../lib/router';
 import { Button } from '../../ui/button';
@@ -18,16 +20,19 @@ import { imageUrl } from '../../../lib/image';
 
 /** The three states a listing can be in, in the words the admin catalogue uses. */
 const STATUS = {
-  published: { label: 'منشور', tone: 'border-link/30 bg-link-tint text-link-deep' },
-  draft: { label: 'مسودة', tone: 'border-line bg-surface2 text-muted' },
-  hidden: { label: 'مخفي', tone: 'border-danger/35 bg-danger-tint text-danger' },
+  published: {
+    label: 'bo.prod.status.published',
+    tone: 'border-link/30 bg-link-tint text-link-deep',
+  },
+  draft: { label: 'bo.prod.status.draft', tone: 'border-line bg-surface2 text-muted' },
+  hidden: { label: 'bo.prod.status.hidden', tone: 'border-danger/35 bg-danger-tint text-danger' },
 };
 
 const FILTERS = [
-  { key: 'all', label: 'الكل' },
-  { key: 'published', label: 'منشور' },
-  { key: 'draft', label: 'مسودة' },
-  { key: 'hidden', label: 'مخفي' },
+  { key: 'all', label: 'bo.filter.all' },
+  { key: 'published', label: 'bo.prod.status.published' },
+  { key: 'draft', label: 'bo.prod.status.draft' },
+  { key: 'hidden', label: 'bo.prod.status.hidden' },
 ];
 
 /** Where the dashboard's own stock warning starts counting from. */
@@ -60,7 +65,7 @@ function Thumb({ product }) {
   const image = product.images?.[0];
 
   return (
-    <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface2">
+    <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface2 max-[560px]:col-start-1 max-[560px]:row-span-2 max-[560px]:h-10 max-[560px]:w-10">
       {image?.url ? (
         <img
           src={imageUrl(image.url, 'thumb')}
@@ -77,6 +82,7 @@ function Thumb({ product }) {
 
 /** Stock is the one number that stops a sale, so it is changed on the row itself. */
 function StockEditor({ product, onSaved }) {
+  const t = useCopy();
   const [draft, setDraft] = useState({});
   const [saving, setSaving] = useState(null);
   const [problem, setProblem] = useState(null);
@@ -89,7 +95,7 @@ function StockEditor({ product, onSaved }) {
     try {
       onSaved(await setSellerStock(product.id, variant.id, Number(value)));
     } catch (error) {
-      setProblem(error.message || 'المخزون مش راضي يتحدّث دلوقتي.');
+      setProblem(error.message || t('bo.prod.inventoryFailed'));
     } finally {
       setSaving(null);
     }
@@ -97,7 +103,7 @@ function StockEditor({ product, onSaved }) {
 
   return (
     <div className="mb-3 rounded-md border border-line bg-surface2 p-2.5">
-      <p className="font-head text-[11.5px] font-extrabold text-body">المخزون</p>
+      <p className="font-head text-[11.5px] font-extrabold text-body">{t('bo.prod.stock')}</p>
 
       <ul className="mt-1.5 flex flex-col gap-1.5">
         {product.variants.map((variant) => (
@@ -113,7 +119,7 @@ function StockEditor({ product, onSaved }) {
               onChange={(event) =>
                 setDraft((current) => ({ ...current, [variant.id]: event.target.value }))
               }
-              aria-label={`مخزون ${variant.sku}`}
+              aria-label={t('bo.prod.stockAria', { sku: variant.sku })}
               className="w-[74px] rounded-sm border border-line bg-surface px-2 py-1 text-center text-[12px] font-bold text-body outline-none focus:border-gold"
             />
             <Button
@@ -123,21 +129,20 @@ function StockEditor({ product, onSaved }) {
               disabled={saving === variant.id}
               onClick={() => save(variant)}
             >
-              {saving === variant.id ? 'بنحفظ…' : 'حفظ'}
+              {saving === variant.id ? t('bo.set.saving') : t('bo.prod.save')}
             </Button>
           </li>
         ))}
       </ul>
 
       {problem ? <p className="mt-1.5 text-[11px] text-danger">{problem}</p> : null}
-      <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">
-        الرقم ده هو اللي هيتاح للعميل، وكل تعديل بيتسجل في حركة المخزون.
-      </p>
+      <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted">{t('bo.prod.stockNote')}</p>
     </div>
   );
 }
 
 export function ProductsScreen() {
+  const t = useCopy();
   const [status, setStatus] = useState('all');
   const [term, setTerm] = useState('');
   const [query, setQuery] = useState('');
@@ -168,6 +173,9 @@ export function ProductsScreen() {
   }, [status, query, attempt]);
 
   const products = Array.isArray(data) ? data : (data?.items ?? []);
+  /* Nothing yet and nothing matching are different answers, and the screen
+     offers a different way out of each. */
+  const filtered = status !== 'all' || Boolean(query);
 
   const replace = (next) =>
     setData((current) => {
@@ -175,7 +183,20 @@ export function ProductsScreen() {
       return list.map((item) => (item.id === next.id ? next : item));
     });
 
+  const confirm = useConfirm();
+
   const toggle = async (product) => {
+    if (product.status === 'published') {
+      const ok = await confirm({
+        title: t('bo.prod.unpublishAskTitle', { name: nameOf(product.name) }),
+        body: t('bo.prod.unpublishAskBody'),
+        object: nameOf(product.name),
+        objectLabel: t('bo.prod.object'),
+        consequences: [t('bo.prod.unpublishLost1'), t('bo.prod.unpublishLost2')],
+        confirmLabel: t('bo.prod.unpublishConfirm'),
+      });
+      if (!ok) return;
+    }
     setBusyId(product.id);
     setError(null);
 
@@ -196,59 +217,66 @@ export function ProductsScreen() {
     <SellerLayout
       current="products"
       action={
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
-            تحديث
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            {t('bo.prod.refresh')}
           </Button>
-          <Button type="button" onClick={() => navigate('/seller/products/new')}>
+          <Button type="button" size="sm" onClick={() => navigate('/seller/products/new')}>
             <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
-            منتج جديد
+            {t('bo.prod.new')}
           </Button>
         </div>
       }
     >
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {FILTERS.map((filter) => (
+        {/* One row on a phone too: the filters keep their own width and scroll
+            sideways when they must, and the search takes whatever is left. */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="fade-x order-2 flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5 sm:order-1">
+            {FILTERS.map((filter) => (
             <button
               key={filter.key}
               type="button"
               onClick={() => setStatus(filter.key)}
               aria-pressed={status === filter.key}
               className={cn(
-                'rounded-pill border px-3 py-1.5 font-head text-[12px] font-extrabold transition-colors',
+                'shrink-0 whitespace-nowrap rounded-pill border px-2.5 py-1 font-head text-[11.5px] font-extrabold transition-colors',
                 status === filter.key
-                  ? 'border-transparent bg-gold text-ink shadow-gold'
+                  ? 'border-transparent bg-ink text-paper'
                   : 'border-line bg-surface text-muted hover:text-body',
               )}
             >
-              {filter.label}
+              {t(filter.label)}
             </button>
-          ))}
+            ))}
+          </div>
 
           <form
             onSubmit={(event) => {
               event.preventDefault();
               setQuery(term.trim());
             }}
-            className="ms-auto flex items-center gap-1.5 rounded-pill border border-line bg-surface px-2 py-1"
+            className="order-1 flex w-full items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1.5 sm:order-2 sm:ms-auto sm:w-auto sm:min-w-[200px] sm:max-w-[240px] sm:py-1"
           >
-            <Search className="h-3.5 w-3.5 text-muted" strokeWidth={2.2} aria-hidden="true" />
+            <Search className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={2.2} aria-hidden="true" />
             <input
               value={term}
               onChange={(event) => setTerm(event.target.value)}
-              placeholder="اسم المنتج أو الكود"
-              aria-label="بحث في المنتجات"
-              className="w-[150px] bg-transparent py-1 text-[12px] text-body outline-none placeholder:text-muted"
+              placeholder={t('bo.prod.searchPlaceholder')}
+              aria-label={t('bo.prod.searchAria')}
+              className="w-full min-w-0 bg-transparent py-0.5 text-[12.5px] text-body outline-none placeholder:text-muted sm:py-1 sm:text-[11.5px]"
             />
           </form>
         </div>
 
         {error ? (
-          <Panel title="المنتجات مش راضية تيجي">
-            <p className="text-[13px] leading-relaxed text-muted">
-              جرّب تحديث الصفحة. لو المشكلة فضلت، الإدارة تقدر تشوفها من عندها.
-            </p>
+          <Panel title={t('bo.prod.loadFailed')}>
+            <p className="text-[13px] leading-relaxed text-muted">{t('bo.prod.loadFailedHint')}</p>
           </Panel>
         ) : data === null ? (
           <div className="flex flex-col gap-2">
@@ -258,24 +286,54 @@ export function ProductsScreen() {
           </div>
         ) : (
           <Panel
-            title="منتجات متجرك"
-            hint={
+            title={
               products.length
-                ? `${arabicCount(products.length, {
-                    one: 'منتج واحد',
-                    two: 'منتجين',
-                    few: 'منتجات',
-                    many: 'منتج',
-                  })}${status === 'all' && !query ? '' : ' في النتيجة دي'}`
+                ? status === 'all' && !query
+                  ? t('bo.count.products', { count: products.length })
+                  : t('bo.prod.inResult', {
+                      count: t('bo.count.products', { count: products.length }),
+                    })
                 : null
             }
           >
             {products.length === 0 ? (
-              <Empty
-                Icon={PackageSearch}
-                title="مفيش منتجات هنا"
-                hint="لو الفلتر أو البحث ضيّق، جرّب الكل. المنتجات اللي تنشرها تظهر هنا."
-              />
+              filtered ? (
+                <Empty
+                  Icon={PackageSearch}
+                  title={t('bo.prod.noMatch')}
+                  hint={t('bo.prod.noMatchHint')}
+                  action={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setStatus('all');
+                        setQuery('');
+                        setTerm('');
+                      }}
+                    >
+                      {t('bo.prod.showAll')}
+                    </Button>
+                  }
+                />
+              ) : (
+                <Empty
+                  Icon={PackageSearch}
+                  title={t('bo.prod.empty')}
+                  hint={t('bo.prod.emptyHint')}
+                  action={
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => navigate('/seller/products/new')}
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+                      {t('bo.prod.new')}
+                    </Button>
+                  }
+                />
+              )
             ) : (
               <ul className="flex flex-col">
                 {products.map((product) => {
@@ -286,26 +344,32 @@ export function ProductsScreen() {
 
                   return (
                     <li key={product.id} className="border-b border-line last:border-0">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3">
+                      <div className="group flex flex-wrap items-center gap-x-3 gap-y-1 py-1 max-[560px]:grid max-[560px]:grid-cols-[auto_auto_1fr_auto] max-[560px]:gap-x-2 max-[560px]:gap-y-1 sm:gap-y-1.5 sm:py-3">
                         <Thumb product={product} />
 
-                        <div className="min-w-0 flex-1">
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/seller/products/${product.id}`)}
-                            className="block max-w-full truncate text-start font-head text-[13px] font-extrabold text-body transition-colors hover:text-gold-deep"
-                          >
-                            {nameOf(product.name)}
-                          </button>
-                          <p className="mt-0.5 truncate text-[11px] text-muted">
-                            {arabicCount(product.variants.length, {
-                              one: 'خيار واحد',
-                              two: 'خيارين',
-                              few: 'خيارات',
-                              many: 'خيار',
-                            })}
-                            <span className="text-line-strong"> · </span>
-                            <PriceLine price={product.price} />
+                        {/* On a phone the name and the price share one line, so
+                            the row reads as a block instead of three loose
+                            lines with a gap in the middle. From 560 up the
+                            price returns to the meta line under the name. */}
+                        <div className="min-w-0 flex-1 max-[560px]:col-span-2 max-[560px]:col-start-2 max-[560px]:row-start-1">
+                          <div className="max-[560px]:flex max-[560px]:items-baseline max-[560px]:gap-x-2">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/seller/products/${product.id}`)}
+                              className="block max-w-full truncate text-start font-head text-[14px] font-extrabold text-body transition-colors hover:text-gold-deep max-[560px]:min-w-0 max-[560px]:flex-1"
+                            >
+                              {nameOf(product.name)}
+                            </button>
+                            <span className="hidden shrink-0 text-[11px] font-bold text-muted max-[560px]:inline">
+                              <PriceLine price={product.price} />
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-muted max-[560px]:hidden">
+                            {t('bo.count.options', { count: product.variants.length })}
+                            <span className="hidden text-line-strong sm:inline"> · </span>
+                            <span className="max-[560px]:hidden">
+                              <PriceLine price={product.price} />
+                            </span>
                           </p>
                         </div>
 
@@ -315,46 +379,80 @@ export function ProductsScreen() {
                             setOpenId((current) => (current === product.id ? null : product.id))
                           }
                           aria-expanded={openId === product.id}
-                          className="shrink-0 text-end max-[560px]:order-last max-[560px]:basis-full max-[560px]:text-start"
+                          className="shrink-0 text-end max-[560px]:col-start-3 max-[560px]:row-start-2 max-[560px]:justify-self-start max-[560px]:text-start"
                         >
                           <p
                             className={cn(
-                              'font-head text-[12px] font-extrabold',
+                              'font-head text-[12px] font-extrabold max-[560px]:rounded-pill max-[560px]:border max-[560px]:border-line max-[560px]:px-2 max-[560px]:py-px max-[560px]:text-[11px] max-[560px]:text-muted',
                               low ? 'text-danger' : 'text-body',
                             )}
                           >
-                            {toArabicDigits(stock)} في المخزن
+                            {t('bo.prod.inStock', { n: formatCount(stock) })}
                           </p>
                           <p className="mt-0.5 hidden text-[10.5px] text-muted min-[720px]:block">
                             {empty
-                              ? 'خلص من المخزن · عدّل المخزون'
+                              ? t('bo.prod.outOfStock')
                               : low
-                                ? 'قرب يخلص · عدّل المخزون'
-                                : 'متاح للبيع · عدّل المخزون'}
+                                ? t('bo.prod.lowStock')
+                                : t('bo.prod.inSale')}
                           </p>
                         </button>
 
                         <span
                           className={cn(
-                            'hidden shrink-0 rounded-pill border px-2 py-0.5 font-head text-[10.5px] font-extrabold min-[560px]:inline-flex',
+                            'inline-flex shrink-0 rounded-pill border px-2 py-0.5 font-head text-[10.5px] font-extrabold max-[560px]:col-start-2 max-[560px]:row-start-2 max-[560px]:justify-self-start',
                             meta.tone,
                           )}
                         >
-                          {meta.label}
+                          {t(meta.label)}
+                        </span>
+                        <span className="hidden shrink-0 text-[10.5px] text-muted max-[560px]:col-start-4 max-[560px]:row-start-2 max-[560px]:inline max-[560px]:justify-self-end">
+                          {t('bo.count.options', { count: product.variants.length })}
                         </span>
 
                         {product.status === 'hidden' ? (
-                          <span className="shrink-0 text-[10.5px] text-muted">الإدارة شالته</span>
+                          <span className="shrink-0 text-[10.5px] text-muted">
+                            {t('bo.prod.removedByAdmin')}
+                          </span>
                         ) : (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={product.status === 'published' ? 'quiet' : 'gold'}
-                            disabled={busyId === product.id}
-                            onClick={() => toggle(product)}
-                          >
-                            {product.status === 'published' ? 'إلغاء النشر' : 'نشر'}
-                          </Button>
+                          /* Icons, not a filled button per row: fourteen of them
+                             down the edge shouted louder than the products they
+                             act on. Quiet until the row is hovered on a wide
+                             screen, and always there on a phone, which has no
+                             hover to reveal them. */
+                          <div className="row-actions flex shrink-0 items-center gap-0.5 max-[560px]:col-start-4 max-[560px]:row-start-1">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/seller/products/${product.id}`)}
+                              title={t('bo.prod.edit')}
+                              aria-label={t('bo.prod.edit')}
+                              className="grid h-8 w-8 place-items-center rounded-sm max-[560px]:h-7 max-[560px]:w-7 text-muted transition-colors hover:bg-surface2 hover:text-body"
+                            >
+                              <Pencil className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggle(product)}
+                              disabled={busyId === product.id}
+                              title={
+                                product.status === 'published'
+                                  ? t('bo.prod.unpublish')
+                                  : t('bo.prod.publish')
+                              }
+                              aria-label={
+                                product.status === 'published'
+                                  ? t('bo.prod.unpublish')
+                                  : t('bo.prod.publish')
+                              }
+                              className="grid h-8 w-8 place-items-center rounded-sm max-[560px]:h-7 max-[560px]:w-7 text-muted transition-colors hover:bg-surface2 hover:text-body disabled:opacity-50"
+                            >
+                              {product.status === 'published' ? (
+                                <EyeOff className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                              ) : (
+                                <Eye className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
                         )}
                       </div>
 

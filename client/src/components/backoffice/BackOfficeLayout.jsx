@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
-import { nameOf } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
+import { initialOf, nameOf } from '../../lib/format';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
@@ -11,7 +12,7 @@ import { ThemeToggle } from '../layout/ThemeToggle';
 
 /** The admin's own mark in the sidebar: their initial, not an icon of a person. */
 function Initial({ name }) {
-  const letter = (name || 'د').trim().charAt(0);
+  const letter = initialOf(name);
 
   return (
     <span
@@ -24,6 +25,7 @@ function Initial({ name }) {
 }
 
 function NavButton({ item, active, onPick }) {
+  const t = useCopy();
   const { label, Icon } = item;
 
   return (
@@ -39,7 +41,7 @@ function NavButton({ item, active, onPick }) {
       )}
     >
       <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={2} aria-hidden="true" />
-      <span className="truncate">{label}</span>
+      <span className="truncate">{t(label)}</span>
     </button>
   );
 }
@@ -76,21 +78,22 @@ export function BackOfficeLayout({
 }) {
   const { user, signOut } = useAuth();
   const confirm = useConfirm();
+  const t = useCopy();
 
   /* Both panels share this header, so both ask before signing out. */
   const askSignOut = async () => {
     const ok = await confirm({
-      title: 'تسجيل الخروج؟',
-      body: 'هتخرج من لوحة التحكم وترجع للمتجر كزائر.',
-      confirmLabel: 'تسجيل الخروج',
+      title: t('bo.panel.logoutAsk'),
+      body: t('bo.panel.logoutBody'),
+      confirmLabel: t('bo.panel.logoutConfirm'),
     });
     if (!ok) return;
     await signOut();
     navigate('/');
   };
   const item = navItem(current);
-  const heading = title ?? item?.title ?? 'لوحة التحكم';
-  const line = subtitle ?? item?.subtitle ?? null;
+  const heading = title ?? (item ? t(item.title) : t('bo.nav.dashboard'));
+  const line = subtitle ?? (item ? t(item.subtitle) : null);
   const go = (href) => navigate(href);
 
   // The tab says where the admin is, the same way the rail does.
@@ -113,7 +116,7 @@ export function BackOfficeLayout({
             {nav.map((group) => (
               <div key={group.id} className="mb-4">
                 <p className="px-3 pb-1.5 font-head text-[10.5px] font-extrabold tracking-[0.1em] text-white/40">
-                  {group.label}
+                  {t(group.label)}
                 </p>
                 <ul className="flex flex-col gap-0.5">
                   {group.items.map((entry) => (
@@ -141,26 +144,28 @@ export function BackOfficeLayout({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-1">
-              <ThemeToggle />
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-0.5">
+                <ThemeToggle />
+              </div>
               <div className="flex items-center gap-0.5">
                 <button
                   type="button"
                   onClick={() => go('/')}
-                  title="المتجر"
+                  title={t('bo.panel.store')}
                   className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[12.5px] font-bold text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <Store className="h-[15px] w-[15px]" strokeWidth={2} aria-hidden="true" />
-                  <span>المتجر</span>
+                  <span>{t('bo.panel.store')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={askSignOut}
-                  title="خروج"
+                  title={t('bo.panel.logout')}
                   className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[12.5px] font-bold text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <LogOut className="h-[15px] w-[15px]" strokeWidth={2} aria-hidden="true" />
-                  <span>خروج</span>
+                  <span>{t('bo.panel.logout')}</span>
                 </button>
               </div>
             </div>
@@ -172,18 +177,20 @@ export function BackOfficeLayout({
             <div className="flex items-center justify-between gap-3 px-4 pt-3">
               <BrandLockup size="sm" tone="light" />
               <div className="flex items-center gap-1">
-                <ThemeToggle />
+                <div className="flex items-center gap-0.5">
+                  <ThemeToggle />
+                </div>
                 <button
                   type="button"
                   onClick={askSignOut}
-                  aria-label="خروج"
-                  className="rounded-sm p-2 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                  aria-label={t('bo.panel.logout')}
+                  className="grid h-11 w-11 place-items-center rounded-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <LogOut className="h-[16px] w-[16px]" strokeWidth={2} aria-hidden="true" />
                 </button>
               </div>
             </div>
-            <nav aria-label={ariaLabel} className="mt-2 flex gap-1.5 overflow-x-auto px-3 pb-3">
+            <nav aria-label={ariaLabel} className="fade-x mt-2 flex flex-wrap gap-1.5 overflow-x-auto px-3 pb-3 max-[560px]:overflow-visible">
               {nav
                 .flatMap((group) => group.items)
                 .map((entry) => {
@@ -195,7 +202,7 @@ export function BackOfficeLayout({
                       onClick={() => go(entry.href)}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'inline-flex shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 font-head text-[12.5px] font-extrabold transition-colors',
+                        'inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 font-head text-[12.5px] font-extrabold transition-colors',
                         active
                           ? 'bg-gold text-ink'
                           : 'border border-white/15 bg-white/5 text-white/75 hover:text-white',
@@ -206,7 +213,7 @@ export function BackOfficeLayout({
                         strokeWidth={2}
                         aria-hidden="true"
                       />
-                      {entry.label}
+                      {t(entry.label)}
                     </button>
                   );
                 })}
@@ -221,7 +228,7 @@ export function BackOfficeLayout({
                 <div className="min-w-0">
                   {item ? (
                     <p className="mb-1 font-head text-[11px] font-extrabold tracking-[0.1em] text-muted">
-                      {item.group}
+                      {t(item.group)}
                     </p>
                   ) : null}
                   <h1 className="font-head text-[24px] font-extrabold leading-tight text-body">
@@ -233,7 +240,14 @@ export function BackOfficeLayout({
                     </p>
                   ) : null}
                 </div>
-                {action ? <div className="flex items-center gap-2">{action}</div> : null}
+                {/* Opposite the heading on a wide screen; on a phone the
+                    actions take their own row but keep the same starting edge,
+                    instead of floating in the middle of the page. */}
+                {action ? (
+                  <div className="flex min-w-0 items-center gap-2 max-[639px]:w-full max-[639px]:justify-start">
+                    {action}
+                  </div>
+                ) : null}
               </header>
 
               {children}
@@ -247,7 +261,7 @@ export function BackOfficeLayout({
         className="sr-only focus:not-sr-only focus:fixed focus:bottom-4 focus:start-4 focus:z-50 focus:inline-flex focus:items-center focus:gap-1.5 focus:rounded-pill focus:bg-ink focus:px-4 focus:py-2 focus:text-[12.5px] focus:font-bold focus:text-gold"
       >
         <ArrowLeft className="h-4 w-4 rotate-90" aria-hidden="true" />
-        فوق
+        {t('bo.skip.top')}
       </a>
     </div>
   );

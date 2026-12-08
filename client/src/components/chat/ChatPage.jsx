@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
@@ -49,6 +50,7 @@ function toMessage(wire, viewerId) {
  * the reconnect fetches everything newer than the last message on screen.
  */
 export function ChatPage({ conversationId }) {
+  const t = useCopy();
   const { isSignedIn, status, user } = useAuth();
   const { show } = useToast();
   const [conversations, setConversations] = useState(null);
@@ -204,15 +206,15 @@ export function ChatPage({ conversationId }) {
         setMessages([]);
         setThreadError(
           error?.status === 404
-            ? 'المحادثة دي مش موجودة، أو مش من محادثاتك.'
-            : 'مش قادرين نحمّل الرسايل دلوقتي.',
+            ? t('chat.notFound')
+            : t('chat.loadFailed'),
         );
       });
 
     return () => {
       alive = false;
     };
-  }, [conversationId, isSignedIn, markSeen]);
+  }, [conversationId, isSignedIn, markSeen, t]);
 
   /**
    * The open thread's room.
@@ -320,12 +322,12 @@ export function ChatPage({ conversationId }) {
         append([await sendMessage(conversationId, text)]);
         refreshList();
       } catch (error) {
-        show(error?.message || 'الرسالة مابعتتش، جرّب تاني');
+        show(error?.message || t('chat.sendFailed'));
       } finally {
         setSending(false);
       }
     },
-    [append, conversationId, refreshList, show],
+    [append, conversationId, refreshList, show, t],
   );
 
   const pickImage = useCallback(
@@ -336,12 +338,12 @@ export function ChatPage({ conversationId }) {
         append([await sendImage(conversationId, image)]);
         refreshList();
       } catch (error) {
-        show(error?.message || 'الصورة مابعتتش، جرّب تاني');
+        show(error?.message || t('chat.imageFailed'));
       } finally {
         setUploading(false);
       }
     },
-    [append, conversationId, refreshList, show],
+    [append, conversationId, refreshList, show, t],
   );
 
   const loadOlder = useCallback(async () => {
@@ -354,16 +356,16 @@ export function ChatPage({ conversationId }) {
       setMessages((current) => [...page.messages, ...(current || [])]);
       setHasMore(Boolean(page.hasMore));
     } catch {
-      show('مش قادرين نحمّل الرسايل الأقدم');
+      show(t('chat.olderFailed'));
     } finally {
       setLoadingOlder(false);
     }
-  }, [conversationId, loadingOlder, messages, show]);
+  }, [conversationId, loadingOlder, messages, show, t]);
 
   if (status === 'loading') {
     return (
       <main className="mx-auto w-full max-w-[1280px] px-5 py-10">
-        <p className="text-center text-[13.5px] text-muted">لحظة…</p>
+        <p className="text-center text-[13.5px] text-muted">{t('chat.moment')}</p>
       </main>
     );
   }
@@ -372,16 +374,16 @@ export function ChatPage({ conversationId }) {
     return (
       <main className="mx-auto w-full max-w-[520px] px-5 py-16">
         <div className="rounded-lg border border-line bg-surface p-7 text-center shadow-2">
-          <h1 className="text-[20px] font-extrabold">الرسائل محتاجة تسجيل دخول</h1>
+          <h1 className="text-[20px] font-extrabold">{t('chat.signInTitle')}</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
-            سجّل دخولك عشان تشوف محادثاتك مع البائعين.
+            {t('chat.signInBody')}
           </p>
           <button
             type="button"
             onClick={() => navigate('/signin?next=' + encodeURIComponent(currentUrl()))}
             className="mt-5 inline-flex min-h-[42px] items-center justify-center rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong"
           >
-            سجّل الدخول
+            {t('chat.signIn')}
           </button>
         </div>
       </main>
@@ -426,12 +428,12 @@ export function ChatPage({ conversationId }) {
               <div className="grid h-full place-items-center px-6 text-center">
                 <div>
                   <p className="font-head text-[15px] font-extrabold text-body">
-                    اختار محادثة تبدأ منها
+                    {t('chat.pickConversation')}
                   </p>
                   <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
                     {user?.role === 'seller'
-                      ? 'كل رسايلك مع العملاء هنا، والرسايل الجديدة بتيجي لوحدها من غير ما تعمل تحديث.'
-                      : 'كل رسايلك مع البائعين هنا، والرسايل الجديدة بتيجي لوحدها من غير ما تعمل تحديث.'}
+                      ? t('chat.emptySellerView')
+                      : t('chat.emptyShopperView')}
                   </p>
                 </div>
               </div>

@@ -1,7 +1,9 @@
 import { ChevronDown, RotateCcw, SearchX } from 'lucide-react';
 
-import { CATEGORY_LABELS } from '../../data/sample';
+import { useCopy } from '../../lib/copy';
+import { nameOf, toDigits } from '../../lib/format';
 import { cn } from '../../lib/utils';
+import { Section } from './Section';
 import { SectionNotice } from './SectionNotice';
 import { ChipsSkeleton, ProductGridSkeleton } from '../ui/skeleton';
 import { ProductCard } from './ProductCard';
@@ -9,11 +11,11 @@ import { ProductCard } from './ProductCard';
 /* Used only when the API is unreachable and the grid is showing sample data;
    with a live catalogue the chips are whatever /api/v1/categories returned. */
 const FALLBACK_FILTERS = [
-  { value: 'all', label: 'الكل' },
-  { value: 'electronics', label: CATEGORY_LABELS.electronics },
-  { value: 'fashion', label: CATEGORY_LABELS.fashion },
-  { value: 'home', label: CATEGORY_LABELS.home },
-  { value: 'gaming', label: CATEGORY_LABELS.gaming },
+  { value: 'all', key: 'cat.all' },
+  { value: 'electronics', key: 'cat.electronics' },
+  { value: 'fashion', key: 'cat.fashion' },
+  { value: 'home', key: 'cat.home' },
+  { value: 'gaming', key: 'cat.gaming' },
 ];
 
 /**
@@ -43,14 +45,19 @@ export function ProductGrid({
   loadingMore = false,
   onMore,
 }) {
+  const t = useCopy();
   const filters =
     chips && chips.length
       ? [
-          { value: 'all', label: 'الكل' },
+          { value: 'all', key: 'cat.all' },
           ...chips.map((chip) => ({ value: chip.slug, label: chip.label })),
         ]
       : FALLBACK_FILTERS;
   const needle = query.trim();
+
+  /* The sample fallback has no server to search for it, so a chip's own label,
+     in whichever language is being read, is what a typed category matches. */
+  const labelForCat = (cat) => nameOf((chips || []).find((chip) => chip.slug === cat)?.label) || '';
 
   /* With a live catalogue the server has already filtered by category, store and
      search, so the grid renders exactly what came back. The sieve below is only
@@ -64,7 +71,7 @@ export function ProductGrid({
             !needle ||
             product.title.includes(needle) ||
             (product.catLabel || '').includes(needle) ||
-            (CATEGORY_LABELS[product.cat] || '').includes(needle);
+            (labelForCat(product.cat) || '').includes(needle);
           return inCategory && inQuery;
         });
 
@@ -72,65 +79,59 @@ export function ProductGrid({
      you, and a store or a category names itself. */
   const categoryLabel = (chips || []).find((chip) => chip.slug === category)?.label || null;
   const heading = needle
-    ? `نتائج البحث عن «${needle}»`
+    ? t('grid.searchResults', { q: needle })
     : store
-      ? `منتجات متجر ${store.name}`
+      ? t('grid.storeProducts', { store: nameOf(store.name) })
       : category !== 'all'
-        ? categoryLabel || 'منتجات القسم'
+        ? nameOf(categoryLabel) || t('grid.categoryProducts')
         : sort === 'newest'
-          ? 'وصل حديثاً'
-          : 'مختارات لك';
+          ? t('grid.newest')
+          : t('grid.forYou');
 
   /* What to say when there is nothing to show. The word comes back to the
      customer, so they can see what was searched and change it. */
   const emptyTitle = needle
-    ? `مفيش نتائج لـ «${needle}»`
+    ? t('grid.emptySearch', { q: needle })
     : store
-      ? `مفيش منتجات في متجر ${store.name}`
+      ? t('grid.emptyStore', { store: nameOf(store.name) })
       : category !== 'all'
-        ? 'مفيش منتجات في القسم ده'
-        : 'مفيش منتجات للعرض دلوقتي';
+        ? t('grid.emptyCategory')
+        : t('grid.emptyAll');
 
   const emptyDetail = needle
-    ? 'جرّب كلمة أقصر أو كلمة تانية، أو ابدأ من قسم واتفرج على اللي فيه.'
+    ? t('grid.emptySearchDetail')
     : store
-      ? 'المتجر ده مش عارض حاجة في القسم اللي اخترته دلوقتي.'
-      : 'جرّب قسم تاني، أو ارجع بعد شوية.';
+      ? t('grid.emptyStoreDetail')
+      : t('grid.emptyDetail');
 
   return (
-    <section
+    <Section
       id="grid"
-      aria-labelledby="grid-title"
-      className="mx-auto mt-8 w-full max-w-[1280px] scroll-mt-[112px] px-5 max-[900px]:scroll-mt-[150px] max-[560px]:px-3.5"
-    >
-      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3.5">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h2 id="grid-title" className="text-[22px] font-extrabold max-[760px]:text-[19px]">
-            {heading}
-          </h2>
-        </div>
-
-        {store ? (
+      title={heading}
+      action={
+        store ? (
           <button
             type="button"
             onClick={onClearStore}
-            className="inline-flex items-center gap-1.5 rounded-pill border border-gold bg-gold/15 px-3 py-[7px] text-[13px] font-bold text-body transition-colors hover:bg-gold/25"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-pill border border-gold bg-gold/15 px-3 py-[7px] text-[13px] font-bold text-body transition-colors hover:bg-gold/25"
           >
-            بتشوف منتجات {store.name}
+            {t('grid.showingStore', { store: nameOf(store.name) })}
             <span aria-hidden="true" className="text-[15px] leading-none">
               ×
             </span>
-            <span className="sr-only">إلغاء تصفية المتجر</span>
+            <span className="sr-only">{t('grid.clearStore')}</span>
           </button>
-        ) : null}
-
+        ) : null
+      }
+    >
+      <div className="-mt-1 mb-3.5 flex flex-wrap items-center justify-between gap-3">
         {loading && !(chips && chips.length) ? (
           <ChipsSkeleton />
         ) : (
           <div
             role="tablist"
-            aria-label="تصفية حسب القسم"
-            className="no-scrollbar -mx-1 flex w-full flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1"
+            aria-label={t('grid.filterByCategory')}
+            className="no-scrollbar -mx-1 flex w-full flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1 max-[560px]:mx-0 max-[560px]:flex-wrap max-[560px]:content-start max-[560px]:justify-start max-[560px]:gap-1.5 max-[560px]:overflow-visible max-[560px]:px-0 max-[560px]:pb-0"
           >
             {filters.map((filter) => (
               <button
@@ -145,7 +146,7 @@ export function ProductGrid({
                     'border-chip-on bg-chip-on text-chip-on-text hover:border-chip-on hover:text-chip-on-text',
                 )}
               >
-                {filter.label}
+                {filter.key ? t(filter.key) : nameOf(filter.label)}
               </button>
             ))}
           </div>
@@ -158,11 +159,11 @@ export function ProductGrid({
         /* The catalogue did not load: say it, and offer the retry, rather than
            standing sample products in for the real ones. */
         <SectionNotice
-          message="المنتجات مش راضية تتحمّل دلوقتي. جرّب تحمّلها تاني."
+          message={t('grid.failed')}
           onRetry={onRetry}
         />
       ) : visible.length ? (
-        <ul className="grid grid-cols-5 gap-3.5 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3 max-[560px]:gap-2.5">
+        <ul className="grid grid-cols-5 gap-3 max-[1400px]:grid-cols-4 max-[1180px]:grid-cols-3 max-[760px]:grid-cols-2 max-[560px]:gap-2.5">
           {visible.map((product, index) => (
             <li key={category + '|' + needle + '|' + product.id}>
               <ProductCard product={product} index={index} onOpen={onOpen} />
@@ -194,13 +195,13 @@ export function ProductGrid({
               className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-pill bg-gold px-6 font-head text-[14px] font-extrabold text-ink transition-all duration-200 ease-out-soft hover:-translate-y-px hover:bg-gold-strong hover:shadow-gold active:scale-[0.98]"
             >
               <RotateCcw className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              اعرض كل المنتجات
+              {t('grid.showAll')}
             </button>
             <a
               href="#cats"
               className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-pill border border-line-strong px-5 text-[13.5px] font-bold text-link-text transition-colors duration-200 hover:border-link hover:bg-link-tint"
             >
-              تصفّح الأقسام
+              {t('grid.browseCategories')}
             </a>
           </div>
         </div>
@@ -212,8 +213,8 @@ export function ProductGrid({
         <div className="mt-6 flex flex-col items-center gap-3">
           <p className="text-[13px] text-muted" role="status" aria-live="polite">
             {visible.length < total
-              ? `بتشوف ${visible.length} من ${total} منتج`
-              : `دي كل المنتجات — ${total} منتج`}
+              ? t('grid.showingOf', { shown: toDigits(visible.length), total: toDigits(total) })
+              : t('grid.allOf', { total: toDigits(total) })}
           </p>
           {visible.length < total ? (
             <button
@@ -222,7 +223,7 @@ export function ProductGrid({
               disabled={loadingMore || page >= pages}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-pill border-[1.5px] border-gold px-7 font-head text-[14px] font-extrabold text-gold-strong transition-all duration-200 ease-out-soft hover:-translate-y-px hover:bg-gold hover:text-ink disabled:cursor-wait disabled:opacity-70 max-[560px]:w-full"
             >
-              {loadingMore ? 'بنجيب المزيد…' : 'شوف المزيد'}
+              {loadingMore ? t('grid.loadingMore') : t('grid.more')}
               {loadingMore ? null : (
                 <ChevronDown className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
               )}
@@ -230,6 +231,6 @@ export function ProductGrid({
           ) : null}
         </div>
       ) : null}
-    </section>
+    </Section>
   );
 }

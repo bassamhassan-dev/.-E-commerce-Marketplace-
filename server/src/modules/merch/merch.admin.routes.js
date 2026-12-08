@@ -1,8 +1,8 @@
 import { Router } from 'express';
 
-import { ROLES } from '../../shared/constants/index.js';
+import { PERMISSIONS } from '../../shared/constants/index.js';
 import { validate } from '../../shared/middleware/validate.js';
-import { requireAuth, requireRole } from '../auth/auth.middleware.js';
+import { requireAuth, requirePermission } from '../auth/auth.middleware.js';
 import { createMerchAdminController } from './merch.admin.controller.js';
 import {
   createDealBlockSchema,
@@ -19,18 +19,42 @@ export function createPromoAdminRouter({ service }) {
   const router = Router();
   const controller = createMerchAdminController(service);
 
-  router.use(requireAuth, requireRole(ROLES.ADMIN));
+  router.use(requireAuth);
 
-  router.get('/', controller.listPromos);
-  router.post('/', validate(createPromoSchema), controller.createPromo);
+  router.get('/', requirePermission(PERMISSIONS.MERCH_READ), controller.listPromos);
+  router.post(
+    '/',
+    requirePermission(PERMISSIONS.MERCH_WRITE),
+    validate(createPromoSchema),
+    controller.createPromo,
+  );
   // The order is the list, so it is its own write rather than a field to patch
   // one row at a time.
-  router.post('/reorder', validate(reorderSchema), controller.reorderPromos);
+  router.post(
+    '/reorder',
+    requirePermission(PERMISSIONS.MERCH_WRITE),
+    validate(reorderSchema),
+    controller.reorderPromos,
+  );
   // A card's photo comes in the same way a product's does: a signed direct
   // upload, so the bytes never touch this server.
-  router.post('/images/signature', controller.promoImageSignature);
-  router.patch('/:id', validate(updatePromoSchema), controller.updatePromo);
-  router.post('/:id/active', validate(toggleActiveSchema), controller.togglePromo);
+  router.post(
+    '/images/signature',
+    requirePermission(PERMISSIONS.MERCH_WRITE),
+    controller.promoImageSignature,
+  );
+  router.patch(
+    '/:id',
+    requirePermission(PERMISSIONS.MERCH_WRITE),
+    validate(updatePromoSchema),
+    controller.updatePromo,
+  );
+  router.post(
+    '/:id/active',
+    requirePermission(PERMISSIONS.MERCH_WRITE),
+    validate(toggleActiveSchema),
+    controller.togglePromo,
+  );
 
   return router;
 }
@@ -40,15 +64,40 @@ export function createDealBlockAdminRouter({ service }) {
   const router = Router();
   const controller = createMerchAdminController(service);
 
-  router.use(requireAuth, requireRole(ROLES.ADMIN));
+  router.use(requireAuth);
 
-  router.get('/', controller.listBlocks);
-  router.post('/', validate(createDealBlockSchema), controller.createBlock);
-  router.post('/reorder', validate(reorderSchema), controller.reorderBlocks);
+  router.get('/', requirePermission(PERMISSIONS.MERCH_READ), controller.listBlocks);
+  router.post(
+    '/',
+    requirePermission(PERMISSIONS.MERCH_WRITE),
+    validate(createDealBlockSchema),
+    controller.createBlock,
+  );
+  router.post(
+    '/reorder',
+    requirePermission(PERMISSIONS.MERCH_WRITE),
+    validate(reorderSchema),
+    controller.reorderBlocks,
+  );
   // The same resolution the list shows, asked for a shelf nobody saved yet.
-  router.post('/preview', validate(createDealBlockSchema), controller.previewBlock);
-  router.patch('/:id', validate(updateDealBlockSchema), controller.updateBlock);
-  router.post('/:id/active', validate(toggleActiveSchema), controller.toggleBlock);
+  router.post(
+    '/preview',
+    requirePermission(PERMISSIONS.MERCH_READ),
+    validate(createDealBlockSchema),
+    controller.previewBlock,
+  );
+  router.patch(
+    '/:id',
+    requirePermission(PERMISSIONS.MERCH_WRITE),
+    validate(updateDealBlockSchema),
+    controller.updateBlock,
+  );
+  router.post(
+    '/:id/active',
+    requirePermission(PERMISSIONS.MERCH_WRITE),
+    validate(toggleActiveSchema),
+    controller.toggleBlock,
+  );
 
   return router;
 }
@@ -58,10 +107,15 @@ export function createBrandWindowAdminRouter({ service }) {
   const router = Router();
   const controller = createMerchAdminController(service);
 
-  router.use(requireAuth, requireRole(ROLES.ADMIN));
+  router.use(requireAuth);
 
-  router.get('/', controller.readWindow);
-  router.patch('/', validate(saveBrandWindowSchema), controller.saveWindow);
+  router.get('/', requirePermission(PERMISSIONS.MERCH_READ), controller.readWindow);
+  router.patch(
+    '/',
+    requirePermission(PERMISSIONS.MERCH_WRITE),
+    validate(saveBrandWindowSchema),
+    controller.saveWindow,
+  );
 
   return router;
 }

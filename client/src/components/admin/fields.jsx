@@ -1,15 +1,16 @@
 import { cn } from '../../lib/utils';
+import { useCopy } from '../../lib/copy';
 
 /**
  * The day the admin picked, said in words. The browser decides how a date input
  * looks, and that follows the admin's own locale, so the line under the field
  * spells the meaning out instead of fighting the format.
  */
-export function dayInWords(value, verb) {
+export function dayInWords(value, verb, lang = 'ar') {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  const day = new Intl.DateTimeFormat('ar-EG', {
+  const day = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-EG', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -87,8 +88,10 @@ export function Section({ title, description, children }) {
 
 /** One of a small set of choices, as a row of pills. */
 export function Chips({ value, onChange, options, label }) {
+  const t = useCopy();
+
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={label ? t(label) : undefined} className="flex flex-wrap gap-2">
       {options.map((option) => (
         <button
           key={option.value}
@@ -102,7 +105,7 @@ export function Chips({ value, onChange, options, label }) {
               : 'border border-line bg-chip text-body hover:border-line-strong',
           )}
         >
-          {option.label}
+          {t(option.label)}
         </button>
       ))}
     </div>

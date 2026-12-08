@@ -20,7 +20,7 @@ describe('rate limits', () => {
   });
 
   it('stops a password guesser with the auth rule, not the API ceiling', async () => {
-    const { app } = buildTestApp({ env: { RATE_LIMIT_ENABLED: 'true' } });
+    const { app } = buildTestApp({ env: { RATE_LIMIT_ENABLED: 'true', RATE_LIMIT_AUTH_MAX: '5' } });
     const email = uniqueEmail('guess');
 
     await register(app, { email });
@@ -42,14 +42,14 @@ describe('rate limits', () => {
   });
 
   it('stops the account that guesses, not the address it came from', async () => {
-    const { app } = buildTestApp({ env: { RATE_LIMIT_ENABLED: 'true' } });
+    const { app } = buildTestApp({ env: { RATE_LIMIT_ENABLED: 'true', RATE_LIMIT_AUTH_MAX: '5' } });
     const guessing = uniqueEmail('guessing');
     const neighbour = uniqueEmail('neighbour');
 
     await register(app, { email: guessing });
     await register(app, { email: neighbour });
 
-    for (let i = 0; i < 10; i += 1) await login(app, { email: guessing, password: `wrong-${i}` });
+    for (let i = 0; i < 5; i += 1) await login(app, { email: guessing, password: `wrong-${i}` });
 
     const blocked = await login(app, { email: guessing, password: PASSWORD });
 

@@ -9,6 +9,9 @@ function adminRow(user) {
     suspensionReason: user.suspensionReason ?? null,
     deletedAt: user.deletedAt ?? null,
     lastLoginAt: user.lastLoginAt ?? null,
+    // The capabilities this account holds on top of its role, so the panel can
+    // show what was granted rather than only what was granted to the role.
+    permissions: user.permissions ?? [],
   };
 }
 
@@ -28,6 +31,12 @@ export function createUserAdminController({ service }) {
 
     async reactivate(req, res) {
       const user = await service.reactivate(req, req.params.id);
+
+      return sendSuccess(res, { user: adminRow(user) });
+    },
+
+    async setPermissions(req, res) {
+      const user = await service.setPermissions(req, req.params.id, req.body);
 
       return sendSuccess(res, { user: adminRow(user) });
     },

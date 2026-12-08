@@ -1,5 +1,5 @@
 import { AppError } from '../../shared/errors/app-error.js';
-import { Feedback } from './feedback.model.js';
+import { FEEDBACK_STATUS, Feedback } from './feedback.model.js';
 
 /**
  * Site feedback is one row, written by whoever is on the page. Nothing about it
@@ -28,5 +28,46 @@ export function createFeedbackService() {
     });
   }
 
-  return { create };
+  /**
+   * The desk's read. Newest first, because a message nobody has opened yet is
+   * the one that matters, and the states are what the desk filters by.
+   */
+  async function listForAdmin({ status, type, page = 1, limit = 20 }) {
+    const query = {};
+    if (status) query.status = status;
+    if (type) query.type = type;
+
+    const [items, total] = await Promise.all([
+      Feedback.find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Feedback.countDocuments(query),
+    ]);
+
+    return { items, total };
+  }
+
+  /** Read, resolved or back to new. Who touched it and when are kept with it. */
+  async function updateStatus({ feedbackId, actor, status, adminNote }) {
+    const feedback = await Feedback.findById(feedbackId);
+    if (!feedback) throw new AppError('NOT_FOUND', 'Message not found');
+
+    feedback.status = status;
+    if (adminNote !== undefined) feedback.adminNote = adminNote;
+
+    if (status === FEEDBACK_STATUS.NEW) {
+      feedback.handledBy = undefined;
+      feedback.handledAt = undefined;
+    } else {
+      feedback.handledBy = actor?._id ?? actor?.id;
+      feedback.handledAt = new Date();
+    }
+
+    await feedback.save();
+    return feedback;
+  }
+
+  return { create, listForAdmin, updateStatus };
 }

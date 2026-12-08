@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { cn } from '../../lib/utils';
 
 /**
@@ -88,7 +89,9 @@ export function ProductPageSkeleton() {
  * The first paint, before anything is shaped enough to skeleton: the Dokkan
  * mark turning inside a gold ring, not a bare circle.
  */
-export function BrandSpinner({ label = 'بنجهّز الصفحة…' }) {
+export function BrandSpinner({ label }) {
+  const t = useCopy();
+
   return (
     <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 py-14">
       <span className="relative grid h-12 w-12 place-items-center">
@@ -98,7 +101,7 @@ export function BrandSpinner({ label = 'بنجهّز الصفحة…' }) {
         />
         <span className="font-head text-[17px] font-extrabold text-gold-strong">د</span>
       </span>
-      <span className="text-[13px] text-muted">{label}</span>
+      <span className="text-[13px] text-muted">{label || t('shell.pageLoading')}</span>
     </div>
   );
 }

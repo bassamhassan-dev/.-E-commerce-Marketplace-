@@ -34,6 +34,10 @@ export const checkoutSchema = z.object({
 export const quoteSchema = z.object({
   body: z.object({
     governorate: z.enum(GOVERNORATE_SLUGS, { message: 'Choose a governorate from the list' }),
+    // The code the buyer typed is priced with the cart. The checkout charges
+    // what the quote showed, so the discount has to be in the quote and not
+    // subtracted by the page.
+    couponCode: z.string().trim().min(2).max(40).optional(),
   }),
 });
 
@@ -94,6 +98,9 @@ export const trackingEventSchema = z.object({
 export const adminListOrdersSchema = z.object({
   query: z.object({
     status: z.enum(SELLER_ORDER_STATUS_VALUES).optional(),
+    // One shop at a time: the admin's desk asks "what is stuck at this store",
+    // and that is the question a status filter alone cannot answer.
+    store: objectId.optional(),
     paymentStatus: z
       .enum([
         'not_collected',

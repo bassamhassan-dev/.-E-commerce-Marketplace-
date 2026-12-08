@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 
 import { createCoupon, listCoupons, setCouponActive, updateCoupon } from '../../api/admin';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage } from '../../lib/adminError';
-import { moneyFromMinor, toArabicDigits } from '../../lib/format';
+import { useCopy } from '../../lib/copy';
+import { useLanguage } from '../../stores/language';
+import { formatCount, moneyFromMinor } from '../../lib/format';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { AdminLayout } from './AdminLayout';
 import { Chips, Field, Toggle } from './fields';
 
 const TYPES = [
-  { value: 'percentage', label: 'نسبة مئوية' },
-  { value: 'fixed', label: 'مبلغ ثابت' },
+  { value: 'percentage', label: 'bo.ad.cp.typePercentage' },
+  { value: 'fixed', label: 'bo.ad.cp.typeFixed' },
 ];
 
 const EMPTY = {
@@ -28,20 +31,23 @@ const EMPTY = {
 };
 
 const MESSAGES = {
-  COUPON_CODE_TAKEN: 'الكود ده مستخدم في كوبون تاني، غيّره',
-  COUPON_RULES: 'القيم مش متوافقة مع قواعد الكوبون',
-  VALIDATION_ERROR: 'راجع القيم: النسبة من ١ لـ ١٠٠، والخصم الثابت مش أكبر من أقل مبلغ للطلب، والنهاية بعد البداية',
+  COUPON_CODE_TAKEN: 'bo.ad.cp.codeTaken',
+  COUPON_RULES: 'bo.ad.cp.rules',
+  VALIDATION_ERROR: 'bo.ad.cp.validation',
 };
 
-const messageFor = (problem) => MESSAGES[problem?.code] ?? adminMessage(problem);
+const messageFor = (problem, t) =>
+  MESSAGES[problem?.code] ? t(MESSAGES[problem.code]) : adminMessage(problem);
 
 /** A date the admin reads, not the input's own format. */
-function dayText(value) {
+function dayText(value, lang) {
   const date = new Date(value);
 
-  return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }).format(
-    date,
-  );
+  return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-EG', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
 }
 
 /** An amount and its currency are one word to the eye, so they never split. */
@@ -49,7 +55,7 @@ const kept = (text) => text.replace(/ /g, '\u00A0');
 
 function valueText(coupon) {
   return coupon.type === 'percentage'
-    ? `${toArabicDigits(coupon.value)}٪`
+    ? `${formatCount(coupon.value)}%`
     : kept(moneyFromMinor(coupon.value));
 }
 
@@ -59,13 +65,13 @@ function valueText(coupon) {
  * finished or has not opened yet.
  */
 function stateOf(coupon) {
-  if (!coupon.active) return { label: 'موقوف', kind: 'muted' };
+  if (!coupon.active) return { label: 'bo.ad.cp.stopped', kind: 'muted' };
 
   const now = Date.now();
-  if (now > new Date(coupon.expiresAt).getTime()) return { label: 'منتهي', kind: 'muted' };
-  if (now < new Date(coupon.startsAt).getTime()) return { label: 'لسه ما بدأش', kind: 'gold' };
+  if (now > new Date(coupon.expiresAt).getTime()) return { label: 'bo.ad.cp.expired', kind: 'muted' };
+  if (now < new Date(coupon.startsAt).getTime()) return { label: 'bo.ad.cp.notStarted', kind: 'gold' };
 
-  return { label: 'مفعّل', kind: 'tint' };
+  return { label: 'bo.ad.cp.live', kind: 'tint' };
 }
 
 function formFrom(coupon) {
@@ -92,37 +98,58 @@ function formFrom(coupon) {
  * see what is off cannot switch it back on. The shop never sees it.
  */
 export function CouponScreen() {
-  const [rows, setRows] = useState(null);
-  const [error, setError] = useState(null);
+  /* The list is the cache's. A write answers with the row it changed, so the
+     screen patches that row in place instead of re-reading the whole list. */
+  const t = useCopy();
+  const lang = useLanguage((state) => state.lang);
+  const queryClient = useQueryClient();
+  const { data, error: loadProblem, isPending } = useQuery({
+    queryKey: ['admin-coupons'],
+    queryFn: listCoupons,
+  });
+  const rows = isPending ? null : data || [];
+  const error = loadProblem ? adminMessage(loadProblem) : null;
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [problems, setProblems] = useState({});
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
-  const load = useCallback(() => {
-    setError(null);
-    listCoupons()
-      .then(setRows)
-      .catch((problem) => setError(adminMessage(problem)));
-  }, []);
 
-  useEffect(load, [load]);
-
-  const set = (key) => (event) =>
-    setForm((current) => ({ ...current, [key]: event.target.value }));
+  const set = (key) => (event) => {
+    const { value } = event.target;
+    setForm((current) => ({ ...current, [key]: value }));
+    setProblems((current) => (current[key] ? { ...current, [key]: null } : current));
+  };
 
   function startNew() {
     setEditing('new');
     setForm(EMPTY);
+    setProblems({});
   }
 
   function startEdit(coupon) {
     setEditing(coupon.id);
     setForm(formFrom(coupon));
+    setProblems({});
   }
 
   async function save() {
+    /* The API needs both days, and it refuses a code that ends before it
+       starts. Say that on the field instead of letting a missing date turn
+       into a thrown error and a toast that says nothing useful. */
+    const found = {};
+    if (!form.code.trim()) found.code = t('bo.ad.cp.codeRequired');
+    if (form.value === '' || Number(form.value) <= 0) found.value = t('bo.ad.cp.valueRequired');
+    if (!form.startsAt) found.startsAt = t('bo.ad.cp.startRequired');
+    if (!form.expiresAt) found.expiresAt = t('bo.ad.cp.endRequired');
+    if (form.startsAt && form.expiresAt && form.expiresAt <= form.startsAt) {
+      found.expiresAt = t('bo.ad.cp.endAfterStart');
+    }
+    setProblems(found);
+    if (Object.keys(found).length > 0) return;
+
     setSaving(true);
     try {
       const payload = {
@@ -147,16 +174,16 @@ export function CouponScreen() {
           ? await createCoupon(payload)
           : await updateCoupon(editing, payload);
 
-      setRows((current) =>
+      queryClient.setQueryData(['admin-coupons'], (current) =>
         editing === 'new'
-          ? [saved, ...(current ?? [])]
-          : (current ?? []).map((row) => (row.id === saved.id ? saved : row)),
+          ? [saved, ...(current || [])]
+          : (current || []).map((row) => (row.id === saved.id ? saved : row)),
       );
       setEditing(null);
       setForm(EMPTY);
-      toast.show(editing === 'new' ? 'الكوبون اتحفظ' : 'التعديل اتحفظ');
+      toast.show(editing === 'new' ? t('bo.ad.cp.savedNew') : t('bo.ad.cp.savedEdit'));
     } catch (problem) {
-      toast.show(messageFor(problem));
+      toast.show(messageFor(problem, t));
     } finally {
       setSaving(false);
     }
@@ -166,8 +193,10 @@ export function CouponScreen() {
     setBusy(true);
     try {
       const updated = await setCouponActive(row.id, !row.active);
-      setRows((current) => current.map((item) => (item.id === updated.id ? updated : item)));
-      toast.show(updated.active ? 'الكوبون اتشغّل' : 'الكوبون اتوقف، ومش هيتقبل في الدفع');
+      queryClient.setQueryData(['admin-coupons'], (current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      toast.show(updated.active ? t('bo.ad.cp.turnedOn') : t('bo.ad.cp.turnedOff'));
     } catch (problem) {
       toast.show(adminMessage(problem));
     } finally {
@@ -178,12 +207,12 @@ export function CouponScreen() {
   return (
     <AdminLayout
       current="coupons"
-      title="كوبونات الخصم"
-      subtitle="أكواد بتخصم من إجمالي الطلب. الشروط هنا هي اللي بتحكم قبول الكود في الدفع."
+      title={t('bo.ad.cp.title')}
+      subtitle={t('bo.ad.cp.subtitle')}
       action={
         <Button type="button" size="sm" onClick={startNew}>
           <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
-          كوبون جديد
+          {t('bo.ad.cp.new')}
         </Button>
       }
     >
@@ -197,15 +226,16 @@ export function CouponScreen() {
         <section className="mb-5 rounded-md border border-line bg-surface p-4 shadow-1">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-head text-[14.5px] font-extrabold text-body">
-              {editing === 'new' ? 'كوبون جديد' : `تعديل ${form.code}`}
+              {editing === 'new' ? t('bo.ad.cp.new') : t('bo.ad.cp.editTitle', { code: form.code })}
             </h2>
             <button
               type="button"
-              aria-label="إلغاء"
+              aria-label={t('bo.ad.cp.cancel')}
               className="rounded-sm p-1 text-muted hover:text-body"
               onClick={() => {
                 setEditing(null);
                 setForm(EMPTY);
+                setProblems({});
               }}
             >
               <X className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
@@ -215,56 +245,74 @@ export function CouponScreen() {
           <div className="grid grid-cols-2 gap-3 max-[720px]:grid-cols-1">
             <Field
               id="code"
-              label="الكود"
+              label={t('bo.ad.cp.code')}
               value={form.code}
               onChange={set('code')}
               placeholder="SAVE10"
-              hint="حروف وأرقام وشرطة، والحروف الكبيرة والصغيرة نفس الكود"
+              error={problems.code}
+              hint={t('bo.ad.cp.codeHint')}
             />
 
             <div>
-              <p className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">النوع</p>
+              <p className="mb-1.5 block font-head text-[12.5px] font-extrabold text-muted">{t('bo.ad.cp.type')}</p>
               <Chips
                 value={form.type}
                 onChange={(type) => setForm((current) => ({ ...current, type }))}
                 options={TYPES}
-                label="نوع الخصم"
+                label={t('bo.ad.cp.typeLabel')}
               />
             </div>
 
             <Field
               id="value"
-              label={form.type === 'percentage' ? 'النسبة' : 'المبلغ بالجنيه'}
+              label={form.type === 'percentage' ? t('bo.ad.cp.percentLabel') : t('bo.ad.cp.amountLabel')}
               value={form.value}
               onChange={set('value')}
               inputMode="decimal"
-              hint={form.type === 'percentage' ? 'من ١ لـ ١٠٠' : 'مش أكبر من أقل مبلغ للطلب'}
+              error={problems.value}
+              hint={form.type === 'percentage' ? t('bo.ad.cp.percentHint') : t('bo.ad.cp.amountHint')}
             />
 
             <Field
               id="minOrderTotal"
-              label="أقل مبلغ للطلب (جنيه)"
+              label={t('bo.ad.cp.minOrder')}
               value={form.minOrderTotal}
               onChange={set('minOrderTotal')}
               inputMode="decimal"
-              hint="صفر معناها مفيش حد أدنى"
+              hint={t('bo.ad.cp.minOrderHint')}
             />
 
-            <Field id="startsAt" label="يبدأ في" type="date" value={form.startsAt} onChange={set('startsAt')} />
-            <Field id="expiresAt" label="ينتهي في" type="date" value={form.expiresAt} onChange={set('expiresAt')} />
+            <Field
+              id="startsAt"
+              label={t('bo.ad.cp.starts')}
+              type="date"
+              required
+              value={form.startsAt}
+              onChange={set('startsAt')}
+              error={problems.startsAt}
+            />
+            <Field
+              id="expiresAt"
+              label={t('bo.ad.cp.ends')}
+              type="date"
+              required
+              value={form.expiresAt}
+              onChange={set('expiresAt')}
+              error={problems.expiresAt}
+            />
 
             <Field
               id="usageLimit"
-              label="أقصى عدد استخدامات"
+              label={t('bo.ad.cp.usageLimit')}
               value={form.usageLimit}
               onChange={set('usageLimit')}
               inputMode="numeric"
-              hint="سيبه فاضي يعني مفيش حد أقصى"
+              hint={t('bo.ad.cp.usageHint')}
             />
 
             <Field
               id="perUserLimit"
-              label="استخدامات لكل حساب"
+              label={t('bo.ad.cp.perUser')}
               value={form.perUserLimit}
               onChange={set('perUserLimit')}
               inputMode="numeric"
@@ -275,30 +323,32 @@ export function CouponScreen() {
             <div className="flex items-center gap-2">
               <Toggle
                 checked={form.active}
-                label={form.active ? 'إيقاف الكوبون' : 'تشغيل الكوبون'}
+                label={form.active ? t('bo.ad.cp.switchOff') : t('bo.ad.cp.switchOn')}
                 onChange={() => setForm((current) => ({ ...current, active: !current.active }))}
               />
-              <span className="text-[12px] text-muted">{form.active ? 'مفعّل' : 'موقوف'}</span>
+              <span className="text-[12px] text-muted">
+                {form.active ? t('bo.ad.cp.live') : t('bo.ad.cp.stopped')}
+              </span>
             </div>
 
             <Button type="button" size="sm" disabled={saving} onClick={save} aria-busy={saving || undefined}>
-              {saving ? 'بنحفظ…' : 'حفظ'}
+              {saving ? t('bo.ad.cp.saving') : t('bo.ad.cp.save')}
             </Button>
           </div>
         </section>
       ) : null}
 
-      {rows === null && !error ? <p className="text-[13px] text-muted">بنحمّل الكوبونات…</p> : null}
+      {rows === null && !error ? <p className="text-[13px] text-muted">{t('bo.ad.cp.loading')}</p> : null}
 
       {rows !== null && rows.length === 0 ? (
         <div className="rounded-md border border-line bg-surface p-8 text-center shadow-1">
-          <p className="font-head text-[15px] font-extrabold text-body">مفيش كوبونات لسه</p>
+          <p className="font-head text-[15px] font-extrabold text-body">{t('bo.ad.cp.emptyTitle')}</p>
           <p className="mt-1.5 text-[12.5px] text-muted">
-            أول كود بيبدأ من هنا، وبعد كده العميل يقدر يستخدمه في الدفع.
+            {t('bo.ad.cp.emptyHint')}
           </p>
           <Button type="button" size="sm" className="mt-4" onClick={startNew}>
             <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
-            كوبون جديد
+            {t('bo.ad.cp.new')}
           </Button>
         </div>
       ) : null}
@@ -315,34 +365,34 @@ export function CouponScreen() {
                   {row.code}
                 </p>
                 <p className="mt-0.5 text-[11.5px] text-muted">
-                  {`خصم ${valueText(row)}`}
+                  {t('bo.ad.cp.discount', { value: valueText(row) })}
                   {row.minOrderTotal?.amount
-                    ? ` · ${kept(`أقل طلب ${moneyFromMinor(row.minOrderTotal)}`)}`
+                    ? ` · ${kept(t('bo.ad.cp.minOrderLine', { amount: moneyFromMinor(row.minOrderTotal) }))}`
                     : ''}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Badge kind={stateOf(row).kind}>{stateOf(row).label}</Badge>
+                <Badge kind={stateOf(row).kind}>{t(stateOf(row).label)}</Badge>
                 <Badge kind="muted">
-                  استُخدم {toArabicDigits(row.usedCount)}
-                  {row.usageLimit === null ? '' : ` من ${toArabicDigits(row.usageLimit)}`}
+                  {t('bo.ad.cp.used', { n: formatCount(row.usedCount) })}
+                  {row.usageLimit === null ? '' : t('bo.ad.cp.usedOf', { n: formatCount(row.usageLimit) })}
                 </Badge>
               </div>
 
               <p className="text-[11.5px] text-muted">
-                {dayText(row.startsAt)} — {dayText(row.expiresAt)}
+                {dayText(row.startsAt, lang)} — {dayText(row.expiresAt, lang)}
               </p>
 
               <div className="ms-auto flex items-center gap-2">
                 <Toggle
                   checked={row.active}
                   disabled={busy}
-                  label={row.active ? 'إيقاف الكوبون' : 'تشغيل الكوبون'}
+                  label={row.active ? t('bo.ad.cp.switchOff') : t('bo.ad.cp.switchOn')}
                   onChange={() => toggle(row)}
                 />
                 <Button type="button" variant="outline" size="sm" onClick={() => startEdit(row)}>
-                  تعديل
+                  {t('bo.ad.cp.edit')}
                 </Button>
               </div>
             </li>

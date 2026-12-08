@@ -36,8 +36,8 @@ import { CATEGORIES, PRODUCTS, STORES } from './seed-data.js';
  *
  * Every product's photo is the thing it sells: a headphone photo on a pair of
  * headphones, a watch photo on a watch. The images are either CC0 stock photos
- * from StockSnap (referenced by URL) or the repo's own product shots under
- * client/public/img. Nothing here is a placeholder standing in for something
+ * from StockSnap, downloaded once into client/public/seed and served from this
+ * origin, or the repo's own product shots under client/public/img. Nothing here is a placeholder standing in for something
  * else, and a product with no honest photo was dropped rather than dressed in
  * a wrong one.
  */
@@ -186,21 +186,21 @@ const DEAL_BLOCKS = [
       { slug: 'home-kitchen', url: '/img/hero-home.jpg' },
       {
         slug: 'supermarket',
-        url: 'https://cdn.stocksnap.io/img-thumbs/960w/sliced-fruit_BT8WAUNOSF.jpg',
+        url: '/seed/sliced-fruit_BT8WAUNOSF.jpg',
       },
       {
         slug: 'beauty',
-        url: 'https://cdn.stocksnap.io/img-thumbs/960w/beauty-makeup_MKGGIJ360Q.jpg',
+        url: '/seed/beauty-makeup_MKGGIJ360Q.jpg',
       },
       {
         slug: 'sports',
-        url: 'https://cdn.stocksnap.io/img-thumbs/960w/weights-fitness_3H89EH3WIJ.jpg',
+        url: '/seed/weights-fitness_3H89EH3WIJ.jpg',
       },
       {
         slug: 'baby',
-        url: 'https://cdn.stocksnap.io/img-thumbs/960w/baby-clothes_Q2NLOOVQBU.jpg',
+        url: '/seed/baby-clothes_Q2NLOOVQBU.jpg',
       },
-      { slug: 'pets', url: 'https://cdn.stocksnap.io/img-thumbs/960w/dog-pet_68AC4CCD85.jpg' },
+      { slug: 'pets', url: '/seed/dog-pet_68AC4CCD85.jpg' },
     ],
     categorySlugs: [
       'electronics',
@@ -210,7 +210,8 @@ const DEAL_BLOCKS = [
       'beauty',
       'sports',
       'baby',
-      'pets',
+      'gaming',
+      'books',
     ],
     promoKey: null,
   },
@@ -401,7 +402,8 @@ async function seed() {
       // The photo is the row's own URL, and the row was written from the photo:
       // what is in the picture decides the name, not the other way round.
       const imageUrl = photo;
-      const isPhoto = typeof imageUrl === 'string' && /^(https:\/\/|\/img\/)/.test(imageUrl);
+      const isPhoto =
+        typeof imageUrl === 'string' && /^(https:\/\/|\/(img|seed)\/)/.test(imageUrl);
 
       if (!shop) throw new Error(`No demo shop sells "${category}"`);
       if (!isPhoto) throw new Error(`No photo for "${category}" / ${slug}`);

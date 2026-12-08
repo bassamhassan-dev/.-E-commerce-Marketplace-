@@ -19,13 +19,15 @@
     "format:check": "prettier --check .",
     "create-admin": "node scripts/create-admin.js",
     "seed": "node scripts/seed.js",
-    "seed:reset": "node scripts/reset.js"
+    "seed:reset": "node scripts/reset.js",
+    "backfill:sold": "node scripts/backfill-sold-counts.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
@@ -36,7 +38,9 @@
     "pino": "^9.5.0",
     "pino-http": "^10.3.0",
     "socket.io": "^4.8.4",
-    "zod": "^3.24.1"
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^3.24.1",
+    "zod-to-json-schema": "^3.25.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

@@ -1,10 +1,12 @@
+import { useCopy } from '../../lib/copy';
 import { useCallback, useRef } from 'react';
 import { ChevronLeft } from 'lucide-react';
 
 import { PROMO_CARDS } from '../../data/promos';
+import { nameOf } from '../../lib/format';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { cn } from '../../lib/utils';
-import { Reveal } from '../Reveal';
+import { Section } from './Section';
 
 /**
  * The promo rail: one row of tall cards that moves sideways.
@@ -66,12 +68,12 @@ function PromoCard({ card, onPick }) {
         event.preventDefault();
         onPick(card.category);
       }}
-      className="group/card flex h-full w-[268px] shrink-0 snap-start flex-col overflow-hidden rounded-lg border border-line bg-surface max-[900px]:w-[232px] max-[560px]:w-[76vw]"
+      className="group/card flex h-full w-[268px] shrink-0 snap-start flex-col overflow-hidden rounded-md border border-line bg-surface shadow-1 transition-all duration-300 ease-out-soft hover:-translate-y-[3px] hover:border-line-strong hover:shadow-2 max-[900px]:w-[232px] max-[560px]:w-[calc(100vw-28px)]"
     >
       <span className="relative block min-h-0 flex-1 overflow-hidden bg-surface2">
         <img
           src={card.image}
-          alt={card.alt}
+          alt={nameOf(card.alt)}
           loading="lazy"
           width={540}
           height={740}
@@ -80,7 +82,7 @@ function PromoCard({ card, onPick }) {
       </span>
       <span className={cn('flex flex-col gap-1.5 p-4 max-[560px]:p-3.5', tone.panel)}>
         <small className={cn('text-[11.5px] font-extrabold tracking-[0.04em]', tone.kicker)}>
-          {card.kicker}
+          {nameOf(card.kicker)}
         </small>
         <strong
           className={cn(
@@ -88,14 +90,14 @@ function PromoCard({ card, onPick }) {
             tone.body,
           )}
         >
-          {card.title}
+          {nameOf(card.title)}
         </strong>
-        <span className={cn('text-[12.5px] leading-relaxed', tone.sub)}>{card.sub}</span>
+        <span className={cn('text-[12.5px] leading-relaxed', tone.sub)}>{nameOf(card.sub)}</span>
         {card.offer ? (
           <span className="mt-1 flex items-baseline justify-between gap-2 rounded-sm bg-[#F7F3EA] px-2.5 py-1.5">
-            <small className="text-[11px] font-bold text-[#4A5A54]">{card.offer.label}</small>
+            <small className="text-[11px] font-bold text-[#4A5A54]">{nameOf(card.offer.label)}</small>
             <strong className="font-head text-[14px] font-extrabold text-[#0F1E1B]">
-              {card.offer.value}
+              {nameOf(card.offer.value)}
             </strong>
           </span>
         ) : null}
@@ -105,6 +107,7 @@ function PromoCard({ card, onPick }) {
 }
 
 export function PromoSlider({ cards = PROMO_CARDS, onPick }) {
+  const t = useCopy();
   const railRef = useRef(null);
   const drag = useRef({ active: false, startX: 0, startScroll: 0, moved: 0 });
   const reduced = useReducedMotion();
@@ -187,30 +190,13 @@ export function PromoSlider({ cards = PROMO_CARDS, onPick }) {
   }
 
   return (
-    <section
-      aria-labelledby="promo-title"
-      className="mx-auto w-full max-w-[1280px] px-5 py-9 max-[560px]:px-3.5"
-    >
-      <Reveal className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <small className="text-[11.5px] font-extrabold tracking-[0.05em] text-link-text">
-            عروض واختيارات
-          </small>
-          <h2
-            id="promo-title"
-            className="mt-1 font-head text-[23px] font-extrabold text-body max-[560px]:text-[20px]"
-          >
-            حاجات تستاهل تشوفها
-          </h2>
-        </div>
-      </Reveal>
-
+    <Section id="promo" title={t('promos.title')}>
       <div className="relative">
         <ul
           ref={railRef}
           tabIndex={0}
           role="list"
-          aria-label="كروت العروض، استخدم أسهم الكيبورد أو اسحب"
+          aria-label={t('promos.cards')}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -218,7 +204,7 @@ export function PromoSlider({ cards = PROMO_CARDS, onPick }) {
           onClickCapture={onClickCapture}
           onKeyDown={onKeyDown}
           className={cn(
-            'flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-1 outline-none',
+            'flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 outline-none',
             'cursor-grab active:cursor-grabbing',
             '[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
             'focus-visible:ring-2 focus-visible:ring-gold/60 focus-visible:ring-offset-2 focus-visible:ring-offset-paper',
@@ -235,13 +221,13 @@ export function PromoSlider({ cards = PROMO_CARDS, onPick }) {
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 end-0 w-16 bg-[linear-gradient(to_left,var(--color-paper)_18%,transparent)]"
+          className="pointer-events-none absolute inset-y-0 end-0 w-16 bg-[linear-gradient(to_left,var(--color-paper)_18%,transparent)] max-[560px]:hidden"
         />
 
         <button
           type="button"
           onClick={() => step(1)}
-          aria-label="كروت أكتر"
+          aria-label={t('promos.more')}
           className="absolute end-0 top-[38%] z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-gold text-ink shadow-3 transition-all duration-200 ease-out-soft hover:bg-gold-strong hover:shadow-gold active:scale-95 max-[560px]:h-9 max-[560px]:w-9"
         >
           <ChevronLeft
@@ -251,6 +237,6 @@ export function PromoSlider({ cards = PROMO_CARDS, onPick }) {
           />
         </button>
       </div>
-    </section>
+    </Section>
   );
 }

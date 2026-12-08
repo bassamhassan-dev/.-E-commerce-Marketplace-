@@ -61,6 +61,19 @@ export function createAuthController(service) {
       });
     }),
 
+    linkGoogle: asyncHandler(async (req, res) => {
+      // The account is always the one the request is authenticated as.
+      const result = await service.linkGoogle({ user: req.user, idToken: req.body.idToken });
+
+      return sendSuccess(res, { user: serializeUser(result.user) });
+    }),
+
+    unlinkGoogle: asyncHandler(async (req, res) => {
+      const result = await service.unlinkGoogle({ user: req.user });
+
+      return sendSuccess(res, { user: serializeUser(result.user) });
+    }),
+
     refresh: asyncHandler(async (req, res) => {
       const result = await service.refresh({
         refreshToken: readRefreshCookie(req, req.app.locals.config),

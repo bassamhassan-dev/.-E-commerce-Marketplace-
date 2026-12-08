@@ -3,7 +3,8 @@ import { Banknote, HandCoins, ShoppingBag, TrendingUp } from 'lucide-react';
 
 import { loadAdminDashboard } from '../../../api/dashboard';
 import { adminMessage } from '../../../lib/adminError';
-import { formatCount, formatMoney, toArabicDigits } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount, formatMoney } from '../../../lib/format';
 import { AdminLayout } from '../AdminLayout';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
@@ -53,6 +54,7 @@ function Loading() {
  * (shops, money, decisions) and finally the catalogue's health.
  */
 export function DashboardScreen() {
+  const t = useCopy();
   const [days, setDays] = useState(14);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -93,10 +95,10 @@ export function DashboardScreen() {
   if (error) {
     return (
       <AdminLayout current="dashboard" action={controls}>
-        <Panel title="الأرقام مش راضية تيجي">
+        <Panel title={t('bo.ad.dash.errorTitle')}>
           <p className="text-[13px] leading-relaxed text-body">{error}</p>
           <Button variant="outline" size="sm" className="mt-4" onClick={reload}>
-            جرّب تاني
+            {t('bo.ad.retry')}
           </Button>
         </Panel>
       </AdminLayout>
@@ -120,36 +122,36 @@ export function DashboardScreen() {
   return (
     <AdminLayout current="dashboard" action={controls}>
       <div className="flex flex-col gap-3">
-        <AttentionStrip items={attentionItems(data)} />
+        <AttentionStrip items={attentionItems(data, t)} />
 
         <div className="grid grid-cols-4 gap-3 max-[1180px]:grid-cols-2 max-[560px]:grid-cols-1">
           <KpiCard
-            label="طلبات النهارده"
+            label={t('bo.ad.kpi.todayOrders')}
             value={formatCount(data.today.orders)}
-            unit="طلب"
-            hint={`امبارح ${formatCount(yesterday.orders)} طلب`}
+            unit={t(data.today.orders === 1 ? 'bo.ad.kpi.orderOne' : 'bo.ad.kpi.orderUnit')}
+            hint={t('bo.ad.kpi.yesterday', { count: formatCount(yesterday.orders) })}
             delta={orderDelta === null ? null : { value: orderDelta }}
             Icon={ShoppingBag}
             tone="gold"
           />
           <KpiCard
-            label={`مبيعات آخر ${toArabicDigits(days)} يوم`}
+            label={t('bo.ad.kpi.salesRange', { days: formatCount(days) })}
             value={formatMoney(data.totals.value, { compact: true })}
-            hint={`من ${formatCount(data.totals.pricedOrders)} طلب`}
+            hint={t('bo.ad.kpi.fromOrders', { count: formatCount(data.totals.pricedOrders) })}
             Icon={TrendingUp}
             tone="link"
           />
           <KpiCard
-            label="كاش اتحصّل"
+            label={t('bo.ad.kpi.collected')}
             value={formatMoney(data.totals.collected, { compact: true })}
-            hint={`${formatCount(data.totals.collectedOrders)} طلب اتحصّل`}
+            hint={t('bo.ad.kpi.collectedOrders', { count: formatCount(data.totals.collectedOrders) })}
             Icon={Banknote}
             tone="ink"
           />
           <KpiCard
-            label="عمولة مستحقة للمنصة"
+            label={t('bo.ad.kpi.receivable')}
             value={formatMoney(data.totals.receivable, { compact: true })}
-            hint="مديونية على البائعين، من الدفتر"
+            hint={t('bo.ad.kpi.receivableHint')}
             Icon={HandCoins}
             tone="gold"
           />

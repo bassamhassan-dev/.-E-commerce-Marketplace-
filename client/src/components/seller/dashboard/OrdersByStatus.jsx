@@ -1,4 +1,5 @@
-import { arabicCount, formatCount } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatCount } from '../../../lib/format';
 import { cn } from '../../../lib/utils';
 import { ORDER_FLOW, ORDER_OFF_FLOW, orderStatus } from '../../../lib/orderStatus';
 import { Empty, Panel } from '../../backoffice/Panel';
@@ -14,6 +15,7 @@ const TONE_DOT = {
 
 /** Where the shop's orders are standing, and how many are standing still. */
 export function OrdersByStatus({ overview }) {
+  const t = useCopy();
   const { byStatus, total, needsAction } = overview.orders;
   const rows = ORDER_FLOW.map((status) => ({ status, count: byStatus[status] ?? 0 }));
   const waiting = needsAction.toConfirm + needsAction.toShip;
@@ -21,18 +23,21 @@ export function OrdersByStatus({ overview }) {
 
   return (
     <Panel
-      title="الطلبات فين دلوقتي"
+      title={t('bo.dash.ordersWhere')}
       hint={
         total > 0
-          ? `${arabicCount(waiting, { one: 'طلب واحد محتاج حركة', two: 'طلبين محتاجين حركة', few: 'طلبات محتاجين حركة', many: 'طلب محتاج حركة' })} من ${arabicCount(total, { one: 'طلب واحد', two: 'طلبين', few: 'طلبات', many: 'طلب' })}`
-          : 'مفيش طلبات مسجلة لسه'
+          ? t('bo.dash.ordersMove', {
+              waiting: t('bo.count.waitingMove', { count: waiting }),
+              total: t('bo.count.orders', { count: total }),
+            })
+          : t('bo.dash.ordersNone')
       }
     >
       {total === 0 ? (
         <Empty
           Icon={orderStatus('pending').Icon}
-          title="لسه مفيش طلبات"
-          hint="أول ما حد يشتري من متجرك، الطلبات هتظهر هنا بحالتها."
+          title={t('bo.dash.ordersEmpty')}
+          hint={t('bo.dash.ordersEmptyHint')}
         />
       ) : (
         <>
@@ -82,9 +87,11 @@ export function OrdersByStatus({ overview }) {
 
           {offFlow > 0 ? (
             <p className="mt-3 border-t border-line pt-2.5 text-[11px] text-muted">
-              برّا المسار: {formatCount(byStatus.cancelled ?? 0)} اتلغى،{' '}
-              {formatCount(byStatus.delivery_failed ?? 0)} التوصيل فشل،{' '}
-              {formatCount(byStatus.returned ?? 0)} رجع.
+              {t('bo.dash.offFlow', {
+                cancelled: formatCount(byStatus.cancelled ?? 0),
+                failed: formatCount(byStatus.delivery_failed ?? 0),
+                returned: formatCount(byStatus.returned ?? 0),
+              })}
             </p>
           ) : null}
         </>

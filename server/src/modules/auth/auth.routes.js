@@ -23,6 +23,15 @@ export function createAuthRouter({ service, rateLimiters }) {
     rateLimiters.auth, validate(loginSchema), controller.login);
   router.post('/google', rateLimiters.authIp,
     rateLimiters.auth, validate(googleSignInSchema), controller.google);
+  router.post(
+    '/google/link',
+    requireAuth,
+    rateLimiters.authIp,
+    rateLimiters.auth,
+    validate(googleSignInSchema),
+    controller.linkGoogle,
+  );
+  router.delete('/google/link', requireAuth, rateLimiters.auth, controller.unlinkGoogle);
   router.post('/refresh', rateLimiters.refresh, controller.refresh);
   router.post('/logout', controller.logout);
   router.post(

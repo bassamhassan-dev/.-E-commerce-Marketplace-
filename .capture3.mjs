@@ -1,0 +1,35 @@
+import puppeteer from 'puppeteer-core';
+const BASE = process.env.BASE || 'http://localhost:4000';
+const OUT = process.env.OUT || '/downloads/shots/local';
+const W = Number(process.env.W || 390);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const lr = await (await fetch(BASE + '/api/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'customer@example.com', password: 'Customer12345' }) })).json();
+const s = lr.data ?? lr;
+const session = { accessToken: s.accessToken, expiresIn: s.expiresIn, user: s.user };
+const r0 = await (await fetch(BASE + '/api/v1/products?limit=3')).json();
+const slug = (r0.data?.items ?? r0.data ?? r0)[0].slug;
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const p = await b.newPage();
+await p.setViewport({ width: W, height: 844 });
+await p.evaluateOnNewDocument((sess) => {
+  localStorage.setItem('dokkan-lang','ar'); localStorage.setItem('dokkan-theme','light');
+  localStorage.setItem('dokkan-session-v1', JSON.stringify(sess)); localStorage.setItem('dokkan-has-session-v1','1');
+}, session);
+const override = { content: '.reveal{opacity:1!important;transform:none!important;transition:none!important} *{animation-duration:0s!important;animation-delay:0s!important}' };
+await p.goto(BASE + '/product/' + slug, { waitUntil: 'networkidle2' });
+await p.addStyleTag(override); await sleep(800);
+const clicked = await p.evaluate(() => {
+  const b = [...document.querySelectorAll('button')].find(x => /أضف إلى العربة|Add to cart/i.test(x.textContent || ''));
+  if (b) { b.click(); return true; } return false;
+});
+await sleep(1800);
+await p.addStyleTag(override);
+await p.screenshot({ path: `${OUT}/cart-drawer-${W}.png` });
+const count = await p.evaluate(() => document.querySelector('header')?.innerText.match(/\d+/)?.[0] || '?');
+console.log('clicked', clicked, 'cart badge', count);
+await p.goto(BASE + '/checkout', { waitUntil: 'networkidle2' });
+await p.addStyleTag(override); await sleep(1500);
+await p.screenshot({ path: `${OUT}/checkout-filled-${W}.png`, fullPage: true });
+const t = await p.evaluate(() => document.body.innerText.replace(/\n+/g,' | ').slice(300, 900));
+console.log('checkout:', t);
+await b.close();

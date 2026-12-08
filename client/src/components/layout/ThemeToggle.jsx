@@ -1,6 +1,7 @@
 import { Moon, Sun } from 'lucide-react';
 
 import { useTheme } from '../../hooks/useTheme';
+import { useCopy } from '../../lib/copy';
 import { cn } from '../../lib/utils';
 
 /**
@@ -12,16 +13,17 @@ import { cn } from '../../lib/utils';
  */
 export function ThemeToggle() {
   const { theme, toggle } = useTheme();
+  const t = useCopy();
   const isDark = theme === 'dark';
 
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label={isDark ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'}
+      aria-label={t(isDark ? 'theme.toLight' : 'theme.toDark')}
       aria-pressed={isDark}
-      title={isDark ? 'الوضع الداكن — اضغط للفاتح' : 'الوضع الفاتح — اضغط للداكن'}
-      className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10"
+      title={t(isDark ? 'theme.darkHint' : 'theme.lightHint')}
+      className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-white transition-colors hover:bg-white/10 max-[1023px]:min-h-[44px] max-[1023px]:px-2.5"
     >
       <span
         className={cn(
@@ -35,7 +37,9 @@ export function ThemeToggle() {
           <Sun className="h-[14px] w-[14px]" strokeWidth={2} aria-hidden="true" />
         )}
       </span>
-      <span className="font-bold max-[1180px]:hidden">{isDark ? 'داكن' : 'فاتح'}</span>
+      <span className="font-bold max-[1180px]:hidden">
+        {t(isDark ? 'theme.dark' : 'theme.light')}
+      </span>
     </button>
   );
 }

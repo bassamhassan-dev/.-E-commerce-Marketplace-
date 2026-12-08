@@ -62,6 +62,10 @@ export function serializeQuote(quote) {
   const subtotal = sumMoney(quote.stores.map((store) => store.subtotal));
   const shippingTotal = sumMoney(quote.stores.map((store) => store.shippingFee));
   const items = quote.stores.flatMap((store) => store.items);
+  // The coupon is already priced against this subtotal by the service, with the
+  // same function the checkout uses: the page shows this number, it never
+  // works one out for itself.
+  const discountMinor = quote.coupon?.discountMinor ?? 0;
 
   return {
     governorate: quote.governorate,
@@ -69,7 +73,10 @@ export function serializeQuote(quote) {
     subtotal: money(subtotal),
     shippingTotal: money(shippingTotal),
     taxMinor: money(0),
-    grandTotal: money(subtotal + shippingTotal),
+    discount: money(discountMinor),
+    coupon: quote.coupon ? { code: quote.coupon.code, discount: money(discountMinor) } : null,
+    couponError: quote.couponError ?? null,
+    grandTotal: money(subtotal + shippingTotal - discountMinor),
     stores: quote.stores.map((group) => ({
       store: {
         id: String(group.store._id),

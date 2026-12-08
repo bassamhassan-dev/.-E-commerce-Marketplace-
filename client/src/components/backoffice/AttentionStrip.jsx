@@ -1,5 +1,6 @@
 import { CircleCheck } from 'lucide-react';
 
+import { useCopy } from '../../lib/copy';
 import { cn } from '../../lib/utils';
 
 const TONE = {
@@ -17,6 +18,8 @@ const TONE = {
  * says so in one line rather than showing five empty boxes.
  */
 export function AttentionStrip({ items }) {
+  const t = useCopy();
+
   if (items.length === 0) {
     return (
       <div className="flex items-center gap-2.5 rounded-md border border-link/25 bg-link-tint px-4 py-3">
@@ -26,14 +29,14 @@ export function AttentionStrip({ items }) {
           aria-hidden="true"
         />
         <p className="font-head text-[12.5px] font-extrabold text-link-deep">
-          مفيش حاجة مستنية قرارك دلوقتي. السوق ماشي، والفلوس متطابقة.
+          {t('bo.attention.none')}
         </p>
       </div>
     );
   }
 
   return (
-    <section aria-label="مستني قرارك">
+    <section aria-label={t('bo.attention.aria')}>
       <ul className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(232px,1fr))]">
         {items.map(({ key, Icon, tone, count, title, detail }) => (
           <li

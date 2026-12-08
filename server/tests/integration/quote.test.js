@@ -6,6 +6,7 @@ import { SellerOrder } from '../../src/modules/order/seller-order.model.js';
 import { Shipment } from '../../src/modules/order/shipment.model.js';
 import { Product } from '../../src/modules/product/product.model.js';
 import { buildTestApp } from '../helpers/app.js';
+import { createAdmin } from '../helpers/seller.js';
 import { authHeader } from '../helpers/auth.js';
 import {
   addToCart,
@@ -183,5 +184,84 @@ describe('cart quote', () => {
     expect(governorates).toHaveLength(27);
     expect(governorates[0]).toEqual({ code: 'cairo', name: { ar: 'القاهرة', en: 'Cairo' } });
     expect(governorates.map((item) => item.code)).toContain('alexandria');
+  });
+});
+
+describe('cart quote with a coupon', () => {
+  const HOUR = 60 * 60 * 1000;
+
+  function createCoupon(app, accessToken, overrides = {}) {
+    return request(app)
+      .post('/api/v1/admin/coupons')
+      .set(authHeader(accessToken))
+      .send({
+        code: 'SAVE10',
+        type: 'percentage',
+        value: 10,
+        minOrderTotal: 0,
+        startsAt: new Date(Date.now() - HOUR).toISOString(),
+        expiresAt: new Date(Date.now() + 24 * HOUR).toISOString(),
+        usageLimit: null,
+        perUserLimit: 1,
+        active: true,
+        ...overrides,
+      });
+  }
+
+  /* The defect this covers: the page subtracted the coupon from the money
+     object itself, which is NaN, and printed the total as ٠ while the lines
+     above it added up. The quote has to carry the discount and the net total,
+     so the page has nothing of its own to work out. */
+  it('prices the code with the cart, so the shown total is the charged total', async () => {
+    const { app, mailer } = buildTestApp();
+    const admin = await createAdmin(app);
+    await createCoupon(app, admin.accessToken).expect(201);
+
+    const shop = await sellerWithProduct(app, mailer, { price: 100_000, stock: 5 });
+    const buyer = await customer(app);
+    await addToCart(app, buyer.accessToken, {
+      productId: shop.productId,
+      variantId: shop.variantId,
+      quantity: 1,
+    }).expect(201);
+
+    const priced = (await quote(app, buyer.accessToken).expect(200)).body.data.quote;
+    expect(priced.subtotal).toEqual({ amount: 100_000, currency: 'EGP' });
+    expect(priced.shippingTotal).toEqual({ amount: 5_000, currency: 'EGP' });
+    expect(priced.discount).toEqual({ amount: 0, currency: 'EGP' });
+    expect(priced.coupon).toBeNull();
+    expect(priced.grandTotal).toEqual({ amount: 105_000, currency: 'EGP' });
+
+    const withCode = (
+      await quote(app, buyer.accessToken, { governorate: 'cairo', couponCode: 'save10' }).expect(200)
+    ).body.data.quote;
+
+    expect(withCode.coupon).toMatchObject({ code: 'SAVE10' });
+    expect(withCode.discount).toEqual({ amount: 10_000, currency: 'EGP' });
+    expect(withCode.grandTotal).toEqual({ amount: 95_000, currency: 'EGP' });
+    // The quote never spends the code.
+    expect(withCode.grandTotal.amount).toBe(
+      withCode.subtotal.amount + withCode.shippingTotal.amount - withCode.discount.amount,
+    );
+  });
+
+  it('still prices the cart when the code is not usable, and says why', async () => {
+    const { app, mailer } = buildTestApp();
+    const shop = await sellerWithProduct(app, mailer, { price: 100_000, stock: 5 });
+    const buyer = await customer(app);
+    await addToCart(app, buyer.accessToken, {
+      productId: shop.productId,
+      variantId: shop.variantId,
+      quantity: 1,
+    }).expect(201);
+
+    const priced = (
+      await quote(app, buyer.accessToken, { governorate: 'cairo', couponCode: 'NOPE' }).expect(200)
+    ).body.data.quote;
+
+    expect(priced.couponError).toBe('COUPON_INVALID');
+    expect(priced.coupon).toBeNull();
+    expect(priced.discount).toEqual({ amount: 0, currency: 'EGP' });
+    expect(priced.grandTotal).toEqual({ amount: 105_000, currency: 'EGP' });
   });
 });

@@ -1,6 +1,7 @@
 import { Banknote, HandCoins, TriangleAlert, Truck } from 'lucide-react';
 
-import { arabicCount, formatCount, formatMoney, timeAgo } from '../../../lib/format';
+import { useCopy } from '../../../lib/copy';
+import { formatMoney, timeAgo } from '../../../lib/format';
 import { Panel } from '../../backoffice/Panel';
 
 function Line({ Icon, label, hint, value, tone }) {
@@ -32,52 +33,54 @@ function Line({ Icon, label, hint, value, tone }) {
  * commission. Every line here comes from the ledger or the collection record.
  */
 export function SellerMoneyCard({ money, commissionOwed }) {
+  const t = useCopy();
   const { owedToSeller, disputed, lastRemittance } = money;
 
   return (
-    <Panel title="الفلوس" hint="من الدفتر نفسه، مش محسوبة تاني على الشاشة">
+    <Panel title={t('bo.money.title')} hint={t('bo.money.hint')}>
       <ul className="flex flex-col">
         <Line
           Icon={Truck}
-          label="مستحق ليك عند شركة الشحن"
+          label={t('bo.money.owed')}
           hint={
             owedToSeller.orders > 0
-              ? arabicCount(owedToSeller.orders, {
-                  one: 'طلب واحد اتحصّل',
-                  two: 'طلبين اتحصلوا',
-                  few: 'طلبات اتحصلوا',
-                  many: 'طلب اتحصّل',
-                })
-              : 'مفيش كاش متحصّل لسه'
+              ? t('bo.count.collected', { count: owedToSeller.orders })
+              : t('bo.money.owedNone')
           }
           value={formatMoney(owedToSeller.total)}
         />
         <Line
           Icon={TriangleAlert}
           tone={disputed.total.amount > 0 ? 'danger' : undefined}
-          label="متنازع عليه"
+          label={t('bo.money.disputed')}
           hint={
             disputed.orders > 0
-              ? `${formatCount(disputed.orders)} طلب موقوف`
-              : 'مفيش خلاف على أي تحويل'
+              ? t('bo.count.onHold', { count: disputed.orders })
+              : t('bo.money.disputedNone')
           }
           value={formatMoney(disputed.total)}
         />
         <Line
           Icon={HandCoins}
-          label="عمولة مستحقة للمنصة"
-          hint="مديونية عليك، من الدفتر"
+          label={t('bo.money.commission')}
+          hint={t('bo.money.commissionHint')}
           value={formatMoney(commissionOwed)}
         />
         <Line
           Icon={Banknote}
-          label="آخر تحويل"
+          label={t('bo.money.last')}
           hint={
             lastRemittance
-              ? `${timeAgo(lastRemittance.remittedAt)} — ${lastRemittance.status === 'reconciled' ? 'اتطابق' : 'مستني مطابقة'}`
-              : 'مفيش تحويل مسجّل لسه'
+              ? t('bo.money.lastLine', {
+                  time: timeAgo(lastRemittance.remittedAt),
+                  state:
+                    lastRemittance.status === 'reconciled'
+                      ? t('bo.money.matched')
+                      : t('bo.money.awaitingMatch'),
+                })
+              : t('bo.money.noTransfer')
           }
-          value={lastRemittance ? formatMoney(lastRemittance.amount) : '—'}
+          value={formatMoney(lastRemittance ? lastRemittance.amount : { amount: 0 })}
         />
       </ul>
     </Panel>

@@ -71,10 +71,10 @@ export function CategoryCards({ onPick }) {
           <span className="font-head text-[11.5px] font-extrabold text-gold-deep">الأكثر طلباً</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
-          <Tile img="/img/cat-f1.jpg" label="أحذية" cat="fashion" onPick={onPick} />
-          <Tile img="/img/cat-f2.jpg" label="حقائب" cat="fashion" onPick={onPick} />
-          <Tile img="/img/cat-f3.jpg" label="ساعات" cat="fashion" onPick={onPick} />
-          <Tile img="/img/cat-f4.jpg" label="سنيكرز" cat="fashion" onPick={onPick} />
+          <Tile img="https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/cat-f1.jpg" label="أحذية" cat="fashion" onPick={onPick} />
+          <Tile img="https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/cat-f2.jpg" label="حقائب" cat="fashion" onPick={onPick} />
+          <Tile img="https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/cat-f3.jpg" label="ساعات" cat="fashion" onPick={onPick} />
+          <Tile img="https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/cat-f4.jpg" label="سنيكرز" cat="fashion" onPick={onPick} />
         </div>
         <CategoryLink label="تصفح كل الأزياء" cat="fashion" onPick={onPick} />
       </Reveal>
@@ -85,10 +85,10 @@ export function CategoryCards({ onPick }) {
           <span className="font-head text-[11.5px] font-extrabold text-link-text">جديد</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
-          <Tile img="/img/cat-e1b.jpg" label="سماعات" cat="electronics" onPick={onPick} />
-          <Tile img="/img/cat-e2.jpg" label="لابتوب" cat="electronics" onPick={onPick} />
-          <Tile img="/img/cat-e3.jpg" label="سماعات أذن" cat="electronics" onPick={onPick} />
-          <Tile img="/img/cat-e4.jpg" label="أذرع تحكم" cat="gaming" onPick={onPick} />
+          <Tile img="https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/cat-e1b.jpg" label="سماعات" cat="electronics" onPick={onPick} />
+          <Tile img="https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/cat-e2.jpg" label="لابتوب" cat="electronics" onPick={onPick} />
+          <Tile img="https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/cat-e3.jpg" label="سماعات أذن" cat="electronics" onPick={onPick} />
+          <Tile img="https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/cat-e4.jpg" label="أذرع تحكم" cat="gaming" onPick={onPick} />
         </div>
         <CategoryLink label="تصفح الإلكترونيات" cat="electronics" onPick={onPick} />
       </Reveal>
@@ -98,7 +98,7 @@ export function CategoryCards({ onPick }) {
           <h2 className="text-base font-extrabold">ألعاب الفيديو</h2>
           <span className="font-head text-[11.5px] font-extrabold text-danger">خصم ٤٠٪</span>
         </div>
-        <Tile img="/img/cat-g1.jpg" label="معدات ألعاب فيديو" cat="gaming" onPick={onPick} hero />
+        <Tile img="https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/cat-g1.jpg" label="معدات ألعاب فيديو" cat="gaming" onPick={onPick} hero />
         <CategoryLink label="تسوّق معدات الألعاب" cat="gaming" onPick={onPick} />
       </Reveal>
     </section>

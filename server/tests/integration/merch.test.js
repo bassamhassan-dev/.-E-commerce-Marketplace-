@@ -7,6 +7,7 @@ import { Product } from '../../src/modules/product/product.model.js';
 import { buildTestApp } from '../helpers/app.js';
 import { authHeader } from '../helpers/auth.js';
 import { addImage, addVariant, createCategory, createProduct } from '../helpers/catalog.js';
+import { addToCart, customer } from '../helpers/checkout.js';
 import { approvedSeller } from '../helpers/seller.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -164,6 +165,39 @@ describe('merch shelves', () => {
     const plain = section.products.find((product) => product.compareAtPrice === null);
     expect(plain.discountPercent).toBeNull();
     expect(plain.price.amount).toBe(90_000);
+  });
+
+  /* A shelf card is a button a shopper taps: the two ids it carries are the
+     whole add call. This is the path that used to arrive with neither. */
+  it('gives each card the variant it is priced with, and that pair buys a line', async () => {
+    const { app, mailer } = buildTestApp();
+    const { seller, category } = await shop(app, mailer);
+
+    await publishedProduct(app, seller, category.id, { price: 120_000 });
+    await publishedProduct(app, seller, category.id, { price: 90_000 });
+
+    await DealBlock.create({
+      key: 'card-pair',
+      order: 1,
+      title: { ar: 'عرض' },
+      source: 'query',
+      query: { categorySlug: category.slug, limit: 6 },
+    });
+
+    const response = await request(app).get('/api/v1/merch').expect(200);
+    const section = response.body.data.find((row) => row.key === 'card-pair');
+    const [card] = section.products;
+
+    expect(card.variantId).toMatch(/^[a-f0-9]{24}$/i);
+
+    const buyer = await customer(app);
+    const added = await addToCart(app, buyer.accessToken, {
+      productId: card.id,
+      variantId: card.variantId,
+      quantity: 1,
+    }).expect(201);
+
+    expect(added.body.data.cart.items[0].variantId).toBe(card.variantId);
   });
 
   it('includes the children of a parent category in a shelf on the parent', async () => {

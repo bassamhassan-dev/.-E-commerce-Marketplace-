@@ -1,15 +1,16 @@
 import { BadgeCheck, Clock, PackageX, RotateCcw, TriangleAlert } from 'lucide-react';
 
-import { arabicCount, formatCount, formatMoney } from '../../../lib/format';
+import { formatCount, formatMoney } from '../../../lib/format';
 
 /**
  * The strip's contents, built from the numbers the server already sent.
  *
  * Kept beside the strip so the copy and the ordering of "what matters most"
  * live in one place: an admin sees approvals first, then money that is being
- * argued about, then work that has gone quiet.
+ * argued about, then work that has gone quiet. `t` comes from the screen, so
+ * the strip reads in the panel's language.
  */
-export function attentionItems(dashboard) {
+export function attentionItems(dashboard, t) {
   const { approvals, returns, orders, totals, catalog } = dashboard;
   const items = [];
 
@@ -19,16 +20,11 @@ export function attentionItems(dashboard) {
       Icon: BadgeCheck,
       tone: 'gold',
       count: formatCount(approvals.pending),
-      title: arabicCount(approvals.pending, {
-        one: 'طلب بائع مستني موافقة',
-        two: 'طلبين بائعين مستنيين موافقة',
-        few: 'طلبات بائعين مستنيين موافقة',
-        many: 'طلب بائع مستني موافقة',
-      }),
+      title: t('bo.ad.att.approvals', { count: approvals.pending }),
       detail:
         approvals.oldestWaitingDays === null
           ? null
-          : `أقدمهم مستني من ${arabicCount(approvals.oldestWaitingDays, { one: 'يوم', two: 'يومين', few: 'أيام', many: 'يوم' })}`,
+          : t('bo.ad.att.oldest', { count: approvals.oldestWaitingDays }),
     });
   }
 
@@ -38,8 +34,8 @@ export function attentionItems(dashboard) {
       Icon: TriangleAlert,
       tone: 'danger',
       count: formatMoney(totals.disputed, { compact: true }),
-      title: 'متنازع عليه مع شركة شحن',
-      detail: 'محتاج مراجعة قبل ما يتطابق',
+      title: t('bo.ad.att.disputed'),
+      detail: t('bo.ad.att.disputedDetail'),
     });
   }
 
@@ -49,8 +45,8 @@ export function attentionItems(dashboard) {
       Icon: Clock,
       tone: 'gold',
       count: formatCount(orders.stalePending),
-      title: 'طلب مستني تأكيد أكتر من يوم',
-      detail: 'البائع ماردش على الطلب',
+      title: t('bo.ad.att.stale'),
+      detail: t('bo.ad.att.staleDetail'),
     });
   }
 
@@ -60,8 +56,8 @@ export function attentionItems(dashboard) {
       Icon: RotateCcw,
       tone: 'link',
       count: formatCount(returns.awaiting),
-      title: 'استرجاع مستني قرار',
-      detail: 'بين البائع والعميل',
+      title: t('bo.ad.att.returns'),
+      detail: t('bo.ad.att.returnsDetail'),
     });
   }
 
@@ -71,8 +67,8 @@ export function attentionItems(dashboard) {
       Icon: PackageX,
       tone: 'danger',
       count: formatCount(catalog.outOfStock),
-      title: 'منتج منشور وخلص مخزونه',
-      detail: 'بيظهر للعميل ومش بيتشترى',
+      title: t('bo.ad.att.stock'),
+      detail: t('bo.ad.att.stockDetail'),
     });
   }
 

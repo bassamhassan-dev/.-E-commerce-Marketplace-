@@ -30,3 +30,17 @@ export const markNotificationRead = (notificationId) =>
 
 export const markAllNotificationsRead = () =>
   request('/api/v1/notifications/read-all', { method: 'POST' });
+
+/**
+ * Google, bound to the account that is signed in right now.
+ *
+ * The server reads the account from the session, never from the body, so there
+ * is nothing here but the token Google handed the page.
+ */
+export const linkGoogle = (idToken) =>
+  request('/api/v1/auth/google/link', { method: 'POST', body: { idToken } }).then(
+    (data) => data.user,
+  );
+
+export const unlinkGoogle = () =>
+  request('/api/v1/auth/google/link', { method: 'DELETE' }).then((data) => data.user);

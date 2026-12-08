@@ -22,6 +22,9 @@ const userSchema = new mongoose.Schema(
     // Google's subject (`sub`), never the email: the subject is what stays stable
     // when someone changes their address on Google's side.
     googleId: { type: String, unique: true, sparse: true },
+    // The address Google showed when the identity was attached, kept only so the
+    // account screen can say which identity is linked. It is never a sign-in key.
+    googleEmail: { type: String, lowercase: true, trim: true },
     role: {
       type: String,
       enum: ROLE_VALUES,
@@ -29,6 +32,11 @@ const userSchema = new mongoose.Schema(
       default: ROLES.CUSTOMER,
       index: true,
     },
+    // The capabilities this one account holds on top of whatever its role
+    // already grants. OPEN-15 asks for the permission list to live on the user,
+    // so a single support agent can be handed the order desk without inventing a
+    // role for them and without touching a route file.
+    permissions: { type: [String], default: [] },
     // Active or suspended. A suspension is the admin's reversible stop: the
     // account keeps everything it owns, it just cannot be used.
     status: { type: String, enum: ['active', 'suspended'], default: 'active', index: true },

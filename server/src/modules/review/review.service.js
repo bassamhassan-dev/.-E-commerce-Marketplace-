@@ -112,5 +112,79 @@ export function createReviewService() {
     return byOrder;
   }
 
-  return { create, update, forOrder, forOrders };
+  /**
+   * The moderation list. A hidden review stays here beside the reason it was
+   * hidden, so restoring it is a decision made with that reason in view.
+   */
+  async function listForAdmin({ status, rating, page = 1, limit = 20 }) {
+    const query = {};
+    if (status) query.status = status;
+    if (rating) query.rating = Number(rating);
+
+    const [reviews, total] = await Promise.all([
+      Review.find(query)
+        .populate('customer', 'name email')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Review.countDocuments(query),
+    ]);
+
+    // A review is about an order, and the order is what knows what arrived. The
+    // names are read once for the whole page, not once per review.
+    const orderIds = reviews.map((review) => review.order);
+    const lines = orderIds.length
+      ? await SellerOrder.find({ order: { $in: orderIds } })
+          .select('order items.name')
+          .lean()
+      : [];
+
+    const productsByOrder = new Map();
+    for (const line of lines) {
+      const key = String(line.order);
+      const names = productsByOrder.get(key) ?? [];
+      for (const item of line.items ?? []) {
+        const name = item?.name?.ar || item?.name?.en;
+        if (name && !names.includes(name)) names.push(name);
+      }
+      productsByOrder.set(key, names);
+    }
+
+    const items = reviews.map((review) => ({
+      ...review.toObject(),
+      products: productsByOrder.get(String(review.order)) ?? [],
+    }));
+
+    return { items, total };
+  }
+
+  /** Hide with a reason, or publish again and clear it. Never a delete. */
+  async function moderate({ reviewId, actor, status, reason }) {
+    const review = await Review.findById(reviewId);
+    if (!review) throw new AppError('NOT_FOUND', 'Review not found');
+
+    if (status === REVIEW_STATUS.HIDDEN) {
+      const why = String(reason ?? '').trim();
+      if (!why) {
+        throw new AppError('VALIDATION_ERROR', 'Say why the review is being hidden', {
+          details: [{ field: 'reason', message: 'A reason is required to hide a review' }],
+        });
+      }
+
+      review.status = REVIEW_STATUS.HIDDEN;
+      review.hiddenReason = why;
+      review.hiddenBy = actor?._id ?? actor?.id;
+      review.hiddenAt = new Date();
+    } else {
+      review.status = REVIEW_STATUS.PUBLISHED;
+      review.hiddenReason = undefined;
+      review.hiddenBy = undefined;
+      review.hiddenAt = undefined;
+    }
+
+    await review.save();
+    return review;
+  }
+
+  return { create, update, forOrder, forOrders, listForAdmin, moderate };
 }

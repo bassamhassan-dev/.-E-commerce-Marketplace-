@@ -1,4 +1,8 @@
+import { AdminMessagesScreen } from './messages/AdminMessagesScreen';
+import { AdminOrderScreen } from './orders/AdminOrderScreen';
+import { AdminOrdersScreen } from './orders/AdminOrdersScreen';
 import { AdminGate } from './AdminGate';
+import { BrandWindowPanel } from './BrandWindowPanel';
 import { BlockEditor } from './BlockEditor';
 import { BlockScreen } from './BlockScreen';
 import { CouponScreen } from './CouponScreen';
@@ -6,6 +10,7 @@ import { UsersScreen } from './UsersScreen';
 import { PromoEditor } from './PromoEditor';
 import { PromoScreen } from './PromoScreen';
 import { DashboardScreen } from './dashboard/DashboardScreen';
+import { SiteSettingsScreen } from './SiteSettingsScreen';
 
 /**
  * The panel, routed in one place.
@@ -17,7 +22,17 @@ import { DashboardScreen } from './dashboard/DashboardScreen';
 export function AdminSurface({ route }) {
   return (
     <AdminGate>
-      {route.name === 'admin-dashboard' ? (
+      {route.name === 'admin-messages' ? (
+        <AdminMessagesScreen />
+      ) : route.name === 'admin-orders' ? (
+        <AdminOrdersScreen />
+      ) : route.name === 'admin-order' ? (
+        <AdminOrderScreen orderId={route.id} />
+      ) : route.name === 'admin-settings' ? (
+        <SiteSettingsScreen />
+      ) : route.name === 'admin-window' ? (
+        <BrandWindowPanel />
+      ) : route.name === 'admin-dashboard' ? (
         <DashboardScreen />
       ) : route.name === 'admin-coupons' ? (
         <CouponScreen />

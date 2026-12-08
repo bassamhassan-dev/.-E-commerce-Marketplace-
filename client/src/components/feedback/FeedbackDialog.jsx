@@ -1,3 +1,4 @@
+import { useCopy } from '../../lib/copy';
 import { useState } from 'react';
 import { MessageSquareHeart } from 'lucide-react';
 
@@ -9,10 +10,10 @@ import { Button } from '../ui/button';
 import { Dialog, DialogCloseButton, DialogTitle } from '../ui/dialog';
 
 const TYPES = [
-  { value: 'suggestion', label: 'اقتراح' },
-  { value: 'complaint', label: 'شكوى' },
-  { value: 'bug', label: 'مشكلة في الموقع' },
-  { value: 'other', label: 'حاجة تانية' },
+  { value: 'suggestion', label: 'feedback.type.suggestion' },
+  { value: 'complaint', label: 'feedback.type.complaint' },
+  { value: 'bug', label: 'feedback.type.bug' },
+  { value: 'other', label: 'feedback.type.other' },
 ];
 
 const MIN_MESSAGE = 10;
@@ -26,6 +27,7 @@ const MAX_MESSAGE = 2000;
  * arrives with the screen it is about.
  */
 export function FeedbackDialog({ open, onOpenChange }) {
+  const t = useCopy();
   const { user } = useAuth();
   const [type, setType] = useState('suggestion');
   const [message, setMessage] = useState('');
@@ -60,8 +62,8 @@ export function FeedbackDialog({ open, onOpenChange }) {
       setState('idle');
       setError(
         failure.code === 'VALIDATION_ERROR'
-          ? failure.details?.[0]?.message || 'راجع البيانات وجرّب تاني.'
-          : failure.message || 'ما قدرناش نبعت الرسالة، جرّب تاني.',
+          ? failure.details?.[0]?.message || t('feedback.err.details')
+          : failure.message || t('feedback.err.send'),
       );
     }
   }
@@ -77,9 +79,9 @@ export function FeedbackDialog({ open, onOpenChange }) {
     >
       <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <DialogTitle id="feedback-title" className="font-head text-[16px] font-extrabold">
-          رأيك في دكان
+          {t('feedback.title')}
         </DialogTitle>
-        <DialogCloseButton aria-label="إغلاق" />
+        <DialogCloseButton aria-label={t('feedback.close')} />
       </header>
 
       {state === 'sent' ? (
@@ -89,22 +91,22 @@ export function FeedbackDialog({ open, onOpenChange }) {
             strokeWidth={1.5}
             aria-hidden="true"
           />
-          <p className="mt-3 font-head text-[17px] font-extrabold">وصلتنا، شكرًا.</p>
+          <p className="mt-3 font-head text-[17px] font-extrabold">{t('feedback.thanksTitle')}</p>
           <p className="mt-1.5 text-[13.5px] leading-[1.8] text-muted">
-            بنقرا كل رسالة، واللي بيحتاج رد هنرد عليه على الإيميل.
+            {t('feedback.thanksBody')}
           </p>
           <Button className="mt-5" variant="outline" onClick={() => onOpenChange(false)}>
-            تمام
+            {t('feedback.ok')}
           </Button>
         </div>
       ) : (
         <form className="px-5 py-4" onSubmit={submit}>
           <p className="text-[13px] leading-[1.8] text-muted">
-            اقتراح، شكوى، أو حاجة مش شغالة؟ اكتبها هنا وهتوصل لفريق دكان مباشرة.
+            {t('feedback.intro')}
           </p>
 
           <fieldset className="mt-3.5">
-            <legend className="mb-1.5 text-[12.5px] font-bold text-muted">نوع الرسالة</legend>
+            <legend className="mb-1.5 text-[12.5px] font-bold text-muted">{t('feedback.typeLegend')}</legend>
             <div className="flex flex-wrap gap-2">
               {TYPES.map((option) => (
                 <button
@@ -129,7 +131,7 @@ export function FeedbackDialog({ open, onOpenChange }) {
             htmlFor="feedback-message"
             className="mt-3.5 block text-[12.5px] font-bold text-muted"
           >
-            رسالتك
+            {t('feedback.messageLabel')}
           </label>
           <textarea
             id="feedback-message"
@@ -139,7 +141,7 @@ export function FeedbackDialog({ open, onOpenChange }) {
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             rows={5}
-            placeholder="اكتب التفاصيل اللي تساعدنا نفهم ونصلّح."
+            placeholder={t('feedback.messagePlaceholder')}
             className="mt-1.5 w-full resize-y rounded-sm border border-line bg-surface2 px-3 py-2.5 text-[14px] leading-[1.8] text-body outline-none transition-colors placeholder:text-placeholder focus:border-line-strong"
           />
           <p className="mt-1 text-end text-[11px] text-muted">
@@ -152,7 +154,7 @@ export function FeedbackDialog({ open, onOpenChange }) {
                 htmlFor="feedback-email"
                 className="mt-2 block text-[12.5px] font-bold text-muted"
               >
-                إيميلك (لو حابب نرد)
+                {t('feedback.emailLabel')}
               </label>
               <input
                 id="feedback-email"
@@ -165,7 +167,7 @@ export function FeedbackDialog({ open, onOpenChange }) {
               />
             </>
           ) : (
-            <p className="mt-2 text-[12px] text-muted">هنرد على إيميل حسابك لو محتاجين نتواصل.</p>
+            <p className="mt-2 text-[12px] text-muted">{t('feedback.emailNote')}</p>
           )}
 
           {error ? (
@@ -179,13 +181,13 @@ export function FeedbackDialog({ open, onOpenChange }) {
 
           <div className="mt-4 flex items-center justify-end gap-2">
             <Button type="button" variant="quiet" onClick={() => onOpenChange(false)}>
-              إلغاء
+              {t('feedback.cancel')}
             </Button>
             <Button
               type="submit"
               disabled={state === 'sending' || message.trim().length < MIN_MESSAGE}
             >
-              {state === 'sending' ? 'بنبعت…' : 'ابعت الرسالة'}
+              {state === 'sending' ? t('feedback.sending') : t('feedback.send')}
             </Button>
           </div>
         </form>
