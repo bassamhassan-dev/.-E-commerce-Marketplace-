@@ -29,7 +29,7 @@ function withRefs(query) {
   return query;
 }
 
-export function createReturnService({ ledger }) {
+export function createReturnService({ ledger, notifier = null }) {
   /** How much of this order's collected cash has already been given back. */
   async function refundedOn(sellerOrderId, session = null) {
     const rows = await LedgerEntry.aggregate([
@@ -100,7 +100,15 @@ export function createReturnService({ ledger }) {
       history: [{ status: RETURN_STATUS.REQUESTED, by: customer, role: 'customer', note, at: now }],
     });
 
-    return withRefs(ReturnRequest.findById(created._id));
+    const request = await withRefs(ReturnRequest.findById(created._id));
+
+    // The shop decides this one, so the shop is told the moment it exists.
+    if (notifier) {
+      const rows = await notifier.returnRequested({ returnRequest: request });
+      notifier.dispatchAfterCommit(rows);
+    }
+
+    return request;
   }
 
   async function listMine({ user, status, page, limit }) {
@@ -210,7 +218,15 @@ export function createReturnService({ ledger }) {
 
     await request.save();
 
-    return withRefs(ReturnRequest.findById(request._id));
+    const decided = await withRefs(ReturnRequest.findById(request._id));
+
+    // The buyer is the one waiting for this answer, whichever side gave it.
+    if (notifier) {
+      const rows = await notifier.returnDecided({ returnRequest: decided, decision, note });
+      notifier.dispatchAfterCommit(rows);
+    }
+
+    return decided;
   }
 
   /** The buyer does not accept the seller's refusal: it goes to the platform. */
@@ -233,7 +249,15 @@ export function createReturnService({ ledger }) {
 
     await request.save();
 
-    return withRefs(ReturnRequest.findById(request._id));
+    const escalated = await withRefs(ReturnRequest.findById(request._id));
+
+    // A refused buyer has appealed to the platform, so the desk is told.
+    if (notifier) {
+      const rows = await notifier.returnEscalated({ returnRequest: escalated });
+      notifier.dispatchAfterCommit(rows);
+    }
+
+    return escalated;
   }
 
   /**
@@ -297,7 +321,16 @@ export function createReturnService({ ledger }) {
 
     await request.save();
 
-    return withRefs(ReturnRequest.findById(request._id));
+    const recorded = await withRefs(ReturnRequest.findById(request._id));
+
+    // Nothing is posted to the books until an admin sees the proof, so the
+    // admin is the one told.
+    if (notifier) {
+      const rows = await notifier.returnRefundRecorded({ returnRequest: recorded, amount });
+      notifier.dispatchAfterCommit(rows);
+    }
+
+    return recorded;
   }
 
   /**
@@ -372,7 +405,21 @@ export function createReturnService({ ledger }) {
       await session.endSession();
     }
 
-    return withRefs(ReturnRequest.findById(refundedId));
+    const verified = await withRefs(ReturnRequest.findById(refundedId));
+
+    if (notifier) {
+      const rows = approved
+        ? await notifier.returnRefunded({ returnRequest: verified, amount: verified.refund?.amount })
+        : await notifier.returnDecided({
+            returnRequest: verified,
+            decision: 'refund_rejected',
+            note,
+            recipientRole: 'seller',
+          });
+      notifier.dispatchAfterCommit(rows);
+    }
+
+    return verified;
   }
 
   return {

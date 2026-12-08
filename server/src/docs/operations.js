@@ -238,6 +238,10 @@ export const OPERATIONS = {
     summary: "The account's notifications",
     returns: 'one page of notifications, newest first.',
   },
+  'GET /notifications/badges': {
+    summary: 'Every counter the signed-in account sees',
+    returns: "the counters for the bell, the messages and the rail, shaped by the caller's role.",
+  },
   'GET /notifications/unread-count': {
     summary: 'How many notifications are unread',
     returns: 'the unread count for the header bell.',

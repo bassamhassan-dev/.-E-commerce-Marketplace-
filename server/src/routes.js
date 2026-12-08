@@ -145,7 +145,7 @@ export function createRouteTable({ config, rateLimiters, services }) {
     {
       path: '/notifications',
       tag: 'Buyer',
-      router: createNotificationRouter({ service: services.notification }),
+      router: createNotificationRouter({ service: services.notification, badges: services.badges }),
     },
     {
       path: '/feedback',

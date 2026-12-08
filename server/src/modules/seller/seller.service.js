@@ -30,7 +30,7 @@ function storeSlugFrom(name) {
   return base.length >= 3 ? base : `store-${randomBytes(3).toString('hex')}`;
 }
 
-export function createSellerService({ logger, payoutEncryption, ledger }) {
+export function createSellerService({ logger, payoutEncryption, ledger, notifier = null }) {
   /** The account number is encrypted before it ever reaches the database. */
   function encryptPayoutMethod(payout) {
     return {
@@ -94,7 +94,16 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
       submittedAt: new Date(),
     });
 
-    return profile.populate('user', 'name email emailVerifiedAt');
+    const populated = await profile.populate('user', 'name email emailVerifiedAt');
+
+    // The desk hears about it the moment the application exists: the decision
+    // is the admin's, and until now nobody told them there was one to make.
+    if (notifier) {
+      const rows = await notifier.applicationSubmitted({ profile: populated, applicant: user });
+      notifier.dispatchAfterCommit(rows);
+    }
+
+    return populated;
   }
 
   async function getMyApplication({ user }) {
@@ -299,7 +308,16 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
       metadata: { storeId: String(store._id), storeName: store.name },
     });
 
-    return { profile: await SellerProfile.findById(applicationId), store };
+    const decided = await SellerProfile.findById(applicationId);
+
+    // The applicant is told the answer where they will see it, not by a screen
+    // they would have to think to open.
+    if (notifier) {
+      const rows = await notifier.applicationDecided({ profile: decided, decision: 'approved' });
+      notifier.dispatchAfterCommit(rows);
+    }
+
+    return { profile: decided, store };
   }
 
   async function rejectApplication({ admin, applicationId, reason }) {
@@ -337,6 +355,15 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
       resourceId: applicationId,
       metadata: { reason },
     });
+
+    if (notifier) {
+      const rows = await notifier.applicationDecided({
+        profile: updated,
+        decision: 'rejected',
+        note: reason,
+      });
+      notifier.dispatchAfterCommit(rows);
+    }
 
     return updated;
   }
@@ -376,6 +403,15 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
       resourceId: applicationId,
       metadata: { message },
     });
+
+    if (notifier) {
+      const rows = await notifier.applicationDecided({
+        profile: updated,
+        decision: 'more_information',
+        note: message,
+      });
+      notifier.dispatchAfterCommit(rows);
+    }
 
     return updated;
   }
@@ -553,8 +589,40 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
     return store;
   }
 
+  /**
+   * The counts the panel's own rail shows: what is waiting on the shop, read
+   * from the same records the dashboard counts, so a badge and the screen it
+   * stands for can never disagree.
+   */
+  async function badges({ store }) {
+    const [orderCounts, outOfStock, returnsAwaiting] = await Promise.all([
+      SellerOrder.aggregate([
+        { $match: { store: store._id } },
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
+      Product.countDocuments({
+        store: store._id,
+        status: PRODUCT_STATUS.PUBLISHED,
+        variants: { $not: { $elemMatch: { isActive: true, stock: { $gt: 0 } } } },
+      }),
+      ReturnRequest.countDocuments({ store: store._id, status: RETURN_STATUS.REQUESTED }),
+    ]);
+
+    const byStatus = Object.fromEntries(orderCounts.map((row) => [row._id, row.count]));
+
+    return {
+      orders:
+        (byStatus[SELLER_ORDER_STATUS.PENDING] ?? 0) +
+        (byStatus[SELLER_ORDER_STATUS.CONFIRMED] ?? 0) +
+        (byStatus[SELLER_ORDER_STATUS.PROCESSING] ?? 0),
+      returns: returnsAwaiting,
+      products: outOfStock,
+    };
+  }
+
   return {
     overview,
+    badges,
     updateShippingCompanies,
     readPayoutAccountNumber,
     submitApplication,

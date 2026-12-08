@@ -67,6 +67,7 @@ async function main() {
     logger,
     service: services.chat,
     events: services.chatEvents,
+    notificationEvents: services.notificationEvents,
   });
 
   // One line every thirty seconds: the instrument for the out-of-memory crash

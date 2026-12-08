@@ -1,4 +1,5 @@
 import { AuditLog } from '../audit/audit-log.model.js';
+import { FEEDBACK_STATUS, Feedback } from '../feedback/feedback.model.js';
 import { LEDGER_ACCOUNT } from '../ledger/ledger.accounts.js';
 import { ageInDays } from '../ledger/ledger.dues.js';
 import {
@@ -329,5 +330,38 @@ export function createDashboardAdminService({ ledger }) {
     };
   }
 
-  return { overview };
+  /**
+   * The counts the panel's rail shows, read from the same records the home
+   * screen counts, so a badge can never disagree with the screen behind it.
+   * A screen with no number here has nothing waiting on a person.
+   */
+  async function badges({ now = new Date() } = {}) {
+    const staleBefore = new Date(now.getTime() - STALE_PENDING_HOURS * 60 * 60 * 1000);
+
+    const [applications, returns, stalePending, outOfStock, newMessages] = await Promise.all([
+      SellerProfile.countDocuments({ status: APPLICATION_STATUS.PENDING }),
+      ReturnRequest.countDocuments({
+        status: { $in: [RETURN_STATUS.REQUESTED, RETURN_STATUS.ESCALATED] },
+      }),
+      SellerOrder.countDocuments({
+        status: SELLER_ORDER_STATUS.PENDING,
+        createdAt: { $lt: staleBefore },
+      }),
+      Product.countDocuments({
+        status: PRODUCT_STATUS.PUBLISHED,
+        variants: { $not: { $elemMatch: { isActive: true, stock: { $gt: 0 } } } },
+      }),
+      Feedback.countDocuments({ status: FEEDBACK_STATUS.NEW }),
+    ]);
+
+    return {
+      applications,
+      returns,
+      orders: stalePending,
+      products: outOfStock,
+      messages: newMessages,
+    };
+  }
+
+  return { overview, badges };
 }
