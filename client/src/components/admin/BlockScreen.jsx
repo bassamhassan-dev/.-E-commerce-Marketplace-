@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 
 import { listBlocks, reorderBlocks, setBlockActive } from '../../api/admin';
-import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage } from '../../lib/adminError';
 import { useLanguage } from '../../stores/language';
@@ -58,20 +57,11 @@ export function BlockScreen() {
   const error = loadProblem ? adminMessage(loadProblem) : null;
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  const confirm = useConfirm();
 
   const load = useCallback(() => queryClient.invalidateQueries({ queryKey: ['admin-blocks'] }), [queryClient]);
 
+  /* No confirmation: switching a shelf off is one tap to undo. */
   async function toggle(row) {
-    if (row.isActive) {
-      const ok = await confirm({
-        title: t('bo.ad.bl.closeTitle'),
-        body: t('bo.ad.bl.closeBody'),
-        confirmLabel: t('bo.ad.bl.closeConfirm'),
-        countdown: 3,
-      });
-      if (!ok) return;
-    }
     setBusy(true);
     try {
       const updated = await setBlockActive(row.id, !row.isActive);

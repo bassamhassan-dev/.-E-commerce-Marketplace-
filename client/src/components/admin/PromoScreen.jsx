@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 
 import { listPromos, reorderPromos, setPromoActive } from '../../api/admin';
-import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopy } from '../../lib/copy';
 import { nameOf } from '../../lib/format';
@@ -48,7 +47,6 @@ export function PromoScreen() {
   const [placement, setPlacement] = useState('all');
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  const confirm = useConfirm();
 
   const load = useCallback(() => queryClient.invalidateQueries({ queryKey: ['admin-promos'] }), [queryClient]);
 
@@ -60,15 +58,6 @@ export function PromoScreen() {
         : rows.filter((row) => row.placement === placement);
 
   async function toggle(row) {
-    if (row.isActive) {
-      const ok = await confirm({
-        title: t('bo.ad.pl.closeTitle'),
-        body: t('bo.ad.pl.closeBody'),
-        confirmLabel: t('bo.ad.pl.closeConfirm'),
-        countdown: 3,
-      });
-      if (!ok) return;
-    }
     setBusy(true);
     try {
       const updated = await setPromoActive(row.id, !row.isActive);

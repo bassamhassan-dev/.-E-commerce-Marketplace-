@@ -73,16 +73,25 @@ export function SortableRows({ items, onReorder, renderRow, busy = false }) {
     commit(order);
   }
 
+  /* The order is local, the rows are not: a switch flipped or a shelf that
+     stopped resolving comes back on the row the screen holds, so each row is
+     read from `items` by id rather than from the copy this list froze when it
+     first loaded. */
+  const fresh = new Map(items.map((item) => [item.id, item]));
+
   return (
     <ul ref={listRef} className="flex flex-col gap-2">
-      {order.map((item, index) => (
+      {order.map((item, index) => {
+        const row = fresh.get(item.id) ?? item;
+
+        return (
         <li
           key={item.id}
           data-row
           className={cn(
             'flex items-stretch gap-2 rounded-md border border-line bg-surface shadow-1 transition-shadow',
             dragging === index && 'shadow-3 ring-2 ring-gold/50',
-            !item.isActive && 'opacity-60',
+            !row.isActive && 'opacity-60',
           )}
         >
           <div className="flex flex-col items-center justify-center gap-0.5 border-e border-line px-1">
@@ -127,9 +136,10 @@ export function SortableRows({ items, onReorder, renderRow, busy = false }) {
             </button>
           </div>
 
-          <div className="min-w-0 flex-1 p-3">{renderRow(item, index)}</div>
+          <div className="min-w-0 flex-1 p-3">{renderRow(row, index)}</div>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

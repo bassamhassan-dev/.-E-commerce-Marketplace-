@@ -2,7 +2,6 @@ import { useCopy } from '../../lib/copy';
 import { useCallback, useEffect, useState } from 'react';
 
 import { loadBrandWindow, saveBrandWindow } from '../../api/admin';
-import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import { adminMessage } from '../../lib/adminError';
 import { Button } from '../ui/button';
@@ -24,7 +23,6 @@ export function BrandWindowPanel() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  const confirm = useConfirm();
 
   const load = useCallback(() => {
     setError(null);
@@ -75,16 +73,7 @@ export function BrandWindowPanel() {
               checked={row.isActive}
               disabled={busy}
               label={row.isActive ? t('bo.ad.win.switchOff') : t('bo.ad.win.switchOn')}
-              onChange={async () => {
-                if (row.isActive) {
-                  const ok = await confirm({
-                    title: t('bo.ad.win.closeTitle'),
-                    body: t('bo.ad.win.closeBody'),
-                    confirmLabel: t('bo.ad.win.closeConfirm'),
-                    countdown: 3,
-                  });
-                  if (!ok) return;
-                }
+              onChange={() => {
                 save(
                   { isActive: !row.isActive },
                   row.isActive ? t('bo.ad.win.offToast') : t('bo.ad.win.onToast'),
