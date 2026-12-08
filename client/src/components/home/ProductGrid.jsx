@@ -131,7 +131,7 @@ export function ProductGrid({
           <div
             role="tablist"
             aria-label={t('grid.filterByCategory')}
-            className="no-scrollbar -mx-1 flex w-full flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1 max-[560px]:mx-0 max-[560px]:flex-wrap max-[560px]:gap-1.5 max-[560px]:overflow-visible max-[560px]:px-0 max-[560px]:pb-0"
+            className="no-scrollbar -mx-1 flex w-full flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1 max-[560px]:mx-0 max-[560px]:flex-wrap max-[560px]:content-start max-[560px]:justify-start max-[560px]:gap-1.5 max-[560px]:overflow-visible max-[560px]:px-0 max-[560px]:pb-0"
           >
             {filters.map((filter) => (
               <button
