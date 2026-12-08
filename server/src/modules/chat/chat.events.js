@@ -68,6 +68,20 @@ export function createChatEvents({ logger } = {}) {
       });
     },
 
+    /**
+     * A photo was taken back. The open thread drops the bubble, and both lists
+     * refresh: the preview may have been that message, so it cannot be guessed.
+     */
+    messageDeleted({ conversationId, messageId, participants }) {
+      const payload = { conversationId: String(conversationId), messageId: String(messageId) };
+
+      emit(conversationRoom(conversationId), 'chat:deleted', payload);
+
+      for (const userId of participants) {
+        emit(userRoom(userId), 'chat:deleted', payload);
+      }
+    },
+
     /** A thread exists now: both lists can show it before anyone types. */
     started({ conversationId, participants }) {
       for (const userId of participants) {

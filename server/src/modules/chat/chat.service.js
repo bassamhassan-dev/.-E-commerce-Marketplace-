@@ -8,6 +8,12 @@ function idOf(value) {
   return value == null ? null : String(value._id ?? value);
 }
 
+/** The public id inside a Cloudinary delivery URL, for a row that has only the URL. */
+function publicIdFromUrl(url) {
+  const match = /\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-z0-9]+)?$/i.exec(String(url ?? ''));
+  return match ? match[1] : null;
+}
+
 /** Both accounts, sorted: one row per pair, whichever side started it. */
 function pairKey(first, second) {
   return [String(first), String(second)].sort().join(':');
@@ -153,12 +159,15 @@ export function createChatService({ imageStorage }) {
     const me = idOf(user);
     const peer = peerSide(conversation, me);
     const kind = input.image ? MESSAGE_KIND.IMAGE : MESSAGE_KIND.TEXT;
+    // A photo may carry a caption in the same row, so the bubble under it has
+    // the words the person typed instead of a second message arriving after it.
+    const text = input.body ? String(input.body) : undefined;
 
     const message = await Message.create({
       conversation: conversation._id,
       sender: me,
       kind,
-      body: kind === MESSAGE_KIND.TEXT ? input.body : undefined,
+      body: text,
       image: kind === MESSAGE_KIND.IMAGE ? input.image : null,
     });
 
@@ -171,7 +180,7 @@ export function createChatService({ imageStorage }) {
         $set: {
           lastMessage: {
             kind,
-            body: kind === MESSAGE_KIND.TEXT ? String(input.body).slice(0, MAX_PREVIEW) : '',
+            body: String(input.body ?? '').slice(0, MAX_PREVIEW),
             sender: me,
             at: message.createdAt,
           },
@@ -181,6 +190,74 @@ export function createChatService({ imageStorage }) {
       },
       { arrayFilters: [{ 'peer.user': peer.user?._id ?? peer.user }], new: true },
     );
+
+    return { message, conversation: updated ?? conversation };
+  }
+
+  /**
+   * A sender taking back a photo they sent.
+   *
+   * The bubble and the file go together or not at all: Cloudinary is asked to
+   * destroy the asset first, with the server's own secret, and the row is
+   * removed only once that worked. A thread that says the photo is gone while
+   * the file is still fetchable is worse than a photo that would not delete, so
+   * a failed destroy leaves the message where it is and says so.
+   */
+  async function removeMessage({ user, conversationId, messageId }) {
+    const conversation = await load({ user, conversationId });
+    const me = idOf(user);
+
+    const message = await Message.findOne({ _id: messageId, conversation: conversation._id });
+    if (!message) throw new AppError('NOT_FOUND', 'Message not found');
+
+    if (idOf(message.sender) !== me) {
+      throw new AppError('NOT_RESOURCE_OWNER', 'Only the sender can take a photo back');
+    }
+
+    if (message.kind !== MESSAGE_KIND.IMAGE) {
+      throw new AppError('CHAT_MESSAGE_NOT_AN_IMAGE');
+    }
+
+    // The id is stored when the upload is recorded. The URL is the fallback for
+    // a row written before that field existed, so an old photo can still go.
+    const publicId = message.image?.publicId || publicIdFromUrl(message.image?.url);
+    const outcome = await imageStorage.destroy(publicId);
+
+    if (!outcome.deleted) {
+      throw new AppError('CHAT_IMAGE_DELETE_FAILED');
+    }
+
+    const wasUnread = !message.readAt;
+    await Message.deleteOne({ _id: message._id });
+
+    // The preview and the other side's counter live on the conversation row, so
+    // both are moved here rather than left pointing at a message that is gone.
+    const newest = await Message.findOne({ conversation: conversation._id }).sort({ _id: -1 });
+    const updated = await Conversation.findByIdAndUpdate(
+      conversation._id,
+      {
+        $set: {
+          lastMessage: newest
+            ? {
+                kind: newest.kind,
+                body: String(newest.body ?? '').slice(0, MAX_PREVIEW),
+                sender: newest.sender,
+                at: newest.createdAt,
+              }
+            : null,
+          lastMessageAt: newest ? newest.createdAt : conversation.createdAt,
+        },
+      },
+      { new: true },
+    );
+
+    if (wasUnread) {
+      const peer = peerSide(conversation, me);
+      await Conversation.updateOne(
+        { _id: conversation._id, 'participants.user': peer.user?._id ?? peer.user },
+        { $inc: { 'participants.$.unread': -1 } },
+      );
+    }
 
     return { message, conversation: updated ?? conversation };
   }
@@ -232,5 +309,15 @@ export function createChatService({ imageStorage }) {
     return imageStorage.signUpload({ folder: `marketplace/chat/${conversation._id}` });
   }
 
-  return { load, start, list, messages, send, markRead, unreadTotal, imageSignature };
+  return {
+    load,
+    start,
+    list,
+    messages,
+    send,
+    removeMessage,
+    markRead,
+    unreadTotal,
+    imageSignature,
+  };
 }

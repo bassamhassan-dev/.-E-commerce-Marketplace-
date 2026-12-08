@@ -85,6 +85,10 @@ export function createImageStorage({ config, logger }) {
 
       const body = await response.json().catch(() => ({}));
 
+      // Cloudinary says "not found" for an asset that is already gone, which is
+      // the outcome the caller wanted, not a failure.
+      if (body.result === 'not found') return { deleted: true, alreadyGone: true };
+
       if (!response.ok || body.result !== 'ok') {
         logger.warn({ publicId, status: response.status }, 'cloudinary refused to delete an image');
         return { deleted: false, reason: 'refused' };

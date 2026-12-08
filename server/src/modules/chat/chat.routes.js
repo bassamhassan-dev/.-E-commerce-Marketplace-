@@ -7,6 +7,7 @@ import {
   conversationParamsSchema,
   listConversationsSchema,
   listMessagesSchema,
+  messageParamsSchema,
   sendMessageSchema,
   startConversationSchema,
 } from './chat.validation.js';
@@ -32,6 +33,11 @@ export function createChatRouter({ service, rateLimiters, events = null }) {
     rateLimiters.chat,
     validate(sendMessageSchema),
     controller.send,
+  );
+  router.delete(
+    '/conversations/:id/messages/:messageId',
+    validate(messageParamsSchema),
+    controller.remove,
   );
   router.post('/conversations/:id/read', validate(conversationParamsSchema), controller.read);
   router.post(

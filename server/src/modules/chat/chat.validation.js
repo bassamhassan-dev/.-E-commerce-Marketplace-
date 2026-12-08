@@ -28,6 +28,10 @@ export const startConversationSchema = z.object({
 
 export const conversationParamsSchema = z.object({ params: z.object({ id: objectId }) });
 
+export const messageParamsSchema = z.object({
+  params: z.object({ id: objectId, messageId: objectId }),
+});
+
 export const listConversationsSchema = z.object({
   query: z.object({
     page: z.coerce.number().int().min(1).default(1),
@@ -66,10 +70,13 @@ export const sendMessageSchema = z.object({
   params: z.object({ id: objectId }),
   body: z
     .object({
+      // With a photo this is the caption under it, which is why the two are
+      // allowed together: one send is one bubble. What is refused is a send
+      // that carries neither.
       body: z.string().trim().min(1).max(MAX_MESSAGE_BODY).optional(),
       image: imageSchema.optional(),
     })
-    .refine((value) => Boolean(value.body) !== Boolean(value.image), {
-      message: 'Send either a message or one image',
+    .refine((value) => Boolean(value.body) || Boolean(value.image), {
+      message: 'Send a message or one image',
     }),
 });

@@ -39,11 +39,21 @@ export function sendMessage(conversationId, body) {
   }).then((data) => data.message);
 }
 
-export function sendImage(conversationId, image) {
+export function sendImage(conversationId, image, caption) {
+  const body = { image };
+  if (caption) body.body = caption;
+
   return request('/api/v1/chat/conversations/' + conversationId + '/messages', {
     method: 'POST',
-    body: { image },
+    body,
   }).then((data) => data.message);
+}
+
+export function deleteChatMessage(conversationId, messageId) {
+  return request(
+    '/api/v1/chat/conversations/' + conversationId + '/messages/' + messageId,
+    { method: 'DELETE' },
+  );
 }
 
 export function markConversationRead(conversationId) {

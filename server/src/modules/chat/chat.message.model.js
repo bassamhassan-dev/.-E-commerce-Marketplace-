@@ -10,8 +10,9 @@ export const MESSAGE_KIND_VALUES = Object.freeze(Object.values(MESSAGE_KIND));
 export const MAX_MESSAGE_BODY = 2000;
 
 /**
- * One message. Text or one image, never both: the composer sends what the
- * person actually wrote, and a caption under a photo is a second message.
+ * One message: text, or one image that may carry a caption in the same row.
+ * A send with neither is refused, and an image without a caption is the
+ * ordinary case, so `body` stays optional.
  *
  * `readAt` is the whole delivery state the sender needs. It is set once, when
  * the other side opens the thread, so the tick goes from one to two and never

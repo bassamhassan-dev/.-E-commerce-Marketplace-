@@ -29,7 +29,9 @@ export function PeerAvatar({ name, size = 'md' }) {
 /** What the row says under the name: the message, or that it is a photo. */
 function previewOf(lastMessage) {
   if (!lastMessage) return say('chat.noMessages');
-  if (lastMessage.kind === 'image') return say('chat.image');
+  // A photo may carry a caption, and the caption says more than the word
+  // "Photo" does in a list.
+  if (lastMessage.kind === 'image') return lastMessage.body || say('chat.image');
 
   return lastMessage.body || '';
 }

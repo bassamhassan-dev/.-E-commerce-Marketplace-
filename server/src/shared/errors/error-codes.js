@@ -229,6 +229,14 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 409,
     message: 'You cannot start a conversation with your own account',
   },
+  CHAT_MESSAGE_NOT_AN_IMAGE: {
+    status: 422,
+    message: 'Only a photo can be taken back from a thread',
+  },
+  CHAT_IMAGE_DELETE_FAILED: {
+    status: 502,
+    message: 'The photo could not be deleted from storage, so it is still in the thread',
+  },
   RATE_LIMITED: { status: 429, message: 'Too many requests, try again later' },
   INTERNAL_ERROR: { status: 500, message: 'Something went wrong' },
   DATABASE_UNAVAILABLE: { status: 503, message: 'Database is not available' },

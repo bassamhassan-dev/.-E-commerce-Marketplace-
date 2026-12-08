@@ -35,7 +35,9 @@ export function createChatController(service, events = null) {
 
     start: asyncHandler(async (req, res) => {
       const conversation = await service.start({ user: req.user, input: req.body });
-      const participants = (conversation.participants ?? []).map((side) => String(side.user?._id ?? side.user));
+      const participants = (conversation.participants ?? []).map((side) =>
+        String(side.user?._id ?? side.user),
+      );
 
       // Both sides' lists should show the thread the moment it exists.
       events?.started({ conversationId: conversation._id, participants });
@@ -90,6 +92,30 @@ export function createChatController(service, events = null) {
         { message: serializeMessage(message, viewerId(req.user)) },
         { status: 201 },
       );
+    }),
+
+    /**
+     * Taking a photo back: the bubble goes, and the file goes with it.
+     *
+     * The service refuses anything that is not the caller's own photo, so the
+     * rule holds even when the button is not on the screen.
+     */
+    remove: asyncHandler(async (req, res) => {
+      const { message, conversation } = await service.removeMessage({
+        user: req.user,
+        conversationId: req.params.id,
+        messageId: req.params.messageId,
+      });
+
+      events?.messageDeleted({
+        conversationId: req.params.id,
+        messageId: String(message._id),
+        participants: (conversation.participants ?? []).map((side) =>
+          String(side.user?._id ?? side.user),
+        ),
+      });
+
+      return sendSuccess(res, { id: String(message._id) });
     }),
 
     read: asyncHandler(async (req, res) => {

@@ -296,6 +296,12 @@ export const OPERATIONS = {
     returns: 'the stored message.',
     status: 201,
   },
+  'DELETE /chat/conversations/{id}/messages/{messageId}': {
+    summary: 'Take back a photo you sent',
+    description:
+      'The file is destroyed on Cloudinary with the server secret, then the message is removed. Only the sender may do it, and only for a photo.',
+    returns: 'the id of the message that is gone.',
+  },
   'POST /chat/conversations/{id}/read': {
     summary: 'Mark a conversation read',
     returns: 'the conversation with its unread count cleared.',
@@ -389,11 +395,13 @@ export const OPERATIONS = {
     summary: 'Read a product sheet and fill it',
     description:
       'Takes an Excel or CSV sheet, fills every row into the fixed product template and says what each row still needs. Creates nothing.',
-    returns: 'the rows with their suggested description, category and attributes, and the counts still missing a photo, a price or a category.',
+    returns:
+      'the rows with their suggested description, category and attributes, and the counts still missing a photo, a price or a category.',
   },
   'POST /seller/import/commit': {
     summary: 'Create the rows the seller kept',
-    description: 'Every product is created as a draft; publishing stays a separate action on each one.',
+    description:
+      'Every product is created as a draft; publishing stays a separate action on each one.',
     returns: 'the products created, and the rows that failed with their reason.',
   },
   'GET /seller/products/low-stock': {
@@ -486,8 +494,10 @@ export const OPERATIONS = {
 
   'POST /search/by-image': {
     summary: 'Find products that look like a photo',
-    description: 'The photo is described by the vision model and that description is compared with the catalogue. The number beside each result is a computed similarity, not a measured match.',
-    returns: 'what the photo was understood to show, and the closest products with a similarity percentage.',
+    description:
+      'The photo is described by the vision model and that description is compared with the catalogue. The number beside each result is a computed similarity, not a measured match.',
+    returns:
+      'what the photo was understood to show, and the closest products with a similarity percentage.',
   },
   'GET /wishlist': {
     summary: 'What this account wants but has not bought',
@@ -534,7 +544,8 @@ export const OPERATIONS = {
   },
   'PATCH /admin/reviews/{id}': {
     summary: 'Hide a review with a reason, or publish it again',
-    description: 'Hiding keeps the reason beside the review; publishing again clears it. A review is never deleted.',
+    description:
+      'Hiding keeps the reason beside the review; publishing again clears it. A review is never deleted.',
     returns: 'the review after the decision.',
   },
   'GET /admin/dashboard': {

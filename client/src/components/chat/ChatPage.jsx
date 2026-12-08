@@ -2,6 +2,7 @@ import { useCopy } from '../../lib/copy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
+  deleteChatMessage,
   loadConversations,
   loadMessages,
   markConversationRead,
@@ -62,11 +63,13 @@ export function ChatPage({ conversationId }) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [cardHeight, setCardHeight] = useState(null);
+  const [pending, setPending] = useState(null);
   const aliveRef = useRef(true);
   const cardRef = useRef(null);
   const lastIdRef = useRef(null);
   const conversationIdRef = useRef(conversationId);
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
   const viewerId = user?.id ?? user?._id ?? null;
   const viewerIdRef = useRef(viewerId);
   viewerIdRef.current = viewerId;
@@ -96,32 +99,77 @@ export function ChatPage({ conversationId }) {
   }, []);
 
   /**
-   * The card takes the height that is actually left under the header.
+   * The chat fills what is left of the screen, and the screen is measured, not
+   * assumed.
    *
-   * The header is two tiers on a desk and five stacked rows on a phone, so a
-   * fixed subtraction is right on one screen and cuts the composer off on the
-   * other. Measuring the card's own top edge is the only number that holds for
-   * both, and the composer stays where a thumb expects it.
+   * Two numbers, and only two. The card's own top edge, which changes when the
+   * header wraps at a different width and must not be guessed; and the visual
+   * viewport's height, which is what a phone's keyboard shrinks. Neither is
+   * re-measured on a height change, so the layout cannot chase the keyboard and
+   * bounce: the composer ends up exactly where the keyboard's top edge is.
    */
   useEffect(() => {
     if (!isSignedIn) return undefined;
 
-    const measure = () => {
-      const node = cardRef.current;
+    const card = () => cardRef.current;
+    const applyTop = () => {
+      const node = card();
       if (!node) return;
-      const top = node.getBoundingClientRect().top;
-      setCardHeight(Math.max(360, Math.round(window.innerHeight - top - 16)));
+      node.parentElement.style.setProperty(
+        '--chat-top',
+        Math.round(node.getBoundingClientRect().top) + 'px',
+      );
+    };
+    const applyHeight = () => {
+      const node = card();
+      if (!node) return;
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      node.parentElement.style.setProperty('--chat-vh', Math.round(height) + 'px');
     };
 
-    measure();
-    const timer = window.setTimeout(measure, 300);
-    window.addEventListener('resize', measure);
+    applyTop();
+    applyHeight();
+
+    let lastWidth = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth !== lastWidth) {
+        lastWidth = window.innerWidth;
+        applyTop();
+      }
+      applyHeight();
+    };
+
+    const viewport = window.visualViewport;
+    window.addEventListener('resize', onResize);
+    viewport?.addEventListener('resize', applyHeight);
+    viewport?.addEventListener('scroll', applyHeight);
 
     return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', onResize);
+      viewport?.removeEventListener('resize', applyHeight);
+      viewport?.removeEventListener('scroll', applyHeight);
     };
-  }, [isSignedIn, status]);
+  }, [isSignedIn]);
+
+  /**
+   * The page behind the chat does not scroll while it is open.
+   *
+   * The thread is the only thing that moves. Without this the whole page slides
+   * when a phone's keyboard opens, which is what made the screen feel unstable.
+   */
+  useEffect(() => {
+    const { body, documentElement } = document;
+    const previousOverflow = body.style.overflow;
+    const previousOverscroll = documentElement.style.overscrollBehavior;
+
+    body.style.overflow = 'hidden';
+    documentElement.style.overscrollBehavior = 'none';
+
+    return () => {
+      body.style.overflow = previousOverflow;
+      documentElement.style.overscrollBehavior = previousOverscroll;
+    };
+  }, []);
 
   /**
    * One place appends messages, and it refuses an id it already has.
@@ -204,11 +252,7 @@ export function ChatPage({ conversationId }) {
       .catch((error) => {
         if (!alive) return;
         setMessages([]);
-        setThreadError(
-          error?.status === 404
-            ? t('chat.notFound')
-            : t('chat.loadFailed'),
-        );
+        setThreadError(error?.status === 404 ? t('chat.notFound') : t('chat.loadFailed'));
       });
 
     return () => {
@@ -289,15 +333,30 @@ export function ChatPage({ conversationId }) {
 
       setMessages((current) =>
         current
-          ? current.map((message) => (message.mine && !message.read ? { ...message, read: true } : message))
+          ? current.map((message) =>
+              message.mine && !message.read ? { ...message, read: true } : message,
+            )
           : current,
       );
     };
 
     const onInbox = () => refreshList();
 
+    const onDeleted = (payload) => {
+      const id = payload?.conversationId;
+      if (!id || !payload.messageId) return;
+
+      refreshList();
+      if (id !== conversationIdRef.current) return;
+
+      setMessages((current) =>
+        current ? current.filter((message) => message.id !== payload.messageId) : current,
+      );
+    };
+
     socket.on('chat:message', onMessage);
     socket.on('chat:read', onRead);
+    socket.on('chat:deleted', onDeleted);
     socket.on('chat:inbox', onInbox);
     socket.on('chat:started', onInbox);
     socket.on('connect', catchUp);
@@ -305,6 +364,7 @@ export function ChatPage({ conversationId }) {
     return () => {
       socket.off('chat:message', onMessage);
       socket.off('chat:read', onRead);
+      socket.off('chat:deleted', onDeleted);
       socket.off('chat:inbox', onInbox);
       socket.off('chat:started', onInbox);
       socket.off('connect', catchUp);
@@ -315,35 +375,96 @@ export function ChatPage({ conversationId }) {
     navigate(messagesPath(id));
   }, []);
 
+  /**
+   * Picking a photo only stages it, with a local preview. Nothing is uploaded
+   * until send is pressed, so a wrong pick costs nothing and leaves no orphan
+   * file in the shop's Cloudinary account.
+   *
+   * The preview is a data: URL rather than a blob: one because the page's own
+   * policy allows data: images and not blob:, and a preview is no reason to
+   * loosen it.
+   */
+  const pickImage = useCallback((file) => {
+    const reader = new FileReader();
+    reader.onload = () => setPending({ file, url: String(reader.result) });
+    reader.readAsDataURL(file);
+  }, []);
+
+  const clearImage = useCallback(() => setPending(null), []);
+
+  /**
+   * Send what is in the composer: the words alone, or the staged photo with the
+   * words as its caption.
+   *
+   * It answers whether the send landed, because the thread keeps the draft and
+   * the staged photo on screen until it did. A failed upload must not cost the
+   * person the caption they typed or the photo they picked.
+   */
   const send = useCallback(
     async (text) => {
-      setSending(true);
-      try {
-        append([await sendMessage(conversationId, text)]);
-        refreshList();
-      } catch (error) {
-        show(error?.message || t('chat.sendFailed'));
-      } finally {
-        setSending(false);
-      }
-    },
-    [append, conversationId, refreshList, show, t],
-  );
+      const staged = pendingRef.current;
+      if (sending || uploading) return false;
+      if (!text && !staged) return false;
 
-  const pickImage = useCallback(
-    async (file) => {
+      if (!staged) {
+        setSending(true);
+        try {
+          append([await sendMessage(conversationId, text)]);
+          refreshList();
+          return true;
+        } catch (error) {
+          show(error?.message || t('chat.sendFailed'));
+          return false;
+        } finally {
+          setSending(false);
+        }
+      }
+
       setUploading(true);
       try {
-        const image = await uploadChatImage(conversationId, file);
-        append([await sendImage(conversationId, image)]);
+        const image = await uploadChatImage(conversationId, staged.file);
+        append([await sendImage(conversationId, image, text)]);
+        clearImage();
         refreshList();
+        return true;
       } catch (error) {
         show(error?.message || t('chat.imageFailed'));
+        return false;
       } finally {
         setUploading(false);
       }
     },
-    [append, conversationId, refreshList, show, t],
+    [append, clearImage, conversationId, refreshList, sending, show, t, uploading],
+  );
+
+  /* A staged photo belongs to the thread it was picked in. */
+  useEffect(() => {
+    clearImage();
+  }, [clearImage, conversationId]);
+
+  /**
+   * Taking a photo back. The server destroys the file before it drops the row,
+   * so the two answers are different: a refused delete means the photo is still
+   * in the thread and still on Cloudinary, and the toast says that rather than
+   * "try again" over a bubble that quietly stayed.
+   */
+  const removeImage = useCallback(
+    async (message) => {
+      try {
+        await deleteChatMessage(conversationId, message.id);
+        setMessages((current) =>
+          current ? current.filter((row) => row.id !== message.id) : current,
+        );
+        refreshList();
+      } catch (error) {
+        show(
+          error?.code === 'CHAT_IMAGE_DELETE_FAILED'
+            ? t('chat.deleteStorageFailed')
+            : t('chat.deleteFailed'),
+        );
+      }
+    },
+    [conversationId, refreshList, show, t],
   );
 
   const loadOlder = useCallback(async () => {
@@ -375,9 +496,7 @@ export function ChatPage({ conversationId }) {
       <main className="mx-auto w-full max-w-[520px] px-5 py-16">
         <div className="rounded-lg border border-line bg-surface p-7 text-center shadow-2">
           <h1 className="text-[20px] font-extrabold">{t('chat.signInTitle')}</h1>
-          <p className="mt-2 text-[14px] leading-relaxed text-muted">
-            {t('chat.signInBody')}
-          </p>
+          <p className="mt-2 text-[14px] leading-relaxed text-muted">{t('chat.signInBody')}</p>
           <button
             type="button"
             onClick={() => navigate('/signin?next=' + encodeURIComponent(currentUrl()))}
@@ -394,11 +513,14 @@ export function ChatPage({ conversationId }) {
     <main className="mx-auto w-full max-w-[1280px] px-5 py-6 max-[560px]:px-0 max-[560px]:py-0">
       <div
         ref={cardRef}
-        style={cardHeight ? { height: cardHeight + 'px' } : undefined}
+        style={{
+          height: 'calc(var(--chat-vh, 100dvh) - var(--chat-top, 0px))',
+          minHeight: 0,
+        }}
         className="overflow-hidden rounded-lg border border-line bg-surface shadow-2 max-[560px]:rounded-none max-[560px]:border-0 max-[560px]:shadow-none"
       >
-        <div className="grid h-full min-h-[360px] grid-cols-[minmax(280px,340px)_1fr] max-[860px]:grid-cols-1">
-          <div className={conversationId ? 'hidden min-[861px]:block' : 'block'}>
+        <div className="grid h-full min-h-0 grid-cols-[minmax(280px,340px)_1fr] max-[860px]:grid-cols-1">
+          <div className={conversationId ? 'hidden min-h-0 min-[861px]:block' : 'block min-h-0'}>
             <ConversationList
               conversations={conversations}
               activeId={conversationId}
@@ -408,7 +530,7 @@ export function ChatPage({ conversationId }) {
             />
           </div>
 
-          <div className={conversationId ? 'block' : 'hidden min-[861px]:block'}>
+          <div className={conversationId ? 'block min-h-0' : 'hidden min-h-0 min-[861px]:block'}>
             {conversationId ? (
               <ChatThread
                 peer={peer}
@@ -420,6 +542,9 @@ export function ChatPage({ conversationId }) {
                 onLoadOlder={loadOlder}
                 onSend={send}
                 onPickImage={pickImage}
+                pending={pending}
+                onClearImage={clearImage}
+                onDeleteImage={removeImage}
                 onBack={() => navigate('/messages')}
                 sending={sending}
                 uploading={uploading}

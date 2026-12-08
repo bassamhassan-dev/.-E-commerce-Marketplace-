@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Store } from '../../src/modules/seller/store.model.js';
 import { buildTestApp } from '../helpers/app.js';
@@ -18,8 +18,7 @@ async function setup() {
 const start = (app, token, body) =>
   request(app).post('/api/v1/chat/conversations').set(authHeader(token)).send(body);
 
-const list = (app, token) =>
-  request(app).get('/api/v1/chat/conversations').set(authHeader(token));
+const list = (app, token) => request(app).get('/api/v1/chat/conversations').set(authHeader(token));
 
 const thread = (app, token, id, query = '') =>
   request(app).get(`/api/v1/chat/conversations/${id}/messages${query}`).set(authHeader(token));
@@ -30,8 +29,7 @@ const send = (app, token, id, body) =>
 const read = (app, token, id) =>
   request(app).post(`/api/v1/chat/conversations/${id}/read`).set(authHeader(token));
 
-const unread = (app, token) =>
-  request(app).get('/api/v1/chat/unread-count').set(authHeader(token));
+const unread = (app, token) => request(app).get('/api/v1/chat/unread-count').set(authHeader(token));
 
 /** The buyer's side of a thread with the seller's store, and its id. */
 async function threadWithStore(app, storeSlug) {
@@ -97,9 +95,9 @@ describe('chat: messages', () => {
     const { app, seller, storeSlug } = await setup();
     const { buyer, conversationId } = await threadWithStore(app, storeSlug);
 
-    const sent = await send(app, buyer.accessToken, conversationId, { body: 'السلام عليكم' }).expect(
-      201,
-    );
+    const sent = await send(app, buyer.accessToken, conversationId, {
+      body: 'السلام عليكم',
+    }).expect(201);
 
     expect(sent.body.data.message.mine).toBe(true);
     expect(sent.body.data.message.read).toBe(false);
@@ -174,17 +172,23 @@ describe('chat: messages', () => {
     }).expect(422);
   });
 
-  it('refuses an empty message, and text and a photo in one send', async () => {
+  it('refuses an empty send, and keeps a caption with its photo', async () => {
     const { app, storeSlug } = await setup();
     const { buyer, conversationId } = await threadWithStore(app, storeSlug);
 
     await send(app, buyer.accessToken, conversationId, { body: '   ' }).expect(422);
     await send(app, buyer.accessToken, conversationId, {}).expect(422);
-    await send(app, buyer.accessToken, conversationId, {
+    await send(app, buyer.accessToken, conversationId, { body: 'x'.repeat(2001) }).expect(422);
+
+    // One bubble: the words travel with the photo instead of arriving after it.
+    const captioned = await send(app, buyer.accessToken, conversationId, {
       body: 'مع صورة',
       image: { publicId: 'one', url: 'https://res.cloudinary.com/demo/one.jpg' },
-    }).expect(422);
-    await send(app, buyer.accessToken, conversationId, { body: 'x'.repeat(2001) }).expect(422);
+    }).expect(201);
+
+    expect(captioned.body.data.message.kind).toBe('image');
+    expect(captioned.body.data.message.body).toBe('مع صورة');
+    expect(captioned.body.data.message.image.url).toBe('https://res.cloudinary.com/demo/one.jpg');
   });
 
   it('answers 503 for a photo signature when Cloudinary is not configured', async () => {
@@ -213,9 +217,9 @@ describe('chat: who may read a thread', () => {
       .get(`/api/v1/chat/conversations/${conversationId}`)
       .set(authHeader(stranger.accessToken))
       .expect(404);
-    expect((await list(app, stranger.accessToken).expect(200)).body.data.conversations).toHaveLength(
-      0,
-    );
+    expect(
+      (await list(app, stranger.accessToken).expect(200)).body.data.conversations,
+    ).toHaveLength(0);
   });
 
   it('needs a signed-in caller for every route', async () => {
@@ -226,5 +230,125 @@ describe('chat: who may read a thread', () => {
     await request(app)
       .get('/api/v1/chat/conversations/aaaaaaaaaaaaaaaaaaaaaaaa/messages')
       .expect(401);
+  });
+});
+
+/**
+ * Taking a photo back is two acts that must not come apart: the file is
+ * destroyed on Cloudinary, and only then does the row go. These tests hold the
+ * two together, and hold the rule that only the sender may ask.
+ */
+async function withCloudinary(destroyResult = 'ok') {
+  const calls = [];
+  vi.stubGlobal('fetch', async (url, options) => {
+    calls.push({ url: String(url), body: String(options?.body ?? '') });
+
+    return { ok: destroyResult === 'ok', json: async () => ({ result: destroyResult }) };
+  });
+
+  const { app, mailer } = buildTestApp({
+    env: {
+      CLOUDINARY_CLOUD_NAME: 'demo',
+      CLOUDINARY_API_KEY: 'key',
+      CLOUDINARY_API_SECRET: 'secret',
+    },
+  });
+  const { seller, storeId } = await approvedSeller(app, mailer);
+  const store = await Store.findById(storeId).select('slug');
+
+  return { app, seller, storeSlug: store.slug, calls };
+}
+
+const photo = {
+  publicId: 'marketplace/chat/one/photo',
+  url: 'https://res.cloudinary.com/demo/image/upload/v1/marketplace/chat/one/photo.png',
+  width: 800,
+  height: 600,
+};
+
+const removeMessage = (app, token, conversationId, messageId) =>
+  request(app)
+    .delete(`/api/v1/chat/conversations/${conversationId}/messages/${messageId}`)
+    .set(authHeader(token));
+
+describe('chat: taking a photo back', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('destroys the file, drops the bubble, and moves the preview back', async () => {
+    const { app, storeSlug, calls } = await withCloudinary();
+    const { buyer, conversationId } = await threadWithStore(app, storeSlug);
+
+    await send(app, buyer.accessToken, conversationId, { body: 'السعر كام؟' }).expect(201);
+    const sent = await send(app, buyer.accessToken, conversationId, { image: photo }).expect(201);
+
+    await removeMessage(app, buyer.accessToken, conversationId, sent.body.data.message.id).expect(
+      200,
+    );
+
+    const after = await thread(app, buyer.accessToken, conversationId).expect(200);
+    expect(after.body.data.messages.map((message) => message.kind)).toEqual(['text']);
+
+    // The destroy went to Cloudinary with the id stored at upload time.
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toContain('/v1_1/demo/image/destroy');
+    expect(decodeURIComponent(calls[0].body)).toContain('public_id=marketplace/chat/one/photo');
+
+    // The list no longer previews a photo that is gone.
+    const list_ = await list(app, buyer.accessToken).expect(200);
+    expect(list_.body.data.conversations[0].lastMessage.body).toBe('السعر كام؟');
+  });
+
+  it('refuses a photo the caller did not send, and leaves it alone', async () => {
+    const { app, seller, storeSlug, calls } = await withCloudinary();
+    const { buyer, conversationId } = await threadWithStore(app, storeSlug);
+
+    const sent = await send(app, buyer.accessToken, conversationId, { image: photo }).expect(201);
+
+    const refused = await removeMessage(
+      app,
+      seller.accessToken,
+      conversationId,
+      sent.body.data.message.id,
+    ).expect(403);
+    expect(refused.body.error.code).toBe('NOT_RESOURCE_OWNER');
+
+    const after = await thread(app, buyer.accessToken, conversationId).expect(200);
+    expect(after.body.data.messages).toHaveLength(1);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('refuses a text message: only a photo can be taken back', async () => {
+    const { app, storeSlug } = await withCloudinary();
+    const { buyer, conversationId } = await threadWithStore(app, storeSlug);
+
+    const sent = await send(app, buyer.accessToken, conversationId, { body: 'كلام' }).expect(201);
+
+    const refused = await removeMessage(
+      app,
+      buyer.accessToken,
+      conversationId,
+      sent.body.data.message.id,
+    ).expect(422);
+    expect(refused.body.error.code).toBe('CHAT_MESSAGE_NOT_AN_IMAGE');
+  });
+
+  it('keeps the photo in the thread when storage will not delete it', async () => {
+    const { app, storeSlug } = await withCloudinary('error');
+    const { buyer, conversationId } = await threadWithStore(app, storeSlug);
+
+    const sent = await send(app, buyer.accessToken, conversationId, { image: photo }).expect(201);
+
+    const failed = await removeMessage(
+      app,
+      buyer.accessToken,
+      conversationId,
+      sent.body.data.message.id,
+    ).expect(502);
+    expect(failed.body.error.code).toBe('CHAT_IMAGE_DELETE_FAILED');
+
+    const after = await thread(app, buyer.accessToken, conversationId).expect(200);
+    expect(after.body.data.messages).toHaveLength(1);
   });
 });
