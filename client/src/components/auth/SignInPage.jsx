@@ -104,7 +104,7 @@ function Field({
  */
 export function SignInPage({ next = '/' }) {
   const t = useCopy();
-  const { status, signIn, registerUser, signInWithGoogle } = useAuth();
+  const { status, user, signIn, registerUser, signInWithGoogle } = useAuth();
   const [mode, setMode] = useState('signin');
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
@@ -116,9 +116,16 @@ export function SignInPage({ next = '/' }) {
 
   const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
 
+  // Someone who runs a dashboard should land on it, not on the shop. The
+  // requested page still wins when it is a real one; only the bare "/" is
+  // replaced by the dashboard their role works in.
+  const roleHome =
+    user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : '/';
+  const landing = target === '/' ? roleHome : target;
+
   useEffect(() => {
-    if (status === 'signed-in') navigate(target, { replace: true });
-  }, [status, target]);
+    if (status === 'signed-in') navigate(landing, { replace: true });
+  }, [status, landing]);
 
   useEffect(() => {
     if (firstField.current) firstField.current.focus({ preventScroll: true });

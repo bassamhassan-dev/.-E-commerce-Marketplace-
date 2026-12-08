@@ -505,8 +505,8 @@ export const backoffice = {
 
   'bo.gate.sellersOnly': { ar: 'الصفحة دي للبائعين بس', en: 'This page is for sellers only' },
   'bo.gate.notSeller': {
-    ar: 'الحساب اللي داخل بيه مش حساب بائع، فمفيش متجر هنا يخصه. التسوق شغال عادي من غيره.',
-    en: 'The account you are signed in with is not a seller account, so there is no shop here for it. Shopping works as usual without one.',
+    ar: 'أنت مسجّل دلوقتي بحساب {email}، وده مش حساب بائع، فمفيش متجر هنا يخصه. لو عندك حساب بائع، سجّل الخروج وادخل بيه.',
+    en: 'You are signed in as {email}, which is not a seller account, so no shop here belongs to it. If you have a seller account, sign out and use it.',
   },
   'bo.gate.backToShop': { ar: 'رجوع للمتجر', en: 'Back to the shop' },
   'bo.gate.loadingSession': { ar: 'بنحمّل الجلسة…', en: 'Loading the session…' },
@@ -735,9 +735,10 @@ export const backoffice = {
   'bo.ad.navAria': { ar: 'أقسام لوحة التحكم', en: 'Admin sections' },
   'bo.ad.notAdminTitle': { ar: 'الصفحة دي للأدمن بس', en: 'This page is for the admin only' },
   'bo.ad.notAdminBody': {
-    ar: 'الحساب اللي داخل بيه مش حساب أدمن، فمفيش حاجة هنا تخصه. المتجر شغال عادي من غيره.',
-    en: 'The account you are signed in with is not an admin, so nothing here is yours. The shop runs as usual without it.',
+    ar: 'أنت مسجّل دلوقتي بحساب {email}، وده حساب عميل مش أدمن، فمفيش حاجة هنا تخصه. لو عندك حساب أدمن، سجّل الخروج وادخل بيه.',
+    en: 'You are signed in as {email}, which is a customer account rather than an admin, so nothing here belongs to it. If you have an admin account, sign out and use it.',
   },
+  'bo.gate.switchAccount': { ar: 'الدخول بحساب تاني', en: 'Sign in with another account' },
   'bo.ad.backToShop': { ar: 'رجوع للمتجر', en: 'Back to the shop' },
   'bo.ad.loadingSession': { ar: 'بنحمّل الجلسة…', en: 'Loading your session…' },
   'bo.ad.retry': { ar: 'جرّب تاني', en: 'Try again' },

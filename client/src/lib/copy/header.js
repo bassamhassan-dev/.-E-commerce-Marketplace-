@@ -32,6 +32,7 @@ export const header = {
   'header.signInPrompt': { ar: 'مرحباً، سجّل الدخول', en: 'Hello, sign in' },
   'header.accountMenu': { ar: 'الحساب والقوائم', en: 'Account and lists' },
   'header.returns': { ar: 'الإرجاع', en: 'Returns' },
+  'header.dashboard': { ar: 'لوحة التحكم', en: 'Dashboard' },
   'header.orders': { ar: 'والطلبات', en: 'and orders' },
   'header.ordersOneLine': { ar: 'الإرجاع والطلبات', en: 'Returns and orders' },
   'header.signIn': { ar: 'تسجيل الدخول', en: 'Sign in' },

@@ -4,7 +4,7 @@ import { currentUrl, navigate } from '../../lib/router';
 import { SignInPage } from '../auth/SignInPage';
 import { Button } from '../ui/button';
 
-function NotSeller() {
+function NotSeller({ email, onSwitch }) {
   const t = useCopy();
 
   return (
@@ -13,12 +13,15 @@ function NotSeller() {
         <h1 className="font-head text-[19px] font-extrabold text-body">
           {t('bo.gate.sellersOnly')}
         </h1>
-        <p className="mt-2 text-[13.5px] text-muted">
-          {t('bo.gate.notSeller')}
-        </p>
-        <Button type="button" className="mt-5" onClick={() => navigate('/')}>
-          {t('bo.gate.backToShop')}
-        </Button>
+        <p className="mt-2 text-[13.5px] text-muted">{t('bo.gate.notSeller', { email })}</p>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <Button type="button" onClick={() => navigate('/')}>
+            {t('bo.gate.backToShop')}
+          </Button>
+          <Button type="button" variant="outline" onClick={onSwitch}>
+            {t('bo.gate.switchAccount')}
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -33,7 +36,7 @@ function NotSeller() {
  */
 export function SellerGate({ children }) {
   const t = useCopy();
-  const { status, user } = useAuth();
+  const { status, user, signOut } = useAuth();
 
   if (status === 'loading') {
     return (
@@ -44,7 +47,17 @@ export function SellerGate({ children }) {
   }
 
   if (status !== 'signed-in') return <SignInPage next={currentUrl()} />;
-  if (!user || user.role !== 'seller') return <NotSeller />;
+  if (!user || user.role !== 'seller') {
+    return (
+      <NotSeller
+        email={user?.email ?? ''}
+        onSwitch={async () => {
+          await signOut();
+          navigate('/signin?next=' + encodeURIComponent(currentUrl()));
+        }}
+      />
+    );
+  }
 
   return children;
 }

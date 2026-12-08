@@ -3,6 +3,7 @@ import {
   Camera,
   ChevronDown,
   Heart,
+  LayoutDashboard,
   LogOut,
   MapPin,
   Menu,
@@ -82,6 +83,11 @@ export function Header({
     if (ok) await signOut();
   };
   const firstName = user && user.name ? user.name.trim().split(/\s+/)[0] : '';
+
+  // Staff work in a dashboard, so the header gives them a door to it instead of
+  // leaving them to remember the address.
+  const staffHome =
+    user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : null;
   const [city, setCity] = useState(CITIES[0]);
   const { lang, toggle: toggleLang } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
@@ -202,7 +208,7 @@ export function Header({
     >
       {/* ---- tier 1 ---- */}
       <div className="relative">
-        <div className="mx-auto flex min-h-[78px] w-full max-w-[1280px] items-center gap-3.5 px-5 py-2.5 max-[900px]:flex-wrap max-[900px]:gap-x-2 max-[900px]:gap-y-1.5 max-[900px]:py-2 max-[560px]:px-3.5">
+        <div className="mx-auto flex min-h-[78px] w-full max-w-[1280px] items-center gap-3.5 px-5 py-2.5 max-[560px]:min-h-[60px] max-[900px]:flex-wrap max-[900px]:gap-x-2 max-[900px]:gap-y-1.5 max-[900px]:py-2 max-[560px]:px-3.5">
           <a
             href="/"
             onClick={(event) => {
@@ -227,10 +233,11 @@ export function Header({
               onClick={cityMenu.toggle}
               aria-expanded={cityMenu.open}
               aria-haspopup="true"
-              className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:gap-1.5 max-[900px]:px-0.5"
+              aria-label={nameOf(city)}
+              className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 text-start text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:gap-1.5 max-[900px]:px-0.5 max-[560px]:min-w-11 max-[560px]:justify-center"
             >
               <MapPin className="h-5 w-5 shrink-0 text-gold" strokeWidth={1.7} aria-hidden="true" />
-              <span className="flex flex-col leading-tight">
+              <span className="flex flex-col leading-tight max-[560px]:hidden">
                 <span className="text-[11.5px] text-[#B9C4D2] max-[900px]:hidden">
                   {t('header.deliverTo')}
                 </span>
@@ -451,6 +458,23 @@ export function Header({
                 <span className="text-[13.5px] font-bold">{t('header.accountMenu')}</span>
               </button>
             )}
+            {staffHome ? (
+              <button
+                type="button"
+                onClick={() => navigate(staffHome)}
+                aria-label={t('header.dashboard')}
+                title={t('header.dashboard')}
+                className="flex shrink-0 items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-[13px] font-bold text-white transition-colors hover:bg-white/10 max-[900px]:min-h-[44px] max-[900px]:px-2"
+              >
+                <LayoutDashboard
+                  className="h-[18px] w-[18px] text-gold"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+                <span className="max-[1180px]:hidden">{t('header.dashboard')}</span>
+              </button>
+            ) : null}
+
             <button
               type="button"
               onClick={() =>

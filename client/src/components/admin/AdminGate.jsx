@@ -4,19 +4,22 @@ import { currentUrl, navigate } from '../../lib/router';
 import { SignInPage } from '../auth/SignInPage';
 import { Button } from '../ui/button';
 
-function NotAdmin() {
+function NotAdmin({ email, onSwitch }) {
   const t = useCopy();
 
   return (
     <div className="grid min-h-screen place-items-center bg-page px-5">
       <div className="max-w-[460px] rounded-lg border border-line bg-surface p-7 text-center shadow-2">
         <h1 className="font-head text-[19px] font-extrabold text-body">{t('bo.ad.notAdminTitle')}</h1>
-        <p className="mt-2 text-[13.5px] text-muted">
-          {t('bo.ad.notAdminBody')}
-        </p>
-        <Button type="button" className="mt-5" onClick={() => navigate('/')}>
-          {t('bo.ad.backToShop')}
-        </Button>
+        <p className="mt-2 text-[13.5px] text-muted">{t('bo.ad.notAdminBody', { email })}</p>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <Button type="button" onClick={() => navigate('/')}>
+            {t('bo.ad.backToShop')}
+          </Button>
+          <Button type="button" variant="outline" onClick={onSwitch}>
+            {t('bo.gate.switchAccount')}
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -31,7 +34,7 @@ function NotAdmin() {
  */
 export function AdminGate({ children }) {
   const t = useCopy();
-  const { status, user } = useAuth();
+  const { status, user, signOut } = useAuth();
 
   if (status === 'loading') {
     return (
@@ -42,7 +45,17 @@ export function AdminGate({ children }) {
   }
 
   if (status !== 'signed-in') return <SignInPage next={currentUrl()} />;
-  if (!user || user.role !== 'admin') return <NotAdmin />;
+  if (!user || user.role !== 'admin') {
+    return (
+      <NotAdmin
+        email={user?.email ?? ''}
+        onSwitch={async () => {
+          await signOut();
+          navigate('/signin?next=' + encodeURIComponent(currentUrl()));
+        }}
+      />
+    );
+  }
 
   return children;
 }
