@@ -1,8 +1,14 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { createSellerProduct, loadCategories, loadSellerProduct } from '../../../api/seller';
+import {
+  createSellerProduct,
+  loadCategories,
+  loadSellerProduct,
+  writeProductDescription,
+} from '../../../api/seller';
 import { useCopy } from '../../../lib/copy';
+import { useConfirm } from '../../../stores/confirm';
 import { nameOf } from '../../../lib/format';
 import { navigate } from '../../../lib/router';
 import { Button } from '../../ui/button';
@@ -30,6 +36,43 @@ function NewProduct({ categories }) {
   const [stock, setStock] = useState('0');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
+  const [writing, setWriting] = useState(false);
+  const [writeProblem, setWriteProblem] = useState(false);
+  const confirm = useConfirm();
+
+  /* The same control as the edit screen's, on the field the seller is already
+     typing in: a new product should not be the one place it is missing. */
+  const write = async () => {
+    if (description.trim()) {
+      const ok = await confirm({
+        title: t('bo.ed.replaceAskTitle'),
+        body: t('bo.ed.replaceAskBody'),
+        confirmLabel: t('bo.ed.replaceConfirm'),
+      });
+      if (!ok) return;
+    }
+
+    setWriting(true);
+    setWriteProblem(false);
+
+    try {
+      const written = await writeProductDescription({
+        name: { ar: name.trim(), ...(nameEn.trim() ? { en: nameEn.trim() } : {}) },
+        categoryName: (
+          categoryOptions(categories).find((option) => option.id === categoryId)?.label ?? ''
+        )
+          .replace(/^(— )+/, '')
+          .trim(),
+        attributes: [],
+      });
+
+      setDescription(written.ar);
+    } catch (error) {
+      setWriteProblem(error?.code === 'AI_UNAVAILABLE' ? 'unavailable' : 'failed');
+    } finally {
+      setWriting(false);
+    }
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -98,16 +141,41 @@ function NewProduct({ categories }) {
               />
             </div>
 
-            <Area
-              id="new-description"
-              label={t('bo.ed.descAr')}
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder={t('bo.ed.descPlaceholder')}
-              required
-              minLength={2}
-              maxLength={5000}
-            />
+            <div>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-head text-[12px] font-extrabold text-muted">
+                  {t('bo.ed.descAr')}
+                </span>
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="sm"
+                  disabled={writing || !name.trim()}
+                  onClick={write}
+                  aria-label={t('bo.ed.suggestWithAi')}
+                >
+                  <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  {writing ? t('bo.ed.writing') : t('bo.ed.suggestWithAi')}
+                </Button>
+              </div>
+              <Area
+                id="new-description"
+                label={t('bo.ed.descAr')}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder={t('bo.ed.descPlaceholder')}
+                required
+                minLength={2}
+                maxLength={5000}
+              />
+              {writeProblem ? (
+                <p className="mt-1.5 text-[11.5px] leading-relaxed text-danger" role="status">
+                  {writeProblem === 'unavailable'
+                    ? t('bo.ed.aiUnavailable')
+                    : t('bo.ed.writeFailed')}
+                </p>
+              ) : null}
+            </div>
 
             <Picker
               id="new-category"

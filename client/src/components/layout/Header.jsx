@@ -114,6 +114,16 @@ export function Header({
   const [scrolled, setScrolled] = useState(false);
   const cityMenu = useHoverMenu();
   const accountMenu = useHoverMenu();
+  /* Where the account panel's top edge sits while it is pinned to the viewport
+     on a phone: the trigger's own bottom, measured when it opens. */
+  const accountBtnRef = useRef(null);
+  const [accountTop, setAccountTop] = useState(null);
+
+  useEffect(() => {
+    if (!accountMenu.open) return;
+    const el = accountBtnRef.current;
+    if (el) setAccountTop(Math.round(el.getBoundingClientRect().bottom + 10));
+  }, [accountMenu.open]);
   const catMenu = useHoverMenu();
   const searchFormRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -458,6 +468,7 @@ export function Header({
           <div className="flex w-full items-center justify-center gap-3 min-[1024px]:w-auto min-[1024px]:flex-1 min-[1024px]:justify-end">
             <div ref={accountMenu.wrapperRef} className="relative" {...accountMenu.handlers}>
               <button
+                ref={accountBtnRef}
                 type="button"
                 onClick={accountMenu.toggle}
                 aria-haspopup="menu"
@@ -478,7 +489,8 @@ export function Header({
               {accountMenu.open ? (
                 <div
                   role="menu"
-                  className="menu-panel absolute end-0 top-[calc(100%+10px)] z-70 w-[248px] rounded-md bg-surface p-2 shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)]"
+                  style={accountTop ? { '--panel-top': accountTop + 'px' } : undefined}
+                  className="menu-panel absolute end-0 top-[calc(100%+10px)] z-70 w-[min(248px,calc(100vw-24px))] rounded-md bg-surface p-2 shadow-3 animate-[pop-in_320ms_var(--ease-out-soft)] max-[900px]:fixed max-[900px]:inset-x-3 max-[900px]:end-auto max-[900px]:top-[var(--panel-top,96px)] max-[900px]:w-auto max-[900px]:max-h-[calc(100vh-var(--panel-top,96px)-16px)] max-[900px]:overflow-y-auto"
                 >
                   {isSignedIn ? (
                     <p className="px-2.5 pb-1.5 pt-1 text-[11.5px] text-muted">
