@@ -25,15 +25,17 @@ export function Field({ id, label, hint, invalid, className, ...props }) {
   );
 }
 
-export function Area({ id, label, hint, rows = 4, className, ...props }) {
+export function Area({ id, label, hint, rows = 4, className, labelAction, ...props }) {
   return (
     <div className={className}>
-      <label
-        htmlFor={id}
-        className="mb-1.5 block font-head text-[12px] font-extrabold text-muted"
-      >
-        {label}
-      </label>
+      {/* One label per field: a control that belongs to the field rides on the
+          label's own row instead of printing the label a second time above it. */}
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor={id} className="block font-head text-[12px] font-extrabold text-muted">
+          {label}
+        </label>
+        {labelAction}
+      </div>
       <textarea
         id={id}
         name={id}

@@ -131,22 +131,6 @@ export function BasicsPanel({ product, categories, onSaved }) {
         </div>
 
         <div>
-          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-            <span className="font-head text-[12px] font-extrabold text-muted">
-              {t('bo.ed.descAr')}
-            </span>
-            <Button
-              type="button"
-              variant="quiet"
-              size="sm"
-              disabled={!canWrite}
-              onClick={write}
-              aria-label={t('bo.ed.suggestWithAi')}
-            >
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-              {writing ? t('bo.ed.writing') : t('bo.ed.suggestWithAi')}
-            </Button>
-          </div>
           <Area
             id="description-ar"
             label={t('bo.ed.descAr')}
@@ -156,6 +140,19 @@ export function BasicsPanel({ product, categories, onSaved }) {
             required
             minLength={2}
             maxLength={5000}
+            labelAction={
+              <Button
+                type="button"
+                variant="quiet"
+                size="sm"
+                disabled={!canWrite}
+                onClick={write}
+                aria-label={t('bo.ed.suggestWithAi')}
+              >
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                {writing ? t('bo.ed.writing') : t('bo.ed.suggestWithAi')}
+              </Button>
+            }
           />
           {writeProblem ? (
             <p className="mt-1.5 text-[11.5px] leading-relaxed text-danger" role="status">
