@@ -12,11 +12,7 @@ import {
   MAX_PRODUCTS_PER_BLOCK,
   MIN_PRODUCTS_PER_BLOCK,
 } from './deal-block.model.js';
-import {
-  BrandWindow,
-  BRAND_WINDOW_DEFAULT_LINE,
-  BRAND_WINDOW_KEY,
-} from './brand-window.model.js';
+import { BrandWindow, BRAND_WINDOW_DEFAULT_LINE, BRAND_WINDOW_KEY } from './brand-window.model.js';
 import { Promo } from './promo.model.js';
 
 function clamp(value, min, max) {
@@ -43,11 +39,25 @@ export function createMerchService({ logger, imageStorage }) {
     };
   }
 
-  /** The same rule the public catalogue uses: published, in an active store. */
-  async function publicProductFilter() {
-    const activeStores = await Store.distinct('_id', { status: STORE_STATUS.ACTIVE });
+  /**
+   * One cache per request.
+   *
+   * Every shelf, the strip, the window and the street all ask the same two
+   * questions: which stores are active, and which products are public. Asked
+   * once per request they cost one round trip; asked per block they were eight
+   * round trips to a database that may be an ocean away.
+   */
+  function requestScope() {
+    return { activeStores: null };
+  }
 
-    return { status: PRODUCT_STATUS.PUBLISHED, store: { $in: activeStores } };
+  /** The same rule the public catalogue uses: published, in an active store. */
+  async function publicProductFilter(scope = requestScope()) {
+    if (!scope.activeStores) {
+      scope.activeStores = await Store.distinct('_id', { status: STORE_STATUS.ACTIVE });
+    }
+
+    return { status: PRODUCT_STATUS.PUBLISHED, store: { $in: scope.activeStores } };
   }
 
   async function promos({ placement, now = new Date() } = {}) {
@@ -57,8 +67,8 @@ export function createMerchService({ logger, imageStorage }) {
     return Promo.find(filter).sort({ order: 1, createdAt: 1 });
   }
 
-  async function productsForQuery(query = {}) {
-    const filter = await publicProductFilter();
+  async function productsForQuery(query = {}, scope = requestScope()) {
+    const filter = await publicProductFilter(scope);
 
     if (query.categorySlug) {
       const category = await Category.findOne({ slug: query.categorySlug, isActive: true });
@@ -135,10 +145,10 @@ export function createMerchService({ logger, imageStorage }) {
     return Product.find(filter).sort(spec).limit(limit).populate('store', 'name slug');
   }
 
-  async function productsForCurated(ids = []) {
+  async function productsForCurated(ids = [], scope = requestScope()) {
     if (ids.length === 0) return [];
 
-    const filter = await publicProductFilter();
+    const filter = await publicProductFilter(scope);
     filter._id = { $in: ids };
 
     const found = await Product.find(filter).populate('store', 'name slug');
@@ -160,18 +170,45 @@ export function createMerchService({ logger, imageStorage }) {
    * else. A category with nothing published in it is not a tile: it would open
    * an empty grid.
    */
-  async function categoriesForShelf(block) {
+  async function categoriesForShelf(block, scope = requestScope()) {
     const slugs = block.categorySlugs ?? [];
     if (slugs.length === 0) return [];
 
     const images = new Map(
       (block.categoryImages ?? []).map((row) => [row.slug, row.url]).filter(([, url]) => url),
     );
-    const filter = await publicProductFilter();
+    const filter = await publicProductFilter(scope);
     const found = await Category.find({ slug: { $in: slugs }, isActive: true }).select(
       '_id slug name ancestors',
     );
     const bySlug = new Map(found.map((category) => [category.slug, category]));
+    if (found.length === 0) return [];
+
+    // One aggregate for every tile: each product counted once under its own
+    // category and once under each ancestor, newest first, so a tile's count and
+    // the photo it borrows come from one read instead of two per category.
+    const rows = await Product.aggregate([
+      { $match: filter },
+      { $sort: { publishedAt: -1, createdAt: -1 } },
+      {
+        $lookup: {
+          from: Category.collection.name,
+          localField: 'category',
+          foreignField: '_id',
+          as: 'leaf',
+        },
+      },
+      { $unwind: '$leaf' },
+      {
+        $project: {
+          chain: { $concatArrays: [['$category'], { $ifNull: ['$leaf.ancestors', []] }] },
+          image: { $arrayElemAt: ['$images.url', 0] },
+        },
+      },
+      { $unwind: '$chain' },
+      { $group: { _id: '$chain', productCount: { $sum: 1 }, image: { $first: '$image' } } },
+    ]);
+    const byCategory = new Map(rows.map((row) => [String(row._id), row]));
 
     const tiles = [];
 
@@ -179,24 +216,17 @@ export function createMerchService({ logger, imageStorage }) {
       const category = bySlug.get(slug);
       if (!category) continue;
 
-      const descendants = await Category.find({ ancestors: category._id }).distinct('_id');
-      const scope = { ...filter, category: { $in: [category._id, ...descendants] } };
-
-      const [count, newest] = await Promise.all([
-        Product.countDocuments(scope),
-        Product.findOne(scope).sort({ publishedAt: -1, createdAt: -1 }).select('images'),
-      ]);
-
-      if (count === 0) continue;
+      const row = byCategory.get(String(category._id));
+      if (!row || row.productCount === 0) continue;
 
       const own = images.get(slug);
-      const borrowed = newest?.images?.[0]?.url ?? null;
+      const borrowed = row.image ?? null;
 
       tiles.push({
         slug: category.slug,
         name: category.name,
         image: own ? { url: own, alt: null } : borrowed ? { url: borrowed, alt: null } : null,
-        productCount: count,
+        productCount: row.productCount,
         imageSource: own ? 'admin' : borrowed ? 'product' : null,
       });
     }
@@ -209,15 +239,32 @@ export function createMerchService({ logger, imageStorage }) {
    * how much of the catalogue it holds. The photo is the newest one it
    * published, so a card never claims a shop sells something it does not.
    */
-  async function storesForShelf(block) {
+  async function storesForShelf(block, scope = requestScope()) {
     const slugs = block.storeSlugs ?? [];
     if (slugs.length === 0) return [];
 
-    const filter = await publicProductFilter();
+    const filter = await publicProductFilter(scope);
     const found = await Store.find({ slug: { $in: slugs }, status: STORE_STATUS.ACTIVE }).select(
       '_id slug name',
     );
     const bySlug = new Map(found.map((store) => [store.slug, store]));
+    if (found.length === 0) return [];
+
+    // One aggregate for the whole shelf. Counted, cheapest and dearest used to
+    // be three reads per shop, which is fifteen round trips for a five-shop
+    // shelf; the group answers all of it in one.
+    const rows = await Product.aggregate([
+      { $match: { ...filter, store: { $in: found.map((store) => store._id) } } },
+      {
+        $group: {
+          _id: '$store',
+          productCount: { $sum: 1 },
+          priceFrom: { $min: '$priceFrom' },
+          priceTo: { $max: '$priceFrom' },
+        },
+      },
+    ]);
+    const byStore = new Map(rows.map((row) => [String(row._id), row]));
 
     const cards = [];
 
@@ -225,21 +272,15 @@ export function createMerchService({ logger, imageStorage }) {
       const store = bySlug.get(slug);
       if (!store) continue;
 
-      const scope = { ...filter, store: store._id };
-      const [count, cheapest, dearest] = await Promise.all([
-        Product.countDocuments(scope),
-        Product.findOne(scope).sort({ priceFrom: 1, _id: 1 }).select('priceFrom'),
-        Product.findOne(scope).sort({ priceFrom: -1, _id: -1 }).select('priceFrom'),
-      ]);
-
-      if (count === 0) continue;
+      const row = byStore.get(String(store._id));
+      if (!row || row.productCount === 0) continue;
 
       cards.push({
         slug: store.slug,
         name: store.name,
-        productCount: count,
-        priceFrom: cheapest?.priceFrom ?? null,
-        priceTo: dearest?.priceFrom ?? null,
+        productCount: row.productCount,
+        priceFrom: row.priceFrom ?? null,
+        priceTo: row.priceTo ?? null,
         // No photo: a shop is not a product, and borrowing whichever product it
         // published last says nothing about the shop. The name carries the card.
         image: null,
@@ -258,7 +299,7 @@ export function createMerchService({ logger, imageStorage }) {
     return promo;
   }
 
-  async function sections({ now = new Date() } = {}) {
+  async function sections({ now = new Date(), scope = requestScope() } = {}) {
     const blocks = await DealBlock.find(live(now))
       .sort({ order: 1, createdAt: 1 })
       .populate('promo');
@@ -267,7 +308,7 @@ export function createMerchService({ logger, imageStorage }) {
 
     for (const block of blocks) {
       if (block.kind === DEAL_KIND.STORES) {
-        const stores = await storesForShelf(block);
+        const stores = await storesForShelf(block, scope);
 
         if (stores.length < MIN_PRODUCTS_PER_BLOCK) {
           logger.debug({ block: block.key, stores: stores.length }, 'shelf skipped');
@@ -285,7 +326,7 @@ export function createMerchService({ logger, imageStorage }) {
       }
 
       if (block.kind === DEAL_KIND.CATEGORIES) {
-        const categories = await categoriesForShelf(block);
+        const categories = await categoriesForShelf(block, scope);
 
         // Two tiles are the least that makes a row.
         if (categories.length < MIN_PRODUCTS_PER_BLOCK) {
@@ -299,8 +340,8 @@ export function createMerchService({ logger, imageStorage }) {
 
       const products =
         block.source === DEAL_SOURCE.CURATED
-          ? await productsForCurated(block.productIds)
-          : await productsForQuery(block.query ?? {});
+          ? await productsForCurated(block.productIds, scope)
+          : await productsForQuery(block.query ?? {}, scope);
 
       // A shelf with one product is not a shelf.
       if (products.length < MIN_PRODUCTS_PER_BLOCK) {
@@ -647,14 +688,14 @@ export function createMerchService({ logger, imageStorage }) {
    * product that was taken down. A window the admin switched off returns
    * nothing at all rather than an empty frame.
    */
-  async function brandWindow({ limit = 14 } = {}) {
+  async function brandWindow({ limit = 14, scope = requestScope() } = {}) {
     const settings = await BrandWindow.findOne({ key: BRAND_WINDOW_KEY });
 
     if (settings && settings.isActive === false) {
       return { isActive: false, line: null, products: [] };
     }
 
-    const filter = await publicProductFilter();
+    const filter = await publicProductFilter(scope);
     // A product with no photo cannot pass behind an arch.
     filter['images.0'] = { $exists: true };
 
@@ -678,8 +719,8 @@ export function createMerchService({ logger, imageStorage }) {
    * sign on the wall, not a live feed, so it can only say things that stay true
    * while the catalogue says them.
    */
-  async function strip({ limit = 8 } = {}) {
-    const filter = await publicProductFilter();
+  async function strip({ limit = 8, scope = requestScope() } = {}) {
+    const filter = await publicProductFilter(scope);
 
     const [products, productCount, storeCount] = await Promise.all([
       Product.find(filter)
@@ -701,21 +742,35 @@ export function createMerchService({ logger, imageStorage }) {
    * never repeated to fill the street. If there are fewer shops than the street
    * can hold, the street is shorter.
    */
-  async function street({ limit = 10 } = {}) {
-    const filter = await publicProductFilter();
+  async function street({ limit = 10, scope = requestScope() } = {}) {
+    const filter = await publicProductFilter(scope);
 
     const stores = await Store.find({ status: STORE_STATUS.ACTIVE })
       .sort({ createdAt: 1, _id: 1 })
       .limit(clamp(limit, 2, 16))
       .select('_id slug name');
 
+    if (stores.length === 0) return { doors: [] };
+
+    // Two reads for the whole street instead of three per shop: the newest
+    // product in each doorway in one grouped aggregate, and every category once
+    // so the door's own kind is resolved in memory.
+    const [rows, categories] = await Promise.all([
+      Product.aggregate([
+        { $match: { ...filter, store: { $in: stores.map((store) => store._id) } } },
+        { $sort: { publishedAt: -1, createdAt: -1 } },
+        { $group: { _id: '$store', product: { $first: '$$ROOT' } } },
+      ]),
+      Category.find({}).select('slug ancestors').lean(),
+    ]);
+
+    const byStore = new Map(rows.map((row) => [String(row._id), row.product]));
+    const byId = new Map(categories.map((category) => [String(category._id), category]));
+
     const doors = [];
 
     for (const store of stores) {
-      const product = await Product.findOne({ ...filter, store: store._id })
-        .sort({ publishedAt: -1, createdAt: -1 })
-        .select('slug name images category');
-
+      const product = byStore.get(String(store._id));
       if (!product) continue;
 
       const image = (product.images || [])[0];
@@ -723,11 +778,9 @@ export function createMerchService({ logger, imageStorage }) {
 
       /* The category's root, so the door knows what kind of thing it stands on
          without the client having to hold the tree. */
-      const leaf = product.category
-        ? await Category.findById(product.category).select('slug ancestors').lean()
-        : null;
+      const leaf = product.category ? (byId.get(String(product.category)) ?? null) : null;
       const rootId = leaf && leaf.ancestors && leaf.ancestors.length ? leaf.ancestors[0] : null;
-      const root = rootId ? await Category.findById(rootId).select('slug').lean() : leaf;
+      const root = rootId ? byId.get(String(rootId)) : leaf;
 
       doors.push({
         store: { slug: store.slug, name: store.name },

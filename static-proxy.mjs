@@ -45,14 +45,71 @@ const TYPES = {
   '.map': 'application/json; charset=utf-8',
 };
 
-function sendFile(res, file, status = 200) {
-  const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
-  const immutable = file.includes(`${path.sep}assets${path.sep}`);
-  res.writeHead(status, {
-    'Content-Type': type,
-    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+/* Directories whose files never change under the same name: a build hash, or a
+   photo the seed names once. Those can be kept by the browser. Everything else,
+   index.html above all, still has to be revalidated. */
+const IMMUTABLE_DIRS = new Set(['assets', 'seed', 'img', 'fonts']);
+
+function cacheControlFor(file) {
+  const top = path.relative(DIST, file).split(path.sep)[0];
+
+  return IMMUTABLE_DIRS.has(top) ? 'public, max-age=31536000, immutable' : 'no-cache';
+}
+
+/**
+ * One file, with the two headers that stop a repeat visit paying for it again.
+ *
+ * Without an ETag every reload sent the whole thing: the photos under /seed/
+ * are 1.7MB, and a phone re-downloaded all of it on every visit. With one, the
+ * browser asks and gets a 304.
+ */
+function sendFile(req, res, file, status = 200, known = null) {
+  const respond = (stat) => {
+    const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+    const lastModified = new Date(Math.floor(stat.mtimeMs / 1000) * 1000).toUTCString();
+    const cacheControl = cacheControlFor(file);
+
+    const ifNoneMatch = req.headers['if-none-match'];
+    const ifModifiedSince = req.headers['if-modified-since'];
+    const unchanged = ifNoneMatch
+      ? ifNoneMatch.split(',').some((tag) => tag.trim() === etag || tag.trim() === '*')
+      : ifModifiedSince
+        ? Date.parse(ifModifiedSince) >= Date.parse(lastModified)
+        : false;
+
+    if (unchanged) {
+      res.writeHead(304, {
+        ETag: etag,
+        'Last-Modified': lastModified,
+        'Cache-Control': cacheControl,
+      });
+      return res.end();
+    }
+
+    res.writeHead(status, {
+      'Content-Type': type,
+      'Content-Length': stat.size,
+      'Cache-Control': cacheControl,
+      ETag: etag,
+      'Last-Modified': lastModified,
+    });
+
+    if (req.method === 'HEAD') return res.end();
+
+    return createReadStream(file).pipe(res);
+  };
+
+  if (known) return respond(known);
+
+  return fs.stat(file, (error, stat) => {
+    if (error) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      return res.end('Not found');
+    }
+
+    return respond(stat);
   });
-  createReadStream(file).pipe(res);
 }
 
 function proxyHeaders(req) {
@@ -70,7 +127,13 @@ const server = http.createServer((req, res) => {
 
   if (API_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
     const upstream = http.request(
-      { host: '127.0.0.1', port: API_PORT, path: req.url, method: req.method, headers: proxyHeaders(req) },
+      {
+        host: '127.0.0.1',
+        port: API_PORT,
+        path: req.url,
+        method: req.method,
+        headers: proxyHeaders(req),
+      },
       (upstreamRes) => {
         res.writeHead(upstreamRes.statusCode || 502, upstreamRes.headers);
         upstreamRes.pipe(res);
@@ -104,7 +167,7 @@ const server = http.createServer((req, res) => {
   }
 
   fs.stat(candidate, (error, stat) => {
-    if (!error && stat.isFile()) return sendFile(res, candidate);
+    if (!error && stat.isFile()) return sendFile(req, res, candidate, 200, stat);
     // Single-page app: unknown paths are the client's own routes.
     const index = path.join(DIST, 'index.html');
     fs.stat(index, (indexError) => {
@@ -112,7 +175,7 @@ const server = http.createServer((req, res) => {
         res.writeHead(503, { 'Content-Type': 'text/plain' });
         return res.end('Client build missing');
       }
-      sendFile(res, index, 200);
+      sendFile(req, res, index, 200);
     });
   });
 });
