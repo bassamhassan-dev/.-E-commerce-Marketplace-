@@ -65,6 +65,23 @@ export function createOrderController(service, reviews) {
       return sendSuccess(res, { order: withTimeline(order) }, { status: replayed ? 200 : 201 });
     }),
 
+    /**
+     * "Did the checkout I sent land?"
+     *
+     * The key answers with the order it made, or with null. A 200 either way: no
+     * order under that key is a real answer to the question rather than a
+     * missing resource, and it is what lets a client whose answer was lost say
+     * "it failed" honestly instead of guessing.
+     */
+    lookup: asyncHandler(async (req, res) => {
+      const detail = await service.findMineByKey({
+        user: req.user,
+        idempotencyKey: req.params.idempotencyKey,
+      });
+
+      return sendSuccess(res, { order: detail ? withTimeline(detail) : null });
+    }),
+
     quote: asyncHandler(async (req, res) => {
       const { quote } = await service.quote({
         user: req.user,

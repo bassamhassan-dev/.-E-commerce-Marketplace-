@@ -6,6 +6,7 @@ import { createOrderController } from './order.controller.js';
 import {
   cancelOrderSchema,
   checkoutSchema,
+  idempotencyKeySchema,
   listMineSchema,
   orderIdSchema,
   quoteSchema,
@@ -24,6 +25,10 @@ export function createOrderRouter({ service, reviews }) {
   router.post('/quote', validate(quoteSchema), controller.quote);
   router.post('/', validate(checkoutSchema), controller.checkout);
   router.get('/', validate(listMineSchema), controller.list);
+  // The answer to a checkout whose answer was lost: the key it was sent with,
+  // answered with the order that key made or with nothing. Above `/:id` so a
+  // key is never read as an order id.
+  router.get('/by-key/:idempotencyKey', validate(idempotencyKeySchema), controller.lookup);
   router.get('/:id', validate(orderIdSchema), controller.get);
   router.post('/:id/cancel', validate(cancelOrderSchema), controller.cancel);
 

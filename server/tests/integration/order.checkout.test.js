@@ -306,3 +306,65 @@ describe('checkout', () => {
     expect(response.body.error.code).toBe('NOT_FOUND');
   });
 });
+
+/**
+ * The question a client asks when the answer to its checkout never arrived.
+ * The order can exist under the key even though the browser gave up waiting,
+ * and this is the only honest way for the screen to tell "your order is here"
+ * from "it genuinely failed".
+ */
+describe('a checkout whose answer was lost', () => {
+  const lookUp = (app, accessToken, key) =>
+    request(app).get(`/api/v1/orders/by-key/${key}`).set(authHeader(accessToken));
+
+  it('answers the key it was sent with the order that key made', async () => {
+    const { app, first } = await setup();
+    const buyer = await readyCustomer(app, first);
+    const key = newIdempotencyKey();
+
+    const created = await checkout(
+      app,
+      buyer.accessToken,
+      { addressId: buyer.addressId },
+      key,
+    ).expect(201);
+
+    const found = await lookUp(app, buyer.accessToken, key).expect(200);
+
+    expect(found.body.data.order.id).toBe(created.body.data.order.id);
+    expect(found.body.data.order.number).toBe(created.body.data.order.number);
+    expect(found.body.data.order.timeline).toHaveLength(1);
+  });
+
+  it('answers nothing for a key that made no order', async () => {
+    const { app, first } = await setup();
+    const buyer = await readyCustomer(app, first);
+
+    const response = await lookUp(app, buyer.accessToken, newIdempotencyKey()).expect(200);
+
+    expect(response.body.data.order).toBeNull();
+    expect(await Order.countDocuments()).toBe(0);
+  });
+
+  it('answers nothing for another customer key', async () => {
+    const { app, first } = await setup();
+    const buyer = await readyCustomer(app, first);
+    const stranger = await customer(app);
+    const key = newIdempotencyKey();
+
+    await checkout(app, buyer.accessToken, { addressId: buyer.addressId }, key).expect(201);
+
+    const response = await lookUp(app, stranger.accessToken, key).expect(200);
+
+    expect(response.body.data.order).toBeNull();
+  });
+
+  it('refuses a key too short to be one', async () => {
+    const { app, first } = await setup();
+    const buyer = await readyCustomer(app, first);
+
+    const response = await lookUp(app, buyer.accessToken, 'short').expect(422);
+
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+});

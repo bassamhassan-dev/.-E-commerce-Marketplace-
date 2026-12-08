@@ -43,6 +43,11 @@ export const quoteSchema = z.object({
 
 export const orderIdSchema = z.object({ params: z.object({ id: objectId }) });
 
+/** The key a checkout was sent with, asked about on its own. */
+export const idempotencyKeySchema = z.object({
+  params: z.object({ idempotencyKey: z.string().trim().min(8).max(200) }),
+});
+
 export const listMineSchema = z.object({ query: z.object(pagination) });
 
 export const cancelOrderSchema = z.object({

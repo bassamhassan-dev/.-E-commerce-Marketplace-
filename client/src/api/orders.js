@@ -86,6 +86,20 @@ export function placeOrder({ addressId, address, contactPhone, note, couponCode,
   }).then((data) => data.order);
 }
 
+/**
+ * Did this checkout land?
+ *
+ * The key the checkout was sent with, asked about on its own. A client whose
+ * answer never arrived asks this rather than posting again: the order either
+ * exists under that key or it never will, and neither answer creates a second
+ * order.
+ */
+export function lookupOrderByKey(idempotencyKey) {
+  return request('/api/v1/orders/by-key/' + encodeURIComponent(idempotencyKey)).then((data) =>
+    data ? data.order : null,
+  );
+}
+
 export function cancelOrder(orderId, reason) {
   return request('/api/v1/orders/' + orderId + '/cancel', {
     method: 'POST',
