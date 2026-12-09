@@ -233,6 +233,14 @@ export function SellerSettingsScreen() {
     [governorates],
   );
 
+  /* The application can only be edited while it is open, which is the rule the
+     API enforces. An approved shop's payout card cannot save at all, so it says
+     so rather than offering a save that comes back as a state-change error. */
+  const payoutLocked =
+    Boolean(application?.status) &&
+    application.status !== 'pending' &&
+    application.status !== 'more_information_required';
+
   const controls = (
     <p className="max-w-[32ch] text-[12px] leading-relaxed text-muted">{t('bo.set.intro')}</p>
   );
@@ -480,12 +488,14 @@ export function SellerSettingsScreen() {
 
         <Card
           title={t('bo.set.payout')}
-          hint={t('bo.set.payoutHint')}
+          hint={payoutLocked ? t('bo.set.payoutLocked') : t('bo.set.payoutHint')}
           action={
-            <Button type="button" size="sm" onClick={savePayout} disabled={saving === 'payout'}>
-              <Save className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              {saving === 'payout' ? t('bo.set.saving') : t('bo.set.savePayout')}
-            </Button>
+            payoutLocked ? null : (
+              <Button type="button" size="sm" onClick={savePayout} disabled={saving === 'payout'}>
+                <Save className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                {saving === 'payout' ? t('bo.set.saving') : t('bo.set.savePayout')}
+              </Button>
+            )
           }
         >
           <div className="grid gap-3 sm:grid-cols-2">
@@ -494,6 +504,7 @@ export function SellerSettingsScreen() {
               <select
                 className={INPUT}
                 value={payout.type}
+                disabled={payoutLocked}
                 onChange={(event) => setPayout((row) => ({ ...row, type: event.target.value }))}
               >
                 <option value="wallet">{t('bo.set.wallet')}</option>
@@ -505,6 +516,7 @@ export function SellerSettingsScreen() {
               <input
                 className={INPUT}
                 value={payout.accountName}
+                disabled={payoutLocked}
                 onChange={(event) =>
                   setPayout((row) => ({ ...row, accountName: event.target.value }))
                 }
@@ -515,6 +527,7 @@ export function SellerSettingsScreen() {
               <input
                 className={`${INPUT} font-latin`}
                 value={payout.accountNumber}
+                disabled={payoutLocked}
                 placeholder={
                   application?.payoutMethod?.accountNumberMasked || t('bo.set.accountPlaceholder')
                 }
@@ -524,9 +537,13 @@ export function SellerSettingsScreen() {
               />
               <span className="text-[11.5px] text-muted">
                 {application?.payoutMethod?.accountNumberMasked
-                  ? t('bo.set.currentNumber', {
-                      masked: application.payoutMethod.accountNumberMasked,
-                    })
+                  ? payoutLocked
+                    ? t('bo.set.numberOnFile', {
+                        masked: application.payoutMethod.accountNumberMasked,
+                      })
+                    : t('bo.set.currentNumber', {
+                        masked: application.payoutMethod.accountNumberMasked,
+                      })
                   : t('bo.set.noNumber')}
               </span>
             </label>

@@ -516,6 +516,16 @@ export const backoffice = {
     en: 'The money goes to this account. You can change it here at any time, and the new number takes the next order after it.',
   },
   'bo.set.savePayout': { ar: 'احفظ الحساب', en: 'Save the account' },
+  /* An approved shop's application is closed to edits, so this card cannot
+     save. Say that plainly instead of promising a change the API refuses. */
+  'bo.set.payoutLocked': {
+    ar: 'متجرك معتمد، وحساب التحصيل مش بيتغيّر من هنا. الحساب المسجل هو اللي الفلوس بتتحول عليه.',
+    en: 'Your shop is approved, and the payout account cannot be changed here. The account on file is where the money goes.',
+  },
+  'bo.set.numberOnFile': {
+    ar: 'المسجل حالياً {masked}.',
+    en: 'Currently {masked}.',
+  },
   'bo.set.accountType': { ar: 'نوع الحساب', en: 'Account type' },
   'bo.set.wallet': { ar: 'محفظة إلكترونية', en: 'Mobile wallet' },
   'bo.set.bank': { ar: 'حساب بنكي', en: 'Bank account' },

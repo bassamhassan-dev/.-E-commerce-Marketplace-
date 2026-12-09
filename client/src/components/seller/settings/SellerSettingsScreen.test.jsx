@@ -218,6 +218,35 @@ describe('the shop settings', () => {
     expect(show).toHaveBeenCalledWith(ar('bo.set.payoutSaved'));
   });
 
+  it('says the payout card is closed on an approved shop, and offers no save', async () => {
+    api.loadSellerApplication.mockResolvedValue({
+      store: STORE(),
+      application: APPLICATION({ status: 'approved' }),
+    });
+    render(<SellerSettingsScreen />);
+    await screen.findByText(/1234/);
+
+    /* The API refuses an edit on a closed application, so the card must not
+       offer one: no save button, the fields read only, and a line that says
+       why rather than a state-change error after the tap. */
+    expect(screen.queryByRole('button', { name: ar('bo.set.savePayout') })).toBeNull();
+    expect(screen.getByText(ar('bo.set.payoutLocked'))).toBeTruthy();
+    expect(screen.getByPlaceholderText(/1234/).disabled).toBe(true);
+  });
+
+  it('keeps the save while the application is still open', async () => {
+    api.loadSellerApplication.mockResolvedValue({
+      store: STORE(),
+      application: APPLICATION({ status: 'pending' }),
+    });
+    render(<SellerSettingsScreen />);
+    await screen.findByText(/1234/);
+
+    expect(screen.getByRole('button', { name: ar('bo.set.savePayout') })).toBeTruthy();
+    expect(screen.queryByText(ar('bo.set.payoutLocked'))).toBeNull();
+    expect(screen.getByPlaceholderText(/1234/).disabled).toBe(false);
+  });
+
   it('says a save failed, in the app\'s words', async () => {
     const user = userEvent.setup();
     api.updateSellerStore.mockRejectedValue(new Error('socket closed'));
