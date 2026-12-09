@@ -31,8 +31,8 @@ const MESSAGES = {
   RETURN_ALREADY_EXISTS: 'bo.err.returnExists',
   IMAGE_UPLOAD_UNAVAILABLE: 'bo.err.imageUploadOff',
   VALIDATION_ERROR: 'bo.err.checkFields',
-
-  RATE_LIMITED: 'bo.order.tooMany',};
+  RATE_LIMITED: 'bo.order.tooMany',
+};
 
 /**
  * The line the screen shows for a failed read or write.

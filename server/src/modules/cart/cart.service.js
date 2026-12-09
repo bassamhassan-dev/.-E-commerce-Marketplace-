@@ -1,9 +1,14 @@
+import mongoose from 'mongoose';
+
 import { AppError } from '../../shared/errors/app-error.js';
 import { sumMoney } from '../../shared/money/index.js';
 import { Product } from '../product/product.model.js';
 import { PRODUCT_STATUS } from '../product/product.states.js';
 import { STORE_STATUS } from '../seller/seller.states.js';
 import { Cart } from './cart.model.js';
+
+/** The most one line can hold, the same ceiling the cart schema sets. */
+const MAX_LINE = 99;
 
 function attributesOf(variant) {
   const raw = variant.attributes ?? {};
@@ -19,7 +24,19 @@ export function createCartService() {
     const existing = await Cart.findOne({ customer });
     if (existing) return existing;
 
-    return Cart.create({ customer, items: [] });
+    try {
+      return await Cart.create({ customer, items: [] });
+    } catch (error) {
+      /* A shopper's first two adds can land together, and only one of them can
+         create the row: the unique index lets one through and the other reads
+         what it wrote. */
+      if (error?.code === 11000) {
+        const created = await Cart.findOne({ customer });
+        if (created) return created;
+      }
+
+      throw error;
+    }
   }
 
   /**
@@ -84,8 +101,10 @@ export function createCartService() {
   }
 
   /** Loads the product and variant and refuses anything that cannot be sold now. */
-  async function sellableLine({ productId, variantId, quantity }) {
-    const product = await Product.findById(productId).populate('store', 'name slug status');
+  async function sellableLine({ productId, variantId, quantity }, session = null) {
+    const query = Product.findById(productId).populate('store', 'name slug status');
+    if (session) query.session(session);
+    const product = await query;
 
     if (!product) throw new AppError('NOT_FOUND', 'Product not found');
 
@@ -113,35 +132,67 @@ export function createCartService() {
     return { product, variant };
   }
 
+  /**
+   * Adds a line, or bumps the line that is already there.
+   *
+   * Two taps on one button arrive together, and the read-then-write this used to
+   * be let both of them see the same cart: the pair that both found no line
+   * pushed two lines for one variant, and the pair that both found quantity one
+   * wrote two over each other, so one of the taps vanished. The order prices
+   * every line it finds, so a second line is a shopper charged twice for one
+   * item. The read, the check and the write now run in one transaction: the
+   * second request waits for the first or retries against what it wrote, and a
+   * buyer ends up with one line holding the quantity they actually asked for.
+   */
   async function addItem({ user, data }) {
+    /* The row is created before the transaction: a first-ever add from two tabs
+       at once would otherwise have both transactions inserting the same cart. */
     const cart = await loadCart(user);
-    const existing = cart.items.find(
-      (item) =>
-        String(item.product) === String(data.productId) &&
-        String(item.variantId) === String(data.variantId),
-    );
+    let written = null;
 
-    const quantity = (existing?.quantity ?? 0) + data.quantity;
-    const { product } = await sellableLine({
-      productId: data.productId,
-      variantId: data.variantId,
-      quantity,
-    });
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const current = await Cart.findById(cart._id).session(session);
 
-    if (existing) {
-      existing.quantity = quantity;
-    } else {
-      cart.items.push({
-        product: product._id,
-        variantId: data.variantId,
-        store: product.store._id,
-        quantity: data.quantity,
+        const existing = current.items.find(
+          (item) =>
+            String(item.product) === String(data.productId) &&
+            String(item.variantId) === String(data.variantId),
+        );
+
+        const quantity = (existing?.quantity ?? 0) + data.quantity;
+
+        if (quantity > MAX_LINE) {
+          throw new AppError('VALIDATION_ERROR', `A cart line holds at most ${MAX_LINE}`, {
+            details: [{ field: 'quantity', message: `A cart line holds at most ${MAX_LINE}` }],
+          });
+        }
+
+        const { product } = await sellableLine(
+          { productId: data.productId, variantId: data.variantId, quantity },
+          session,
+        );
+
+        if (existing) {
+          existing.quantity = quantity;
+        } else {
+          current.items.push({
+            product: product._id,
+            variantId: data.variantId,
+            store: product.store._id,
+            quantity: data.quantity,
+          });
+        }
+
+        await current.save({ session });
+        written = current;
       });
+    } finally {
+      await session.endSession();
     }
 
-    await cart.save();
-
-    return resolve(cart);
+    return resolve(written);
   }
 
   async function updateItem({ user, itemId, quantity }) {
