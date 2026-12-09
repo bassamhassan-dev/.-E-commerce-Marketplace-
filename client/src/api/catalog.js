@@ -126,7 +126,12 @@ function toCard(product, categories) {
           variant.isActive !== false && Number.isFinite(variant.price) && variant.price > 0,
       )
       .sort((a, b) => a.price - b.price)[0] ?? null;
-  const prices = variants.map((variant) => variant.price).filter(Number.isFinite);
+  /* The same rule the buy button follows: an option that is switched off is
+     not a price a buyer can pay, so it cannot be the number on the card. */
+  const prices = variants
+    .filter((variant) => variant.isActive !== false)
+    .map((variant) => variant.price)
+    .filter(Number.isFinite);
   const from = Number.isFinite(product.price && product.price.from)
     ? product.price.from
     : prices.length
