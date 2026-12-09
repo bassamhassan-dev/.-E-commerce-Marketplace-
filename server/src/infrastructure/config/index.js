@@ -14,6 +14,16 @@ const ENV_FILE_PATH = fileURLToPath(new URL('../../../.env', import.meta.url));
 
 let dotenvLoaded = false;
 
+/**
+ * The model names this code ships with.
+ *
+ * Exported because the AI service retries with them when a deployment has
+ * pinned a model the provider has since retired: one constant, so the fallback
+ * and the default can never drift apart.
+ */
+export const DEFAULT_AI_MODEL = 'gemini-3.8-flash';
+export const DEFAULT_AI_EMBED_MODEL = 'gemini-embedding-001';
+
 export class ConfigError extends Error {
   constructor(issues) {
     super(`Invalid environment configuration:\n${issues.map((line) => `  - ${line}`).join('\n')}`);
@@ -102,8 +112,8 @@ const envSchema = z.object({
   // Pinned to a model that is on the provider's current price list. The old
   // default, gemini-2.5-flash, is no longer listed there, so a fresh key would
   // have failed on the first call with nothing to explain it.
-  AI_MODEL: z.string().trim().default('gemini-3.8-flash'),
-  AI_EMBED_MODEL: z.string().trim().default('gemini-embedding-001'),
+  AI_MODEL: z.string().trim().default(DEFAULT_AI_MODEL),
+  AI_EMBED_MODEL: z.string().trim().default(DEFAULT_AI_EMBED_MODEL),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,

@@ -15,6 +15,7 @@ vi.mock('../../api/visualSearch', () => ({
   }),
 }));
 
+const { searchByImage } = await import('../../api/visualSearch');
 const { PhotoSearchPanel } = await import('./PhotoSearchPanel');
 
 describe('the photo search panel', () => {
@@ -36,6 +37,26 @@ describe('the photo search panel', () => {
 
     await user.click(fallback);
     expect(onTextFallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call a photo it could not read an outage', async () => {
+    const user = userEvent.setup();
+    searchByImage.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('Send the image as base64'), {
+        status: 422,
+        code: 'VALIDATION_ERROR',
+      });
+    });
+
+    render(<PhotoSearchPanel open onOpenChange={() => {}} onTextFallback={() => {}} />);
+
+    await user.upload(
+      screen.getByLabelText('اختر صورة'),
+      new File(['pixels'], 'photo.jpg', { type: 'image/jpeg' }),
+    );
+
+    expect(await screen.findByText(/مقدرناش نقرا الصورة/)).toBeTruthy();
+    expect(screen.queryByText(/مش متاح دلوقتي/)).toBeNull();
   });
 
   it('asks for a photo first, and says the search needs an account', () => {

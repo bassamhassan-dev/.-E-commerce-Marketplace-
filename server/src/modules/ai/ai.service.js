@@ -1,6 +1,50 @@
 import { AppError } from '../../shared/errors/app-error.js';
+import { DEFAULT_AI_EMBED_MODEL, DEFAULT_AI_MODEL } from '../../infrastructure/config/index.js';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+/**
+ * What the provider said, in its own words.
+ *
+ * A refusal is a JSON body shaped {"error":{"code":404,"status":"NOT_FOUND",
+ * "message":"..."}}. Reading it here is what makes the next failure diagnosable
+ * in one look: the log line names the call, the model and the provider's own
+ * code instead of only our catch-all.
+ */
+function providerRefusal(detail, status) {
+  let code = status;
+  let providerStatus = '';
+  let message = String(detail ?? '').trim().slice(0, 300);
+
+  try {
+    const error = JSON.parse(detail)?.error ?? {};
+    const said = Number(error.code);
+
+    if (Number.isFinite(said) && said > 0) code = said;
+    providerStatus = String(error.status ?? '');
+    if (error.message) message = String(error.message).slice(0, 300);
+  } catch {
+    // A body that is not JSON is still worth keeping as text.
+  }
+
+  return { code, providerStatus, message };
+}
+
+/**
+ * The one refusal a retry can fix: the model named in the environment is not
+ * served any more.
+ *
+ * Google retires a model without anything in this repo changing, so a name left
+ * in a deployment's environment months ago turns into an outage. Retrying with
+ * the name this code ships with is the difference between a dead feature and a
+ * slower first search.
+ */
+function isRetiredModel(provider) {
+  return (
+    provider.code === 404 ||
+    /not found|not supported|does not exist|no longer|deprecated|retired/i.test(provider.message)
+  );
+}
 
 /**
  * The instruction the vision model is given for a photo a shopper uploaded.
@@ -93,43 +137,108 @@ function readAnswer(body) {
 export function createAiService({ config, logger, fetchImpl = globalThis.fetch }) {
   const { apiKey, model, embedModel, timeoutMs } = config.ai;
 
-  async function ask(parts, { temperature = 0.6 } = {}) {
+  // The models actually answering. They start as the configured names and move
+  // to the ones this code ships with the first time the provider says the
+  // configured one is gone, so the second call does not pay for the 404 again.
+  // The catalogue hash is keyed on the embedding model, so a move retires the
+  // old vectors instead of comparing a query against a different space.
+  let effectiveModel = model;
+  let effectiveEmbedModel = embedModel;
+
+  /**
+   * One call to the provider, with the refusal it gives read and logged.
+   *
+   * The provider's own status and message go into the log line and into the
+   * error's message, which the 5xx log prints and the response body does not.
+   */
+  async function post(url, body, { call, model: used }) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const response = await fetchImpl(`${ENDPOINT}/${model}:generateContent?key=${apiKey}`, {
+      const response = await fetchImpl(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { temperature, responseMimeType: 'application/json' },
-        }),
+        body: JSON.stringify(body),
       });
 
       if (!response.ok) {
-        const detail = await response.text().catch(() => '');
+        const provider = providerRefusal(await response.text().catch(() => ''), response.status);
 
-        logger.warn({ status: response.status, detail: detail.slice(0, 300) }, 'ai provider refused');
+        logger.warn(
+          {
+            call,
+            model: used,
+            status: response.status,
+            providerCode: provider.code,
+            providerStatus: provider.providerStatus,
+            providerMessage: provider.message,
+          },
+          'ai provider refused',
+        );
 
-        throw new AppError('AI_UNAVAILABLE', 'The writing service refused the request');
+        const error = new AppError(
+          'AI_UNAVAILABLE',
+          `${call} refused: ${provider.providerStatus || provider.code} ${provider.message}`.trim(),
+        );
+        // Own properties, so the error handler's log line carries them too.
+        error.provider = provider;
+        error.model = used;
+
+        throw error;
       }
 
-      return response.json();
+      return await response.json();
     } catch (error) {
       if (error instanceof AppError) throw error;
 
-      logger.warn({ error: error.message }, 'ai provider failed');
+      logger.warn({ call, model: used, error: error.message }, 'ai provider failed');
 
-      throw new AppError('AI_UNAVAILABLE', 'The writing service did not answer in time');
+      throw new AppError('AI_UNAVAILABLE', `${call} failed: ${error.message}`);
     } finally {
       clearTimeout(timer);
     }
   }
 
+  /**
+   * One retry, with the model this code ships with, when the pinned one is
+   * retired. Anything else is the provider being down, and a second call would
+   * only add load to a service that is already refusing.
+   */
+  async function withModel(used, fallback, run) {
+    try {
+      return { body: await run(used), model: used };
+    } catch (error) {
+      const provider = error?.provider;
+
+      if (!provider || !isRetiredModel(provider) || !fallback || fallback === used) throw error;
+
+      logger.warn(
+        {
+          model: used,
+          fallback,
+          providerStatus: provider.providerStatus,
+          providerMessage: provider.message,
+        },
+        'ai model is retired, retried with the code default',
+      );
+
+      return { body: await run(fallback), model: fallback };
+    }
+  }
+
   return {
     configured: Boolean(apiKey),
+
+    /** The models answering right now, which the vector hash is keyed on. */
+    get model() {
+      return effectiveModel;
+    },
+
+    get embedModel() {
+      return effectiveEmbedModel;
+    },
 
     /** What a photo shows, in the words a shopper would have typed. */
     async describeImage({ base64, mimeType }) {
@@ -137,10 +246,25 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
         throw new AppError('AI_UNAVAILABLE', 'No writing key is configured on this server');
       }
 
-      const body = await ask([
-        { text: IMAGE_PROMPT },
-        { inline_data: { mime_type: mimeType, data: base64 } },
-      ]);
+      const { body, model: used } = await withModel(effectiveModel, DEFAULT_AI_MODEL, (chosen) =>
+        post(
+          `${ENDPOINT}/${chosen}:generateContent?key=${apiKey}`,
+          {
+            contents: [
+              {
+                parts: [
+                  { text: IMAGE_PROMPT },
+                  { inline_data: { mime_type: mimeType, data: base64 } },
+                ],
+              },
+            ],
+            generationConfig: { temperature: 0.6, responseMimeType: 'application/json' },
+          },
+          { call: 'describeImage', model: chosen },
+        ),
+      );
+
+      effectiveModel = used;
 
       const text =
         body?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
@@ -184,42 +308,25 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
       }
       if (texts.length === 0) return [];
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const { body, model: used } = await withModel(
+        effectiveEmbedModel,
+        DEFAULT_AI_EMBED_MODEL,
+        (chosen) =>
+          post(
+            `${ENDPOINT}/${chosen}:batchEmbedContents?key=${apiKey}`,
+            {
+              requests: texts.map((text) => ({
+                model: `models/${chosen}`,
+                content: { parts: [{ text }] },
+              })),
+            },
+            { call: 'embedMany', model: chosen },
+          ),
+      );
 
-      try {
-        const response = await fetchImpl(`${ENDPOINT}/${embedModel}:batchEmbedContents?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            requests: texts.map((text) => ({
-              model: `models/${embedModel}`,
-              content: { parts: [{ text }] },
-            })),
-          }),
-        });
+      effectiveEmbedModel = used;
 
-        if (!response.ok) {
-          const detail = await response.text().catch(() => '');
-
-          logger.warn({ status: response.status, detail: detail.slice(0, 300) }, 'ai embed refused');
-
-          throw new AppError('AI_UNAVAILABLE', 'The writing service refused the request');
-        }
-
-        const body = await response.json();
-
-        return (body?.embeddings ?? []).map((row) => row.values ?? null);
-      } catch (error) {
-        if (error instanceof AppError) throw error;
-
-        logger.warn({ error: error.message }, 'ai embed failed');
-
-        throw new AppError('AI_UNAVAILABLE', 'The writing service did not answer in time');
-      } finally {
-        clearTimeout(timer);
-      }
+      return (body?.embeddings ?? []).map((row) => row.values ?? null);
     },
 
     /** One text vector, for comparing a description with the catalogue. */
@@ -228,45 +335,26 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
         throw new AppError('AI_UNAVAILABLE', 'No writing key is configured on this server');
       }
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const { body, model: used } = await withModel(
+        effectiveEmbedModel,
+        DEFAULT_AI_EMBED_MODEL,
+        (chosen) =>
+          post(
+            `${ENDPOINT}/${chosen}:embedContent?key=${apiKey}`,
+            { model: `models/${chosen}`, content: { parts: [{ text }] } },
+            { call: 'embed', model: chosen },
+          ),
+      );
 
-      try {
-        const response = await fetchImpl(`${ENDPOINT}/${embedModel}:embedContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            model: `models/${embedModel}`,
-            content: { parts: [{ text }] },
-          }),
-        });
+      effectiveEmbedModel = used;
 
-        if (!response.ok) {
-          const detail = await response.text().catch(() => '');
+      const values = body?.embedding?.values;
 
-          logger.warn({ status: response.status, detail: detail.slice(0, 300) }, 'ai embed refused');
-
-          throw new AppError('AI_UNAVAILABLE', 'The writing service refused the request');
-        }
-
-        const body = await response.json();
-        const values = body?.embedding?.values;
-
-        if (!Array.isArray(values) || values.length === 0) {
-          throw new AppError('AI_UNAVAILABLE', 'The writing service returned no vector');
-        }
-
-        return values;
-      } catch (error) {
-        if (error instanceof AppError) throw error;
-
-        logger.warn({ error: error.message }, 'ai embed failed');
-
-        throw new AppError('AI_UNAVAILABLE', 'The writing service did not answer in time');
-      } finally {
-        clearTimeout(timer);
+      if (!Array.isArray(values) || values.length === 0) {
+        throw new AppError('AI_UNAVAILABLE', 'The writing service returned no vector');
       }
+
+      return values;
     },
 
 /**
@@ -282,7 +370,18 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
       }
       if (items.length === 0) return [];
 
-      const body = await ask([{ text: SHEET_PROMPT + JSON.stringify(items) }], { temperature: 0.35 });
+      const { body, model: used } = await withModel(effectiveModel, DEFAULT_AI_MODEL, (chosen) =>
+        post(
+          `${ENDPOINT}/${chosen}:generateContent?key=${apiKey}`,
+          {
+            contents: [{ parts: [{ text: SHEET_PROMPT + JSON.stringify(items) }] }],
+            generationConfig: { temperature: 0.35, responseMimeType: 'application/json' },
+          },
+          { call: 'fillSheet', model: chosen },
+        ),
+      );
+
+      effectiveModel = used;
       const text = (body?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '')
         .replace(/^```(?:json)?/i, '')
         .replace(/```$/, '')
@@ -332,38 +431,20 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
         throw new AppError('AI_UNAVAILABLE', 'No writing key is configured on this server');
       }
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-      try {
-        const response = await fetchImpl(`${ENDPOINT}/${model}:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
+      const { body, model: used } = await withModel(effectiveModel, DEFAULT_AI_MODEL, (chosen) =>
+        post(
+          `${ENDPOINT}/${chosen}:generateContent?key=${apiKey}`,
+          {
             contents: [{ parts: [{ text: buildPrompt({ name, categoryName, attributes }) }] }],
             generationConfig: { temperature: 0.6, responseMimeType: 'application/json' },
-          }),
-        });
+          },
+          { call: 'writeDescription', model: chosen },
+        ),
+      );
 
-        if (!response.ok) {
-          const detail = await response.text().catch(() => '');
+      effectiveModel = used;
 
-          logger.warn({ status: response.status, detail: detail.slice(0, 300) }, 'ai provider refused');
-
-          throw new AppError('AI_UNAVAILABLE', 'The writing service refused the request');
-        }
-
-        return readAnswer(await response.json());
-      } catch (error) {
-        if (error instanceof AppError) throw error;
-
-        logger.warn({ error: error.message }, 'ai provider failed');
-
-        throw new AppError('AI_UNAVAILABLE', 'The writing service did not answer in time');
-      } finally {
-        clearTimeout(timer);
-      }
+      return readAnswer(body);
     },
   };
 }
