@@ -135,7 +135,7 @@ function readAnswer(body) {
  * seller's form survives: the field stays theirs to type.
  */
 export function createAiService({ config, logger, fetchImpl = globalThis.fetch }) {
-  const { apiKey, model, embedModel, timeoutMs } = config.ai;
+  const { apiKey, model, embedModel, embedPerMinute, timeoutMs } = config.ai;
 
   // The models actually answering. They start as the configured names and move
   // to the ones this code ships with the first time the provider says the
@@ -239,6 +239,9 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
     get embedModel() {
       return effectiveEmbedModel;
     },
+
+    /** How many texts the account's embedding quota allows in a minute. */
+    embedPerMinute,
 
     /** What a photo shows, in the words a shopper would have typed. */
     async describeImage({ base64, mimeType }) {

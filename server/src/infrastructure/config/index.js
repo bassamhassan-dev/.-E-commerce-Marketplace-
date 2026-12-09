@@ -114,6 +114,10 @@ const envSchema = z.object({
   // have failed on the first call with nothing to explain it.
   AI_MODEL: z.string().trim().default(DEFAULT_AI_MODEL),
   AI_EMBED_MODEL: z.string().trim().default(DEFAULT_AI_EMBED_MODEL),
+  // The free tier counts every embedded text against a per-minute quota, so the
+  // catalogue is filled a slice at a time. Below the provider's own limit on
+  // purpose: a search that trips the quota returns nothing to compare against.
+  AI_EMBED_PER_MINUTE: z.coerce.number().int().min(1).max(10000).default(90),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,
@@ -224,6 +228,7 @@ function toConfig(values) {
       apiKey: values.GEMINI_API_KEY || null,
       model: values.AI_MODEL,
       embedModel: values.AI_EMBED_MODEL,
+      embedPerMinute: values.AI_EMBED_PER_MINUTE,
       timeoutMs: values.AI_TIMEOUT_MS,
     },
 
