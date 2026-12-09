@@ -51,6 +51,13 @@ describe('cart quote', () => {
 
     expect(priced.stores).toHaveLength(2);
     expect(priced.stores[0].store.id).toBe(String(first.storeId));
+
+    /* Each group names the store whose lines it holds. It used to carry
+       {ar: null, en: null} - a store's name is one string - so the buyer's
+       summary showed the same fallback name on every seller's section. */
+    expect(priced.stores[0].store.name).toBe(first.store.name);
+    expect(priced.stores[1].store.name).toBe(second.store.name);
+    expect(priced.stores.every((group) => typeof group.store.name === 'string')).toBe(true);
     expect(priced.stores[0].subtotal).toEqual({ amount: 100_000, currency: 'EGP' });
     expect(priced.stores[0].shippingFee).toEqual({ amount: 5_000, currency: 'EGP' });
     expect(priced.stores[0].items[0]).toMatchObject({

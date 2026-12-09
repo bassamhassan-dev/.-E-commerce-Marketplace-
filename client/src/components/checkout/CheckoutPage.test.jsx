@@ -177,6 +177,45 @@ describe('the checkout card', () => {
     expectNoKeyOnScreen();
   });
 
+  it('names the store each group of lines belongs to', async () => {
+    const line = (productId, variantId, name, price) => ({
+      productId,
+      variantId,
+      name: { ar: name, en: name },
+      quantity: 1,
+      lineTotal: { amount: price, currency: 'EGP' },
+      unitPrice: { amount: price, currency: 'EGP' },
+    });
+
+    orders.quoteCart.mockResolvedValue({
+      ...QUOTE,
+      stores: [
+        {
+          store: { id: 'store-1', name: 'متجر النور', slug: 'noor' },
+          subtotal: { amount: 100_000, currency: 'EGP' },
+          shippingFee: { amount: 5_000, currency: 'EGP' },
+          deliveryDays: 3,
+          items: [line('p-1', 'v-1', 'لمبة مكتب', 100_000)],
+        },
+        {
+          store: { id: 'store-2', name: 'دار الجمال', slug: 'beauty' },
+          subtotal: { amount: 50_000, currency: 'EGP' },
+          shippingFee: { amount: 5_000, currency: 'EGP' },
+          deliveryDays: 2,
+          items: [line('p-2', 'v-2', 'كريم', 50_000)],
+        },
+      ],
+    });
+
+    render(<CheckoutPage />);
+
+    /* Each name sits with its own lines, and no group falls back to the generic
+       name that made two sellers look like one. */
+    expect(await screen.findByText('متجر النور')).toBeTruthy();
+    expect(screen.getByText('دار الجمال')).toBeTruthy();
+    expect(screen.queryByText(checkout['checkout.storeFallback'].ar)).toBeNull();
+  });
+
   it('sends the same key when the buyer presses again, so the server cannot make two orders', async () => {
     orders.placeOrder.mockRejectedValue({ code: 'OUT_OF_STOCK', status: 409 });
 
