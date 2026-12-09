@@ -17,7 +17,7 @@ export function setShippingRates(app, accessToken, rates = SHIPPING_RATES) {
 
 /** A store that ships to the governorates the tests use, with one published product. */
 export async function sellerWithProduct(app, mailer, { price = 100_000, stock = 5, sku } = {}) {
-  const { seller, admin, storeId } = await approvedSeller(app, mailer);
+  const { seller, admin, storeId, store } = await approvedSeller(app, mailer);
 
   await setShippingRates(app, seller.accessToken).expect(200);
 
@@ -44,6 +44,7 @@ export async function sellerWithProduct(app, mailer, { price = 100_000, stock = 
   return {
     seller,
     admin,
+    store,
     storeId,
     productId,
     variantId: variant.body.data.product.variants[0].id,

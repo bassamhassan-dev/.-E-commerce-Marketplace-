@@ -80,7 +80,11 @@ export function serializeQuote(quote) {
     stores: quote.stores.map((group) => ({
       store: {
         id: String(group.store._id),
-        name: { ar: group.store.name?.ar ?? null, en: group.store.name?.en ?? null },
+        /* A store's name is one string, the way the seller order and the
+           order list already send it. Wrapping it as a localized pair sent
+           {ar: null, en: null} for every store, so the buyer's summary showed
+           the same fallback name on every group. */
+        name: group.store.name ?? null,
         slug: group.store.slug,
       },
       subtotal: money(group.subtotal),

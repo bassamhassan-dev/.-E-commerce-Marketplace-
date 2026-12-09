@@ -70,6 +70,12 @@ describe('checkout', () => {
     const sellerNumbers = order.sellers.map((sellerOrder) => sellerOrder.number).sort();
     expect(sellerNumbers).toEqual([`${order.number}-1`, `${order.number}-2`]);
 
+    /* The confirmation groups the lines by seller too, and it has to name the
+       store the same way the checkout summary does: one string per store. */
+    expect(order.sellers.map((sellerOrder) => sellerOrder.store.name).sort()).toEqual(
+      [first.store.name, second.store.name].sort(),
+    );
+
     expect(await Order.countDocuments()).toBe(1);
     expect(await SellerOrder.countDocuments()).toBe(2);
     expect(await Shipment.countDocuments()).toBe(2);
