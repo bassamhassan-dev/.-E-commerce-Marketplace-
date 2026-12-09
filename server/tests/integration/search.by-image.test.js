@@ -127,6 +127,42 @@ describe('search by photo', () => {
     expect(response.body.data.results.every((row) => row.similarity === 0)).toBe(true);
   });
 
+  it('answers a real search when the deployment pinned an embedding model the provider retired', async () => {
+    // The exact refusal Google gives for text-embedding-004 today. The env var
+    // is the only thing wrong; the code default is a model that still answers.
+    const refusal = JSON.stringify({
+      error: {
+        code: 404,
+        status: 'NOT_FOUND',
+        message:
+          'models/text-embedding-004 is not found for API version v1beta, or is not supported for embedContent.',
+      },
+    });
+    const base = provider();
+    const stub = {
+      calls: base.calls,
+      fetchImpl: vi.fn(async (url, init) =>
+        url.includes('/text-embedding-004:')
+          ? { ok: false, status: 404, text: async () => refusal }
+          : base.fetchImpl(url, init),
+      ),
+    };
+    const { app, buyer, first } = await setup(
+      { GEMINI_API_KEY: 'k', AI_EMBED_MODEL: 'text-embedding-004' },
+      stub,
+    );
+
+    const response = await byImage(app, buyer.accessToken).expect(200);
+
+    expect(response.body.data.results[0].product.id).toBe(first.productId);
+    expect(response.body.data.results[0].similarity).toBe(100);
+    // The vectors are kept under the model that made them, so the next search
+    // compares two vectors from the same space.
+    const stored = await ProductVector.find({}).lean();
+    expect(stored).toHaveLength(2);
+    expect(stored.every((row) => row.model === 'gemini-embedding-001')).toBe(true);
+  });
+
   it('passes a provider outage on as AI_UNAVAILABLE', async () => {
     const down = { fetchImpl: vi.fn(async () => ({ ok: false, status: 503, text: async () => '' })) };
     const { app, buyer } = await setup({ GEMINI_API_KEY: 'k' }, down);

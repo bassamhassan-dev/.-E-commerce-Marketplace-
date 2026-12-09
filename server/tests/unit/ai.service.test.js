@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createAiService } from '../../src/modules/ai/ai.service.js';
+import {
+  DEFAULT_AI_EMBED_MODEL,
+  DEFAULT_AI_MODEL,
+} from '../../src/infrastructure/config/index.js';
 
 const silent = { warn: () => {}, info: () => {}, error: () => {} };
 const CONFIG = { ai: { apiKey: 'k', model: 'm', embedModel: 'e', timeoutMs: 1000 } };
@@ -166,5 +170,101 @@ describe('ai service with a key', () => {
 
     expect(out.ar).toHaveLength(1200);
     expect(out.en).toHaveLength(1200);
+  });
+});
+
+describe('a model the provider has retired', () => {
+  /** The refusal Google gives for a model name it no longer serves. */
+  const retired = (model) => ({
+    ok: false,
+    status: 404,
+    text: async () =>
+      JSON.stringify({
+        error: {
+          code: 404,
+          status: 'NOT_FOUND',
+          message: `models/${model} is not found for API version v1beta, or is not supported for embedContent.`,
+        },
+      }),
+  });
+
+  const warned = () => {
+    const warn = vi.fn();
+    return { warn, logger: { warn, info: () => {}, error: () => {} } };
+  };
+
+  it('retries the query embedding with the code default, and stays on it', async () => {
+    const { warn, logger } = warned();
+    const fetchImpl = vi.fn(async (url) =>
+      url.includes('/e:embedContent')
+        ? retired('e')
+        : { ok: true, json: async () => ({ embedding: { values: [1, 2, 3] } }) },
+    );
+    const ai = createAiService({ config: CONFIG, logger, fetchImpl });
+
+    expect(await ai.embed('hello')).toEqual([1, 2, 3]);
+    expect(fetchImpl.mock.calls[1][0]).toContain(`${DEFAULT_AI_EMBED_MODEL}:embedContent`);
+    expect(ai.embedModel).toBe(DEFAULT_AI_EMBED_MODEL);
+
+    // The next search does not pay for the 404 again.
+    await ai.embed('again');
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl.mock.calls[2][0]).toContain(`${DEFAULT_AI_EMBED_MODEL}:embedContent`);
+
+    // The refusal is logged with the provider's own code and words.
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        call: 'embed',
+        model: 'e',
+        status: 404,
+        providerCode: 404,
+        providerStatus: 'NOT_FOUND',
+        providerMessage: expect.stringContaining('models/e is not found'),
+      }),
+      'ai provider refused',
+    );
+  });
+
+  it('retries a batch embedding and a photo description the same way', async () => {
+    const many = vi.fn(async (url) =>
+      url.includes('/e:batchEmbedContents')
+        ? retired('e')
+        : { ok: true, json: async () => ({ embeddings: [{ values: [1] }, { values: [2] }] }) },
+    );
+    expect(await service(many).embedMany(['a', 'b'])).toEqual([[1], [2]]);
+    expect(many.mock.calls[1][0]).toContain(`${DEFAULT_AI_EMBED_MODEL}:batchEmbedContents`);
+
+    const described = { type: 'chair', colors: [], material: '', style: '', keywords: [] };
+    const photoReply = vi.fn(async (url) =>
+      url.includes('/m:generateContent') ? retired('m') : textAnswer(JSON.stringify(described)),
+    );
+    const ai = service(photoReply);
+
+    expect((await ai.describeImage({ base64: 'QUJD', mimeType: 'image/png' })).type).toBe('chair');
+    expect(photoReply.mock.calls[1][0]).toContain(`${DEFAULT_AI_MODEL}:generateContent`);
+    expect(ai.model).toBe(DEFAULT_AI_MODEL);
+  });
+
+  it('does not retry a refusal that is not a missing model', async () => {
+    const quota = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      text: async () =>
+        JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'quota' } }),
+    }));
+
+    await expect(service(quota).embed('x')).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' });
+    expect(quota).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the provider's status and words in the error the 5xx log prints", async () => {
+    const broken = vi.fn(async () => retired('e'));
+
+    await expect(service(broken).embed('x')).rejects.toMatchObject({
+      code: 'AI_UNAVAILABLE',
+      message: expect.stringContaining('NOT_FOUND'),
+    });
+    // Two attempts: the pinned model, then the code default, both refused.
+    expect(broken).toHaveBeenCalledTimes(2);
   });
 });
