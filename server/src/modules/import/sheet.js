@@ -65,7 +65,15 @@ function toRecord(cells, map) {
 
 /** "7,800 ج.م" and "7800.50" are both pounds; the API counts piasters. */
 export function poundsToPiasters(value) {
-  const text = String(value ?? '')
+  const raw = String(value ?? '').trim();
+  // A minus sign is not noise to strip: "-5" is not a price of 5.
+  if (/^[-−–]/.test(raw)) return null;
+
+  // ٫ is the Arabic decimal point and ٬ the Arabic thousands mark. Stripped as
+  // noise, "١٢٫٥" read as 125 pounds instead of 12.5.
+  const text = raw
+    .replace(/٫/g, '.')
+    .replace(/٬/g, ',')
     .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
     .replace(/[^\d.,]/g, '')
     .replace(/,/g, '');
