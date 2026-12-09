@@ -38,10 +38,10 @@ export const photoSearch = {
   },
   'photo.textFallback': { ar: 'ابحث بالكلمة بدل الصورة', en: 'Search by word instead' },
   'photo.notImage': { ar: 'الملف ده مش صورة.', en: 'That file is not an image.' },
-  'photo.badTitle': { ar: 'الصورة دي مجابتش نتيجة', en: 'That photo did not go through' },
+  'photo.badTitle': { ar: 'مقدرناش نقرا الصورة دي', en: 'We could not read that photo' },
   'photo.unreadable': {
-    ar: 'مقدرناش نقرا الصورة دي. جرّب صورة تانية أوضح، أو ابحث بالكلمة.',
-    en: 'We could not read that photo. Try a clearer one, or search by word.',
+    ar: 'جرّب صورة تانية أوضح، أو ابحث بالكلمة.',
+    en: 'Try a clearer photo, or search by word.',
   },
   'photo.tooLarge': {
     ar: 'الصورة كبيرة أوي. اختار صورة أقل من ١٢ ميجا.',
