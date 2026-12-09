@@ -1,6 +1,7 @@
-import { Heart, Plus, ShoppingCart, Star, Zap } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Check, Heart, Plus, ShoppingCart, Star, Zap } from 'lucide-react';
 
-import { useCart } from '../../context/CartContext';
+import { lineFor, useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { addToWishlist } from '../../api/catalog';
 import { useCopy } from '../../lib/copy';
@@ -39,9 +40,15 @@ function Stars({ rating }) {
  * both are optional here rather than faked.
  */
 export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
-  const { add } = useCart();
+  const { add, remove, items } = useCart();
   const { show } = useToast();
+  const [busy, setBusy] = useState(false);
+  /* The guard is a ref, not the state above: two taps in the same tick both
+     read the state as it was rendered, and the second one would still post. */
+  const inFlight = useRef(false);
+  const line = lineFor(items, product.id, product.variantId);
   const t = useCopy();
+  const title = nameOf(product.name) || product.title;
   const off = discountPercent(product.price, product.old);
   const isFlash = variant === 'flash';
   const href = productPath(product.slug || product.id);
@@ -71,7 +78,18 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
     }
   }
 
-  async function addToCart() {
+  /**
+   * One button, two states.
+   *
+   * "Add" sends the pair of ids the API buys; once the cart holds that line the
+   * same button says so, and a second tap takes the line back out, which is the
+   * undo a shopper wants after a misclick. The ref guard is the other half of
+   * that: a tap still in flight cannot send a second add, so the two taps that
+   * used to arrive together now arrive as one.
+   */
+  async function toggleCart() {
+    if (inFlight.current) return;
+
     /* A cart line is a variant, not a product: the card carries the id of the
        variant it is priced with, and that pair is what the API takes. */
     if (!product.variantId) {
@@ -79,11 +97,29 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
       return;
     }
 
-    const added = await add({ productId: product.id, variantId: product.variantId, quantity: 1 });
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      if (line) {
+        const removed = await remove(line.id);
+        if (removed) show(t('card.removedFromCart', { title }));
+        return;
+      }
 
-    /* Only a line the server accepted is announced: the confirmation used to be
-       printed before the answer came back, so a rejected add still read as one. */
-    if (added) show(t('card.addedToCart', { title: nameOf(product.name) || product.title }));
+      const added = await add({
+        productId: product.id,
+        variantId: product.variantId,
+        quantity: 1,
+      });
+
+      /* Only a line the server accepted is announced: the confirmation used to
+         be printed before the answer came back, so a rejected add still read as
+         one. */
+      if (added) show(t('card.addedToCart', { title }));
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
   }
 
   return (
@@ -153,11 +189,26 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
         {isFlash ? (
           <button
             type="button"
-            onClick={addToCart}
-            aria-label={t('card.addToCartLabel', { title: nameOf(product.name) || product.title })}
-            className="absolute bottom-2 end-2 z-10 grid h-[34px] w-[34px] translate-y-1.5 scale-90 place-items-center rounded-full bg-gold text-ink opacity-0 shadow-gold transition-all duration-300 ease-out-soft hover:scale-105 hover:bg-gold-strong group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100"
+            onClick={toggleCart}
+            disabled={busy}
+            aria-pressed={Boolean(line)}
+            aria-label={
+              line ? t('card.inCartLabel', { title }) : t('card.addToCartLabel', { title })
+            }
+            className={cn(
+              'absolute bottom-2 end-2 z-10 grid h-[34px] w-[34px] place-items-center rounded-full transition-all duration-300 ease-out-soft hover:scale-105',
+              /* In the cart the mark stays out on the photo: a state that only
+                 appears on hover is a state nobody sees on a phone. */
+              line
+                ? 'bg-link text-white shadow-1'
+                : 'translate-y-1.5 scale-90 bg-gold text-ink opacity-0 shadow-gold hover:bg-gold-strong group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100',
+            )}
           >
-            <Plus className="h-[17px] w-[17px]" strokeWidth={2.2} aria-hidden="true" />
+            {line ? (
+              <Check className="h-[17px] w-[17px]" strokeWidth={2.6} aria-hidden="true" />
+            ) : (
+              <Plus className="h-[17px] w-[17px]" strokeWidth={2.2} aria-hidden="true" />
+            )}
           </button>
         ) : null}
       </div>
@@ -222,11 +273,23 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
         {!isFlash ? (
           <button
             type="button"
-            onClick={addToCart}
-            className="mt-auto inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-pill bg-gold font-head text-[13.5px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.97] max-[560px]:min-h-[36px] max-[560px]:text-[12.5px]"
+            onClick={toggleCart}
+            disabled={busy}
+            aria-pressed={Boolean(line)}
+            aria-label={line ? t('card.inCartLabel', { title }) : undefined}
+            className={cn(
+              'mt-auto inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-pill font-head text-[13.5px] font-extrabold transition-all duration-200 active:scale-[0.97] disabled:opacity-70 max-[560px]:min-h-[36px] max-[560px]:text-[12.5px]',
+              line
+                ? 'border-[1.5px] border-link bg-link-tint text-link-deep hover:bg-link-tint/70'
+                : 'bg-gold text-ink hover:bg-gold-strong hover:shadow-gold',
+            )}
           >
-            <ShoppingCart className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-            {t('card.addToCart')}
+            {line ? (
+              <Check className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+            ) : (
+              <ShoppingCart className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+            )}
+            {line ? t('card.inCart') : t('card.addToCart')}
           </button>
         ) : null}
       </div>

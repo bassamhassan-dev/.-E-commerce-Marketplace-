@@ -1,5 +1,5 @@
 import { useCopy } from '../../lib/copy';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -20,7 +20,7 @@ import { startConversation } from '../../api/chat';
 import { ProductPageSkeleton } from '../ui/skeleton';
 import { brandName } from '../../brand';
 import { useAuth } from '../../context/AuthContext';
-import { useCart } from '../../context/CartContext';
+import { useCart, lineFor } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { discountPercent, nameOf, toDigits } from '../../lib/format';
 import { currentUrl, messagesPath, navigate } from '../../lib/router';
@@ -83,7 +83,11 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
   const [variantId, setVariantId] = useState(null);
   const [qty, setQty] = useState(1);
   const [related, setRelated] = useState([]);
-  const { add } = useCart();
+  const { add, remove, items } = useCart();
+  const [busy, setBusy] = useState(false);
+  /* A ref, because two taps in the same tick both read the rendered state and
+     the second one would still post the same add. */
+  const inFlight = useRef(false);
   const { isSignedIn } = useAuth();
   const { show } = useToast();
   const [asking, setAsking] = useState(false);
@@ -134,6 +138,9 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
   const price = selected ? selected.price : product ? product.price : 0;
   const old = selected ? selected.old : product ? product.old : null;
   const available = selected ? selected.inStock : product ? product.inStock : false;
+  /* The cart already holds this option, so the button under the quantity has a
+     second state to be in, and the click that follows takes the line out. */
+  const line = lineFor(items, product && product.id, selected && selected.id);
   const off = discountPercent(price, old);
 
   /* A question about this product goes to the shop's own inbox, in the thread
@@ -163,8 +170,16 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
     return [...sameCat, ...rest].slice(0, 5);
   }, [related, product]);
 
-  function addToCart() {
-    if (!product || !available) return;
+  /**
+   * The same button adds and removes.
+   *
+   * Once the cart holds the chosen option the button says so, and a second tap
+   * removes that line, which is the undo for a shopper who added by mistake and
+   * would otherwise have to open the drawer to fix it. While a click is in
+   * flight it cannot send another, so a double tap is one add.
+   */
+  async function toggleCart() {
+    if (!product || !available || inFlight.current) return;
     // The cart is the server's: it needs the ids of the product and the variant
     // it is buying, and it reads the price itself when the line is added.
     if (!selected) {
@@ -172,9 +187,22 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
       return;
     }
 
-    add({ productId: product.id, variantId: selected.id, quantity: qty }).then((added) => {
-      if (added) show(t('product.added', { name: nameOf(product.name) || product.title }));
-    });
+    const name = nameOf(product.name) || product.title;
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      if (line) {
+        const removed = await remove(line.id);
+        if (removed) show(t('product.removed', { name }));
+        return;
+      }
+
+      const added = await add({ productId: product.id, variantId: selected.id, quantity: qty });
+      if (added) show(t('product.added', { name }));
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
   }
 
   if (state.loading) {
@@ -202,7 +230,9 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
     );
   }
 
-  const images = product.images.length ? product.images : ['https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg'];
+  const images = product.images.length
+    ? product.images
+    : ['https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg'];
   const storeName = nameOf(product.store) || t('product.storeFallback');
 
   return (
@@ -237,7 +267,9 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             {nameOf(product.catName) || product.catLabel}
           </button>
           <span aria-hidden="true">/</span>
-          <span className="clamp-1 max-w-[46ch] text-body">{nameOf(product.name) || product.title}</span>
+          <span className="clamp-1 max-w-[46ch] text-body">
+            {nameOf(product.name) || product.title}
+          </span>
         </div>
       </div>
 
@@ -277,7 +309,11 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
                           : 'border-line hover:border-line-strong',
                       )}
                     >
-                      <img src={imageUrl(src, 'thumb')} alt="" className="h-full w-full object-cover" />
+                      <img
+                        src={imageUrl(src, 'thumb')}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
                     </button>
                   </li>
                 ))}
@@ -317,9 +353,7 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
             />
             {off ? (
               <>
-                <span className="text-[15px] text-muted line-through">
-                  {toDigits(Number(old))}
-                </span>
+                <span className="text-[15px] text-muted line-through">{toDigits(Number(old))}</span>
                 <Badge kind="crimson">{t('product.save', { off })}</Badge>
               </>
             ) : null}
@@ -347,7 +381,8 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
           {selectable.length > 1 ? (
             <div>
               <p className="mb-2 font-head text-[12px] font-extrabold text-muted">
-                {t('product.variants')}{selected && selected.label ? ' — ' + selected.label : ''}
+                {t('product.variants')}
+                {selected && selected.label ? ' — ' + selected.label : ''}
               </p>
               <ul className="flex flex-wrap gap-2">
                 {selectable.map((variant) => (
@@ -407,12 +442,27 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
 
             <button
               type="button"
-              onClick={addToCart}
-              disabled={!available}
-              className="inline-flex min-h-[46px] min-w-[150px] flex-1 items-center justify-center gap-2 rounded-pill bg-gold px-6 font-head text-[15px] font-extrabold text-ink transition-all duration-200 hover:bg-gold-strong hover:shadow-gold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:shadow-none"
+              onClick={toggleCart}
+              disabled={!available || busy}
+              aria-pressed={Boolean(line)}
+              aria-label={
+                line
+                  ? t('product.inCartLabel', { name: nameOf(product.name) || product.title })
+                  : undefined
+              }
+              className={cn(
+                'inline-flex min-h-[46px] min-w-[150px] flex-1 items-center justify-center gap-2 rounded-pill px-6 font-head text-[15px] font-extrabold transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:shadow-none',
+                line
+                  ? 'border-[1.5px] border-link bg-link-tint text-link-deep hover:bg-link-tint/70'
+                  : 'bg-gold text-ink hover:bg-gold-strong hover:shadow-gold',
+              )}
             >
-              <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
-              {t('product.addToCart')}
+              {line ? (
+                <Check className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden="true" />
+              ) : (
+                <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
+              )}
+              {line ? t('product.inCart') : t('product.addToCart')}
             </button>
 
             <button

@@ -19,6 +19,26 @@ const EMPTY_CART = {
 
 export const CART_KEY = ['cart'];
 
+/**
+ * The line a card or a product page is talking about, if the cart holds it.
+ *
+ * A card's button is one control in two states: "add" and "in the cart". The
+ * line comes from the cart itself, so a line added on the product page, in
+ * another tab or from the drawer reads as in-the-cart everywhere, and a click
+ * that lands before the cart has been read cannot invent one.
+ */
+export function lineFor(items, productId, variantId) {
+  if (!Array.isArray(items) || !productId || !variantId) return null;
+
+  return (
+    items.find(
+      (item) =>
+        String(item.productId) === String(productId) &&
+        String(item.variantId) === String(variantId),
+    ) ?? null
+  );
+}
+
 const CartContext = createContext(null);
 
 /** The server's own codes, said the way a buyer would say them. */

@@ -41,6 +41,55 @@ describe('cart', () => {
     expect(second.body.data.cart.items[0].quantity).toBe(2);
   });
 
+  /*
+   * Two taps on one button arrive together. A read-then-write let both of them
+   * see the same cart: two empty carts pushed two lines for one variant, and the
+   * order prices every line it finds, so the shopper was charged twice for one
+   * item. The same race on a line that already existed wrote the two quantities
+   * over each other and lost one tap.
+   */
+  it('takes two taps that land together as one line, not two', async () => {
+    const { app, seller } = await setup();
+    const buyer = await customer(app);
+    const line = { productId: seller.productId, variantId: seller.variantId, quantity: 1 };
+
+    const answers = await Promise.all([
+      addToCart(app, buyer.accessToken, line),
+      addToCart(app, buyer.accessToken, line),
+    ]);
+
+    expect(answers.map((answer) => answer.status)).toEqual([201, 201]);
+
+    const cart = await request(app)
+      .get('/api/v1/cart')
+      .set(authHeader(buyer.accessToken))
+      .expect(200);
+
+    expect(cart.body.data.cart.items).toHaveLength(1);
+    expect(cart.body.data.cart.items[0].quantity).toBe(2);
+  });
+
+  it('adds two taps on a line that is already there instead of writing one over the other', async () => {
+    const { app, seller } = await setup();
+    const buyer = await customer(app);
+    const line = { productId: seller.productId, variantId: seller.variantId, quantity: 1 };
+
+    await addToCart(app, buyer.accessToken, line).expect(201);
+
+    await Promise.all([
+      addToCart(app, buyer.accessToken, line),
+      addToCart(app, buyer.accessToken, line),
+    ]);
+
+    const cart = await request(app)
+      .get('/api/v1/cart')
+      .set(authHeader(buyer.accessToken))
+      .expect(200);
+
+    expect(cart.body.data.cart.items).toHaveLength(1);
+    expect(cart.body.data.cart.items[0].quantity).toBe(3);
+  });
+
   it('refuses more than the stock on hand', async () => {
     const { app, seller } = await setup();
     const buyer = await customer(app);

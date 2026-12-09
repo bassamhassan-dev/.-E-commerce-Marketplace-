@@ -16,8 +16,9 @@ export default [
   },
   js.configs.recommended,
   {
-    // The build config runs in Node, not the browser: it reads process.env.
-    files: ['*.config.js'],
+    // The build config and the browser tests run in Node, not in the page: they
+    // read process.env.
+    files: ['*.config.js', 'e2e/**/*.js'],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: 'module',
