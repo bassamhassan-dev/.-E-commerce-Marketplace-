@@ -83,14 +83,18 @@ describe('account control: the edges', () => {
 
     await request(app).delete(`/api/v1/admin/users/${id}`).set(authHeader(admin.accessToken)).expect(200);
 
-    for (const [path, body] of [
-      [`${id}/suspend`, {}],
-      [`${id}/reactivate`, {}],
-      [`${id}/role`, { role: 'seller' }],
-      [`${id}/permissions`, { permissions: [] }],
-    ]) {
-      const response = await post(app, admin.accessToken, path, body);
-      expect(response.status, path).toBe(403);
+    const attempts = [
+      post(app, admin.accessToken, `${id}/suspend`),
+      post(app, admin.accessToken, `${id}/reactivate`),
+      post(app, admin.accessToken, `${id}/role`, { role: 'seller' }),
+      request(app)
+        .patch(`/api/v1/admin/users/${id}/permissions`)
+        .set(authHeader(admin.accessToken))
+        .send({ permissions: [] }),
+    ];
+
+    for (const response of await Promise.all(attempts)) {
+      expect(response.status).toBe(403);
       expect(response.body.error.code).toBe('ACCOUNT_DELETED');
     }
   });
