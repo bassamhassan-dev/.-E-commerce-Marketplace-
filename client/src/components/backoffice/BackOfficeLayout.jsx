@@ -3,12 +3,14 @@ import { useEffect } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
+import { useToast } from '../../context/ToastContext';
 import { useCopy } from '../../lib/copy';
 import { initialOf, nameOf } from '../../lib/format';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
 import { ThemeToggle } from '../layout/ThemeToggle';
+import { Toast } from '../ui/toast';
 
 /** The admin's own mark in the sidebar: their initial, not an icon of a person. */
 function Initial({ name }) {
@@ -78,6 +80,7 @@ export function BackOfficeLayout({
 }) {
   const { user, signOut } = useAuth();
   const confirm = useConfirm();
+  const { message } = useToast();
   const t = useCopy();
 
   /* Both panels share this header, so both ask before signing out. */
@@ -255,6 +258,15 @@ export function BackOfficeLayout({
           </main>
         </div>
       </div>
+
+      {/* The panel is a second surface and its own shell, so it needs its own
+          host: a screen that saved something said so into a store nothing was
+          listening to, and every "saved" and "did not save" on the seller's
+          settings went unseen. */}
+      <Toast
+        message={message}
+        className="fixed bottom-[26px] start-1/2 z-110 translate-x-1/2 max-[560px]:inset-x-3.5 max-[560px]:bottom-[18px] max-[560px]:translate-x-0"
+      />
 
       <a
         href="#top"

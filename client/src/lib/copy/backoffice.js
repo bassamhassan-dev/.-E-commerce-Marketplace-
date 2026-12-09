@@ -523,8 +523,12 @@ export const backoffice = {
   'bo.set.accountNumber': { ar: 'رقم الحساب', en: 'Account number' },
   'bo.set.accountPlaceholder': { ar: 'رقم المحفظة أو الآيبان', en: 'The wallet number or IBAN' },
   'bo.set.currentNumber': {
-    ar: 'المسجل حالياً {masked}. سيب الخانة فاضية لو مش عايز تغيّره.',
-    en: 'Currently {masked}. Leave the field empty if you do not want to change it.',
+    ar: 'المسجل حالياً {masked}. سيب الخانة فاضية لو مش عايز تغيّره، لكن لو غيّرت نوع الحساب لازم تكتب الرقم الجديد.',
+    en: 'Currently {masked}. Leave the field empty to keep it, but a change of account type needs the new number.',
+  },
+  'bo.set.accountNumberForType': {
+    ar: 'غيّرت نوع الحساب: اكتب رقم الحساب الجديد.',
+    en: 'You changed the account type: enter the new account number.',
   },
   'bo.set.noNumber': { ar: 'لسه مفيش رقم مسجل.', en: 'No number recorded yet.' },
 

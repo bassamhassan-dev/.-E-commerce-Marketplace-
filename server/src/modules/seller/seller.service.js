@@ -40,6 +40,39 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
   }
 
   /**
+   * The payout account after an edit that may not carry a number.
+   *
+   * The settings screen shows the last four digits and asks for the field only
+   * when the account changes, so a save without one keeps what is on file. A
+   * number is never carried across a change of type: a wallet number is not a
+   * bank account, and the seller has to give the new one.
+   */
+  function mergePayoutMethod(stored, incoming) {
+    if (incoming.accountNumber) return encryptPayoutMethod(incoming);
+
+    if (!stored?.accountNumber) {
+      throw new AppError('VALIDATION_ERROR', 'Enter the account the money should go to.', {
+        details: [
+          { field: 'payoutMethod.accountNumber', message: 'The account number is required' },
+        ],
+      });
+    }
+
+    if (stored.type !== incoming.type) {
+      throw new AppError('VALIDATION_ERROR', 'Enter the new account number for the new type.', {
+        details: [
+          {
+            field: 'payoutMethod.accountNumber',
+            message: 'A new number is needed when the account type changes',
+          },
+        ],
+      });
+    }
+
+    return { ...stored, type: incoming.type, accountName: incoming.accountName };
+  }
+
+  /**
    * The decrypted number, for the serializer to decide what may leave the API.
    * A value that cannot be read (key rotated, tampered, or written before
    * encryption existed) comes back as null and is logged, never as ciphertext.
@@ -122,7 +155,7 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
     if (data.storeDescription !== undefined) profile.storeDescription = data.storeDescription;
     if (data.phone !== undefined) profile.phone = data.phone;
     if (data.payoutMethod !== undefined) {
-      profile.payoutMethod = encryptPayoutMethod(data.payoutMethod);
+      profile.payoutMethod = mergePayoutMethod(profile.payoutMethod, data.payoutMethod);
     }
 
     if (resubmitting) {

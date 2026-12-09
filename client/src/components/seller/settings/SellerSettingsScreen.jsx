@@ -180,15 +180,26 @@ export function SellerSettingsScreen() {
     save(
       'payout',
       async () => {
+        /* The field starts empty and shows the last four digits, so an empty
+           field means "keep the number I have", exactly as the line under it
+           says. The exception is a change of type: a wallet number is not a
+           bank account, and the server will not carry one across. */
         const accountNumber = payout.accountNumber.trim();
-        if (!accountNumber) {
+        const saved = application?.payoutMethod ?? null;
+        const changingType = Boolean(saved?.type) && saved.type !== payout.type;
+
+        if (!accountNumber && changingType) {
+          throw new Error(t('bo.set.accountNumberForType'));
+        }
+        if (!accountNumber && !saved?.accountNumberMasked) {
           throw new Error(t('bo.set.accountRequired'));
         }
+
         await updateSellerApplication({
           payoutMethod: {
             type: payout.type,
             accountName: payout.accountName.trim(),
-            accountNumber,
+            ...(accountNumber ? { accountNumber } : {}),
           },
         });
         await load();
