@@ -77,6 +77,10 @@ export function SellerSettingsScreen() {
     accountNumber: '',
     password: '',
   });
+  /* A refusal about this card stays on it, under the field it is about, until
+     the seller edits something or tries again. A toast is gone in 2.4s, and a
+     refused password is the one line on this screen nobody can afford to miss. */
+  const [payoutError, setPayoutError] = useState('');
 
   const applyStore = useCallback((next) => {
     setStore(next);
@@ -182,7 +186,12 @@ export function SellerSettingsScreen() {
       t('bo.set.shippingSaved'),
     );
 
-  const savePayout = () => {
+  const editPayout = (patch) => {
+    setPayoutError('');
+    setPayout((row) => ({ ...row, ...patch }));
+  };
+
+  const savePayout = async () => {
     /* The field starts empty and shows the last four digits, so an empty field
        means "keep the number I have", exactly as the line under it says. The
        exception is a change of type: a wallet number is not a bank account, and
@@ -191,33 +200,36 @@ export function SellerSettingsScreen() {
     const saved = application?.payoutMethod ?? null;
 
     if (!accountNumber && saved?.type && saved.type !== payout.type) {
-      show(t('bo.set.accountNumberForType'));
-      return undefined;
+      setPayoutError(t('bo.set.accountNumberForType'));
+      return;
     }
     if (!accountNumber && !saved?.accountNumberMasked) {
-      show(t('bo.set.accountRequired'));
-      return undefined;
+      setPayoutError(t('bo.set.accountRequired'));
+      return;
     }
     if (!payout.password) {
-      show(t('bo.set.payoutPasswordRequired'));
-      return undefined;
+      setPayoutError(t('bo.set.payoutPasswordRequired'));
+      return;
     }
 
-    return save(
-      'payout',
-      async () => {
-        await updateSellerPayout({
-          type: payout.type,
-          accountName: payout.accountName.trim(),
-          ...(accountNumber ? { accountNumber } : {}),
-          password: payout.password,
-        });
-        setPayout((row) => ({ ...row, accountNumber: '', password: '' }));
-        await load();
-        return null;
-      },
-      t('bo.set.payoutSaved'),
-    );
+    setPayoutError('');
+    setSaving('payout');
+    try {
+      await updateSellerPayout({
+        type: payout.type,
+        accountName: payout.accountName.trim(),
+        ...(accountNumber ? { accountNumber } : {}),
+        password: payout.password,
+      });
+      setPayout((row) => ({ ...row, accountNumber: '', password: '' }));
+      await load();
+      show(t('bo.set.payoutSaved'));
+    } catch (error) {
+      if (error?.code === 'PASSWORD_MISMATCH') setPayoutError(t('bo.set.payoutPasswordWrong'));
+      else show(sellerMessage(error, t, 'bo.set.saveFailed'));
+    } finally {
+      setSaving('');
+    }
   };
 
   const saveCompanies = () =>
@@ -511,7 +523,7 @@ export function SellerSettingsScreen() {
                 className={INPUT}
                 value={payout.type}
                 disabled={payoutLocked}
-                onChange={(event) => setPayout((row) => ({ ...row, type: event.target.value }))}
+                onChange={(event) => editPayout({ type: event.target.value })}
               >
                 <option value="wallet">{t('bo.set.wallet')}</option>
                 <option value="bank">{t('bo.set.bank')}</option>
@@ -523,9 +535,7 @@ export function SellerSettingsScreen() {
                 className={INPUT}
                 value={payout.accountName}
                 disabled={payoutLocked}
-                onChange={(event) =>
-                  setPayout((row) => ({ ...row, accountName: event.target.value }))
-                }
+                onChange={(event) => editPayout({ accountName: event.target.value })}
               />
             </label>
             <label className="grid gap-1.5 sm:col-span-2">
@@ -537,9 +547,7 @@ export function SellerSettingsScreen() {
                 placeholder={
                   application?.payoutMethod?.accountNumberMasked || t('bo.set.accountPlaceholder')
                 }
-                onChange={(event) =>
-                  setPayout((row) => ({ ...row, accountNumber: event.target.value }))
-                }
+                onChange={(event) => editPayout({ accountNumber: event.target.value })}
               />
               <span className="text-[11.5px] text-muted">
                 {application?.payoutMethod?.accountNumberMasked
@@ -561,12 +569,18 @@ export function SellerSettingsScreen() {
                 autoComplete="current-password"
                 value={payout.password}
                 disabled={payoutLocked}
-                onChange={(event) =>
-                  setPayout((row) => ({ ...row, password: event.target.value }))
-                }
+                onChange={(event) => editPayout({ password: event.target.value })}
               />
               <span className="text-[11.5px] text-muted">{t('bo.set.payoutPasswordHint')}</span>
             </label>
+            {payoutError ? (
+              <p
+                role="alert"
+                className="rounded-sm bg-danger-tint px-3 py-2 text-[12.5px] font-bold text-danger sm:col-span-2"
+              >
+                {payoutError}
+              </p>
+            ) : null}
           </div>
         </Card>
       </div>

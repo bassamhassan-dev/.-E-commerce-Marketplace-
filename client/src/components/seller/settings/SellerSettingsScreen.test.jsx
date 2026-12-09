@@ -186,7 +186,7 @@ describe('the shop settings', () => {
     await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
 
     expect(api.updateSellerPayout).not.toHaveBeenCalled();
-    await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.payoutPasswordRequired')));
+    expect((await screen.findByRole('alert')).textContent).toBe(ar('bo.set.payoutPasswordRequired'));
   });
 
   it('says the password is wrong in its own words, and the number stays', async () => {
@@ -201,7 +201,8 @@ describe('the shop settings', () => {
     await user.type(screen.getByLabelText(new RegExp(ar('bo.set.payoutPassword'))), 'wrong-password');
     await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
 
-    await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.payoutPasswordWrong')));
+    expect((await screen.findByRole('alert')).textContent).toBe(ar('bo.set.payoutPasswordWrong'));
+    expect(show).not.toHaveBeenCalled();
     expect(screen.getByText(/•••• 1234/)).toBeTruthy();
   });
 
@@ -218,7 +219,7 @@ describe('the shop settings', () => {
     await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
 
     expect(api.updateSellerPayout).not.toHaveBeenCalled();
-    await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.accountRequired')));
+    expect((await screen.findByRole('alert')).textContent).toBe(ar('bo.set.accountRequired'));
   });
 
   it('refuses a new account type without the new number, and says why', async () => {
@@ -233,7 +234,8 @@ describe('the shop settings', () => {
     await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
 
     expect(api.updateSellerPayout).not.toHaveBeenCalled();
-    await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.accountNumberForType')));
+    expect((await screen.findByRole('alert')).textContent).toBe(ar('bo.set.accountNumberForType'));
+    expect(api.updateSellerPayout).not.toHaveBeenCalled();
   });
 
   it('saves a new payout number, then reads the shop again', async () => {
