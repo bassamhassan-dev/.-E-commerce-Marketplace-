@@ -364,6 +364,12 @@ export const OPERATIONS = {
     summary: 'Edit an application that is still being reviewed',
     returns: 'the updated application.',
   },
+  'PATCH /seller/payout': {
+    summary: 'Change where the money goes',
+    description:
+      'Its own write, so an approved seller can still move the account. Needs the password on file.',
+    returns: 'the application with the payout account masked.',
+  },
   'GET /seller/overview': {
     summary: 'The shop at a glance',
     returns: 'the store, its state and its headline numbers.',

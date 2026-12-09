@@ -35,6 +35,19 @@ const payoutMethodUpdate = z.object({
   accountNumber: accountNumber.optional(),
 });
 
+/* The payout destination, changed on its own. It carries the password because
+   the account a shop's money lands in is the thing a stolen session would move;
+   the number stays optional for the same reason as above: an empty field keeps
+   the account on file. */
+export const updatePayoutSchema = z.object({
+  body: z.object({
+    type: z.enum(['wallet', 'bank']),
+    accountName: z.string().trim().min(2).max(80),
+    accountNumber: accountNumber.optional(),
+    password: z.string().min(8, 'Enter your password').max(200),
+  }),
+});
+
 const storeName = z.string().trim().min(3, 'Store name must be at least 3 characters').max(60);
 
 const storeDescription = z

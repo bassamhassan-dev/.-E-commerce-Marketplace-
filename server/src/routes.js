@@ -196,7 +196,11 @@ export function createRouteTable({ config, rateLimiters, services }) {
       tag: 'Seller',
       router: createDashboardSellerRouter({ service: services.dashboardSeller }),
     },
-    { path: '/seller', tag: 'Seller', router: createSellerRouter({ service: services.seller }) },
+    {
+      path: '/seller',
+      tag: 'Seller',
+      router: createSellerRouter({ service: services.seller, rateLimiters }),
+    },
     {
       path: '/seller/products',
       tag: 'Seller',

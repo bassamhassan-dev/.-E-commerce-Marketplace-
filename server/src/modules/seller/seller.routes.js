@@ -7,13 +7,14 @@ import { createSellerController } from './seller.controller.js';
 import { requireStore } from './store.middleware.js';
 import {
   submitApplicationSchema,
+  updatePayoutSchema,
   updateApplicationSchema,
   updateShippingCompaniesSchema,
   updateShippingSchema,
   updateStoreSchema,
 } from './seller.validation.js';
 
-export function createSellerRouter({ service }) {
+export function createSellerRouter({ service, rateLimiters }) {
   const router = Router();
   const controller = createSellerController(service);
 
@@ -22,6 +23,16 @@ export function createSellerRouter({ service }) {
   router.post('/application', validate(submitApplicationSchema), controller.submitApplication);
   router.get('/application', controller.getMyApplication);
   router.patch('/application', validate(updateApplicationSchema), controller.updateApplication);
+
+  // Where the money goes. Its own write, with the password check behind the same
+  // limiter as login: a payout account is what a taken-over session goes after.
+  router.patch(
+    '/payout',
+    rateLimiters.auth,
+    rateLimiters.authIp,
+    validate(updatePayoutSchema),
+    controller.changePayout,
+  );
 
   // The panel's home. A seller with no store has nothing to count, so the
   // route asks for one instead of answering a wall of zeros.

@@ -516,11 +516,24 @@ export const backoffice = {
     en: 'The money goes to this account. You can change it here at any time, and the new number takes the next order after it.',
   },
   'bo.set.savePayout': { ar: 'احفظ الحساب', en: 'Save the account' },
-  /* An approved shop's application is closed to edits, so this card cannot
-     save. Say that plainly instead of promising a change the API refuses. */
+  /* A shop whose application was turned down has nowhere to put a payout, so
+     the card says that instead of offering a save that cannot land. */
   'bo.set.payoutLocked': {
-    ar: 'متجرك معتمد، وحساب التحصيل مش بيتغيّر من هنا. الحساب المسجل هو اللي الفلوس بتتحول عليه.',
-    en: 'Your shop is approved, and the payout account cannot be changed here. The account on file is where the money goes.',
+    ar: 'مش متاح تغيير حساب التحصيل من هنا دلوقتي.',
+    en: 'The payout account cannot be changed here right now.',
+  },
+  'bo.set.payoutPassword': { ar: 'كلمة سر حسابك', en: 'Your password' },
+  'bo.set.payoutPasswordHint': {
+    ar: 'بنطلبها قبل أي تغيير في حساب التحصيل، عشان محدش يغيّره بحسابك.',
+    en: 'We ask for it before any change to the payout account, so nobody changes it with your account.',
+  },
+  'bo.set.payoutPasswordRequired': {
+    ar: 'اكتب كلمة السر عشان نحفظ التغيير.',
+    en: 'Enter your password to save the change.',
+  },
+  'bo.set.payoutPasswordWrong': {
+    ar: 'كلمة السر مش صح، وحساب التحصيل زي ما هو.',
+    en: 'That password is not right, and the payout account is unchanged.',
   },
   'bo.set.numberOnFile': {
     ar: 'المسجل حالياً {masked}.',

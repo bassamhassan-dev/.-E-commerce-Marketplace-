@@ -1,13 +1,15 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
+import { AuditLog } from '../../src/modules/audit/audit-log.model.js';
 import { SellerProfile } from '../../src/modules/seller/seller-profile.model.js';
 import { createFieldEncryptor } from '../../src/shared/crypto/field-encryption.js';
 import { buildTestApp } from '../helpers/app.js';
-import { authHeader } from '../helpers/auth.js';
+import { PASSWORD, authHeader } from '../helpers/auth.js';
 import {
   APPLICATION,
   approvedSeller,
+  approveApplication,
   createAdmin,
   registerVerifiedSeller,
   submitApplication,
@@ -222,5 +224,159 @@ describe('payout account number', () => {
 
     expect(stored).not.toBe(APPLICATION.payoutMethod.accountNumber);
     expect(encryptor.decrypt(stored)).toBe(APPLICATION.payoutMethod.accountNumber);
+  });
+});
+
+/* The payout destination has its own write, because an approved application can
+   no longer be edited and the account the money lands in has to stay current
+   for as long as the shop sells. */
+describe('PATCH /seller/payout', () => {
+  const change = (app, accessToken, body) =>
+    request(app).patch('/api/v1/seller/payout').set(authHeader(accessToken)).send(body);
+
+  async function approved(app, mailer) {
+    const seller = await registerVerifiedSeller(app, mailer);
+    const created = await apply(app, seller.accessToken).expect(201);
+    const admin = await createAdmin(app);
+
+    await approveApplication(app, admin.accessToken, created.body.data.application.id).expect(200);
+
+    return seller;
+  }
+
+  it('refuses a wrong password and leaves the account on file alone', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await approved(app, mailer);
+    mailer.clearOutbox();
+
+    const response = await change(app, seller.accessToken, {
+      type: 'bank',
+      accountName: 'Cairo Books',
+      accountNumber: '1234567890123',
+      password: 'WrongPass123',
+    }).expect(400);
+
+    expect(response.body.error.code).toBe('PASSWORD_MISMATCH');
+    expect(JSON.stringify(response.body)).not.toContain('1234567890123');
+    expect(encryptor.decrypt(await storedAccount(seller.id))).toBe(ACCOUNT);
+    expect(mailer.outbox).toHaveLength(0);
+    expect(await AuditLog.countDocuments({ action: 'seller.payout.change' })).toBe(0);
+  });
+
+  it('asks for a password at all', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await approved(app, mailer);
+
+    const response = await change(app, seller.accessToken, {
+      type: 'wallet',
+      accountName: 'Cairo Books',
+    }).expect(422);
+
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(encryptor.decrypt(await storedAccount(seller.id))).toBe(ACCOUNT);
+  });
+
+  it('keeps the number when the field is left empty and the type is unchanged', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await approved(app, mailer);
+    mailer.clearOutbox();
+
+    const response = await change(app, seller.accessToken, {
+      type: 'wallet',
+      accountName: 'Cairo Books And More',
+      password: PASSWORD,
+    }).expect(200);
+
+    const payout = response.body.data.application.payoutMethod;
+
+    expect(payout.accountName).toBe('Cairo Books And More');
+    expect(payout.accountNumber).toBeNull();
+    expect(payout.accountNumberMasked).toBe('••••5432');
+    expect(JSON.stringify(response.body)).not.toContain(ACCOUNT);
+    expect(encryptor.decrypt(await storedAccount(seller.id))).toBe(ACCOUNT);
+    expect(response.body.data.application.status).toBe('approved');
+  });
+
+  it('refuses a type change that carries no new number', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await approved(app, mailer);
+
+    const response = await change(app, seller.accessToken, {
+      type: 'bank',
+      accountName: 'Cairo Books',
+      password: PASSWORD,
+    }).expect(422);
+
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(encryptor.decrypt(await storedAccount(seller.id))).toBe(ACCOUNT);
+    expect((await SellerProfile.findOne({ user: seller.id })).payoutMethod.type).toBe('wallet');
+  });
+
+  it('moves the number when a new one comes with the change', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await approved(app, mailer);
+
+    const response = await change(app, seller.accessToken, {
+      type: 'bank',
+      accountName: 'Cairo Books',
+      accountNumber: '1234567890123',
+      password: PASSWORD,
+    }).expect(200);
+
+    expect(response.body.data.application.payoutMethod.accountNumberMasked).toBe('••••0123');
+    expect(JSON.stringify(response.body)).not.toContain('1234567890123');
+    expect(encryptor.decrypt(await storedAccount(seller.id))).toBe('1234567890123');
+  });
+
+  it('records who moved the money, from what to what, in the masked form', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await approved(app, mailer);
+
+    await change(app, seller.accessToken, {
+      type: 'bank',
+      accountName: 'Cairo Books',
+      accountNumber: '1234567890123',
+      password: PASSWORD,
+    }).expect(200);
+
+    const entry = await AuditLog.findOne({ action: 'seller.payout.change' });
+
+    expect(String(entry.actor)).toBe(String(seller.id));
+    expect(entry.actorRole).toBe('seller');
+    expect(entry.metadata).toEqual({ type: 'bank', from: '••••5432', to: '••••0123' });
+    expect(JSON.stringify(entry.metadata)).not.toContain(ACCOUNT);
+  });
+
+  it('tells the seller by email that the payout account changed', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await approved(app, mailer);
+    mailer.clearOutbox();
+
+    await change(app, seller.accessToken, {
+      type: 'bank',
+      accountName: 'Cairo Books',
+      accountNumber: '1234567890123',
+      password: PASSWORD,
+    }).expect(200);
+
+    const mail = mailer.outbox.at(-1);
+
+    expect(mail.to).toBe(seller.payload.email);
+    expect(mail.text).toContain('••••0123');
+    expect(mail.text).not.toContain('1234567890123');
+  });
+
+  it('answers 404 for a seller who has not applied', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await registerVerifiedSeller(app, mailer);
+
+    const response = await change(app, seller.accessToken, {
+      type: 'wallet',
+      accountName: 'Cairo Books',
+      accountNumber: ACCOUNT,
+      password: PASSWORD,
+    }).expect(404);
+
+    expect(response.body.error.code).toBe('NOT_FOUND');
   });
 });

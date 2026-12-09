@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 
 import { AppError } from '../../shared/errors/app-error.js';
+import { maskSecret } from '../../shared/utils/mask.js';
+import { verifyPassword } from '../../shared/utils/password.js';
 import { slugify } from '../../shared/utils/slug.js';
 import { recordAuditEntry } from '../audit/audit-log.service.js';
 import { CodRemittance } from '../ledger/cod-remittance.model.js';
@@ -9,6 +11,7 @@ import { SELLER_ORDER_STATUS, SELLER_ORDER_STATUS_VALUES } from '../order/order.
 import { SellerOrder } from '../order/seller-order.model.js';
 import { PRODUCT_STATUS, PRODUCT_STATUS_VALUES } from '../product/product.states.js';
 import { Product } from '../product/product.model.js';
+import { User } from '../user/user.model.js';
 import { RETURN_STATUS } from '../return/return.states.js';
 import { ReturnRequest } from '../return/return.model.js';
 import { SellerProfile } from './seller-profile.model.js';
@@ -70,6 +73,70 @@ export function createSellerService({ logger, payoutEncryption, ledger, notifier
     }
 
     return { ...stored, type: incoming.type, accountName: incoming.accountName };
+  }
+
+  /**
+   * Where the money goes, changed on its own.
+   *
+   * Separate from the application on purpose: an approved application cannot be
+   * edited any more, and the payout destination is the seller's to keep current
+   * for as long as they sell. The password is asked for here rather than taken
+   * from the session, because a stolen session is exactly how a payout account
+   * gets moved, and it is checked against the account, not a cookie.
+   */
+  async function changePayout({ user, data }) {
+    const profile = await SellerProfile.findOne({ user: user._id });
+    if (!profile) throw new AppError('NOT_FOUND', 'You have not applied to sell yet');
+
+    const account = await User.findById(user._id).select('+passwordHash email name');
+
+    // An account made through Google has no password to check. It is refused
+    // here rather than silently trusted: the seller has to set one first.
+    const matches = account?.passwordHash
+      ? await verifyPassword(data.password, account.passwordHash)
+      : false;
+
+    if (!matches) {
+      throw new AppError('PASSWORD_MISMATCH', 'That password is not right', {
+        details: [{ field: 'password', message: 'The password does not match the account' }],
+      });
+    }
+
+    const beforeNumber = readPayoutAccountNumber(profile);
+
+    profile.payoutMethod = mergePayoutMethod(profile.payoutMethod, {
+      type: data.type,
+      accountName: data.accountName,
+      ...(data.accountNumber ? { accountNumber: data.accountNumber } : {}),
+    });
+
+    await profile.save();
+
+    const afterNumber = data.accountNumber ?? beforeNumber;
+
+    // Who moved the money, from what to what, in the masked form only: the
+    // entry has to answer "when did this change" without holding the number.
+    await recordAuditEntry({
+      actor: user,
+      action: 'seller.payout.change',
+      resourceType: 'SellerProfile',
+      resourceId: profile._id,
+      metadata: {
+        type: profile.payoutMethod.type,
+        from: maskSecret(beforeNumber),
+        to: maskSecret(afterNumber),
+      },
+    });
+
+    if (notifier?.payoutChanged) {
+      await notifier.payoutChanged({
+        email: account?.email ?? null,
+        storeName: profile.storeName ?? null,
+        masked: maskSecret(afterNumber),
+      });
+    }
+
+    return profile;
   }
 
   /**
@@ -658,6 +725,7 @@ export function createSellerService({ logger, payoutEncryption, ledger, notifier
     badges,
     updateShippingCompanies,
     readPayoutAccountNumber,
+    changePayout,
     submitApplication,
     getMyApplication,
     updateApplication,

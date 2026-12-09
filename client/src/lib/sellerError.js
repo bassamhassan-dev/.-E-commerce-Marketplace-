@@ -32,6 +32,7 @@ const MESSAGES = {
   IMAGE_UPLOAD_UNAVAILABLE: 'bo.err.imageUploadOff',
   VALIDATION_ERROR: 'bo.err.checkFields',
   RATE_LIMITED: 'bo.order.tooMany',
+  PASSWORD_MISMATCH: 'bo.set.payoutPasswordWrong',
 };
 
 /**

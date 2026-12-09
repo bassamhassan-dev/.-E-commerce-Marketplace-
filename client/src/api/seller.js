@@ -126,6 +126,13 @@ export const loadSellerApplication = () => request('/api/v1/seller/application')
 export const updateSellerApplication = (body) =>
   request('/api/v1/seller/application', { method: 'PATCH', body });
 
+/* Where the money goes, on its own route: the application stops being editable
+   once it is approved, and this field has to stay in the seller's hands. */
+export const updateSellerPayout = (body) =>
+  request('/api/v1/seller/payout', { method: 'PATCH', body }).then(
+    (data) => data.application,
+  );
+
 export const updateSellerStore = (body) =>
   request('/api/v1/seller/store', { method: 'PATCH', body }).then((data) => data.store);
 

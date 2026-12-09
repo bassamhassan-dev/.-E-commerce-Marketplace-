@@ -6,6 +6,9 @@ export const ERROR_DEFINITIONS = Object.freeze({
   VALIDATION_ERROR: { status: 422, message: 'Request validation failed' },
   UNAUTHENTICATED: { status: 401, message: 'Authentication required' },
   INVALID_CREDENTIALS: { status: 401, message: 'Email or password is incorrect' },
+  // A password that is asked for again on a sensitive change (where the money
+  // goes). 400 rather than 401: the session is fine, the password was not.
+  PASSWORD_MISMATCH: { status: 400, message: 'That password is not right' },
   TOKEN_EXPIRED: { status: 401, message: 'Access token has expired' },
   INVALID_TOKEN: { status: 401, message: 'Access token is invalid' },
   INVALID_REFRESH_TOKEN: { status: 401, message: 'Refresh token is invalid' },

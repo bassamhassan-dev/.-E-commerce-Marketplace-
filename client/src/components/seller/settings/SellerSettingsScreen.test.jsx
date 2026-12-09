@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../../api/seller', () => ({
   loadSellerApplication: vi.fn(),
   updateSellerApplication: vi.fn(),
+  updateSellerPayout: vi.fn(),
   updateSellerShipping: vi.fn(),
   updateSellerShippingCompanies: vi.fn(),
   updateSellerStore: vi.fn(),
@@ -160,29 +161,63 @@ describe('the shop settings', () => {
 
   it('keeps the number on file when the field is left empty', async () => {
     const user = userEvent.setup();
-    api.updateSellerApplication.mockResolvedValue({});
+    api.updateSellerPayout.mockResolvedValue({});
+    render(<SellerSettingsScreen />);
+    await screen.findByText(/1234/);
+
+    await user.type(screen.getByLabelText(new RegExp(ar('bo.set.payoutPassword'))), 'Seller12345');
+    await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
+
+    /* The screen shows the last four digits and says an empty field keeps the
+       account, so the save must not carry an empty number at all. */
+    expect(api.updateSellerPayout).toHaveBeenCalledWith({
+      type: 'wallet',
+      accountName: 'منى',
+      password: 'Seller12345',
+    });
+    await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.payoutSaved')));
+  });
+
+  it('asks for the password before it saves the payout', async () => {
+    const user = userEvent.setup();
     render(<SellerSettingsScreen />);
     await screen.findByText(/1234/);
 
     await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
 
-    /* The screen shows the last four digits and says an empty field keeps the
-       account, so the save must not carry an empty number at all. */
-    expect(api.updateSellerApplication).toHaveBeenCalledWith({
-      payoutMethod: { type: 'wallet', accountName: 'منى' },
-    });
-    await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.payoutSaved')));
+    expect(api.updateSellerPayout).not.toHaveBeenCalled();
+    await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.payoutPasswordRequired')));
+  });
+
+  it('says the password is wrong in its own words, and the number stays', async () => {
+    const user = userEvent.setup();
+    const { ApiError } = await import('../../../lib/api');
+    api.updateSellerPayout.mockRejectedValue(
+      new ApiError('That password is not right', { status: 400, code: 'PASSWORD_MISMATCH' }),
+    );
+    render(<SellerSettingsScreen />);
+    await screen.findByText(/1234/);
+
+    await user.type(screen.getByLabelText(new RegExp(ar('bo.set.payoutPassword'))), 'wrong-password');
+    await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
+
+    await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.payoutPasswordWrong')));
+    expect(screen.getByText(/•••• 1234/)).toBeTruthy();
   });
 
   it('refuses to save a payout account with no number on file, and says why', async () => {
     const user = userEvent.setup();
-    api.loadSellerApplication.mockResolvedValue({ store: STORE(), application: null });
+    api.loadSellerApplication.mockResolvedValue({
+      store: STORE(),
+      application: APPLICATION({ status: 'approved', payoutMethod: null }),
+    });
     render(<SellerSettingsScreen />);
     await screen.findByDisplayValue('النور');
 
+    await user.type(screen.getByLabelText(new RegExp(ar('bo.set.payoutPassword'))), 'Seller12345');
     await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
 
-    expect(api.updateSellerApplication).not.toHaveBeenCalled();
+    expect(api.updateSellerPayout).not.toHaveBeenCalled();
     await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.accountRequired')));
   });
 
@@ -197,28 +232,32 @@ describe('the shop settings', () => {
     );
     await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
 
-    expect(api.updateSellerApplication).not.toHaveBeenCalled();
+    expect(api.updateSellerPayout).not.toHaveBeenCalled();
     await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.accountNumberForType')));
   });
 
   it('saves a new payout number, then reads the shop again', async () => {
     const user = userEvent.setup();
-    api.updateSellerApplication.mockResolvedValue({});
+    api.updateSellerPayout.mockResolvedValue({});
     render(<SellerSettingsScreen />);
     await screen.findByText(/1234/);
 
     await user.type(screen.getByPlaceholderText(/1234/), ' 01099998888 ');
     await user.selectOptions(screen.getByRole('combobox', { name: new RegExp(ar('bo.set.accountType')) }), 'bank');
+    await user.type(screen.getByLabelText(new RegExp(ar('bo.set.payoutPassword'))), 'Seller12345');
     await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
 
-    expect(api.updateSellerApplication).toHaveBeenCalledWith({
-      payoutMethod: { type: 'bank', accountName: 'منى', accountNumber: '01099998888' },
+    expect(api.updateSellerPayout).toHaveBeenCalledWith({
+      type: 'bank',
+      accountName: 'منى',
+      accountNumber: '01099998888',
+      password: 'Seller12345',
     });
     await waitFor(() => expect(api.loadSellerApplication).toHaveBeenCalledTimes(2));
     expect(show).toHaveBeenCalledWith(ar('bo.set.payoutSaved'));
   });
 
-  it('says the payout card is closed on an approved shop, and offers no save', async () => {
+  it('keeps the payout card open on an approved shop', async () => {
     api.loadSellerApplication.mockResolvedValue({
       store: STORE(),
       application: APPLICATION({ status: 'approved' }),
@@ -226,9 +265,30 @@ describe('the shop settings', () => {
     render(<SellerSettingsScreen />);
     await screen.findByText(/1234/);
 
-    /* The API refuses an edit on a closed application, so the card must not
-       offer one: no save button, the fields read only, and a line that says
-       why rather than a state-change error after the tap. */
+    /* An approved shop can still change where its money goes: that is the whole
+       point of the payout route. */
+    expect(screen.getByRole('button', { name: ar('bo.set.savePayout') })).toBeTruthy();
+    expect(screen.queryByText(ar('bo.set.payoutLocked'))).toBeNull();
+    expect(screen.getByPlaceholderText(/1234/).disabled).toBe(false);
+  });
+
+  it('offers no payout save at all when there is no application', async () => {
+    api.loadSellerApplication.mockResolvedValue({ store: STORE(), application: null });
+    render(<SellerSettingsScreen />);
+    await screen.findByDisplayValue('النور');
+
+    expect(screen.queryByRole('button', { name: ar('bo.set.savePayout') })).toBeNull();
+    expect(screen.getByText(ar('bo.set.payoutLocked'))).toBeTruthy();
+  });
+
+  it('says the payout card is closed on a turned-down application', async () => {
+    api.loadSellerApplication.mockResolvedValue({
+      store: STORE(),
+      application: APPLICATION({ status: 'rejected' }),
+    });
+    render(<SellerSettingsScreen />);
+    await screen.findByText(/1234/);
+
     expect(screen.queryByRole('button', { name: ar('bo.set.savePayout') })).toBeNull();
     expect(screen.getByText(ar('bo.set.payoutLocked'))).toBeTruthy();
     expect(screen.getByPlaceholderText(/1234/).disabled).toBe(true);

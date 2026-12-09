@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   loadSellerApplication,
-  updateSellerApplication,
+  updateSellerPayout,
   updateSellerShipping,
   updateSellerShippingCompanies,
   updateSellerStore,
@@ -71,7 +71,12 @@ export function SellerSettingsScreen() {
   const [duration, setDuration] = useState({ minDays: '', maxDays: '' });
   const [defaultCompany, setDefaultCompany] = useState('');
   const [companies, setCompanies] = useState([]);
-  const [payout, setPayout] = useState({ type: 'wallet', accountName: '', accountNumber: '' });
+  const [payout, setPayout] = useState({
+    type: 'wallet',
+    accountName: '',
+    accountNumber: '',
+    password: '',
+  });
 
   const applyStore = useCallback((next) => {
     setStore(next);
@@ -181,7 +186,7 @@ export function SellerSettingsScreen() {
     /* The field starts empty and shows the last four digits, so an empty field
        means "keep the number I have", exactly as the line under it says. The
        exception is a change of type: a wallet number is not a bank account, and
-       the server will not carry one across. */
+       neither the screen nor the server carries one across. */
     const accountNumber = payout.accountNumber.trim();
     const saved = application?.payoutMethod ?? null;
 
@@ -193,17 +198,21 @@ export function SellerSettingsScreen() {
       show(t('bo.set.accountRequired'));
       return undefined;
     }
+    if (!payout.password) {
+      show(t('bo.set.payoutPasswordRequired'));
+      return undefined;
+    }
 
     return save(
       'payout',
       async () => {
-        await updateSellerApplication({
-          payoutMethod: {
-            type: payout.type,
-            accountName: payout.accountName.trim(),
-            ...(accountNumber ? { accountNumber } : {}),
-          },
+        await updateSellerPayout({
+          type: payout.type,
+          accountName: payout.accountName.trim(),
+          ...(accountNumber ? { accountNumber } : {}),
+          password: payout.password,
         });
+        setPayout((row) => ({ ...row, accountNumber: '', password: '' }));
         await load();
         return null;
       },
@@ -233,13 +242,10 @@ export function SellerSettingsScreen() {
     [governorates],
   );
 
-  /* The application can only be edited while it is open, which is the rule the
-     API enforces. An approved shop's payout card cannot save at all, so it says
-     so rather than offering a save that comes back as a state-change error. */
-  const payoutLocked =
-    Boolean(application?.status) &&
-    application.status !== 'pending' &&
-    application.status !== 'more_information_required';
+  /* The payout has its own route, so an approved shop can keep it current. Only
+     a shop whose application was turned down has nowhere to put it, and the card
+     says that instead of offering a save that cannot land. */
+  const payoutLocked = !application || application.status === 'rejected';
 
   const controls = (
     <p className="max-w-[32ch] text-[12px] leading-relaxed text-muted">{t('bo.set.intro')}</p>
@@ -546,6 +552,20 @@ export function SellerSettingsScreen() {
                       })
                   : t('bo.set.noNumber')}
               </span>
+            </label>
+            <label className="grid gap-1.5 sm:col-span-2">
+              <span className="text-[11.5px] text-muted">{t('bo.set.payoutPassword')}</span>
+              <input
+                className={INPUT}
+                type="password"
+                autoComplete="current-password"
+                value={payout.password}
+                disabled={payoutLocked}
+                onChange={(event) =>
+                  setPayout((row) => ({ ...row, password: event.target.value }))
+                }
+              />
+              <span className="text-[11.5px] text-muted">{t('bo.set.payoutPasswordHint')}</span>
             </label>
           </div>
         </Card>

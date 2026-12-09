@@ -4,7 +4,7 @@ import { Order } from '../order/order.model.js';
 import { Store } from '../seller/store.model.js';
 import { User } from '../user/user.model.js';
 import { Notification } from './notification.model.js';
-import { orderStatusCopy, shipmentStatusCopy } from './notification.copy.js';
+import { orderStatusCopy, payoutChangedCopy, shipmentStatusCopy } from './notification.copy.js';
 import { serializeNotification } from './notification.serializer.js';
 import { EMAIL_STATUS, NOTIFICATION_TYPE, RECIPIENT_ROLE } from './notification.types.js';
 
@@ -458,6 +458,28 @@ export function createNotificationService({ logger, mailer, events = null }) {
     ];
   }
 
+  /**
+   * The one message a seller must get even if they never open the panel.
+   *
+   * A payout account is moved by whoever is holding the account, and a stolen
+   * session is how it gets moved. This is not a row in the inbox: it is the
+   * email that means a change nobody made is found out the same day rather than
+   * at the next remittance.
+   */
+  async function payoutChanged({ email, storeName, masked }) {
+    if (!email) return null;
+
+    const copy = payoutChangedCopy({ storeName: storeName ?? 'المتجر', masked: masked ?? '' });
+
+    try {
+      await mailer.send({ to: email, subject: copy.subject, text: copy.text, html: copy.html });
+      return copy;
+    } catch (error) {
+      logger.warn({ err: error }, 'the payout change email did not go out');
+      return null;
+    }
+  }
+
   /* ------------------------------------------------------------------ stock */
 
   /** A variant sold out: the shop cannot sell it, and the catalogue lost a line. */
@@ -728,6 +750,7 @@ export function createNotificationService({ logger, mailer, events = null }) {
     returnRefundRecorded,
     applicationSubmitted,
     applicationDecided,
+    payoutChanged,
     stockOut,
     chatMessage,
     dispatch,
