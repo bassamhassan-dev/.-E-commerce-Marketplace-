@@ -114,7 +114,7 @@ describe('search by photo', () => {
     expect(response.body.data.results[0].product.id).not.toBe(second.productId);
   });
 
-  it('answers with zero similarity rather than failing when the catalogue embeddings are down', async () => {
+  it('says it cannot compare when no product has a vector yet', async () => {
     const stub = provider();
     const base = stub.fetchImpl;
     stub.fetchImpl = vi.fn(async (url, init) =>
@@ -122,9 +122,49 @@ describe('search by photo', () => {
     );
     const { app, buyer } = await setup({ GEMINI_API_KEY: 'k' }, stub);
 
+    // A product with no vector has not been compared with anything. Listing it
+    // at 0% would be a match claim the search never made.
+    const response = await byImage(app, buyer.accessToken).expect(503);
+
+    expect(response.body.error.code).toBe('AI_UNAVAILABLE');
+  });
+
+  it('answers with the matches it has when the quota stops the catalogue halfway', async () => {
+    const stub = provider();
+    const base = stub.fetchImpl;
+    let batches = 0;
+    stub.fetchImpl = vi.fn(async (url, init) => {
+      if (url.includes('batchEmbedContents')) {
+        batches += 1;
+        if (batches > 1) {
+          return {
+            ok: false,
+            status: 429,
+            text: async () =>
+              JSON.stringify({
+                error: {
+                  code: 429,
+                  status: 'RESOURCE_EXHAUSTED',
+                  message: 'Quota exceeded for metric: embed_content_free_tier_requests',
+                },
+              }),
+          };
+        }
+      }
+      return base(url, init);
+    });
+
+    // A budget of one per minute means only the first product gets a vector.
+    const { app, buyer, first } = await setup(
+      { GEMINI_API_KEY: 'k', AI_EMBED_PER_MINUTE: '1' },
+      stub,
+    );
+
     const response = await byImage(app, buyer.accessToken).expect(200);
 
-    expect(response.body.data.results.every((row) => row.similarity === 0)).toBe(true);
+    expect(response.body.data.results).toHaveLength(1);
+    expect(response.body.data.results[0].product.id).toBe(first.productId);
+    expect(response.body.data.results[0].similarity).toBe(100);
   });
 
   it('answers a real search when the deployment pinned an embedding model the provider retired', async () => {
