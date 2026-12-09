@@ -158,15 +158,47 @@ describe('the shop settings', () => {
     expect(await screen.findByText(ar('bo.set.noCompanies'))).toBeTruthy();
   });
 
-  it('refuses to save a payout account with no number, and says why', async () => {
+  it('keeps the number on file when the field is left empty', async () => {
     const user = userEvent.setup();
+    api.updateSellerApplication.mockResolvedValue({});
     render(<SellerSettingsScreen />);
     await screen.findByText(/1234/);
 
     await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
 
+    /* The screen shows the last four digits and says an empty field keeps the
+       account, so the save must not carry an empty number at all. */
+    expect(api.updateSellerApplication).toHaveBeenCalledWith({
+      payoutMethod: { type: 'wallet', accountName: 'منى' },
+    });
+    await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.payoutSaved')));
+  });
+
+  it('refuses to save a payout account with no number on file, and says why', async () => {
+    const user = userEvent.setup();
+    api.loadSellerApplication.mockResolvedValue({ store: STORE(), application: null });
+    render(<SellerSettingsScreen />);
+    await screen.findByDisplayValue('النور');
+
+    await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
+
     expect(api.updateSellerApplication).not.toHaveBeenCalled();
     await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.accountRequired')));
+  });
+
+  it('refuses a new account type without the new number, and says why', async () => {
+    const user = userEvent.setup();
+    render(<SellerSettingsScreen />);
+    await screen.findByText(/1234/);
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: new RegExp(ar('bo.set.accountType')) }),
+      'bank',
+    );
+    await user.click(screen.getByRole('button', { name: ar('bo.set.savePayout') }));
+
+    expect(api.updateSellerApplication).not.toHaveBeenCalled();
+    await waitFor(() => expect(show).toHaveBeenCalledWith(ar('bo.set.accountNumberForType')));
   });
 
   it('saves a new payout number, then reads the shop again', async () => {

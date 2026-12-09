@@ -10,17 +10,29 @@ const phone = z
   .trim()
   .regex(/^01[0125]\d{8}$/, 'Enter an Egyptian mobile number, like 01012345678');
 
+// Digits, letters and separators only: an IBAN is alphanumeric, but a masked
+// value coming back from a screen ("••••5678") must never be saved as one.
+const accountNumber = z
+  .string()
+  .trim()
+  .min(6)
+  .max(34)
+  .regex(/^[A-Za-z0-9 -]+$/, 'Enter the account number as digits or letters, no symbols');
+
 const payoutMethod = z.object({
   type: z.enum(['wallet', 'bank']),
   accountName: z.string().trim().min(2).max(80),
-  // Digits, letters and separators only: an IBAN is alphanumeric, but a masked
-  // value coming back from a screen ("••••5678") must never be saved as one.
-  accountNumber: z
-    .string()
-    .trim()
-    .min(6)
-    .max(34)
-    .regex(/^[A-Za-z0-9 -]+$/, 'Enter the account number as digits or letters, no symbols'),
+  accountNumber,
+});
+
+/* The same card, saved again from the settings screen. The number there is a
+   replacement, not the record: the screen shows the last four digits and says
+   an empty field keeps the account on file, so the field is optional here and
+   the service decides what an absent one means. */
+const payoutMethodUpdate = z.object({
+  type: z.enum(['wallet', 'bank']),
+  accountName: z.string().trim().min(2).max(80),
+  accountNumber: accountNumber.optional(),
 });
 
 const storeName = z.string().trim().min(3, 'Store name must be at least 3 characters').max(60);
@@ -54,7 +66,7 @@ export const updateApplicationSchema = z.object({
       storeName: storeName.optional(),
       storeDescription: storeDescription.optional(),
       phone: phone.optional(),
-      payoutMethod: payoutMethod.optional(),
+      payoutMethod: payoutMethodUpdate.optional(),
     })
     .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' }),
 });

@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
+import { useToast } from '../../context/ToastContext';
 import { useBadges } from '../../hooks/useBadges';
 import { useCopy } from '../../lib/copy';
 import { initialOf, nameOf, toDigits } from '../../lib/format';
@@ -11,6 +12,7 @@ import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { ThemeToggle } from '../layout/ThemeToggle';
+import { Toast } from '../ui/toast';
 
 /**
  * A count on a rail entry: work waiting behind that screen, from the server.
@@ -104,6 +106,7 @@ export function BackOfficeLayout({
 }) {
   const { user, signOut } = useAuth();
   const confirm = useConfirm();
+  const { message } = useToast();
   const t = useCopy();
   /* The rail's numbers are the server's, pushed over the socket: a shop sees
      the orders it has to confirm and the returns it has to decide, the desk
@@ -295,6 +298,15 @@ export function BackOfficeLayout({
           </main>
         </div>
       </div>
+
+      {/* The panel is a second surface and its own shell, so it needs its own
+          host: a screen that saved something said so into a store nothing was
+          listening to, and every "saved" and "did not save" on the seller's
+          settings went unseen. */}
+      <Toast
+        message={message}
+        className="fixed bottom-[26px] start-1/2 z-110 translate-x-1/2 max-[560px]:inset-x-3.5 max-[560px]:bottom-[18px] max-[560px]:translate-x-0"
+      />
 
       <a
         href="#top"

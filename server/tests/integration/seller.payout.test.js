@@ -141,6 +141,79 @@ describe('payout account number', () => {
     expect(encryptor.decrypt(await storedAccount(seller.id))).toBe(ACCOUNT);
   });
 
+  /* The screen shows the last four digits and says an empty field keeps the
+     account, so a save that leaves the number out must keep the one on file
+     instead of overwriting it with nothing. */
+  it('keeps the number when the settings screen saves without one', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await registerVerifiedSeller(app, mailer);
+    await apply(app, seller.accessToken).expect(201);
+
+    const updated = await request(app)
+      .patch('/api/v1/seller/application')
+      .set(authHeader(seller.accessToken))
+      .send({ payoutMethod: { type: 'wallet', accountName: 'Cairo Books And More' } })
+      .expect(200);
+
+    expect(updated.body.data.application.payoutMethod.accountName).toBe('Cairo Books And More');
+    expect(updated.body.data.application.payoutMethod.accountNumber).toBeNull();
+    expect(updated.body.data.application.payoutMethod.accountNumberMasked).toBe('••••5432');
+    expect(encryptor.decrypt(await storedAccount(seller.id))).toBe(ACCOUNT);
+  });
+
+  it('refuses a switch of account type that arrives without a number', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await registerVerifiedSeller(app, mailer);
+    await apply(app, seller.accessToken).expect(201);
+
+    const response = await request(app)
+      .patch('/api/v1/seller/application')
+      .set(authHeader(seller.accessToken))
+      .send({ payoutMethod: { type: 'bank', accountName: 'Cairo Books' } })
+      .expect(422);
+
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    const profile = await SellerProfile.findOne({ user: seller.id });
+    expect(profile.payoutMethod.type).toBe('wallet');
+    expect(encryptor.decrypt(profile.payoutMethod.accountNumber)).toBe(ACCOUNT);
+  });
+
+  it('still refuses an empty field when nothing is on file to keep', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await registerVerifiedSeller(app, mailer);
+    await apply(app, seller.accessToken).expect(201);
+    await SellerProfile.updateOne(
+      { user: seller.id },
+      { $unset: { 'payoutMethod.accountNumber': 1 } },
+    );
+
+    const response = await request(app)
+      .patch('/api/v1/seller/application')
+      .set(authHeader(seller.accessToken))
+      .send({ payoutMethod: { type: 'wallet', accountName: 'Cairo Books' } })
+      .expect(422);
+
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('switches the type and the number together in one save', async () => {
+    const { app, mailer } = buildTestApp();
+    const seller = await registerVerifiedSeller(app, mailer);
+    await apply(app, seller.accessToken).expect(201);
+
+    await request(app)
+      .patch('/api/v1/seller/application')
+      .set(authHeader(seller.accessToken))
+      .send({
+        payoutMethod: { type: 'bank', accountName: 'Cairo Books', accountNumber: '1234567890123' },
+      })
+      .expect(200);
+
+    const profile = await SellerProfile.findOne({ user: seller.id });
+    expect(profile.payoutMethod.type).toBe('bank');
+    expect(encryptor.decrypt(profile.payoutMethod.accountNumber)).toBe('1234567890123');
+  });
+
   it('keeps the application fixture encrypted on the happy path too', async () => {
     const { app, mailer } = buildTestApp();
     const { seller } = await approvedSeller(app, mailer);
