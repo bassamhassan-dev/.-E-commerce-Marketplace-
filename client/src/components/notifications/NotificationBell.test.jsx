@@ -4,10 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../api/account', () => ({
   loadNotifications: vi.fn(),
-  loadUnreadCount: vi.fn(),
   markAllNotificationsRead: vi.fn(),
   markNotificationRead: vi.fn(),
 }));
+const badges = { notifications: 0 };
+const refresh = vi.fn();
+vi.mock('../../hooks/useBadges', () => ({ useBadges: () => ({ badges, refresh }) }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('../../lib/router', () => ({ navigate: vi.fn(), currentUrl: () => '/' }));
 
@@ -29,7 +31,7 @@ const NOTE = (over = {}) => ({
 beforeEach(() => {
   vi.resetAllMocks();
   useAuth.mockReturnValue({ isSignedIn: true });
-  api.loadUnreadCount.mockResolvedValue(0);
+  badges.notifications = 0;
   api.loadNotifications.mockResolvedValue({ notifications: [], meta: { unread: 0 } });
   api.markNotificationRead.mockResolvedValue({});
   api.markAllNotificationsRead.mockResolvedValue({});
@@ -42,32 +44,30 @@ describe('the notification bell', () => {
     const { container } = render(<NotificationBell />);
 
     expect(container.firstChild).toBeNull();
-    expect(api.loadUnreadCount).not.toHaveBeenCalled();
+    expect(api.loadNotifications).not.toHaveBeenCalled();
   });
 
   it('shows the unread number on the bell, and 9+ beyond nine', async () => {
-    api.loadUnreadCount.mockResolvedValue(3);
+    badges.notifications = 3;
     const { unmount } = render(<NotificationBell />);
     expect(await screen.findByText('3')).toBeTruthy();
     unmount();
 
-    api.loadUnreadCount.mockResolvedValue(14);
+    badges.notifications = 14;
     render(<NotificationBell />);
     expect(await screen.findByText('٩+')).toBeTruthy();
   });
 
-  it('keeps the bell when the count cannot be read', async () => {
-    api.loadUnreadCount.mockRejectedValue(new Error('down'));
-
+  it('keeps the bell with no badge when the count is zero', () => {
     render(<NotificationBell />);
 
-    await waitFor(() => expect(api.loadUnreadCount).toHaveBeenCalled());
     expect(screen.getByRole('button')).toBeTruthy();
+    expect(screen.queryByText('0')).toBeNull();
   });
 
   it('opens the list in words, and takes the badge from the list\'s own unread count', async () => {
     const user = userEvent.setup();
-    api.loadUnreadCount.mockResolvedValue(1);
+    badges.notifications = 1;
     api.loadNotifications.mockResolvedValue({ notifications: [NOTE()], meta: { unread: 1 } });
     render(<NotificationBell />);
 
@@ -76,6 +76,7 @@ describe('the notification bell', () => {
     expect(await screen.findByText('طلبك في الطريق')).toBeTruthy();
     expect(screen.getByText(/ORD-7/)).toBeTruthy();
     expect(api.loadNotifications).toHaveBeenCalledWith({ limit: 20 });
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
   it('says so when the list cannot be loaded', async () => {
@@ -90,7 +91,7 @@ describe('the notification bell', () => {
 
   it('marks one read and goes to its order when it is pressed', async () => {
     const user = userEvent.setup();
-    api.loadUnreadCount.mockResolvedValue(1);
+    badges.notifications = 1;
     api.loadNotifications.mockResolvedValue({ notifications: [NOTE()], meta: { unread: 1 } });
     render(<NotificationBell />);
 
@@ -98,6 +99,7 @@ describe('the notification bell', () => {
     await user.click(await screen.findByText('طلبك في الطريق'));
 
     expect(api.markNotificationRead).toHaveBeenCalledWith('n1');
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(navigate).toHaveBeenCalledWith('/orders/order-9');
   });
 
@@ -113,9 +115,9 @@ describe('the notification bell', () => {
     expect(navigate).toHaveBeenCalledWith('/orders/order-9');
   });
 
-  it('marks everything read in one press and clears the badge', async () => {
+  it('marks everything read in one press and re-reads the badge', async () => {
     const user = userEvent.setup();
-    api.loadUnreadCount.mockResolvedValue(2);
+    badges.notifications = 2;
     api.loadNotifications.mockResolvedValue({
       notifications: [NOTE(), NOTE({ id: 'n2' })],
       meta: { unread: 2 },
@@ -126,7 +128,7 @@ describe('the notification bell', () => {
     await user.click(await screen.findByRole('button', { name: 'علّم الكل كمقروء' }));
 
     expect(api.markAllNotificationsRead).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'علّم الكل كمقروء' })).toBeNull());
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
   it('closes on Escape', async () => {

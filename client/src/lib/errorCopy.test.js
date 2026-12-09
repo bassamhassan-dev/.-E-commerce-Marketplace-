@@ -56,11 +56,12 @@ describe('seller error messages', () => {
     expect(sellerMessage(new ApiError('x', { code: 'NETWORK' }), t)).toBe('bo.order.serverUnreachable');
   });
 
-  it('points at the field on a 422 and otherwise says the move failed, never the server English', () => {
+  it('points at the field on a 422 and otherwise says it in the app words, never the server English', () => {
     expect(
       sellerMessage(new ApiError('Some English', { status: 422, code: 'V', details: [{ field: 'trackingNumber' }] }), t),
-    ).toBe('bo.order.checkField');
-    expect(sellerMessage(new ApiError('Some English', { status: 500, code: 'X' }), t)).toBe('bo.order.moveFailed');
-    expect(sellerMessage(new Error('x'), t)).toBe('bo.order.moveFailed');
+    ).toBe('bo.err.checkFields');
+    expect(sellerMessage(new ApiError('Some English', { status: 500, code: 'X' }), t)).toBe('bo.err.serverBusy');
+    expect(sellerMessage(new ApiError('Some English', { status: 403, code: 'X' }), t)).toBe('bo.order.notAllowed');
+    expect(sellerMessage(new Error('x'), t)).toBe('bo.err.generic');
   });
 });
