@@ -177,14 +177,18 @@ export function SellerSettingsScreen() {
       t('bo.set.shippingSaved'),
     );
 
-  const savePayout = () =>
-    save(
+  const savePayout = () => {
+    /* The number is the one field the screen can check on its own, so it says
+       what is missing here rather than throwing into the generic failure line. */
+    const accountNumber = payout.accountNumber.trim();
+    if (!accountNumber) {
+      show(t('bo.set.accountRequired'));
+      return undefined;
+    }
+
+    return save(
       'payout',
       async () => {
-        const accountNumber = payout.accountNumber.trim();
-        if (!accountNumber) {
-          throw new Error(t('bo.set.accountRequired'));
-        }
         await updateSellerApplication({
           payoutMethod: {
             type: payout.type,
@@ -197,6 +201,7 @@ export function SellerSettingsScreen() {
       },
       t('bo.set.payoutSaved'),
     );
+  };
 
   const saveCompanies = () =>
     save(
