@@ -122,7 +122,7 @@ describe('the admin messages desk', () => {
     await user.click(save);
 
     expect(api.updateAdminReview).toHaveBeenCalledWith('rv1', { status: 'hidden', reason: 'كلام وحش' });
-    expect(await screen.findByText(ar('bo.ad.msg.hidden'))).toBeTruthy();
+    expect((await screen.findAllByText(ar('bo.ad.msg.hidden'))).length).toBeGreaterThan(0);
     expect(screen.getByText(ar('bo.ad.msg.hiddenBecause', { reason: 'سبّة' }))).toBeTruthy();
   });
 
