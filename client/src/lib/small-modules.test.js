@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const { CHECKOUT_MESSAGE_KEYS, answerWasLost, checkoutMessage, copyOr } = await import(
   './checkoutError'

@@ -57,7 +57,6 @@ describe('the admin orders desk', () => {
   });
 
   it('narrows by shop, and still opens without the shop list', async () => {
-    const user = userEvent.setup();
     api.listAdminStores.mockRejectedValue(new Error('down'));
     api.listAdminOrders.mockResolvedValue({ orders: [ORDER()], meta: { total: 1 } });
     render(<AdminOrdersScreen />);

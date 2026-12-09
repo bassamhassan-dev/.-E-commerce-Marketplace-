@@ -14,7 +14,7 @@ vi.mock('../../backoffice/DashboardControls', () => ({
       <button type="button" onClick={() => onChange(30)}>thirty</button>
     </div>
   ),
-  UpdatedAt: ({ at, loading, onRefresh }) => (
+  UpdatedAt: ({ at, onRefresh }) => (
     <div>
       updated:{at || 'none'}
       <button type="button" onClick={onRefresh}>refresh</button>

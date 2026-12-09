@@ -185,7 +185,7 @@ describe('the seller sheet', () => {
     expect(options.timeout).toBe(120000);
     expect(options.body.fileName).toBe('stock.csv');
     expect(options.body.content.startsWith('data:')).toBe(false);
-    expect(Buffer.from(options.body.content, 'base64').toString()).toContain('sku,name');
+    expect(globalThis.Buffer.from(options.body.content, 'base64').toString()).toContain('sku,name');
   });
 
   it('commits the rows the seller kept', async () => {

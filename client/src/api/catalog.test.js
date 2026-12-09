@@ -7,7 +7,7 @@ const catalog = await import('./catalog');
 
 /** One canned fetch answer, per URL, in the order the code asks for them. */
 function serve(routes) {
-  global.fetch = vi.fn(async (url) => {
+  globalThis.fetch = vi.fn(async (url) => {
     const key = Object.keys(routes).find((pattern) => String(url).includes(pattern));
     if (!key) throw new Error('no route for ' + url);
     const body = routes[key];
@@ -39,7 +39,7 @@ const TREE = [
 
 beforeEach(() => vi.resetAllMocks());
 afterEach(() => {
-  delete global.fetch;
+  delete globalThis.fetch;
 });
 
 describe('the grid', () => {
@@ -51,7 +51,7 @@ describe('the grid', () => {
 
     const grid = await catalog.loadGrid({ category: 'home', store: 'nour', q: '  حذاء ', page: 2, sort: 'price' });
 
-    const asked = String(global.fetch.mock.calls[0][0]);
+    const asked = String(globalThis.fetch.mock.calls[0][0]);
     expect(asked).toContain('limit=24');
     expect(asked).toContain('page=2');
     expect(asked).toContain('sort=price');
@@ -69,7 +69,7 @@ describe('the grid', () => {
 
     await catalog.loadGrid({ category: 'all' });
 
-    expect(String(global.fetch.mock.calls[0][0])).not.toContain('category=');
+    expect(String(globalThis.fetch.mock.calls[0][0])).not.toContain('category=');
   });
 
   it('builds a card that buys the cheapest option actually on sale', async () => {
@@ -282,7 +282,7 @@ describe('the homepage blocks', () => {
 
     expect(promos).toHaveLength(1);
     expect(promos[0]).toMatchObject({ id: 'pr1', tone: 'gold', title: 'عرض', category: 'home', offer: { label: 'وفّر', value: '٢٠٪' } });
-    expect(String(global.fetch.mock.calls[0][0])).toContain('placement=rail');
+    expect(String(globalThis.fetch.mock.calls[0][0])).toContain('placement=rail');
   });
 
   it('has no rail at all when the server sends none', async () => {
@@ -294,7 +294,7 @@ describe('the homepage blocks', () => {
 describe('the pages a shared link names', () => {
   it('reads pages one to the one asked for, and stops at the last page', async () => {
     let call = 0;
-    global.fetch = vi.fn(async (url) => {
+    globalThis.fetch = vi.fn(async (url) => {
       if (String(url).includes('/api/v1/categories')) return { ok: true, json: async () => ({ data: TREE }) };
       call += 1;
       return {
