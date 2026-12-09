@@ -121,7 +121,7 @@ export function FeedbackDialog({ open, onOpenChange }) {
                       : 'border-line bg-chip text-muted hover:border-line-strong hover:text-body',
                   )}
                 >
-                  {option.label}
+                  {t(option.label)}
                 </button>
               ))}
             </div>
