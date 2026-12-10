@@ -76,7 +76,13 @@
       (function () {
         var early = (window.__dokkanEarly = {});
         function start(key, path) {
-          var promise = fetch(path, { headers: { Accept: 'application/json' } }).then(
+          // Low priority: these have to be done by the time React mounts, which
+          // is about three seconds away, and they must not take the pipe from
+          // the bundle that decides when React mounts at all.
+          var promise = fetch(path, {
+            headers: { Accept: 'application/json' },
+            priority: 'low',
+          }).then(
             function (response) {
               if (!response.ok) throw new Error('HTTP ' + response.status + ' - ' + path);
               return response.json();

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { loadUnreadTotal } from '../api/chat';
-import { openChatSocket } from '../api/chatSocket';
+import { attachChatChannel } from '../lib/chat-channel';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -36,25 +36,30 @@ export function useChatUnread() {
 
     refresh();
 
-    const socket = openChatSocket();
-    if (!socket) return undefined;
-
     const onInbox = (payload) => {
       if (typeof payload?.unread === 'number') setUnread(payload.unread);
     };
     const onConnect = () => refresh();
     const onFocus = () => refresh();
 
-    socket.on('chat:inbox', onInbox);
-    socket.on('connect', onConnect);
     window.addEventListener('focus', onFocus);
     // Reading a thread clears the count now; the badge does not wait for the
     // server's event to agree with the screen.
     window.addEventListener('dokkan:chat', refresh);
 
+    // The channel itself arrives with its own chunk, after the page has painted.
+    const detach = attachChatChannel((socket) => {
+      socket.on('chat:inbox', onInbox);
+      socket.on('connect', onConnect);
+
+      return () => {
+        socket.off('chat:inbox', onInbox);
+        socket.off('connect', onConnect);
+      };
+    });
+
     return () => {
-      socket.off('chat:inbox', onInbox);
-      socket.off('connect', onConnect);
+      detach();
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('dokkan:chat', refresh);
     };

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { loadBadges } from '../api/account';
-import { openChatSocket } from '../api/chatSocket';
+import { attachChatChannel } from '../lib/chat-channel';
 import { useAuth } from '../context/AuthContext';
 
 /* A safety net, not the mechanism: the socket is what moves these numbers. A
@@ -51,7 +51,6 @@ export function useBadges() {
 
     refresh();
 
-    const socket = openChatSocket();
     const onNotification = (payload) => {
       if (typeof payload?.unread === 'number') {
         setBadges((current) => ({ ...current, notifications: payload.unread }));
@@ -67,22 +66,26 @@ export function useBadges() {
     const onFocus = () => refresh();
     const timer = window.setInterval(refresh, FALLBACK_MS);
 
-    if (socket) {
+    // The channel arrives with its own chunk, after the page has painted: the
+    // counters above are already on screen, and this only carries what changes.
+    const detach = attachChatChannel((socket) => {
       socket.on('notification:new', onNotification);
       socket.on('chat:inbox', onInbox);
       socket.on('connect', onConnect);
-    }
+
+      return () => {
+        socket.off('notification:new', onNotification);
+        socket.off('chat:inbox', onInbox);
+        socket.off('connect', onConnect);
+      };
+    });
     window.addEventListener('focus', onFocus);
     window.addEventListener('dokkan:chat', refresh);
     window.addEventListener('dokkan:notifications', refresh);
 
     return () => {
       window.clearInterval(timer);
-      if (socket) {
-        socket.off('notification:new', onNotification);
-        socket.off('chat:inbox', onInbox);
-        socket.off('connect', onConnect);
-      }
+      detach();
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('dokkan:chat', refresh);
       window.removeEventListener('dokkan:notifications', refresh);
