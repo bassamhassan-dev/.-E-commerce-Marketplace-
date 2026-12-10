@@ -113,6 +113,13 @@ export const ERROR_DEFINITIONS = Object.freeze({
     status: 503,
     message: 'The writing service is not available right now, write the description yourself',
   },
+  // The provider answered nothing before the time we allow it. A different
+  // failure from AI_UNAVAILABLE: the service is up, the call was too big or the
+  // provider was slow, and the same call is worth trying again smaller.
+  AI_TIMEOUT: {
+    status: 504,
+    message: 'The writing service took too long to answer, try again in a moment',
+  },
   IMAGE_LIMIT_REACHED: { status: 409, message: 'This product already has the maximum images' },
   STOCK_CONFLICT: { status: 409, message: 'The stock changed meanwhile, try again' },
   CART_EMPTY: { status: 409, message: 'Your cart is empty' },

@@ -139,6 +139,43 @@ describe('ai service with a key', () => {
     });
   });
 
+  it('sends the shop\'s categories with the rows and reads back the one chosen', async () => {
+    const answer = { rows: [{ nameEn: 'Kettle', categoryId: 'cat-9' }] };
+    const fetchImpl = reply(textAnswer(JSON.stringify(answer)));
+    const categories = [{ id: 'cat-9', ar: 'أجهزة', en: 'Appliances' }];
+
+    const [row] = await service(fetchImpl).fillSheet([{ name: 'غلاية' }], { categories });
+
+    expect(row.categoryId).toBe('cat-9');
+    const prompt = JSON.parse(fetchImpl.mock.calls[0][1].body).contents[0].parts[0].text;
+    const sent = JSON.parse(prompt.slice(prompt.lastIndexOf('{"categories"')));
+    expect(sent.categories).toEqual(categories);
+    expect(sent.rows).toEqual([{ name: 'غلاية' }]);
+  });
+
+  it('says a call that ran out of time is a timeout, not a service that is down', async () => {
+    const slow = vi.fn(
+      () =>
+        new Promise((_, reject) => {
+          setTimeout(() => {
+            const error = new Error('This operation was aborted');
+            error.name = 'AbortError';
+            reject(error);
+          }, 5);
+        }),
+    );
+    const ai = createAiService({
+      config: { ai: { ...CONFIG.ai, timeoutMs: 20 } },
+      logger: silent,
+      fetchImpl: slow,
+    });
+
+    await expect(ai.fillSheet([{ name: 'كوب' }])).rejects.toMatchObject({ code: 'AI_TIMEOUT' });
+    await expect(ai.writeDescription({ name: {}, categoryName: '', attributes: [] })).rejects.toMatchObject({
+      code: 'AI_TIMEOUT',
+    });
+  });
+
   it('writes a description, sends the fields as data, and rejects thin or broken answers', async () => {
     const good = {
       ar: 'وصف عربي طويل بما يكفي ليكون مقبولا عند القراءة.',

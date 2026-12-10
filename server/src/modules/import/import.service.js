@@ -4,8 +4,86 @@ import { AppError } from '../../shared/errors/app-error.js';
 import { Category } from '../category/category.model.js';
 import { poundsToPiasters, readSheet, toCount } from './sheet.js';
 
-/** Rows per provider call: one long call fails whole, and takes every row with it. */
-const AI_CHUNK = 8;
+/**
+ * Rows per provider call.
+ *
+ * Measured against the live model on Dec 10: a call costs about eight seconds
+ * before the first row and roughly a second more per row, so four rows answer
+ * in about ten and a half seconds and eight rows in about fifteen. The call
+ * has to fit inside the provider timeout, and the sheet has to fit inside one
+ * request, so the chunk is the size that leaves the most room on both: four
+ * rows, about two thirds of the fifteen second budget.
+ */
+const AI_CHUNK = 4;
+
+/**
+ * How long the whole sheet is allowed to take before the rows still unasked are
+ * marked and the request answers. The screen waits two minutes, so past this
+ * point the seller is better served by a review with named rows than by a
+ * request that never comes back.
+ */
+const AI_SHEET_BUDGET_MS = 90_000;
+
+/**
+ * What makes a line a claim about money rather than a fact about the product.
+ *
+ * The seller's price and any old price live in their own columns; a description
+ * that carries a discount would advertise something the product does not have,
+ * because an imported variant has no compareAtPrice. The prompt says not to
+ * write one; this is the check that holds when it writes one anyway.
+ */
+const MONEY_CLAIM =
+  /(خصم|تخفيض|توفير|وفر|وفّر|عرض خاص|أسعار|سعر|جنيه|ج\.م|discount|price|sale|save|EGP|\boff\b)/i;
+
+/** The sentences of a text that say nothing about money. */
+function withoutClaims(text) {
+  return String(text ?? '')
+    .split(/(?<=[.!؟?])\s+|\n+/)
+    .filter((sentence) => sentence.trim() && !MONEY_CLAIM.test(sentence))
+    .join(' ')
+    .trim();
+}
+
+/**
+ * The model's answer with every money claim taken out.
+ *
+ * A line that is only a claim disappears; a sentence that carries one is
+ * dropped and the rest of the summary stays. The seller never sees a discount
+ * in a field they are about to save.
+ */
+function withoutMoneyClaims(suggestion) {
+  if (!suggestion) return null;
+
+  const lines = (list) => list.filter((line) => !MONEY_CLAIM.test(line));
+
+  return {
+    ...suggestion,
+    summaryAr: withoutClaims(suggestion.summaryAr),
+    summaryEn: withoutClaims(suggestion.summaryEn),
+    featuresAr: lines(suggestion.featuresAr),
+    featuresEn: lines(suggestion.featuresEn),
+    suitsForAr: withoutClaims(suggestion.suitsForAr),
+    suitsForEn: withoutClaims(suggestion.suitsForEn),
+    attributes: suggestion.attributes.filter(
+      (attribute) =>
+        !MONEY_CLAIM.test(
+          `${attribute.nameAr} ${attribute.nameEn} ${attribute.valueAr} ${attribute.valueEn}`,
+        ),
+    ),
+  };
+}
+
+/** Whether the model actually wrote anything for a row. */
+function wrote(suggestion) {
+  return Boolean(
+    suggestion &&
+      (suggestion.nameEn ||
+        suggestion.summaryAr ||
+        suggestion.summaryEn ||
+        suggestion.featuresAr.length ||
+        suggestion.attributes.length),
+  );
+}
 
 const REFUSALS = {
   EMPTY_FILE: 'The file is empty',
@@ -93,22 +171,83 @@ export function createImportService({ ai, logger, product }) {
     );
   }
 
-  async function fill(items) {
-    const filled = [];
+  /** The category the model chose, when it is one of the shop's own. */
+  function chosenCategory(suggestion, tree) {
+    const chosen = suggestion?.categoryId;
+    if (!chosen) return null;
+
+    return tree.find((category) => String(category._id) === chosen) ?? null;
+  }
+
+  /**
+   * One chunk, and one smaller call when it times out.
+   *
+   * A timeout means the call was too big or the provider was slow, and the same
+   * rows in two halves usually fit, so a timed-out chunk is tried again as two
+   * halves, once. A refusal is the service itself: splitting it would only add
+   * load, so those rows are marked and the rest of the sheet stops calling.
+   */
+  async function fillChunk(chunk, choices, maySplit = true) {
+    try {
+      const suggestions = await ai.fillSheet(chunk, { categories: choices });
+
+      return {
+        entries: suggestions.map((suggestion) => ({ suggestion, failure: null })),
+        down: false,
+      };
+    } catch (error) {
+      const failure = error?.code === 'AI_TIMEOUT' ? 'AI_TIMEOUT' : 'AI_UNAVAILABLE';
+
+      logger.warn(
+        { error: error.message, failure, rows: chunk.length },
+        'sheet fill lost a chunk',
+      );
+
+      if (failure === 'AI_TIMEOUT' && maySplit && chunk.length > 1) {
+        const middle = Math.ceil(chunk.length / 2);
+        const left = await fillChunk(chunk.slice(0, middle), choices, false);
+        const right = await fillChunk(chunk.slice(middle), choices, false);
+
+        return { entries: [...left.entries, ...right.entries], down: left.down && right.down };
+      }
+
+      return {
+        entries: chunk.map(() => ({ suggestion: null, failure })),
+        down: failure === 'AI_UNAVAILABLE',
+      };
+    }
+  }
+
+  /**
+   * Every row's suggestion, and why a row has none.
+   *
+   * A failed chunk costs its own rows their suggestion, never the file: the
+   * rows that were filled stay filled, and each row carries what happened to it
+   * so the seller sees which ones the AI did not write instead of a banner that
+   * blames the whole service.
+   */
+  async function fill(items, choices) {
+    const entries = [];
+    const startedAt = Date.now();
+    let down = false;
 
     for (let start = 0; start < items.length; start += AI_CHUNK) {
       const chunk = items.slice(start, start + AI_CHUNK);
+      const outOfTime = Date.now() - startedAt > AI_SHEET_BUDGET_MS;
 
-      try {
-        filled.push(...(await ai.fillSheet(chunk)));
-      } catch (error) {
-        // One failed chunk costs its own rows their suggestion, not the file.
-        logger.warn({ error: error.message, start }, 'sheet fill skipped a chunk');
-        filled.push(...chunk.map(() => null));
+      if (down || outOfTime) {
+        entries.push(
+          ...chunk.map(() => ({ suggestion: null, failure: down ? 'AI_UNAVAILABLE' : 'AI_TIMEOUT' })),
+        );
+        continue;
       }
+
+      const filled = await fillChunk(chunk, choices);
+      down = filled.down;
+      entries.push(...filled.entries);
     }
 
-    return filled;
+    return entries;
   }
 
   async function preview({ fileName, content }) {
@@ -126,12 +265,23 @@ export function createImportService({ ai, logger, product }) {
       category: row.cells.category || '',
     }));
 
-    const suggested = ai.configured ? await fill(items) : items.map(() => null);
+    // The model can only choose from the shop's real categories, and the list
+    // travels once per call rather than once per row.
+    const choices = tree.map((category) => ({
+      id: String(category._id),
+      ar: category.name?.ar ?? '',
+      en: category.name?.en ?? '',
+    }));
+
+    const suggested = ai.configured
+      ? await fill(items, choices)
+      : items.map(() => ({ suggestion: null, failure: null }));
 
     const rows = sheet.rows.map((row, index) => {
       const cells = row.cells;
-      const suggestion = suggested[index] ?? null;
-      const category = guessCategory(cells, tree);
+      const answer = suggested[index] ?? { suggestion: null, failure: null };
+      const suggestion = withoutMoneyClaims(answer.suggestion);
+      const category = guessCategory(cells, tree) ?? chosenCategory(suggestion, tree);
       const price = poundsToPiasters(cells.price);
       const stock = toCount(cells.stock);
       const issues = [];
@@ -143,17 +293,22 @@ export function createImportService({ ai, logger, product }) {
       const nameAr = cells.name;
       const nameEn = suggestion?.nameEn || '';
 
-      // With no key, or a chunk the provider refused, the row still comes back
-      // with what the seller typed in it: the screen works, it just does not
-      // write for them.
-      const descriptionAr = suggestion
+      // The seller's own words are theirs. The template is written from the
+      // suggestion and offered next to them, never in place of them.
+      const generatedAr = suggestion
         ? template({
             nameAr,
             summaryAr: suggestion.summaryAr,
             featuresAr: suggestion.featuresAr,
             suitsForAr: suggestion.suitsForAr,
           })
-        : [nameAr, cells.description, cells.notes].filter(Boolean).join('\n\n').slice(0, 5000);
+        : '';
+      const typedAr = cells.description || '';
+
+      const descriptionAr =
+        typedAr ||
+        generatedAr ||
+        [nameAr, cells.notes].filter(Boolean).join('\n\n').slice(0, 5000);
 
       const descriptionEn = suggestion
         ? templateEn({
@@ -180,8 +335,16 @@ export function createImportService({ ai, logger, product }) {
           nameEn,
           descriptionAr,
           descriptionEn,
+          // Only when it is a suggestion beside the seller's own text; the
+          // screen shows it as an offer, not as the field they will save.
+          aiDescriptionAr: typedAr && generatedAr !== typedAr ? generatedAr : '',
           attributes: suggestion?.attributes ?? [],
         },
+        // Why the AI wrote nothing here, so the screen can say it on the row
+        // instead of blaming the whole service.
+        aiStatus: ai.configured
+          ? (answer.failure ?? (wrote(suggestion) ? 'filled' : 'empty'))
+          : 'off',
         category: category ? { id: String(category._id), name: category.name } : null,
         issues,
       };
@@ -190,13 +353,15 @@ export function createImportService({ ai, logger, product }) {
     return {
       format: sheet.format,
       truncated: Boolean(sheet.truncated),
-      aiUsed: Boolean(ai.configured && suggested.some(Boolean)),
+      aiUsed: Boolean(ai.configured && rows.some((row) => row.aiStatus === 'filled')),
       rows,
       summary: {
         rows: rows.length,
         needImage: rows.filter((row) => !row.input.image).length,
         needPrice: rows.filter((row) => !row.input.price).length,
         needCategory: rows.filter((row) => !row.category).length,
+        aiFailed: rows.filter((row) => ['AI_TIMEOUT', 'AI_UNAVAILABLE'].includes(row.aiStatus))
+          .length,
       },
     };
   }
@@ -209,6 +374,23 @@ export function createImportService({ ai, logger, product }) {
       .slice(0, 20);
 
     return `IMP-${rowNumber}-${base || 'item'}-${randomBytes(2).toString('hex')}`.slice(0, 40);
+  }
+
+  /**
+   * The row's attributes as the variant stores them: a name and a value, in the
+   * seller's language, cut to the limits the product model allows.
+   */
+  function variantAttributes(attributes) {
+    const held = {};
+
+    for (const [name, value] of Object.entries(attributes ?? {})) {
+      const key = String(name ?? '').trim().slice(0, 30);
+      const text = String(value ?? '').trim().slice(0, 40);
+
+      if (key && text) held[key] = text;
+    }
+
+    return held;
   }
 
   /**
@@ -233,6 +415,7 @@ export function createImportService({ ai, logger, product }) {
             variants: [
               {
                 sku: skuFor(row, row.rowNumber),
+                attributes: variantAttributes(row.attributes),
                 price: row.price,
                 stock: row.stock ?? 0,
               },
