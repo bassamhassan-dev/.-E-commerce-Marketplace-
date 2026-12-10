@@ -75,6 +75,29 @@ async function getJSONWithMeta(path, signal) {
 }
 
 /**
+ * The category tree, read once per visit.
+ *
+ * The grid, the shelves' cards, a product page and the wishlist all turn a
+ * category id into a chip, and on a cold load they all ask at the same moment:
+ * one visit asked `/api/v1/categories` three times for the same tree. The
+ * promise is shared while it is in flight and kept once it answers; a read that
+ * failed is dropped, so the next caller tries again instead of inheriting the
+ * failure.
+ */
+let categoryTreePromise = null;
+
+function readCategoryTree() {
+  if (!categoryTreePromise) {
+    categoryTreePromise = getJSON('/api/v1/categories').catch(() => {
+      categoryTreePromise = null;
+      return [];
+    });
+  }
+
+  return categoryTreePromise;
+}
+
+/**
  * The seed names one category `home-kitchen`, while the design's chip is `home`.
  * Normalising here keeps the chip row working whichever slug the server uses.
  */
@@ -398,7 +421,7 @@ export async function loadGrid({ category, store, q, page = 1, sort } = {}) {
 
     const [payload, tree] = await Promise.all([
       getJSONWithMeta('/api/v1/products?' + params.toString(), controller.signal),
-      getJSON('/api/v1/categories', controller.signal).catch(() => []),
+      readCategoryTree(),
     ]);
 
     // `data` is the page, `meta` says how many there are in all: the count line
@@ -556,7 +579,7 @@ export async function loadProduct(slug) {
 
     let categories = new Map();
     try {
-      const tree = await getJSON('/api/v1/categories', controller.signal);
+      const tree = await readCategoryTree();
       categories = flattenCategories(Array.isArray(tree) ? tree : []);
     } catch {
       /* the chip falls back to the store name */
@@ -628,7 +651,7 @@ export async function loadWishlist() {
 
   const [payload, tree] = await Promise.all([
     readList(),
-    getJSON('/api/v1/categories').catch(() => []),
+    readCategoryTree(),
   ]);
 
   const products = Array.isArray(payload) ? payload : (payload && payload.products) || [];
@@ -645,7 +668,7 @@ export async function loadWishlist() {
  * label both come out of it.
  */
 export async function cardsFromProducts(products) {
-  const tree = await getJSON('/api/v1/categories').catch(() => []);
+  const tree = await readCategoryTree();
   const categories = flattenCategories(Array.isArray(tree) ? tree : []);
 
   return products.map((product) => toCard(product, categories));
