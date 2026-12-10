@@ -2,21 +2,13 @@ import { useCallback } from 'react';
 
 import { useLanguage } from '../../stores/language';
 import { arabicCount } from '../format';
-import { account } from './account';
 import { app } from './app';
-import { backoffice } from './backoffice';
 import { cart } from './cart';
-import { chat } from './chat';
 import { dialogs } from './dialogs';
-import { checkout } from './checkout';
 import { footer } from './footer';
 import { header } from './header';
 import { home } from './home';
-import { orders } from './orders';
 import { photoSearch } from './photoSearch';
-import { product } from './product';
-import { signin } from './signin';
-import { sellerImport } from './sellerImport';
 import { shell } from './shell';
 
 /**
@@ -33,23 +25,35 @@ import { shell } from './shell';
  * argument.
  */
 const COPY = {
-  ...account,
   ...shell,
-  ...backoffice,
-  ...sellerImport,
   ...header,
   ...footer,
   ...home,
   ...app,
   ...cart,
-  ...checkout,
-  ...chat,
   ...dialogs,
-  ...product,
   ...photoSearch,
-  ...orders,
-  ...signin,
 };
+
+/**
+ * The words a surface brings with it.
+ *
+ * Everything above is the storefront's own chrome and is in the entry chunk.
+ * The back office, checkout, the chat, an order and the sign-in screen are
+ * their own chunks, and their words are far larger than the storefront's: the
+ * back office alone is 127KB of Arabic and English that a shopper never reads.
+ * A surface registers its dictionary when its chunk loads, so the strings
+ * arrive with the screen that says them and the home page carries none of them.
+ */
+const SURFACE = {};
+
+export function registerCopy(...dictionaries) {
+  for (const dictionary of dictionaries) Object.assign(SURFACE, dictionary);
+}
+
+/** The storefront's dictionary. Exported for the guard test: nothing more may
+ *  be needed by anything the home page draws. */
+export const BASE_COPY = COPY;
 
 function fill(text, values) {
   if (!values) return text;
@@ -88,7 +92,7 @@ function englishLine(row, values) {
 
 /** One line of copy, outside a component: for a title, a document.title, a file. */
 export function copyFor(lang, key, values) {
-  const row = COPY[key];
+  const row = SURFACE[key] || COPY[key];
   if (!row) return key;
 
   return fill(lang === 'en' ? englishLine(row, values) : arabicLine(row, values), values);

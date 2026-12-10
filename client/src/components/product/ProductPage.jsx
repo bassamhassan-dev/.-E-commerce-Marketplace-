@@ -30,6 +30,12 @@ import { Reveal } from '../Reveal';
 import { Badge } from '../ui/badge';
 import { imageSrcSet, imageUrl } from '../../lib/image';
 
+import { product } from '../../lib/copy/product';
+import { registerCopy } from '../../lib/copy';
+
+/* This screen's words come with its chunk: the storefront carries none of them. */
+registerCopy(product);
+
 // The cart has no client-side cap: the API and the stock are the limit.
 const MAX_QTY = 99;
 

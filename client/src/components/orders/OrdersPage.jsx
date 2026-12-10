@@ -10,6 +10,12 @@ import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 
+import { orders } from '../../lib/copy/orders';
+import { registerCopy } from '../../lib/copy';
+
+/* This screen's words come with its chunk: the storefront carries none of them. */
+registerCopy(orders);
+
 function StatusBadge({ status }) {
   const info = statusInfo(status);
 

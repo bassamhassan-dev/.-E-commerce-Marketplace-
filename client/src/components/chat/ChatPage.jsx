@@ -17,6 +17,12 @@ import { currentUrl, messagesPath, navigate } from '../../lib/router';
 import { ChatThread } from './ChatThread';
 import { ConversationList } from './ConversationList';
 
+import { chat } from '../../lib/copy/chat';
+import { registerCopy } from '../../lib/copy';
+
+/* This screen's words come with its chunk: the storefront carries none of them. */
+registerCopy(chat);
+
 /**
  * The wire message as the thread holds it.
  *

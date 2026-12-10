@@ -15,6 +15,12 @@ import { PromoScreen } from './PromoScreen';
 import { DashboardScreen } from './dashboard/DashboardScreen';
 import { SiteSettingsScreen } from './SiteSettingsScreen';
 
+import { backoffice } from '../../lib/copy/backoffice';
+import { registerCopy } from '../../lib/copy';
+
+/* This screen's words come with its chunk: the storefront carries none of them. */
+registerCopy(backoffice);
+
 /**
  * The panel, routed in one place.
  *

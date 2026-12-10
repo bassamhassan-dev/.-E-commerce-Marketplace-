@@ -24,6 +24,12 @@ import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 
+import { checkout } from '../../lib/copy/checkout';
+import { registerCopy } from '../../lib/copy';
+
+/* This screen's words come with its chunk: the storefront carries none of them. */
+registerCopy(checkout);
+
 const PHONE = /^(?:\+20|0020|0)?1[0125]\d{8}$/;
 
 /** Each refusal the coupon can answer with, said the way a buyer reads it. */
