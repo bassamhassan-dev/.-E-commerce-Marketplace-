@@ -70,6 +70,7 @@ export { API_BASE };
  */
 export const BOOT_PRODUCTS_PATH = '/api/v1/products?limit=24&page=1&sort=newest';
 export const BOOT_CATEGORIES_PATH = '/api/v1/categories';
+export const BOOT_MERCH_PATH = '/api/v1/merch';
 
 async function getJSON(path, signal) {
   const response = await fetch(BASE + path, { signal, headers: { Accept: 'application/json' } });
@@ -395,6 +396,9 @@ export async function loadBrandWindow() {
 
 export async function loadSections() {
   const sections = await withRetry(async () => {
+      const early = await earlyBody('merch');
+      if (early && Array.isArray(early.data)) return early.data;
+
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), MERCH_TIMEOUT_MS);
       try {

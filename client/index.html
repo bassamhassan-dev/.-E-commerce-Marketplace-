@@ -91,6 +91,11 @@
         start('products', '/api/v1/products?limit=24&page=1&sort=newest');
         start('settings', '/api/v1/settings');
         start('categories', '/api/v1/categories');
+        // The shelves are the first product cards on the page, and they sit
+        // above the grid: without this one the cards still wait for the bundle.
+        // It is the heaviest of the four on the server, so it is asked for only
+        // where it is drawn.
+        if (location.pathname === '/') start('merch', '/api/v1/merch');
       })();
     </script>
   </head>

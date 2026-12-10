@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import html from '../../index.html?raw';
 
 import { EARLY_TIMEOUT_MS, earlyBody } from './early-data';
-import { BOOT_CATEGORIES_PATH, BOOT_PRODUCTS_PATH } from '../api/catalog';
+import { BOOT_CATEGORIES_PATH, BOOT_MERCH_PATH, BOOT_PRODUCTS_PATH } from '../api/catalog';
 import { BOOT_SETTINGS_PATH, loadSiteSettings } from './site-settings';
 
 /**
@@ -133,6 +133,32 @@ describe('the grid on a page that boots with the reads', () => {
     expect(asked.some((url) => url.endsWith(BOOT_CATEGORIES_PATH))).toBe(true);
   });
 
+  it('draws the shelves from the early rows without asking the API again', async () => {
+    boot({
+      merch: settled({
+        data: [
+          {
+            id: 's1',
+            key: 'picks',
+            kind: 'products',
+            title: { ar: 'مختارات' },
+            products: [PRODUCT, { ...PRODUCT, id: 'p2', slug: 'shoe-two' }],
+          },
+        ],
+      }),
+    });
+    globalThis.fetch = vi.fn(async () => {
+      throw new Error('the shelves asked the network for what the boot already had');
+    });
+
+    const { loadSections } = await import('../api/catalog');
+    const sections = await loadSections();
+
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(sections).toHaveLength(1);
+    expect(sections[0].products).toHaveLength(2);
+  });
+
   it('recovers with a real request when the early page failed', async () => {
     boot({ products: { promise: Promise.reject(new Error('HTTP 502')), at: Date.now() } });
     globalThis.fetch = vi.fn(async (url) => ({
@@ -180,6 +206,7 @@ describe('the boot script and the app agree on the paths', () => {
     ['products', BOOT_PRODUCTS_PATH],
     ['settings', BOOT_SETTINGS_PATH],
     ['categories', BOOT_CATEGORIES_PATH],
+    ['merch', BOOT_MERCH_PATH],
   ])('index.html fires the %s path the app builds', (_key, path) => {
     expect(html).toContain(`'${path}'`);
   });
