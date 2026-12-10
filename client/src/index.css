@@ -64,8 +64,8 @@
   --color-toast-ring: rgb(15 30 27 / 0); /* invisible on paper */
 
   /* ---- type ---- */
-  --font-head: 'Cairo', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Cairo', 'Segoe UI', system-ui, sans-serif;
+  --font-head: 'Cairo', 'Cairo Fallback', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Cairo', 'Cairo Fallback', 'Segoe UI', system-ui, sans-serif;
   --font-latin: 'Archivo', 'Cairo', system-ui, sans-serif;
 
   /* ---- geometry ---- */
