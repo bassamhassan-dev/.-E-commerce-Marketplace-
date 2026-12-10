@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // from the same file the browser gets.
 import html from '../../index.html?raw';
 
-import { EARLY_TIMEOUT_MS, earlyBody } from './early-data';
+import { EARLY_BUDGET_MS, EARLY_MAX_WAIT_MS, earlyBody } from './early-data';
 import { BOOT_CATEGORIES_PATH, BOOT_MERCH_PATH, BOOT_PRODUCTS_PATH } from '../api/catalog';
 import { BOOT_SETTINGS_PATH, loadSiteSettings } from './site-settings';
 
@@ -68,22 +68,43 @@ describe('the early reads', () => {
     expect(await earlyBody('products')).toBeNull();
   });
 
-  it('does not wait for a promise that lands after the timeout', async () => {
+  it('uses a read that lands at 600ms instead of fetching it again', async () => {
     vi.useFakeTimers();
-    let resolveLate;
-    boot({ products: { promise: new Promise((done) => (resolveLate = done)), at: Date.now() } });
+    let land;
+    boot({ products: { promise: new Promise((done) => (land = done)), at: Date.now() } });
 
     const answer = earlyBody('products');
-    await vi.advanceTimersByTimeAsync(EARLY_TIMEOUT_MS - 1);
+    setTimeout(() => land({ data: [PRODUCT] }), 600);
+    await vi.advanceTimersByTimeAsync(600);
+
+    // The live case: the boot fired the read, the app asks 90ms later, the API
+    // answers at 600ms. That is inside the budget, so it is the answer, and no
+    // second request is made.
+    expect(await answer).toEqual({ data: [PRODUCT] });
+  });
+
+  it('gives up once the budget for a read is spent, and fetches', async () => {
+    vi.useFakeTimers();
+    boot({ products: { promise: new Promise(() => {}), at: Date.now() } });
+
+    const answer = earlyBody('products');
+    await vi.advanceTimersByTimeAsync(EARLY_MAX_WAIT_MS - 1);
     let done = false;
     answer.then(() => (done = true));
     await vi.advanceTimersByTimeAsync(1);
+
     expect(done).toBe(true);
     expect(await answer).toBeNull();
+  });
 
-    // The late answer still arrives; nobody is waiting for it any more.
-    resolveLate({ data: [PRODUCT] });
-    await vi.advanceTimersByTimeAsync(0);
+  it('does not wait at all behind a read that has already spent its budget', async () => {
+    vi.useFakeTimers();
+    boot({
+      products: { promise: new Promise(() => {}), at: Date.now() - EARLY_BUDGET_MS - 500 },
+    });
+
+    // No timer is advanced: a read fired two seconds ago is late, not nearly
+    // there, and the caller fetches now rather than after another second.
     expect(await earlyBody('products')).toBeNull();
   });
 });
@@ -131,6 +152,27 @@ describe('the grid on a page that boots with the reads', () => {
     expect(grid.source).toBe('api');
     expect(asked.some((url) => url.endsWith(BOOT_PRODUCTS_PATH))).toBe(true);
     expect(asked.some((url) => url.endsWith(BOOT_CATEGORIES_PATH))).toBe(true);
+  });
+
+  it('takes a page that lands at 600ms instead of asking the API again', async () => {
+    vi.useFakeTimers();
+    let land;
+    boot({
+      products: { promise: new Promise((done) => (land = done)), at: Date.now() },
+      categories: settled({ data: TREE }),
+    });
+    globalThis.fetch = vi.fn(async () => {
+      throw new Error('the grid asked the network while the early page was still landing');
+    });
+
+    const grid = loadGrid();
+    setTimeout(() => land({ data: [PRODUCT], meta: { total: 1 } }), 600);
+    await vi.advanceTimersByTimeAsync(600);
+    const answer = await grid;
+
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(answer.items).toHaveLength(1);
+    expect(answer.total).toBe(1);
   });
 
   it('draws the shelves from the early rows without asking the API again', async () => {

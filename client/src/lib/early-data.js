@@ -12,13 +12,19 @@
  * fetch it already had, so a page where the bootstrap never ran, was blocked by
  * the content policy, or failed behaves exactly as it did before it existed.
  *
- * The timeout is the whole safety of it. A read that is still pending when the
- * app asks must never hold the page longer than fetching would have: 250ms is a
- * bounded grace for one that is about to land, not a wait. The boot started
- * these about three seconds earlier, so at ask time they are either done or the
- * network is in trouble.
+ * How long to wait is measured, not picked. The app asks for these a couple of
+ * seconds before it draws anything with them, so the waiting happens inside
+ * slack the page already had, and a fresh request costs a round trip plus the
+ * server's own time. Giving up early therefore does not save time: it costs a
+ * second request. What it must never do is make the page slower than it was
+ * before this existed, so the wait is what is left of a fixed budget for the
+ * whole read, counted from the moment the boot fired it. A read that has already
+ * spent its budget is not waited for at all.
  */
-export const EARLY_TIMEOUT_MS = 250;
+export const EARLY_BUDGET_MS = 1500;
+
+/** The most one ask waits, even when the budget has more room than that. */
+export const EARLY_MAX_WAIT_MS = 1000;
 
 function store() {
   return typeof window === 'undefined' ? null : window.__dokkanEarly || null;
@@ -29,32 +35,52 @@ function store() {
  *
  * Null covers all four ways this can be unhelpful: the bootstrap never ran, the
  * key was already taken, the request failed, or it did not land inside the
- * timeout. One consumer per key, so a refetch after the first read is a real
+ * budget. One consumer per key, so a refetch after the first read is a real
  * request.
  */
-export async function earlyBody(key, { timeout = EARLY_TIMEOUT_MS } = {}) {
+export async function earlyBody(
+  key,
+  { budget = EARLY_BUDGET_MS, maxWait = EARLY_MAX_WAIT_MS } = {},
+) {
   const early = store();
   const entry = early && early[key];
   if (!entry || !entry.promise) return null;
 
   delete early[key];
 
-  return settleWithin(entry.promise, timeout);
+  // How much of the budget this read has already used, from the boot's own
+  // clock: a read fired two seconds ago is given nothing more, and the caller
+  // fetches at once instead of waiting behind something that is already late.
+  const elapsed = typeof entry.at === 'number' ? Math.max(0, Date.now() - entry.at) : 0;
+  const wait = Math.max(0, Math.min(budget - elapsed, maxWait));
+
+  return settleWithin(entry.promise, wait);
 }
 
 function settleWithin(promise, ms) {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), ms);
+    let done = false;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      resolve(value);
+    };
+
+    const timer = ms > 0 ? setTimeout(() => finish(null), ms) : null;
 
     promise.then(
       (body) => {
-        clearTimeout(timer);
-        resolve(body);
+        if (timer) clearTimeout(timer);
+        finish(body);
       },
       () => {
-        clearTimeout(timer);
-        resolve(null);
+        if (timer) clearTimeout(timer);
+        finish(null);
       },
     );
+
+    // No wait at all: give an already-settled promise one microtask to answer,
+    // then fetch. A pending one never gets that far.
+    if (ms <= 0) Promise.resolve().then(() => finish(null));
   });
 }
