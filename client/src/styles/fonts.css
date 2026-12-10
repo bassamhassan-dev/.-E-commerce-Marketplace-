@@ -5,37 +5,47 @@
  * handful of Latin characters a page shows above the fold) live in
  * `fonts-latin.css`, which main.jsx loads after the page has painted, so they
  * do not compete with the bundle and the first shelf for the pipe.
- *
- * The three Arabic files are also preloaded in index.html. Before that they
- * were requested when the first text was painted and landed two to three
- * seconds later, and the swap moved the hero's call to action 24px and
- * reflowed its paragraph: that was the page's entire layout shift score.
  */
 
-/* The face the page falls back to while Cairo is on its way, given Cairo's own
- * metrics so that a swap moves almost nothing. Measured from the woff2 files
- * rather than estimated: Cairo 400 Arabic has a 1000 unit em, ascent 1303,
- * descent 571, no line gap, and an average advance of 0.6499em over the 39
- * Arabic letters, Arabic-Indic digits and space that this page draws. DejaVu
- * Sans - what a Linux browser without Arial substitutes, and what the
- * measurement profile uses - averages 0.6921em over the same characters, so
- * `size-adjust` is 0.6499 / 0.6921 = 93.9%. The ascent and descent overrides
- * are the Cairo metrics as a share of the adjusted em (1303 / 1000 / 0.939 and
- * 571 / 1000 / 0.939). Cairo's line box is far taller than any system font's
- * (1.874em against DejaVu's 1.164em), which is why the vertical overrides
- * matter more than the width one.
+/* The face the page falls back to while Cairo is on its way: one per weight,
+ * each carrying that weight's own metrics, so that a swap moves almost nothing
+ * in width as well as in height.
+ *
+ * Cairo ships here as a single variable font (one file, a wght axis from 200 to
+ * 1000) copied under three weights, so the advances have to be read from the
+ * weight the text actually uses, not from the file's default instance: Arabic
+ * averages 0.6499em at 400, 0.6875em at 700 and 0.7004em at 800. A single
+ * 400-based face therefore left the display weight 15% narrow, and the hero
+ * heading is font-extrabold.
+ *
+ * Each weight was worked out from the instance's average advance over the
+ * Arabic characters this page draws divided by the same average for the
+ * fallback, and then checked against the rendered page and corrected: the
+ * browser draws 700 and 800 with the bold local face and synthesised bold, not
+ * with the advances the font file reports, so the calculated 87.6% and 89.3%
+ * measured 4% narrow and became 94.0% and 93.1%. With those, the hero heading
+ * is 181.0px wide in the fallback against 181.6px in Cairo 800 (ratio 0.997)
+ * and the 700-weight badge 131.0 against 131.4. The vertical overrides are the
+ * Cairo metrics over the adjusted em; Cairo's line box is 1.874em at every
+ * weight, against DejaVu's 1.164em.
+ *
+ * The Latin ranges below are calculated the same way but have not been checked
+ * against a rendered measurement: no Latin text sits above the fold, and the
+ * Latin faces arrive after the paint.
  *
  * `local()` in order of how likely a reader has it: Arial on Windows, its
- * fontconfig stand-in on Linux, Roboto on Android, Helvetica on Apple.
+ * fontconfig stand-in on Linux, Roboto on Android, Helvetica on Apple. The 700
+ * and 800 faces name the bold faces, because a weight-700 request against a
+ * regular-only local face renders 15% narrow.
  */
 @font-face {
   font-family: 'Cairo Fallback';
   font-style: normal;
-  font-weight: 400 800;
+  font-weight: 400;
   src:
     local('Arial'), local('Helvetica'), local('Roboto'), local('DejaVu Sans'),
     local('Segoe UI');
-  size-adjust: 93.9%;
+  size-adjust: 93.90%;
   ascent-override: 138.8%;
   descent-override: 60.8%;
   line-gap-override: 0%;
@@ -48,28 +58,97 @@
     U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
     U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
-
-/* The same fallback family, for the Latin runs. Cairo's Latin advances are
- * narrower than its Arabic ones (0.5151em against 0.6499em over the characters
- * this page draws), so Latin needs its own `size-adjust`: 0.5151 / 0.6044
- * (DejaVu Sans over the same 68 characters) = 85.2%. Without it the Latin
- * faces, which arrive after the paint, still moved the hero's call to action
- * by a few pixels, which was the last shift left on the page. */
 @font-face {
   font-family: 'Cairo Fallback';
   font-style: normal;
-  font-weight: 400 800;
+  font-weight: 700;
+  src:
+    local('Arial Bold'), local('Helvetica Bold'), local('Roboto Bold'),
+    local('DejaVu Sans Bold'), local('Segoe UI Bold');
+  size-adjust: 94.00%;
+  ascent-override: 148.7%;
+  descent-override: 65.2%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E,
+    U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: 'Cairo Fallback';
+  font-style: normal;
+  font-weight: 800;
+  src:
+    local('Arial Bold'), local('Helvetica Bold'), local('Roboto Bold'),
+    local('DejaVu Sans Bold'), local('Segoe UI Bold');
+  size-adjust: 93.06%;
+  ascent-override: 146.0%;
+  descent-override: 64.0%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E,
+    U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+/* The same three faces for the Latin runs. Cairo's Latin advances are narrower
+ * than its Arabic ones and move less with weight (0.5151em at 400, 0.5275em at
+ * 800), so each weight gets its own size-adjust rather than reusing the Arabic
+ * one: a Latin run in the fallback was the last thing still moving when the
+ * Latin faces arrived. */
+@font-face {
+  font-family: 'Cairo Fallback';
+  font-style: normal;
+  font-weight: 400;
   src:
     local('Arial'), local('Helvetica'), local('Roboto'), local('DejaVu Sans'),
     local('Segoe UI');
-  size-adjust: 85.2%;
+  size-adjust: 85.23%;
   ascent-override: 152.9%;
-  descent-override: 67%;
+  descent-override: 67.0%;
   line-gap-override: 0%;
-  unicode-range:
+    unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+@font-face {
+  font-family: 'Cairo Fallback';
+  font-style: normal;
+  font-weight: 700;
+  src:
+    local('Arial Bold'), local('Helvetica Bold'), local('Roboto Bold'),
+    local('DejaVu Sans Bold'), local('Segoe UI Bold');
+  size-adjust: 77.41%;
+  ascent-override: 168.3%;
+  descent-override: 73.8%;
+  line-gap-override: 0%;
+    unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Cairo Fallback';
+  font-style: normal;
+  font-weight: 800;
+  src:
+    local('Arial Bold'), local('Helvetica Bold'), local('Roboto Bold'),
+    local('DejaVu Sans Bold'), local('Segoe UI Bold');
+  size-adjust: 77.89%;
+  ascent-override: 167.3%;
+  descent-override: 73.3%;
+  line-gap-override: 0%;
+    unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @font-face {
   font-family: 'Cairo';
   font-style: normal;
