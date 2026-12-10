@@ -30,7 +30,6 @@ export function SellerImportScreen() {
   const [status, setStatus] = useState('idle');
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState(null);
-  const [aiUsed, setAiUsed] = useState(true);
   const [categories, setCategories] = useState([]);
   const [failure, setFailure] = useState('');
   const [result, setResult] = useState(null);
@@ -57,6 +56,14 @@ export function SellerImportScreen() {
           nameEn: row.filled.nameEn || '',
           descriptionAr: row.filled.descriptionAr || '',
           descriptionEn: row.filled.descriptionEn || '',
+          aiDescriptionAr: row.filled.aiDescriptionAr || '',
+          attributes: (row.filled.attributes || [])
+            .map((attribute) => ({
+              name: attribute.nameAr || attribute.nameEn || '',
+              value: attribute.valueAr || attribute.valueEn || '',
+            }))
+            .filter((attribute) => attribute.name && attribute.value),
+          aiStatus: row.aiStatus || 'off',
           categoryId: row.category ? row.category.id : '',
           price: row.input.price ? String(row.input.price / 100) : '',
           stock: row.input.stock === null ? '' : String(row.input.stock ?? ''),
@@ -65,7 +72,6 @@ export function SellerImportScreen() {
         })),
       );
       setSummary(answer.summary || null);
-      setAiUsed(Boolean(answer.aiUsed));
       setStatus('review');
     } catch (problem) {
       setFailure(
@@ -92,6 +98,23 @@ export function SellerImportScreen() {
     (row) => row.nameAr.trim().length >= 2 && Number(row.price) > 0 && row.categoryId,
   );
 
+  /** What still stops a row from being created, in the seller's words. */
+  function missingFor(row) {
+    const missing = [];
+
+    if (row.nameAr.trim().length < 2) missing.push(t('import.missingName'));
+    if (!(Number(row.price) > 0)) missing.push(t('import.missingPrice'));
+    if (!row.categoryId) missing.push(t('import.missingCategory'));
+
+    return missing;
+  }
+
+  const unwritten = rows.filter(
+    (row) => row.aiStatus === 'AI_TIMEOUT' || row.aiStatus === 'AI_UNAVAILABLE',
+  );
+  const aiOff = rows.length > 0 && rows.every((row) => row.aiStatus === 'off');
+  const listOf = (numbers) => numbers.join(t('import.listSeparator'));
+
   async function submit() {
     setStatus('committing');
     setFailure('');
@@ -104,6 +127,11 @@ export function SellerImportScreen() {
           nameEn: row.nameEn.trim(),
           descriptionAr: row.descriptionAr.trim() || row.nameAr.trim(),
           descriptionEn: row.descriptionEn.trim(),
+          attributes: Object.fromEntries(
+            row.attributes
+              .map((attribute) => [attribute.name.trim(), attribute.value.trim()])
+              .filter(([name, value]) => name && value),
+          ),
           categoryId: row.categoryId,
           price: Math.round(Number(row.price) * 100),
           stock: Number(row.stock) > 0 ? Math.floor(Number(row.stock)) : 0,
@@ -188,11 +216,28 @@ export function SellerImportScreen() {
               <p className="text-[12px] text-muted">{file ? file.name : ''}</p>
             </div>
 
-            {aiUsed ? null : (
+            {aiOff ? (
               <p className="mt-3 rounded-sm bg-gold/15 px-3 py-2 text-[12.5px] leading-relaxed text-body">
                 {t('import.noAi')}
               </p>
-            )}
+            ) : null}
+
+            {unwritten.length ? (
+              <div className="mt-3 rounded-sm bg-gold/15 px-3 py-2 text-[12.5px] leading-relaxed text-body">
+                <p className="font-bold">
+                  {t('import.aiRowsFailed', {
+                    rows: listOf(unwritten.map((row) => toDigits(row.rowNumber))),
+                  })}
+                </p>
+                <p className="mt-0.5">
+                  {t(
+                    unwritten.some((row) => row.aiStatus === 'AI_TIMEOUT')
+                      ? 'import.aiTimeoutReason'
+                      : 'import.aiUnavailableReason',
+                  )}
+                </p>
+              </div>
+            ) : null}
 
             {failure ? (
               <p className="mt-3 rounded-sm bg-danger-bg/15 px-3 py-2 text-[12.5px] font-bold text-danger">
@@ -238,6 +283,11 @@ export function SellerImportScreen() {
                     {!row.categoryId ? (
                       <span className="rounded-pill bg-danger-bg/15 px-2 py-0.5 text-[11px] font-bold text-danger">
                         {t('import.noCategory')}
+                      </span>
+                    ) : null}
+                    {row.aiStatus === 'AI_TIMEOUT' || row.aiStatus === 'AI_UNAVAILABLE' ? (
+                      <span className="rounded-pill bg-gold/20 px-2 py-0.5 text-[11px] font-bold text-body">
+                        {t('import.aiNoWrite')}
                       </span>
                     ) : null}
                   </div>
@@ -311,6 +361,87 @@ export function SellerImportScreen() {
                       className="w-full rounded-xs border border-line bg-surface px-2.5 py-2 text-[12.5px] leading-relaxed text-body"
                     />
                   </label>
+
+                  {row.aiDescriptionAr ? (
+                    <div className="mt-2 rounded-sm border border-line bg-surface2 p-2.5">
+                      <span className="block text-[11.5px] font-bold text-muted">
+                        {t('import.aiSuggestion')}
+                      </span>
+                      <p className="mt-1 whitespace-pre-line text-[12px] leading-relaxed text-body">
+                        {row.aiDescriptionAr}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          patch(row.rowNumber, {
+                            descriptionAr: row.aiDescriptionAr,
+                            aiDescriptionAr: '',
+                          })
+                        }
+                        className="mt-1.5 text-[12px] font-bold text-gold-deep underline-offset-2 hover:underline"
+                      >
+                        {t('import.useSuggestion')}
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {row.attributes.length ? (
+                    <div className="mt-2">
+                      <span className="mb-1 block text-[11.5px] font-bold text-muted">
+                        {t('import.attributes')}
+                      </span>
+                      <ul className="space-y-1">
+                        {row.attributes.map((attribute, index) => (
+                          <li key={index} className="flex items-center gap-1.5">
+                            <input
+                              value={attribute.name}
+                              aria-label={t('import.attributeName')}
+                              onChange={(event) =>
+                                patch(row.rowNumber, {
+                                  attributes: row.attributes.map((entry, at) =>
+                                    at === index ? { ...entry, name: event.target.value } : entry,
+                                  ),
+                                })
+                              }
+                              className="w-[38%] rounded-xs border border-line bg-surface px-2 py-1 text-[12px] text-body"
+                            />
+                            <input
+                              value={attribute.value}
+                              aria-label={t('import.attributeValue')}
+                              onChange={(event) =>
+                                patch(row.rowNumber, {
+                                  attributes: row.attributes.map((entry, at) =>
+                                    at === index ? { ...entry, value: event.target.value } : entry,
+                                  ),
+                                })
+                              }
+                              className="min-w-0 flex-1 rounded-xs border border-line bg-surface px-2 py-1 text-[12px] text-body"
+                            />
+                            <button
+                              type="button"
+                              aria-label={t('import.removeAttribute')}
+                              onClick={() =>
+                                patch(row.rowNumber, {
+                                  attributes: row.attributes.filter((_, at) => at !== index),
+                                })
+                              }
+                              className="rounded-xs border border-line px-2 py-1 text-[12px] font-bold text-muted hover:text-danger"
+                            >
+                              ×
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {missingFor(row).length ? (
+                    <p className="mt-2 text-[12px] font-bold text-danger">
+                      {t('import.notCreated', {
+                        fields: listOf(missingFor(row)),
+                      })}
+                    </p>
+                  ) : null}
                 </li>
               ))}
             </ul>

@@ -96,6 +96,7 @@ describe('the sheet import', () => {
         nameEn: 'Shoe',
         descriptionAr: 'حذاء',
         descriptionEn: '',
+        attributes: {},
         categoryId: 'cat-1',
         price: 125050,
         stock: 2,
@@ -205,5 +206,117 @@ describe('the sheet import', () => {
     await pick();
     await waitFor(() => expect(screen.getAllByRole('combobox')[0].options).toHaveLength(1));
     expect(within(screen.getAllByRole('listitem')[0]).getByText(ar('import.noCategory'))).toBeTruthy();
+  });
+
+  it('shows the specs the AI wrote, lets the seller fix them, and sends them with the row', async () => {
+    const user = userEvent.setup();
+    api.previewSheet.mockResolvedValue({
+      rows: [
+        SHEET_ROW({
+          filled: {
+            nameAr: 'حذاء',
+            nameEn: 'Shoe',
+            descriptionAr: '',
+            descriptionEn: '',
+            attributes: [
+              { nameAr: 'اللون', nameEn: 'Colour', valueAr: 'أسود', valueEn: 'Black' },
+              { nameAr: 'المقاس', nameEn: 'Size', valueAr: '42', valueEn: '42' },
+            ],
+          },
+        }),
+      ],
+      summary: { rows: 1, needImage: 0, needPrice: 0, needCategory: 0 },
+      aiUsed: true,
+    });
+    api.commitRows.mockResolvedValue({ created: [{ id: 'p1' }], failed: [] });
+    render(<SellerImportScreen />);
+    await pick();
+
+    expect(await screen.findByText(ar('import.attributes'))).toBeTruthy();
+    expect(screen.getByDisplayValue('اللون')).toBeTruthy();
+    expect(screen.getByDisplayValue('أسود')).toBeTruthy();
+
+    await user.clear(screen.getByDisplayValue('أسود'));
+    await user.type(screen.getAllByLabelText(ar('import.attributeValue'))[0], 'بني');
+    await user.click(screen.getAllByRole('button', { name: ar('import.removeAttribute') })[1]);
+
+    await user.click(screen.getByRole('button', { name: ar('import.commit', { count: toDigits('1') }) }));
+
+    expect(api.commitRows.mock.calls[0][0][0].attributes).toEqual({ 'اللون': 'بني' });
+  });
+
+  it('keeps the seller\'s own description and offers the AI text beside it', async () => {
+    const user = userEvent.setup();
+    api.previewSheet.mockResolvedValue({
+      rows: [
+        SHEET_ROW({
+          filled: {
+            nameAr: 'حذاء',
+            nameEn: 'Shoe',
+            descriptionAr: 'حذاء جلد بني من عندنا',
+            descriptionEn: '',
+            aiDescriptionAr: 'حذاء جلد بني\n\nأهم المميزات:\n• جلد طبيعي',
+          },
+        }),
+      ],
+      summary: { rows: 1, needImage: 0, needPrice: 0, needCategory: 0 },
+      aiUsed: true,
+    });
+    api.commitRows.mockResolvedValue({ created: [{ id: 'p1' }], failed: [] });
+    render(<SellerImportScreen />);
+    await pick();
+
+    expect(await screen.findByDisplayValue('حذاء جلد بني من عندنا')).toBeTruthy();
+    expect(screen.getByText(ar('import.aiSuggestion'))).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: ar('import.useSuggestion') }));
+    await user.click(screen.getByRole('button', { name: ar('import.commit', { count: toDigits('1') }) }));
+
+    expect(api.commitRows.mock.calls[0][0][0].descriptionAr).toContain('أهم المميزات');
+  });
+
+  it('says on the row that it will not be created, and why', async () => {
+    api.previewSheet.mockResolvedValue({
+      rows: [
+        SHEET_ROW({ rowNumber: 3, category: null, input: { name: 'حذاء', price: null, stock: 2, image: 'a.png' }, issues: [{ code: 'NO_PRICE' }, { code: 'NO_CATEGORY' }] }),
+      ],
+      summary: { rows: 1, needImage: 0, needPrice: 1, needCategory: 1 },
+      aiUsed: true,
+    });
+    render(<SellerImportScreen />);
+    await pick();
+
+    const line = await screen.findByText(
+      ar('import.notCreated', {
+        fields: [ar('import.missingPrice'), ar('import.missingCategory')].join(ar('import.listSeparator')),
+      }),
+    );
+    expect(line).toBeTruthy();
+  });
+
+  it('marks the rows the AI did not write, even when the rest were filled', async () => {
+    api.previewSheet.mockResolvedValue({
+      rows: [
+        SHEET_ROW({ rowNumber: 2, aiStatus: 'filled' }),
+        SHEET_ROW({ rowNumber: 3, aiStatus: 'AI_TIMEOUT' }),
+        SHEET_ROW({ rowNumber: 4, aiStatus: 'AI_TIMEOUT' }),
+      ],
+      summary: { rows: 3, needImage: 0, needPrice: 0, needCategory: 0, aiFailed: 2 },
+      aiUsed: true,
+    });
+    render(<SellerImportScreen />);
+    await pick();
+
+    expect(
+      await screen.findByText(
+        ar('import.aiRowsFailed', {
+          rows: [toDigits('3'), toDigits('4')].join(ar('import.listSeparator')),
+        }),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(ar('import.aiTimeoutReason'))).toBeTruthy();
+    expect(screen.getAllByText(ar('import.aiNoWrite'))).toHaveLength(2);
+    // The service is up: this must not read as "unavailable".
+    expect(screen.queryByText(ar('import.noAi'))).toBeNull();
   });
 });
