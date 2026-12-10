@@ -2,6 +2,7 @@ import { useCopy } from '../../lib/copy';
 import { useEffect, useRef, useState } from 'react';
 
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { imageUrl } from '../../lib/image';
 import { cn } from '../../lib/utils';
 import { BRAND } from '../../brand';
 import { BrandMark } from '../BrandMark';
@@ -109,7 +110,7 @@ export function BrandWindow({ line, photos = [] }) {
                 {strip.map((photo, index) => (
                   <image
                     key={`${photo.slug}-${index}`}
-                    href={photo.image.url}
+                    href={imageUrl(photo.image.url, 'tile')}
                     x={30 + index * PHOTO_PITCH}
                     y={DOOR_TOP}
                     width={PHOTO_WIDTH}

@@ -56,7 +56,7 @@ describe('image urls', () => {
   const url = 'https://res.cloudinary.com/demo/image/upload/v1/sample.jpg';
 
   it('asks Cloudinary for the size the slot renders at', () => {
-    expect(imageUrl(url, 'thumb')).toBe('https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_96/v1/sample.jpg');
+    expect(imageUrl(url, 'thumb')).toBe('https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_96/v1/sample.jpg');
     expect(imageUrl(url)).toContain('w_640');
     expect(imageUrl(url, 'unknown-slot')).toContain('w_640');
   });

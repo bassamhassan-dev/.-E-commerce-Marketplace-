@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 const { ApiError } = await import('./api');
 const { adminMessage, fieldErrors } = await import('./adminError');
 const { RECONCILE_DELAYS_MS, reconcileCheckout } = await import('./checkoutReconcile');
-const { imageUrl } = await import('./image');
+const { imageSrcSet, imageUrl } = await import('./image');
 const { sellerMessage } = await import('./sellerError');
 
 const t = (key) => 'copy:' + key;
@@ -178,11 +178,32 @@ describe('the size a photo is asked for', () => {
 
   it('asks cloudinary for the size the slot renders at, in the best format', () => {
     expect(imageUrl(CLOUD, 'thumb')).toBe(
-      'https://res.cloudinary.com/shop/image/upload/f_auto,q_auto,w_96/v1/products/a.jpg',
+      'https://res.cloudinary.com/shop/image/upload/f_auto,q_auto,c_limit,w_96/v1/products/a.jpg',
     );
     expect(imageUrl(CLOUD, 'tile')).toContain('w_240/');
     expect(imageUrl(CLOUD, 'card')).toContain('w_640/');
+    expect(imageUrl(CLOUD, 'promo')).toContain('w_560/');
     expect(imageUrl(CLOUD, 'hero')).toContain('w_1200/');
+  });
+
+  it('never asks for a photo wider than it is: c_limit, not an upscale', () => {
+    expect(imageUrl(CLOUD, 'hero')).toContain('c_limit');
+  });
+
+  it('offers a phone and a retina screen their own candidate', () => {
+    expect(imageSrcSet(CLOUD, 'card')).toBe(
+      'https://res.cloudinary.com/shop/image/upload/f_auto,q_auto,c_limit,w_320/v1/products/a.jpg 320w, ' +
+        'https://res.cloudinary.com/shop/image/upload/f_auto,q_auto,c_limit,w_640/v1/products/a.jpg 640w',
+    );
+    expect(imageSrcSet(CLOUD, 'hero')).toContain('w_480/');
+    expect(imageSrcSet(CLOUD, 'hero')).toContain('1200w');
+    expect(imageSrcSet(CLOUD, 'nonsense')).toContain('640w');
+  });
+
+  it('offers no candidates for a photo it does not own', () => {
+    expect(imageSrcSet('/seed/a.jpg', 'card')).toBeUndefined();
+    expect(imageSrcSet('https://cdn.example.com/image/upload/a.jpg', 'card')).toBeUndefined();
+    expect(imageSrcSet(null, 'card')).toBeUndefined();
   });
 
   it('falls back to the card size for a slot it does not know', () => {

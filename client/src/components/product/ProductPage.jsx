@@ -28,7 +28,7 @@ import { cn } from '../../lib/utils';
 import { ProductCard } from '../home/ProductCard';
 import { Reveal } from '../Reveal';
 import { Badge } from '../ui/badge';
-import { imageUrl } from '../../lib/image';
+import { imageSrcSet, imageUrl } from '../../lib/image';
 
 // The cart has no client-side cap: the API and the stock are the limit.
 const MAX_QTY = 99;
@@ -281,6 +281,8 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
               <img
                 key={images[activeImage]}
                 src={imageUrl(images[activeImage], 'hero')}
+                srcSet={imageSrcSet(images[activeImage], 'hero')}
+                sizes="(max-width: 900px) 92vw, 560px"
                 alt={nameOf(product.name) || product.title}
                 width={820}
                 height={820}
@@ -311,7 +313,11 @@ export function ProductPage({ slug, onOpen, onBack, onHome, onPickCategory }) {
                     >
                       <img
                         src={imageUrl(src, 'thumb')}
+                        srcSet={imageSrcSet(src, 'thumb')}
+                        sizes="64px"
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     </button>

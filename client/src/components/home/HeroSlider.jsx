@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Sparkles, Zap } from 'lucide-react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useCopy } from '../../lib/copy';
 import { nameOf } from '../../lib/format';
+import { imageSrcSet, imageUrl } from '../../lib/image';
 import { useSiteSettings } from '../../lib/site-settings';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
@@ -16,6 +17,12 @@ const ICONS = { sparkles: Sparkles, zap: Zap };
  * photograph (Ken Burns) and a staggered copy entrance. Autoplay pauses on
  * hover, on focus, and stops completely under `prefers-reduced-motion`.
  * Arrows, dots, swipe and the arrow keys all move it.
+ *
+ * The photograph is an `<img>`, not a CSS background: a background image is
+ * discovered late, cannot carry a `srcset`, and is the one thing on the page
+ * that most needs both. The first slide is the page's largest paint, so it is
+ * eager and high priority and the rest wait (`index.html` preloads the first
+ * one so its download starts with the HTML instead of after the bundle).
  */
 export function HeroSlider() {
   const site = useSiteSettings();
@@ -75,9 +82,17 @@ export function HeroSlider() {
               aria-hidden={active ? 'false' : 'true'}
               className={cn('slide absolute inset-0', active && 'is-active')}
             >
-              <div
-                className="slide-bg absolute inset-0 bg-cover bg-center"
-                style={{ backgroundImage: 'url(' + slide.bg + ')' }}
+              <img
+                src={imageUrl(slide.bg, 'hero')}
+                srcSet={imageSrcSet(slide.bg, 'hero')}
+                sizes="100vw"
+                alt=""
+                width={1200}
+                height={800}
+                loading={slideIndex === 0 ? 'eager' : 'lazy'}
+                fetchPriority={slideIndex === 0 ? 'high' : 'auto'}
+                decoding="async"
+                className="slide-bg absolute inset-0 h-full w-full object-cover object-center"
               />
               <div
                 className="absolute inset-0"
@@ -140,7 +155,9 @@ export function HeroSlider() {
                   </span>
                   <div className="aspect-square overflow-hidden rounded-md bg-surface2">
                     <img
-                      src={slide.card.img}
+                      src={imageUrl(slide.card.img, 'tile')}
+                      srcSet={imageSrcSet(slide.card.img, 'tile')}
+                      sizes="(max-width: 900px) 152px, 288px"
                       alt={nameOf(slide.card.alt)}
                       width={820}
                       height={820}

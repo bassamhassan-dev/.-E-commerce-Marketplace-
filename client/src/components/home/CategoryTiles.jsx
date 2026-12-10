@@ -1,5 +1,6 @@
 import { useCopy } from '../../lib/copy';
 import { nameOf, toDigits } from '../../lib/format';
+import { imageSrcSet, imageUrl } from '../../lib/image';
 import { Section, SeeAll } from './Section';
 
 /**
@@ -35,9 +36,14 @@ export function CategoryTiles({ title, categories, seeAllLabel, onPick, onSeeAll
               <span className="relative block aspect-[4/3] overflow-hidden bg-ink-soft max-[560px]:aspect-square">
                 {category.image ? (
                   <img
-                    src={category.image.url}
+                    src={imageUrl(category.image.url, 'tile')}
+                    srcSet={imageSrcSet(category.image.url, 'tile')}
+                    sizes="(max-width: 560px) 30vw, 400px"
                     alt={category.image.alt || nameOf(category.name)}
+                    width={800}
+                    height={600}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-[620ms] ease-out-soft group-hover/tile:scale-[1.07]"
                   />
                 ) : (

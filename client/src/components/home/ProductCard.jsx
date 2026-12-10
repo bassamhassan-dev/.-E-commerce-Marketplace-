@@ -9,7 +9,7 @@ import { discountPercent, money, nameOf, toDigits } from '../../lib/format';
 import { productPath } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { Badge } from '../ui/badge';
-import { imageUrl } from '../../lib/image';
+import { imageSrcSet, imageUrl } from '../../lib/image';
 
 const BADGE_KIND = { ink: 'ink', link: 'link', gold: 'gold', crimson: 'crimson' };
 
@@ -136,6 +136,8 @@ export function ProductCard({ product, variant = 'grid', index = 0, onOpen }) {
       <div className="relative aspect-square overflow-hidden bg-surface2">
         <img
           src={imageUrl(product.img, 'card')}
+          srcSet={imageSrcSet(product.img, 'card')}
+          sizes="(max-width: 760px) 46vw, (max-width: 1180px) 24vw, 240px"
           alt={nameOf(product.name) || product.title}
           width={820}
           height={820}
