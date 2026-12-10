@@ -165,12 +165,16 @@ describe('the product page', () => {
   });
 
   it('still draws the page when the category tree cannot be read', async () => {
+    /* A fresh module: the tree is kept for the visit, so this file's earlier
+       reads would otherwise answer for a read that is meant to fail here. */
+    vi.resetModules();
     serve({
       '/api/v1/products/shoe': { data: PRODUCT() },
       '/api/v1/categories': new Error('HTTP 500'),
     });
+    const fresh = await import('./catalog');
 
-    const { product } = await catalog.loadProduct('shoe');
+    const { product } = await fresh.loadProduct('shoe');
 
     expect(product.cat).toBe('all');
     expect(product.catLabel).toEqual({ ar: 'النور' });
@@ -358,5 +362,54 @@ describe('the wishlist', () => {
     const cards = await catalog.cardsFromProducts([PRODUCT()]);
 
     expect(cards[0]).toMatchObject({ id: 'p1', cat: 'home' });
+  });
+});
+
+describe('the category tree', () => {
+  /* The tree is the one read every screen shares, and each screen used to ask
+     for it on the same cold load: twice on a home page, three times on a
+     product page. A duplicate request is invisible on screen and shows up only
+     in the waterfall, so it is held here. */
+  it('is read once for the whole visit, however many screens ask', async () => {
+    vi.resetModules();
+    serve({
+      '/api/v1/products?': { data: [PRODUCT()], meta: { total: 1, page: 1, pages: 1 } },
+      '/api/v1/categories': { data: TREE },
+    });
+    const fresh = await import('./catalog');
+
+    await fresh.loadGrid({});
+    await fresh.loadGrid({ sort: 'best_selling' });
+    await fresh.cardsFromProducts([]);
+
+    const treeReads = globalThis.fetch.mock.calls.filter(([url]) =>
+      String(url).includes('/api/v1/categories'),
+    );
+    expect(treeReads).toHaveLength(1);
+  });
+
+  it('asks again after a failed read, instead of inheriting the failure', async () => {
+    vi.resetModules();
+    let treeReads = 0;
+    globalThis.fetch = vi.fn(async (url) => {
+      if (String(url).includes('/api/v1/categories')) {
+        treeReads += 1;
+        if (treeReads === 1) return { ok: false, status: 500, json: async () => null };
+        return { ok: true, status: 200, json: async () => ({ data: TREE }) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: [PRODUCT()], meta: { total: 1, page: 1, pages: 1 } }),
+      };
+    });
+    const fresh = await import('./catalog');
+
+    const first = await fresh.loadGrid({});
+    expect(first.chips).toEqual([]);
+
+    const second = await fresh.loadGrid({});
+    expect(second.chips.map((chip) => chip.slug)).toEqual(['home']);
+    expect(treeReads).toBe(2);
   });
 });

@@ -88,11 +88,12 @@ describe('which screen an address opens', () => {
     [{ name: 'admin-dashboard' }, 'admin:admin-dashboard'],
     [{ name: 'admin-orders' }, 'admin:admin-orders'],
     [{ name: 'seller-products' }, 'seller:seller-products'],
-  ])('gives %j its own surface, with no storefront around it', (route, expected) => {
+  ])('gives %j its own surface, with no storefront around it', async (route, expected) => {
     currentRoute = route;
     mount();
 
-    expect(screen.getByText(expected)).toBeTruthy();
+    // The surface is its own chunk, so it arrives a tick after the frame.
+    expect(await screen.findByText(expected)).toBeTruthy();
     expect(screen.queryByText('header')).toBeNull();
     expect(screen.queryByText('footer')).toBeNull();
   });
@@ -102,42 +103,42 @@ describe('which screen an address opens', () => {
     [{ name: 'checkout' }, 'checkout page'],
     [{ name: 'account' }, 'account page'],
     [{ name: 'orders' }, 'orders page'],
-  ])('opens the %j screen inside the storefront', (route, expected) => {
+  ])('opens the %j screen inside the storefront', async (route, expected) => {
     currentRoute = route;
     mount();
 
-    expect(screen.getByText(expected)).toBeTruthy();
+    expect(await screen.findByText(expected)).toBeTruthy();
     expect(screen.getByText('header')).toBeTruthy();
     expect(screen.getByText('footer')).toBeTruthy();
   });
 
-  it('hands the slug to the product page', () => {
+  it('hands the slug to the product page', async () => {
     currentRoute = { name: 'product', slug: 'shoe' };
     mount();
 
-    expect(screen.getByText('product:shoe')).toBeTruthy();
+    expect(await screen.findByText('product:shoe')).toBeTruthy();
   });
 
-  it('hands the order to the order page', () => {
+  it('hands the order to the order page', async () => {
     currentRoute = { name: 'order', id: 'o1' };
     mount();
 
-    expect(screen.getByText('order:o1')).toBeTruthy();
+    expect(await screen.findByText('order:o1')).toBeTruthy();
   });
 
-  it('opens the conversation, or the list when none is named', () => {
+  it('opens the conversation, or the list when none is named', async () => {
     currentRoute = { name: 'conversation', id: 'c1' };
     const { unmount } = render(
       <QueryClientProvider client={new QueryClient()}>
         <App />
       </QueryClientProvider>,
     );
-    expect(screen.getByText('chat:c1')).toBeTruthy();
+    expect(await screen.findByText('chat:c1')).toBeTruthy();
     unmount();
 
     currentRoute = { name: 'messages' };
     mount();
-    expect(screen.getByText(/^chat:/)).toBeTruthy();
+    expect(await screen.findByText(/^chat:/)).toBeTruthy();
   });
 
   it('sends the sign-in screen back to the page that asked for it', async () => {
@@ -145,7 +146,7 @@ describe('which screen an address opens', () => {
     currentRoute = { name: 'signin' };
     mount();
 
-    expect(screen.getByText('signin next:/orders')).toBeTruthy();
+    expect(await screen.findByText('signin next:/orders')).toBeTruthy();
   });
 
   it('opens the brand book at its own address', async () => {
