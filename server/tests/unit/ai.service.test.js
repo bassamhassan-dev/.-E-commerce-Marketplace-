@@ -153,6 +153,36 @@ describe('ai service with a key', () => {
     expect(sent.rows).toEqual([{ name: 'غلاية' }]);
   });
 
+  it('gives the sheet its own, longer budget than a single description', async () => {
+    // Answers after 60ms: inside the sheet's budget, outside the short one.
+    const slow = vi.fn(
+      (url, options) =>
+        new Promise((resolve, reject) => {
+          const timer = setTimeout(
+            () => resolve(textAnswer(JSON.stringify({ rows: [{ nameEn: 'Kettle' }] }))),
+            60,
+          );
+          options.signal.addEventListener('abort', () => {
+            clearTimeout(timer);
+            const error = new Error('This operation was aborted');
+            error.name = 'AbortError';
+            reject(error);
+          });
+        }),
+    );
+    const ai = createAiService({
+      config: { ai: { ...CONFIG.ai, timeoutMs: 20, sheetTimeoutMs: 200 } },
+      logger: silent,
+      fetchImpl: slow,
+    });
+
+    const [row] = await ai.fillSheet([{ name: 'غلاية' }]);
+    expect(row.nameEn).toBe('Kettle');
+    await expect(
+      ai.writeDescription({ name: {}, categoryName: '', attributes: [] }),
+    ).rejects.toMatchObject({ code: 'AI_TIMEOUT' });
+  });
+
   it('says a call that ran out of time is a timeout, not a service that is down', async () => {
     const slow = vi.fn(
       () =>

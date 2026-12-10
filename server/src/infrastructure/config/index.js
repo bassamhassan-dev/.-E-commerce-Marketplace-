@@ -119,6 +119,11 @@ const envSchema = z.object({
   // purpose: a search that trips the quota returns nothing to compare against.
   AI_EMBED_PER_MINUTE: z.coerce.number().int().min(1).max(10000).default(90),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+  // A sheet call carries several rows and is slower than a single description:
+  // measured on the live model, four rows take 8.9s to 11.6s. The same fifteen
+  // seconds would abort a normal sheet, so the sheet gets its own, longer
+  // budget while every other call keeps the short one.
+  AI_SHEET_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(25000),
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,
   CLOUDINARY_API_SECRET: optionalString,
@@ -230,6 +235,7 @@ function toConfig(values) {
       embedModel: values.AI_EMBED_MODEL,
       embedPerMinute: values.AI_EMBED_PER_MINUTE,
       timeoutMs: values.AI_TIMEOUT_MS,
+      sheetTimeoutMs: values.AI_SHEET_TIMEOUT_MS,
     },
 
     cloudinary:

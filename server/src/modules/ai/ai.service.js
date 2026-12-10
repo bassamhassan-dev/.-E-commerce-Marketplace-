@@ -137,7 +137,8 @@ function readAnswer(body) {
  * seller's form survives: the field stays theirs to type.
  */
 export function createAiService({ config, logger, fetchImpl = globalThis.fetch }) {
-  const { apiKey, model, embedModel, embedPerMinute, timeoutMs } = config.ai;
+  const { apiKey, model, embedModel, embedPerMinute, timeoutMs, sheetTimeoutMs = timeoutMs } =
+    config.ai;
 
   // The models actually answering. They start as the configured names and move
   // to the ones this code ships with the first time the provider says the
@@ -153,9 +154,9 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
    * The provider's own status and message go into the log line and into the
    * error's message, which the 5xx log prints and the response body does not.
    */
-  async function post(url, body, { call, model: used }) {
+  async function post(url, body, { call, model: used, timeoutMs: allowed = timeoutMs }) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), allowed);
 
     try {
       const response = await fetchImpl(url, {
@@ -201,7 +202,7 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
       // not the service being down: the caller can ask for less and get an
       // answer, so it gets its own code instead of a false "unavailable".
       if (error.name === 'AbortError') {
-        throw new AppError('AI_TIMEOUT', `${call} did not answer within ${timeoutMs}ms`);
+        throw new AppError('AI_TIMEOUT', `${call} did not answer within ${allowed}ms`);
       }
 
       throw new AppError('AI_UNAVAILABLE', `${call} failed: ${error.message}`);
@@ -393,7 +394,7 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
             ],
             generationConfig: { temperature: 0.35, responseMimeType: 'application/json' },
           },
-          { call: 'fillSheet', model: chosen },
+          { call: 'fillSheet', model: chosen, timeoutMs: sheetTimeoutMs },
         ),
       );
 

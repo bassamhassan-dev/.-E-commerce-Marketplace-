@@ -7,12 +7,11 @@ import { poundsToPiasters, readSheet, toCount } from './sheet.js';
 /**
  * Rows per provider call.
  *
- * Measured against the live model on Dec 10: a call costs about eight seconds
- * before the first row and roughly a second more per row, so four rows answer
- * in about ten and a half seconds and eight rows in about fifteen. The call
- * has to fit inside the provider timeout, and the sheet has to fit inside one
- * request, so the chunk is the size that leaves the most room on both: four
- * rows, about two thirds of the fifteen second budget.
+ * Measured against the live model on the live key, Dec 10: four rows answer in
+ * 8.9s and 11.6s, six in 12.1s, and five, six, seven and eight rows each hit a
+ * fifteen second cap. So the chunk is the size that leaves room on both ends:
+ * four rows against a twenty-five second sheet budget, and a twelve row sheet
+ * is three calls instead of one that dies whole.
  */
 const AI_CHUNK = 4;
 
