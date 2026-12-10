@@ -1,4 +1,5 @@
 import { API_BASE, request } from '../lib/api';
+import { earlyBody } from '../lib/early-data';
 import { SAMPLE_GRID } from '../data/sample';
 import { nameOf, piastresToPounds } from '../lib/format';
 
@@ -59,6 +60,17 @@ async function withRetry(load, attempts = 2) {
 
 export { API_BASE };
 
+/**
+ * The two reads the boot script in index.html starts before the bundle exists.
+ *
+ * They are written out here because this is where the app builds them, and
+ * `loadGrid` takes the early body only when its own request is the first page
+ * with no filter: the same path, character for character. A test reads
+ * index.html and fails if the two ever drift apart.
+ */
+export const BOOT_PRODUCTS_PATH = '/api/v1/products?limit=24&page=1&sort=newest';
+export const BOOT_CATEGORIES_PATH = '/api/v1/categories';
+
 async function getJSON(path, signal) {
   const response = await fetch(BASE + path, { signal, headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error('HTTP ' + response.status + ' — ' + path);
@@ -75,6 +87,23 @@ async function getJSONWithMeta(path, signal) {
 }
 
 /**
+ * The catalogue's first page, from the boot when it asked for this one.
+ *
+ * `meta` carries the count and the paging numbers, so the early body is passed
+ * on whole instead of unwrapped: the grid's count line reads the server's own
+ * total. Anything else (a chip, a store, a search, a later page) is a request of
+ * its own, as it was before.
+ */
+async function readProducts(path, signal) {
+  if (path === BOOT_PRODUCTS_PATH) {
+    const early = await earlyBody('products');
+    if (early && early.data !== undefined) return { data: early.data, meta: early.meta || {} };
+  }
+
+  return getJSONWithMeta(path, signal);
+}
+
+/**
  * The category tree, read once per visit.
  *
  * The grid, the shelves' cards, a product page and the wishlist all turn a
@@ -88,13 +117,21 @@ let categoryTreePromise = null;
 
 function readCategoryTree() {
   if (!categoryTreePromise) {
-    categoryTreePromise = getJSON('/api/v1/categories').catch(() => {
+    categoryTreePromise = readCategories().catch(() => {
       categoryTreePromise = null;
       return [];
     });
   }
 
   return categoryTreePromise;
+}
+
+/** The tree the boot already asked for, or the request this always made. */
+async function readCategories() {
+  const early = await earlyBody('categories');
+  if (early && Array.isArray(early.data)) return early.data;
+
+  return getJSON(BOOT_CATEGORIES_PATH);
 }
 
 /**
@@ -420,7 +457,7 @@ export async function loadGrid({ category, store, q, page = 1, sort } = {}) {
     if (q && q.trim()) params.set('q', q.trim());
 
     const [payload, tree] = await Promise.all([
-      getJSONWithMeta('/api/v1/products?' + params.toString(), controller.signal),
+      readProducts('/api/v1/products?' + params.toString(), controller.signal),
       readCategoryTree(),
     ]);
 

@@ -63,6 +63,36 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F1E1B'/%3E%3Cpath d='M24.5 10H15.5C11.6 10 8.5 13.1 8.5 17C8.5 20.9 11.6 24 15.5 24H18.5C21.5 24 24 21.5 24 18.5' fill='none' stroke='%23EAA634' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E"
     />
+    <!-- The three reads the first screen needs start here, with the HTML, instead
+         of after the bundle: the entry chunk takes seconds to arrive and about
+         half a second to evaluate on a slow phone, and not one of these calls
+         needs React or the store. They are public reads, so nothing in here is
+         the visitor's, and no token is sent. The app takes them in
+         src/lib/early-data.js and falls back to its own fetch when they are
+         missing, late or failed, so this script is an optimisation and never a
+         dependency. The three paths are the ones the app builds for a first page
+         with no filter; src/lib/early-data.test.js fails if they drift apart. -->
+    <script>
+      (function () {
+        var early = (window.__dokkanEarly = {});
+        function start(key, path) {
+          var promise = fetch(path, { headers: { Accept: 'application/json' } }).then(
+            function (response) {
+              if (!response.ok) throw new Error('HTTP ' + response.status + ' - ' + path);
+              return response.json();
+            },
+          );
+          // A page that never asks for one of these, or asks and navigates away,
+          // must not turn a failed read into an unhandled rejection. The failure
+          // still reaches whoever asks: this handler is a separate branch.
+          promise.catch(function () {});
+          early[key] = { promise: promise, at: Date.now() };
+        }
+        start('products', '/api/v1/products?limit=24&page=1&sort=newest');
+        start('settings', '/api/v1/settings');
+        start('categories', '/api/v1/categories');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
