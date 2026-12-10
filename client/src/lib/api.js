@@ -9,6 +9,8 @@
  * cookie scoped to /api/v1/auth, so a refresh is a plain POST with
  * `credentials: 'include'` and the browser does the rest.
  */
+import { apiAnswered, apiIsStarting, looksLikeStarting } from './api-boot';
+
 export const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(
   /\/+$/,
   '',
@@ -68,6 +70,9 @@ export async function request(
     });
   } catch (error) {
     const aborted = error.name === 'AbortError';
+    // Nothing answered at all: the API is not there, which is the shop being
+    // closed rather than this call being wrong.
+    if (!aborted) apiIsStarting();
     throw new ApiError(aborted ? 'انتهت مهلة الاتصال بالسيرفر' : 'تعذّر الاتصال بالسيرفر', {
       code: aborted ? 'TIMEOUT' : 'NETWORK',
     });
@@ -79,6 +84,9 @@ export async function request(
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (looksLikeStarting(response.status, response.headers)) apiIsStarting();
+    else apiAnswered();
+
     const error = (payload && payload.error) || {};
     throw new ApiError(error.message || 'HTTP ' + response.status, {
       status: response.status,
@@ -86,6 +94,8 @@ export async function request(
       details: error.details || [],
     });
   }
+
+  apiAnswered();
 
   return payload ? payload.data : null;
 }

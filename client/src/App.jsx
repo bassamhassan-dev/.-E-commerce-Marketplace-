@@ -25,8 +25,10 @@ import { SectionRow } from './components/home/SectionRow';
 import { StoreCards } from './components/home/StoreCards';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
+import { StoreStarting } from './components/store/StoreStarting';
 import { Toast } from './components/ui/toast';
 import { useCopy } from './lib/copy';
+import { useStoreBoot } from './hooks/useStoreBoot';
 import { TickerStrip } from './components/layout/TickerStrip';
 import { orderedSections, useSiteSettings } from './lib/site-settings';
 import { Header } from './components/layout/Header';
@@ -141,6 +143,10 @@ export default function App() {
     return slug ? { slug, name: null } : null;
   });
   const { open: openCart, isOpen: cartOpen } = useCart();
+  /* The shop can be open while its API is not: on a free host the API boots
+     behind the page. While that is true nothing below it is trustworthy, and
+     the page says so instead of drawing an empty catalogue. */
+  const { starting: storeStarting, retryNow } = useStoreBoot();
 
   /* The shelves are the admin's rows, resolved by the server. One cached read:
      they change when the admin changes them, not while someone is reading, and
@@ -340,6 +346,10 @@ export default function App() {
       </Suspense>
     );
   }
+
+  /* An empty grid is not "this shop sells nothing", it is "not yet": the API
+     is booting or unreachable, and the page waits for it rather than guess. */
+  if (storeStarting) return <StoreStarting onRetry={retryNow} />;
 
   return (
     <div id="top">

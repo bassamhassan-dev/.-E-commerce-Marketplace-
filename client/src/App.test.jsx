@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -58,6 +58,7 @@ const catalog = await import('./api/catalog');
 const { useSiteSettings } = await import('./lib/site-settings');
 const { navigate } = await import('./lib/router');
 const { copyFor } = await import('./lib/copy');
+const { apiAnswered, apiIsStarting } = await import('./lib/api-boot');
 const { BRAND } = await import('./brand');
 const App = (await import('./App')).default;
 
@@ -73,6 +74,7 @@ function mount() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  apiAnswered();
   currentRoute = { name: 'home' };
   useSiteSettings.mockReturnValue({ sections: null });
   catalog.loadSections.mockResolvedValue([]);
@@ -258,5 +260,28 @@ describe('the homepage blocks', () => {
 
     expect(await screen.findByText('brand moment')).toBeTruthy();
     expect(screen.queryByText('brand window')).toBeNull();
+  });
+});
+
+describe('when the API is not up yet', () => {
+  it('says the shop is starting instead of drawing an empty catalogue', () => {
+    apiIsStarting();
+    mount();
+
+    expect(screen.getByText(ar('app.startingTitle'))).toBeTruthy();
+    expect(screen.getByText(ar('app.startingAuto'))).toBeTruthy();
+    expect(screen.queryByText('grid:0')).toBeNull();
+    expect(screen.queryByText('header')).toBeNull();
+  });
+
+  it('comes back to the shop as soon as the API answers', async () => {
+    apiIsStarting();
+    mount();
+    expect(screen.getByText(ar('app.startingTitle'))).toBeTruthy();
+
+    act(() => apiAnswered());
+
+    expect(await screen.findByText('grid:0')).toBeTruthy();
+    expect(screen.queryByText(ar('app.startingTitle'))).toBeNull();
   });
 });
