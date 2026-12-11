@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
@@ -35,6 +36,15 @@ function memoryCache() {
       store.clear();
     },
   };
+}
+
+/** Counts the collection operations mongoose actually sends to the database. */
+function countQueries() {
+  const ops = [];
+
+  mongoose.set('debug', (collection, method) => ops.push(`${collection}.${method}`));
+
+  return { ops, stop: () => mongoose.set('debug', false) };
 }
 
 /** A shop with a category and two published products that a shelf can hold. */
@@ -107,6 +117,52 @@ describe('the storefront read cache', () => {
     });
 
     await expect(merch.sections()).resolves.toEqual([]);
+  });
+
+  it('wraps the reduced read path: the same queries on a miss, none on a hit', async () => {
+    const { app, logger, mailer } = buildTestApp();
+    const { productIds } = await shopWithProducts(app, mailer);
+
+    await DealBlock.create({
+      key: 'flash',
+      title: { ar: 'عروض سريعة' },
+      source: 'curated',
+      productIds,
+      order: 0,
+      isActive: true,
+    });
+
+    const uncached = createMerchService({
+      logger,
+      imageStorage: { signUpload: () => ({}) },
+      cache: null,
+    });
+    const cached = createMerchService({
+      logger,
+      imageStorage: { signUpload: () => ({}) },
+      cache: memoryCache(),
+    });
+
+    const counter = countQueries();
+
+    await uncached.sections();
+    const withoutCache = counter.ops.length;
+
+    counter.ops.length = 0;
+    const first = await cached.sections();
+    const onMiss = counter.ops.length;
+
+    counter.ops.length = 0;
+    const second = await cached.sections();
+    const onHit = counter.ops.length;
+
+    counter.stop();
+
+    // The cache is a wrapper, not a second read path: a miss costs exactly what
+    // the uncached service costs, and a hit costs nothing.
+    expect(onMiss).toBe(withoutCache);
+    expect(onHit).toBe(0);
+    expect(second).toEqual(JSON.parse(JSON.stringify(first)));
   });
 
   it('clears the brand window when the admin saves it', async () => {
