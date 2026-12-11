@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 
-import { hideProduct, listAdminProducts, restoreProduct } from '../../../api/admin';
+import { hideProduct, listAdminProductsPage, restoreProduct } from '../../../api/admin';
 import { useToast } from '../../../context/ToastContext';
 import { adminMessage } from '../../../lib/adminError';
 import { useCopy } from '../../../lib/copy';
@@ -61,25 +61,31 @@ export function AdminProductsScreen({ focusId = null }) {
     queryKey: ['admin-products', status, focusId],
     queryFn: async () => {
       const query = status === 'all' ? '' : `&status=${status}`;
-      const rows = await listAdminProducts(query);
+      const page = await listAdminProductsPage(query);
+      const rows = page.items;
 
       /* A notification names one product, and that product may sit on a later
          page of a catalogue this size. Reading on until it is found is what
          makes the landing land, rather than sorting a page it is not on. */
-      if (!focusId || rows.some((row) => row.id === focusId)) return rows;
+      if (!focusId || rows.some((row) => row.id === focusId))
+        return { items: rows, meta: page.meta };
 
-      for (const page of [2, 3]) {
-        const next = await listAdminProducts(`${query}&page=${page}`);
+      for (const number of [2, 3]) {
+        const next = (await listAdminProductsPage(`${query}&page=${number}`)).items;
         if (!next.length) break;
         rows.push(...next);
         if (rows.some((row) => row.id === focusId)) break;
       }
 
-      return rows;
+      return { items: rows, meta: page.meta };
     },
   });
 
-  const rows = isPending ? null : data || [];
+  const rows = isPending ? null : (data && data.items) || [];
+  /* The list is one page of the catalogue, so the count says both: "50 من 109"
+     rather than "50", which reads as the shop's whole catalogue. */
+  const total =
+    data && data.meta && Number.isFinite(data.meta.total) ? data.meta.total : (rows || []).length;
   const error = loadProblem ? adminMessage(loadProblem) : null;
   const ordered = focusId
     ? [...(rows ?? [])].sort((a, b) => (a.id === focusId ? -1 : b.id === focusId ? 1 : 0))
@@ -87,8 +93,13 @@ export function AdminProductsScreen({ focusId = null }) {
 
   const replace = (updated) =>
     queryClient.setQueriesData({ queryKey: ['admin-products'] }, (current) =>
-      Array.isArray(current)
-        ? current.map((row) => (row.id === updated.id ? { ...row, ...updated } : row))
+      current && Array.isArray(current.items)
+        ? {
+            ...current,
+            items: current.items.map((row) =>
+              row.id === updated.id ? { ...row, ...updated } : row,
+            ),
+          }
         : current,
     );
 
@@ -188,7 +199,7 @@ export function AdminProductsScreen({ focusId = null }) {
           before the eye reaches the gap under it. */}
       {rows !== null ? (
         <p className="mb-3 text-[11.5px] text-muted">
-          {t('bo.ad.prod.count', { count: rows.length })}
+          {t('bo.ad.prod.count', { shown: rows.length, total })}
         </p>
       ) : null}
 

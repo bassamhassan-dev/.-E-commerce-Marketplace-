@@ -1991,7 +1991,10 @@ export const backoffice = {
     ar: 'الطلب مرفوض، وصاحبه عارف السبب.',
     en: 'The application was rejected, and the applicant has the reason.',
   },
-  'bo.ad.apps.count': { ar: 'عدد الطلبات: {count}', en: 'Applications: {count}' },
+  'bo.ad.apps.count': {
+    ar: 'عدد الطلبات: {shown} من {total}',
+    en: 'Applications: {shown} of {total}',
+  },
 
   'bo.ad.ret.title': { ar: 'المرتجعات', en: 'Returns' },
   'bo.ad.ret.subtitle': {
@@ -2064,7 +2067,10 @@ export const backoffice = {
     ar: 'مفيش إجراء مطلوب منك على الإرجاع ده دلوقتي.',
     en: 'Nothing is waiting on you for this return right now.',
   },
-  'bo.ad.ret.count': { ar: 'عدد المرتجعات: {count}', en: 'Returns: {count}' },
+  'bo.ad.ret.count': {
+    ar: 'عدد المرتجعات: {shown} من {total}',
+    en: 'Returns: {shown} of {total}',
+  },
 
   'bo.ad.prod.title': { ar: 'منتجات السوق', en: 'Market products' },
   'bo.ad.prod.subtitle': {
@@ -2120,5 +2126,8 @@ export const backoffice = {
   'bo.ad.prod.hiddenToast': { ar: '{name} اتشال من المتجر.', en: '{name} was taken down.' },
   'bo.ad.prod.restoredToast': { ar: '{name} رجع للمتجر.', en: '{name} is back in the shop.' },
   'bo.ad.prod.open': { ar: 'افتح صفحته', en: 'Open its page' },
-  'bo.ad.prod.count': { ar: 'عدد المنتجات: {count}', en: 'Products: {count}' },
+  'bo.ad.prod.count': {
+    ar: 'عدد المنتجات: {shown} من {total}',
+    en: 'Products: {shown} of {total}',
+  },
 };

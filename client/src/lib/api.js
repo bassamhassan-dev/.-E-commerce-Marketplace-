@@ -39,11 +39,15 @@ export function getAccessToken() {
 }
 
 /**
- * `data` from `{ data, meta }` on success; an ApiError carrying the server's
- * own code and message on failure. Errors are never swallowed here: the caller
- * decides what a 401 or a 422 means for the screen it owns.
+ * `{ data, meta }` on success; an ApiError carrying the server's own code and
+ * message on failure. Errors are never swallowed here: the caller decides what
+ * a 401 or a 422 means for the screen it owns.
+ *
+ * `meta` is kept because a list that is one page of more says how many there
+ * are in all only there. A screen that shows a count without it is showing the
+ * page size and calling it a total.
  */
-export async function request(
+export async function requestPage(
   path,
   { method = 'GET', body, auth = true, signal, timeout = TIMEOUT_MS, headers: extra = null } = {},
 ) {
@@ -97,5 +101,15 @@ export async function request(
 
   apiAnswered();
 
-  return payload ? payload.data : null;
+  return { data: payload ? payload.data : null, meta: (payload && payload.meta) || {} };
+}
+
+/**
+ * `data` alone, for every caller whose number is not a count of a longer list.
+ * A screen that prints how many rows it has wants `requestPage` instead.
+ */
+export async function request(path, options = {}) {
+  const { data } = await requestPage(path, options);
+
+  return data;
 }
