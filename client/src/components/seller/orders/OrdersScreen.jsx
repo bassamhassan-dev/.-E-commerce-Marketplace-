@@ -60,6 +60,9 @@ export function OrdersScreen() {
   });
 
   const orders = data?.orders ?? [];
+  /* The list is one page of the shop's orders, so the count says both: a page
+     that is all of them reads "13 من 13", and one that is not reads "50 من 80". */
+  const total = data?.meta && Number.isFinite(data.meta.total) ? data.meta.total : orders.length;
 
   return (
     <SellerLayout
@@ -119,9 +122,9 @@ export function OrdersScreen() {
             hint={
               orders.length
                 ? status === 'all'
-                  ? t('bo.count.orders', { count: orders.length })
+                  ? t('bo.count.ordersOf', { shown: orders.length, total })
                   : t('bo.orders.countFiltered', {
-                      count: t('bo.count.orders', { count: orders.length }),
+                      count: t('bo.count.ordersOf', { shown: orders.length, total }),
                     })
                 : null
             }

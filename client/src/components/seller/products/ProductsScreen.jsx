@@ -174,6 +174,10 @@ export function ProductsScreen() {
   }, [status, query, attempt]);
 
   const products = Array.isArray(data) ? data : (data?.items ?? []);
+  /* The list is one page of the shop, so the count says both numbers: a page
+     that is all of them reads "13 من 13", and one that is not reads "50 من 80"
+     instead of claiming the shop has 50 products. */
+  const total = data?.meta && Number.isFinite(data.meta.total) ? data.meta.total : products.length;
   /* Nothing yet and nothing matching are different answers, and the screen
      offers a different way out of each. */
   const filtered = status !== 'all' || Boolean(query);
@@ -181,7 +185,9 @@ export function ProductsScreen() {
   const replace = (next) =>
     setData((current) => {
       const list = Array.isArray(current) ? current : (current?.items ?? []);
-      return list.map((item) => (item.id === next.id ? next : item));
+      const rows = list.map((item) => (item.id === next.id ? next : item));
+
+      return Array.isArray(current) ? rows : { ...current, items: rows };
     });
 
   const confirm = useConfirm();
@@ -294,9 +300,9 @@ export function ProductsScreen() {
             title={
               products.length
                 ? status === 'all' && !query
-                  ? t('bo.count.products', { count: products.length })
+                  ? t('bo.count.productsOf', { shown: products.length, total })
                   : t('bo.prod.inResult', {
-                      count: t('bo.count.products', { count: products.length }),
+                      count: t('bo.count.productsOf', { shown: products.length, total }),
                     })
                 : null
             }

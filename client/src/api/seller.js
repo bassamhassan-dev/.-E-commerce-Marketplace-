@@ -1,4 +1,4 @@
-import { request } from '../lib/api';
+import { request, requestPage } from '../lib/api';
 
 /**
  * The shop's own reads and writes, in one place.
@@ -17,8 +17,12 @@ function withQuery(params) {
   return text ? `?${text}` : '';
 }
 
+/* The count on the orders screen is the shop's orders, not the page of them,
+   so the paging numbers come back with the rows. */
 export const loadSellerOrders = (params = {}) =>
-  request(`/api/v1/seller/orders${withQuery({ limit: 50, ...params })}`);
+  requestPage(`/api/v1/seller/orders${withQuery({ limit: 50, ...params })}`).then(
+    ({ data, meta }) => ({ ...data, meta }),
+  );
 
 export const loadSellerOrder = (id) =>
   request(`/api/v1/seller/orders/${id}`).then((data) => data.order);
@@ -30,8 +34,15 @@ export const transitionSellerOrder = (id, body) =>
 
 export const loadSellerStore = () => request('/api/v1/seller/store').then((data) => data.store);
 
+/* The same for the catalogue: "50 من 80" is the honest line, and a seller who
+   cannot reach product 51 at least learns that it exists. */
 export const loadSellerProducts = (params = {}) =>
-  request(`/api/v1/seller/products${withQuery({ limit: 50, ...params })}`);
+  requestPage(`/api/v1/seller/products${withQuery({ limit: 50, ...params })}`).then(
+    ({ data, meta }) => ({
+      items: Array.isArray(data) ? data : (data?.items ?? []),
+      meta,
+    }),
+  );
 
 export const publishSellerProduct = (id) =>
   request(`/api/v1/seller/products/${id}/publish`, { method: 'POST' }).then((data) => data.product);
@@ -54,9 +65,7 @@ export const createSellerProduct = (body) =>
   request('/api/v1/seller/products', { method: 'POST', body }).then((data) => data.product);
 
 export const updateSellerProduct = (id, body) =>
-  request(`/api/v1/seller/products/${id}`, { method: 'PATCH', body }).then(
-    (data) => data.product,
-  );
+  request(`/api/v1/seller/products/${id}`, { method: 'PATCH', body }).then((data) => data.product);
 
 export const addSellerVariant = (id, body) =>
   request(`/api/v1/seller/products/${id}/variants`, { method: 'POST', body }).then(
@@ -85,10 +94,9 @@ export const attachSellerImage = (id, body) =>
   );
 
 export const removeSellerImage = (id, publicId) =>
-  request(
-    `/api/v1/seller/products/${id}/images${withQuery({ publicId })}`,
-    { method: 'DELETE' },
-  ).then((data) => data.product);
+  request(`/api/v1/seller/products/${id}/images${withQuery({ publicId })}`, {
+    method: 'DELETE',
+  }).then((data) => data.product);
 
 /**
  * The writing service. The server builds the prompt and calls the provider, so
@@ -129,9 +137,7 @@ export const updateSellerApplication = (body) =>
 /* Where the money goes, on its own route: the application stops being editable
    once it is approved, and this field has to stay in the seller's hands. */
 export const updateSellerPayout = (body) =>
-  request('/api/v1/seller/payout', { method: 'PATCH', body }).then(
-    (data) => data.application,
-  );
+  request('/api/v1/seller/payout', { method: 'PATCH', body }).then((data) => data.application);
 
 export const updateSellerStore = (body) =>
   request('/api/v1/seller/store', { method: 'PATCH', body }).then((data) => data.store);

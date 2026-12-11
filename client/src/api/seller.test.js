@@ -1,30 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../lib/api', () => ({ API_BASE: 'http://api', request: vi.fn() }));
+vi.mock('../lib/api', () => ({ API_BASE: 'http://api', request: vi.fn(), requestPage: vi.fn() }));
 
-const { request } = await import('../lib/api');
+const { request, requestPage } = await import('../lib/api');
 const seller = await import('./seller');
 
 beforeEach(() => {
   vi.resetAllMocks();
   request.mockResolvedValue({});
+  requestPage.mockResolvedValue({ data: {}, meta: {} });
 });
 
 describe("the shop's own calls", () => {
-  it('asks for the first page of orders and passes the filters it was given', async () => {
-    request.mockResolvedValue({ orders: [] });
+  it('asks for the first page of orders, with the count it came with', async () => {
+    requestPage.mockResolvedValue({ data: { orders: [] }, meta: { total: 80 } });
 
-    expect(await seller.loadSellerOrders()).toEqual({ orders: [] });
-    expect(request).toHaveBeenCalledWith('/api/v1/seller/orders?limit=50');
+    expect(await seller.loadSellerOrders()).toEqual({ orders: [], meta: { total: 80 } });
+    expect(requestPage).toHaveBeenCalledWith('/api/v1/seller/orders?limit=50');
 
     await seller.loadSellerOrders({ status: 'pending', limit: 10 });
-    expect(request).toHaveBeenLastCalledWith('/api/v1/seller/orders?limit=10&status=pending');
+    expect(requestPage).toHaveBeenLastCalledWith('/api/v1/seller/orders?limit=10&status=pending');
   });
 
   it('leaves an empty filter out of the url instead of sending a blank', async () => {
     await seller.loadSellerOrders({ status: '', storeId: null, cursor: undefined });
 
-    expect(request).toHaveBeenCalledWith('/api/v1/seller/orders?limit=50');
+    expect(requestPage).toHaveBeenCalledWith('/api/v1/seller/orders?limit=50');
   });
 
   it('unwraps the one order it asked for, and posts a transition', async () => {
@@ -92,10 +93,9 @@ describe("the shop's own calls", () => {
     });
 
     await seller.removeSellerImage('p1', 'pub/1');
-    expect(request).toHaveBeenLastCalledWith(
-      '/api/v1/seller/products/p1/images?publicId=pub%2F1',
-      { method: 'DELETE' },
-    );
+    expect(request).toHaveBeenLastCalledWith('/api/v1/seller/products/p1/images?publicId=pub%2F1', {
+      method: 'DELETE',
+    });
   });
 
   it('asks the writing service for a description and keeps only the text', async () => {

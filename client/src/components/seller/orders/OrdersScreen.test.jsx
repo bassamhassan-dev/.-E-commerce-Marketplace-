@@ -5,7 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../api/seller', () => ({ loadSellerOrders: vi.fn() }));
 vi.mock('../../../lib/router', () => ({ navigate: vi.fn() }));
-vi.mock('../SellerLayout', () => ({ SellerLayout: ({ children, action }) => <div>{action}{children}</div> }));
+vi.mock('../SellerLayout', () => ({
+  SellerLayout: ({ children, action }) => (
+    <div>
+      {action}
+      {children}
+    </div>
+  ),
+}));
 
 const { loadSellerOrders } = await import('../../../api/seller');
 const { navigate } = await import('../../../lib/router');
@@ -13,7 +20,7 @@ const { copyFor } = await import('../../../lib/copy');
 const { orderStatus } = await import('../../../lib/orderStatus');
 const { OrdersScreen } = await import('./OrdersScreen');
 
-const ar = (key) => copyFor('ar', key);
+const ar = (key, vars) => copyFor('ar', key, vars);
 const ORDER = (over = {}) => ({
   id: 's1',
   number: 'DK-1-A',
@@ -28,7 +35,9 @@ const ORDER = (over = {}) => ({
 
 const mount = () =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <OrdersScreen />
     </QueryClientProvider>,
   );
@@ -36,14 +45,27 @@ const mount = () =>
 beforeEach(() => vi.resetAllMocks());
 
 describe('the seller orders list', () => {
-  it('lists the shop\'s orders and opens one', async () => {
-    loadSellerOrders.mockResolvedValue({ orders: [ORDER(), ORDER({ id: 's2', order: { number: 'DK-2' } })] });
+  it("lists the shop's orders and opens one", async () => {
+    loadSellerOrders.mockResolvedValue({
+      orders: [ORDER(), ORDER({ id: 's2', order: { number: 'DK-2' } })],
+    });
     mount();
 
     await userEvent.setup().click(await screen.findByText('DK-2'));
 
     expect(screen.getByText('DK-1')).toBeTruthy();
     expect(navigate).toHaveBeenCalledWith('/seller/orders/s2');
+  });
+
+  it("says the page and the shop's orders, so a page size cannot pass for the total", async () => {
+    loadSellerOrders.mockResolvedValue({
+      orders: [ORDER()],
+      meta: { page: 1, limit: 50, total: 80, pages: 2 },
+    });
+    mount();
+
+    await screen.findByText('DK-1');
+    expect(screen.getByText(ar('bo.count.ordersOf', { shown: 1, total: 80 }))).toBeTruthy();
   });
 
   it('asks the server for one status when a filter is pressed, and for all otherwise', async () => {

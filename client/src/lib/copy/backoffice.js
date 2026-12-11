@@ -75,6 +75,9 @@ export const backoffice = {
     en: '{count} orders',
     enOne: '{count} order',
   },
+  /* One page of a longer list says both numbers, so a page size can never be
+     read as the shop's whole count. */
+  'bo.count.ordersOf': { ar: '{shown} من {total} طلب', en: '{shown} of {total} orders' },
   'bo.count.waitingMove': {
     ar: {
       one: 'طلب واحد محتاج حركة',
@@ -654,6 +657,7 @@ export const backoffice = {
     en: '{count} products',
     enOne: '{count} product',
   },
+  'bo.count.productsOf': { ar: '{shown} من {total} منتج', en: '{shown} of {total} products' },
   'bo.prod.inResult': { ar: '{count} في النتيجة دي', en: '{count} in this result' },
   'bo.prod.empty': { ar: 'مفيش منتجات هنا', en: 'No products here' },
   'bo.prod.noMatch': { ar: 'مفيش منتج بالفلتر ده', en: 'Nothing matches that filter' },
