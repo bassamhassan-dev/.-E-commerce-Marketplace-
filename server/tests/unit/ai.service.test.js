@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createAiService } from '../../src/modules/ai/ai.service.js';
 import {
+  AI_FALLBACK_MODELS,
   DEFAULT_AI_EMBED_MODEL,
   DEFAULT_AI_MODEL,
 } from '../../src/infrastructure/config/index.js';
@@ -333,5 +334,184 @@ describe('a model the provider has retired', () => {
     });
     // Two attempts: the pinned model, then the code default, both refused.
     expect(broken).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a model the provider is too busy to serve', () => {
+  const GOOD = {
+    ar: 'وصف عربي طويل بما يكفي ليكون مقبولا عند القراءة.',
+    en: 'A long enough English description to be accepted.',
+  };
+  const input = { name: { ar: 'شاحن', en: 'Charger' }, categoryName: 'شواحن', attributes: [] };
+
+  /** The refusal Google gives when a model is over capacity. */
+  const busy = () => ({
+    ok: false,
+    status: 503,
+    text: async () =>
+      JSON.stringify({
+        error: {
+          code: 503,
+          status: 'UNAVAILABLE',
+          message: 'The model is experiencing high demand',
+        },
+      }),
+  });
+
+  const loggerWith = () => {
+    const warn = vi.fn();
+    return { warn, logger: { warn, info: () => {}, error: () => {} } };
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('writes with the next model when the first is busy, and stays on it', async () => {
+    const { warn, logger } = loggerWith();
+    const fetchImpl = vi.fn(async (url) =>
+      url.includes('/m:generateContent') ? busy() : textAnswer(JSON.stringify(GOOD)),
+    );
+    const ai = createAiService({ config: CONFIG, logger, fetchImpl });
+
+    // The seller gets the same shape of answer as always.
+    expect(await ai.writeDescription(input)).toEqual(GOOD);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl.mock.calls[1][0]).toContain(`${AI_FALLBACK_MODELS[0]}:generateContent`);
+    expect(ai.model).toBe(AI_FALLBACK_MODELS[0]);
+
+    // Nobody downstream knows, except this one line.
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        call: 'writeDescription',
+        model: 'm',
+        fallback: AI_FALLBACK_MODELS[0],
+        providerStatus: 'UNAVAILABLE',
+        providerMessage: 'The model is experiencing high demand',
+      }),
+      'ai model did not answer, asking the next one',
+    );
+
+    // The next description does not pay for the refusal again.
+    await ai.writeDescription(input);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl.mock.calls[2][0]).toContain(`${AI_FALLBACK_MODELS[0]}:generateContent`);
+  });
+
+  it("says the service is unavailable, in the provider's own words, when every model is busy", async () => {
+    const allBusy = vi.fn(async () => busy());
+
+    await expect(service(allBusy).writeDescription(input)).rejects.toMatchObject({
+      code: 'AI_UNAVAILABLE',
+      message: expect.stringContaining('high demand'),
+    });
+    // The configured model, every fallback, and the name this code ships with.
+    expect(allBusy).toHaveBeenCalledTimes(1 + AI_FALLBACK_MODELS.length + 1);
+  });
+
+  it('fills a sheet through the second model, and still says which rows it wrote', async () => {
+    const answer = {
+      rows: [{ nameEn: 'Kettle', summaryAr: 'غلاية للمطبخ.', featuresAr: ['معدن'] }],
+    };
+    const fetchImpl = vi.fn(async (url) =>
+      url.includes('/m:generateContent') ? busy() : textAnswer(JSON.stringify(answer)),
+    );
+
+    const [row] = await service(fetchImpl).fillSheet([{ name: 'غلاية' }]);
+
+    expect(row.nameEn).toBe('Kettle');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl.mock.calls[1][0]).toContain(`${AI_FALLBACK_MODELS[0]}:generateContent`);
+  });
+
+  it('does not ask a second model with no time left to answer', async () => {
+    // Each refusal eats 900ms of a 1000ms budget, so the next ask would only
+    // be aborted: the seller hears "unavailable" now instead of in another
+    // second.
+    let clock = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    const slowRefusal = vi.fn(async () => {
+      clock += 900;
+      return busy();
+    });
+    const ai = createAiService({ config: CONFIG, logger: silent, fetchImpl: slowRefusal });
+
+    await expect(ai.writeDescription(input)).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' });
+    expect(slowRefusal).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the second model time to answer when the first one just holds the call', async () => {
+    // What the live provider does under load: no refusal, no answer, just a
+    // request that sits there. The first model must not be allowed to eat the
+    // whole budget, or the fallback that is the point of this never runs.
+    const hung = vi.fn((url, options) => {
+      if (!url.includes('/m:generateContent')) {
+        return Promise.resolve(textAnswer(JSON.stringify(GOOD)));
+      }
+
+      return new Promise((_, reject) => {
+        options.signal.addEventListener('abort', () => {
+          const error = new Error('This operation was aborted');
+          error.name = 'AbortError';
+          reject(error);
+        });
+      });
+    });
+    const ai = createAiService({
+      config: { ai: { ...CONFIG.ai, timeoutMs: 100 } },
+      logger: silent,
+      fetchImpl: hung,
+    });
+
+    expect(await ai.writeDescription(input)).toEqual(GOOD);
+    expect(hung).toHaveBeenCalledTimes(2);
+  });
+
+  it('ends as a timeout, not a refusal, when every model holds the call', async () => {
+    const slow = vi.fn(
+      () =>
+        new Promise((_, reject) => {
+          setTimeout(() => {
+            const error = new Error('This operation was aborted');
+            error.name = 'AbortError';
+            reject(error);
+          }, 20);
+        }),
+    );
+    const ai = createAiService({
+      config: { ai: { ...CONFIG.ai, timeoutMs: 20 } },
+      logger: silent,
+      fetchImpl: slow,
+    });
+
+    // A timeout is still a timeout: the sheet is allowed to split it, and a
+    // seller is told to try again rather than that the service is down.
+    await expect(ai.writeDescription(input)).rejects.toMatchObject({ code: 'AI_TIMEOUT' });
+  });
+
+  it('keeps a refusal a refusal when the next model then runs out of time', async () => {
+    const fetchImpl = vi.fn((url) =>
+      url.includes('/m:generateContent')
+        ? Promise.resolve(busy())
+        : new Promise((_, reject) => {
+            setTimeout(() => {
+              const error = new Error('This operation was aborted');
+              error.name = 'AbortError';
+              reject(error);
+            }, 60);
+          }),
+    );
+    const ai = createAiService({
+      config: { ai: { ...CONFIG.ai, timeoutMs: 60 } },
+      logger: silent,
+      fetchImpl,
+    });
+
+    // A service that refused once and then went quiet is refusing, not slow:
+    // the sheet must not split the call and ask it again.
+    await expect(ai.fillSheet([{ name: 'كوب' }])).rejects.toMatchObject({
+      code: 'AI_UNAVAILABLE',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 });

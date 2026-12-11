@@ -214,7 +214,8 @@ describe('a sheet the writing service could not finish', () => {
     const { fetchImpl, calls } = providerThatTimesOutOver(2);
     const { app, seller } = await aiSellerApp(fetchImpl);
 
-    // Five rows: the four-row chunk times out, then each two-row half answers.
+    // Five rows: the four-row chunk times out on every model in the chain, then
+    // each two-row half answers on the first one.
     const csvText = [
       'name,price,stock,category',
       ...Array.from({ length: 5 }, (_, i) => `"منتج ${i + 1}",100,3,شواحن`),
@@ -228,7 +229,7 @@ describe('a sheet the writing service could not finish', () => {
 
     const { rows, summary, aiUsed } = response.body.data;
 
-    expect(calls).toEqual([4, 2, 2, 1]);
+    expect(calls).toEqual([4, 4, 4, 2, 2, 1]);
     expect(aiUsed).toBe(true);
     expect(rows.every((row) => row.aiStatus === 'filled')).toBe(true);
     expect(summary.aiFailed).toBe(0);

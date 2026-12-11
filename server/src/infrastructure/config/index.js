@@ -24,6 +24,19 @@ let dotenvLoaded = false;
 export const DEFAULT_AI_MODEL = 'gemini-3.8-flash';
 export const DEFAULT_AI_EMBED_MODEL = 'gemini-embedding-001';
 
+/**
+ * The text models asked, in order, when the preferred one is busy.
+ *
+ * One model under load is the whole feature down, so a refusal is answered by
+ * the next name on the same key and the same free tier: nothing to buy, no
+ * second provider, no second key. Smallest and oldest last, because a model
+ * that is not the newest is the one least likely to be the one everybody is
+ * queueing for. A name the provider has dropped costs one 404 and the chain
+ * moves on, so a wrong guess here degrades to the shipped default, not to an
+ * outage.
+ */
+export const AI_FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+
 export class ConfigError extends Error {
   constructor(issues) {
     super(`Invalid environment configuration:\n${issues.map((line) => `  - ${line}`).join('\n')}`);
@@ -113,6 +126,9 @@ const envSchema = z.object({
   // default, gemini-2.5-flash, is no longer listed there, so a fresh key would
   // have failed on the first call with nothing to explain it.
   AI_MODEL: z.string().trim().default(DEFAULT_AI_MODEL),
+  // Comma-separated, in the order they are tried. The default in code is the
+  // free tier on the same key; a deployment can reorder it without a release.
+  AI_FALLBACK_MODELS: z.string().trim().default(AI_FALLBACK_MODELS.join(',')),
   AI_EMBED_MODEL: z.string().trim().default(DEFAULT_AI_EMBED_MODEL),
   // The free tier counts every embedded text against a per-minute quota, so the
   // catalogue is filled a slice at a time. Below the provider's own limit on
@@ -232,6 +248,9 @@ function toConfig(values) {
     ai: {
       apiKey: values.GEMINI_API_KEY || null,
       model: values.AI_MODEL,
+      fallbackModels: values.AI_FALLBACK_MODELS.split(',')
+        .map((name) => name.trim())
+        .filter(Boolean),
       embedModel: values.AI_EMBED_MODEL,
       embedPerMinute: values.AI_EMBED_PER_MINUTE,
       timeoutMs: values.AI_TIMEOUT_MS,
