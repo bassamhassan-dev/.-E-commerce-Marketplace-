@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import {
   approveApplication,
-  listApplications,
+  listApplicationsPage,
   rejectApplication,
   requestApplicationInfo,
 } from '../../../api/admin';
@@ -65,10 +65,15 @@ export function AdminApplicationsScreen({ focusId = null }) {
     isPending,
   } = useQuery({
     queryKey: ['admin-applications', status],
-    queryFn: () => listApplications(status === 'all' ? '' : `&status=${status}`),
+    queryFn: () => listApplicationsPage(status === 'all' ? '' : `&status=${status}`),
   });
 
-  const rows = isPending ? null : data || [];
+  const rows = isPending ? null : (data && data.items) || [];
+  /* The list is one page of what the filter matches, so the count says both:
+     a page that is all of them reads "13 من 13", and a page that is not reads
+     "50 من 213" instead of claiming the shop has 50 applications. */
+  const total =
+    data && data.meta && Number.isFinite(data.meta.total) ? data.meta.total : (rows || []).length;
   const error = loadProblem ? adminMessage(loadProblem) : null;
   const ordered = focusId
     ? [...(rows ?? [])].sort((a, b) => (a.id === focusId ? -1 : b.id === focusId ? 1 : 0))
@@ -76,8 +81,13 @@ export function AdminApplicationsScreen({ focusId = null }) {
 
   const replace = (updated) =>
     queryClient.setQueriesData({ queryKey: ['admin-applications'] }, (current) =>
-      Array.isArray(current)
-        ? current.map((row) => (row.id === updated.id ? { ...row, ...updated } : row))
+      current && Array.isArray(current.items)
+        ? {
+            ...current,
+            items: current.items.map((row) =>
+              row.id === updated.id ? { ...row, ...updated } : row,
+            ),
+          }
         : current,
     );
 
@@ -161,7 +171,7 @@ export function AdminApplicationsScreen({ focusId = null }) {
           before the eye reaches the gap under it. */}
       {rows !== null ? (
         <p className="mb-3 text-[11.5px] text-muted">
-          {t('bo.ad.apps.count', { count: rows.length })}
+          {t('bo.ad.apps.count', { shown: rows.length, total })}
         </p>
       ) : null}
 

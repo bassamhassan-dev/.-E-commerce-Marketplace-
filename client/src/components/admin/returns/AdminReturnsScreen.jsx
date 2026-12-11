@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { decideReturnAsAdmin, listAdminReturns, verifyReturnRefund } from '../../../api/admin';
+import { decideReturnAsAdmin, listAdminReturnsPage, verifyReturnRefund } from '../../../api/admin';
 import { useToast } from '../../../context/ToastContext';
 import { adminMessage } from '../../../lib/adminError';
 import { useCopy } from '../../../lib/copy';
@@ -61,10 +61,15 @@ export function AdminReturnsScreen({ focusId = null }) {
     isPending,
   } = useQuery({
     queryKey: ['admin-returns', status],
-    queryFn: () => listAdminReturns(status === 'all' ? '' : `&status=${status}`),
+    queryFn: () => listAdminReturnsPage(status === 'all' ? '' : `&status=${status}`),
   });
 
-  const rows = isPending ? null : data || [];
+  const rows = isPending ? null : (data && data.items) || [];
+  /* The list is one page of what the filter matches, so the count says both:
+     a page that is all of them reads "0 من 0", and a page that is not reads
+     "50 من 213" instead of claiming there are 50 returns. */
+  const total =
+    data && data.meta && Number.isFinite(data.meta.total) ? data.meta.total : (rows || []).length;
   const error = loadProblem ? adminMessage(loadProblem) : null;
   const ordered = focusId
     ? [...(rows ?? [])].sort((a, b) => (a.id === focusId ? -1 : b.id === focusId ? 1 : 0))
@@ -72,8 +77,13 @@ export function AdminReturnsScreen({ focusId = null }) {
 
   const replace = (updated) =>
     queryClient.setQueriesData({ queryKey: ['admin-returns'] }, (current) =>
-      Array.isArray(current)
-        ? current.map((row) => (row.id === updated.id ? { ...row, ...updated } : row))
+      current && Array.isArray(current.items)
+        ? {
+            ...current,
+            items: current.items.map((row) =>
+              row.id === updated.id ? { ...row, ...updated } : row,
+            ),
+          }
         : current,
     );
 
@@ -163,7 +173,7 @@ export function AdminReturnsScreen({ focusId = null }) {
           before the eye reaches the gap under it. */}
       {rows !== null ? (
         <p className="mb-3 text-[11.5px] text-muted">
-          {t('bo.ad.ret.count', { count: rows.length })}
+          {t('bo.ad.ret.count', { shown: rows.length, total })}
         </p>
       ) : null}
 
