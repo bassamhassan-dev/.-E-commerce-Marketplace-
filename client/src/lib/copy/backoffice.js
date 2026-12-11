@@ -78,6 +78,10 @@ export const backoffice = {
   /* One page of a longer list says both numbers, so a page size can never be
      read as the shop's whole count. */
   'bo.count.ordersOf': { ar: '{shown} من {total} طلب', en: '{shown} of {total} orders' },
+  /* The panel's way to the rest of a list: the same "see more" the storefront
+     grid uses, so a seller reads one idiom in both places. */
+  'bo.more': { ar: 'شوف المزيد', en: 'See more' },
+  'bo.more.loading': { ar: 'بنجيب المزيد…', en: 'Loading more…' },
   'bo.count.waitingMove': {
     ar: {
       one: 'طلب واحد محتاج حركة',
@@ -441,7 +445,7 @@ export const backoffice = {
     en: 'Try refreshing the page. If it keeps failing, the admin can look from their side.',
   },
   'bo.orders.title': { ar: 'طلبات متجرك', en: 'Your shop orders' },
-  'bo.orders.countFiltered': { ar: '{count} في الحالة دي', en: '{count} in this status' },
+
   'bo.orders.empty': { ar: 'مفيش طلبات هنا', en: 'No orders here' },
   'bo.orders.emptyHint': {
     ar: 'لو الفلتر ضيّق، جرّب الكل. أول طلب يتم في متجرك هيظهر هنا.',
@@ -658,7 +662,7 @@ export const backoffice = {
     enOne: '{count} product',
   },
   'bo.count.productsOf': { ar: '{shown} من {total} منتج', en: '{shown} of {total} products' },
-  'bo.prod.inResult': { ar: '{count} في النتيجة دي', en: '{count} in this result' },
+
   'bo.prod.empty': { ar: 'مفيش منتجات هنا', en: 'No products here' },
   'bo.prod.noMatch': { ar: 'مفيش منتج بالفلتر ده', en: 'Nothing matches that filter' },
   'bo.prod.noMatchHint': {

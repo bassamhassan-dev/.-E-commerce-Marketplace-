@@ -152,15 +152,23 @@ export function ProductsScreen() {
   const [busyId, setBusyId] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  /* The page lives beside the rows it brought, and never inside them: a filter
+     change starts the list again at one rather than leaving the seller on page
+     four of a two-page result. */
+  const [page, setPage] = useState(1);
+  const [moreBusy, setMoreBusy] = useState(false);
+
+  const filters = {
+    ...(status === 'all' ? {} : { status }),
+    ...(query ? { q: query } : {}),
+  };
 
   useEffect(() => {
     let alive = true;
     setError(null);
+    setPage(1);
 
-    loadSellerProducts({
-      ...(status === 'all' ? {} : { status }),
-      ...(query ? { q: query } : {}),
-    })
+    loadSellerProducts({ ...filters, page: 1 })
       .then((next) => {
         if (alive) setData(next);
       })
@@ -171,13 +179,34 @@ export function ProductsScreen() {
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, query, attempt]);
+
+  /* The rest of the list, appended in place: the seller keeps what they were
+     reading and the panel keeps its one count line. */
+  async function showMore() {
+    setMoreBusy(true);
+    try {
+      const next = await loadSellerProducts({ ...filters, page: page + 1 });
+      setData((current) => ({
+        items: [...(Array.isArray(current) ? current : (current?.items ?? [])), ...next.items],
+        meta: next.meta,
+      }));
+      setPage(page + 1);
+    } catch (problem) {
+      setError(problem);
+    } finally {
+      setMoreBusy(false);
+    }
+  }
 
   const products = Array.isArray(data) ? data : (data?.items ?? []);
   /* The list is one page of the shop, so the count says both numbers: a page
      that is all of them reads "13 من 13", and one that is not reads "50 من 80"
      instead of claiming the shop has 50 products. */
   const total = data?.meta && Number.isFinite(data.meta.total) ? data.meta.total : products.length;
+  const pages = data?.meta && Number.isFinite(data.meta.pages) ? data.meta.pages : 1;
+  const hasMore = page < pages;
   /* Nothing yet and nothing matching are different answers, and the screen
      offers a different way out of each. */
   const filtered = status !== 'all' || Boolean(query);
@@ -298,13 +327,7 @@ export function ProductsScreen() {
         ) : (
           <Panel
             title={
-              products.length
-                ? status === 'all' && !query
-                  ? t('bo.count.productsOf', { shown: products.length, total })
-                  : t('bo.prod.inResult', {
-                      count: t('bo.count.productsOf', { shown: products.length, total }),
-                    })
-                : null
+              products.length ? t('bo.count.productsOf', { shown: products.length, total }) : null
             }
           >
             {products.length === 0 ? (
@@ -475,6 +498,22 @@ export function ProductsScreen() {
                 })}
               </ul>
             )}
+
+            {/* The rest of the shop is one press away, in the same words the
+                storefront uses, and only while there is more to fetch. */}
+            {hasMore ? (
+              <div className="mt-3 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={showMore}
+                  disabled={moreBusy}
+                >
+                  {moreBusy ? t('bo.more.loading') : t('bo.more')}
+                </Button>
+              </div>
+            ) : null}
           </Panel>
         )}
       </div>

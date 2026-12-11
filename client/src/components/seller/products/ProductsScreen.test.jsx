@@ -54,12 +54,31 @@ describe('the seller products list', () => {
     expect(screen.getByText(ar('bo.count.productsOf', { shown: 1, total: 80 }))).toBeTruthy();
   });
 
+  it('reaches the rest of the shop, and the count follows it to the end', async () => {
+    api.loadSellerProducts
+      .mockResolvedValueOnce({ items: [PRODUCT()], meta: { page: 1, pages: 2, total: 2 } })
+      .mockResolvedValueOnce({
+        items: [PRODUCT({ id: 'p2', name: { ar: 'شنطة' } })],
+        meta: { page: 2, pages: 2, total: 2 },
+      });
+    render(<ProductsScreen />);
+    await screen.findByText('حذاء رياضي');
+
+    expect(screen.getByText(ar('bo.count.productsOf', { shown: 1, total: 2 }))).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('button', { name: ar('bo.more') }));
+
+    expect(await screen.findByText('شنطة')).toBeTruthy();
+    expect(api.loadSellerProducts).toHaveBeenLastCalledWith({ page: 2 });
+    expect(screen.getByText(ar('bo.count.productsOf', { shown: 2, total: 2 }))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: ar('bo.more') })).toBeNull();
+  });
+
   it('counts what is on the shelf from the live options only', async () => {
     api.loadSellerProducts.mockResolvedValue(page([PRODUCT()]));
     render(<ProductsScreen />);
     await screen.findByText('حذاء رياضي');
 
-    expect(api.loadSellerProducts).toHaveBeenCalledWith({});
+    expect(api.loadSellerProducts).toHaveBeenCalledWith({ page: 1 });
     expect(rowOf('حذاء رياضي').textContent).toContain(ar('bo.prod.inStock', { n: toDigits('7') }));
   });
 
@@ -89,18 +108,22 @@ describe('the seller products list', () => {
     const user = userEvent.setup();
     api.loadSellerProducts.mockResolvedValue(page([]));
     render(<ProductsScreen />);
-    await waitFor(() => expect(api.loadSellerProducts).toHaveBeenCalledWith({}));
+    await waitFor(() => expect(api.loadSellerProducts).toHaveBeenCalledWith({ page: 1 }));
 
     await user.click(screen.getByRole('button', { name: ar('bo.prod.status.draft') }));
     await waitFor(() =>
-      expect(api.loadSellerProducts).toHaveBeenLastCalledWith({ status: 'draft' }),
+      expect(api.loadSellerProducts).toHaveBeenLastCalledWith({ status: 'draft', page: 1 }),
     );
 
     await user.type(screen.getByLabelText(ar('bo.prod.searchAria')), '  حذاء ');
     await user.keyboard('{Enter}');
 
     await waitFor(() =>
-      expect(api.loadSellerProducts).toHaveBeenLastCalledWith({ status: 'draft', q: 'حذاء' }),
+      expect(api.loadSellerProducts).toHaveBeenLastCalledWith({
+        status: 'draft',
+        q: 'حذاء',
+        page: 1,
+      }),
     );
   });
 
@@ -114,7 +137,7 @@ describe('the seller products list', () => {
     expect(await screen.findByText(ar('bo.prod.noMatch'))).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: ar('bo.prod.showAll') }));
-    await waitFor(() => expect(api.loadSellerProducts).toHaveBeenLastCalledWith({}));
+    await waitFor(() => expect(api.loadSellerProducts).toHaveBeenLastCalledWith({ page: 1 }));
   });
 
   it('offers the first product when the shop has none at all', async () => {
