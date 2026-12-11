@@ -1,7 +1,18 @@
 import { AppError } from '../../shared/errors/app-error.js';
-import { DEFAULT_AI_EMBED_MODEL, DEFAULT_AI_MODEL } from '../../infrastructure/config/index.js';
+import {
+  AI_FALLBACK_MODELS,
+  DEFAULT_AI_EMBED_MODEL,
+  DEFAULT_AI_MODEL,
+} from '../../infrastructure/config/index.js';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+/**
+ * Below this much time left, another model is not worth asking: the call would
+ * be aborted before an answer could come back, and the seller would have waited
+ * for nothing.
+ */
+const MIN_ATTEMPT_MS = 2_000;
 
 /**
  * What the provider said, in its own words.
@@ -137,8 +148,15 @@ function readAnswer(body) {
  * seller's form survives: the field stays theirs to type.
  */
 export function createAiService({ config, logger, fetchImpl = globalThis.fetch }) {
-  const { apiKey, model, embedModel, embedPerMinute, timeoutMs, sheetTimeoutMs = timeoutMs } =
-    config.ai;
+  const {
+    apiKey,
+    model,
+    fallbackModels = AI_FALLBACK_MODELS,
+    embedModel,
+    embedPerMinute,
+    timeoutMs,
+    sheetTimeoutMs = timeoutMs,
+  } = config.ai;
 
   // The models actually answering. They start as the configured names and move
   // to the ones this code ships with the first time the provider says the
@@ -212,30 +230,100 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
   }
 
   /**
-   * One retry, with the model this code ships with, when the pinned one is
-   * retired. Anything else is the provider being down, and a second call would
-   * only add load to a service that is already refusing.
+   * One model asked, then the next one when the provider refuses, all inside
+   * the one budget the caller already had.
+   *
+   * The budget is a deadline, not a per-call timeout, so the seller never waits
+   * twice as long for the same question. The first model may use a little over
+   * half of it and keeps the rest for the models behind it: a provider that
+   * holds the request instead of answering would otherwise eat the whole
+   * budget, and the fallback that is the entire point would never be asked.
+   * The last model gets everything that is left, and a call with too little
+   * time left fails then and there instead of starting an ask that cannot
+   * finish.
+   *
+   * The reason survives: a refusal stays AI_UNAVAILABLE and a timeout stays
+   * AI_TIMEOUT, so the sheet still splits a slow call and still stops on a
+   * refusing one. A name the provider has dropped is replaced by the shipped
+   * default, as before; a busy model is replaced by the next name in the chain.
    */
-  async function withModel(used, fallback, run) {
-    try {
-      return { body: await run(used), model: used };
-    } catch (error) {
-      const provider = error?.provider;
+  async function withModel(
+    used,
+    run,
+    { chain = [], budgetMs = null, defaultModel = DEFAULT_AI_MODEL, call = 'ai' } = {},
+  ) {
+    // The model that answered last comes first, so a busy one costs one refusal
+    // per process instead of one per request. The configured fallbacks follow,
+    // and the name this code ships with is last, so a retired pin still lands
+    // somewhere known.
+    const candidates = [...new Set([used, ...chain, defaultModel].filter(Boolean))];
+    const deadline = budgetMs === null ? null : Date.now() + budgetMs;
+    // A short budget still deserves its second ask: the floor never eats more
+    // than a quarter of the time the caller actually allowed.
+    const leastAttempt = budgetMs === null ? 0 : Math.min(MIN_ATTEMPT_MS, Math.floor(budgetMs / 4));
+    let refusal = null;
+    let last = null;
+    let index = 0;
 
-      if (!provider || !isRetiredModel(provider) || !fallback || fallback === used) throw error;
+    while (index < candidates.length) {
+      const chosen = candidates[index];
+      const left = deadline === null ? null : deadline - Date.now();
 
-      logger.warn(
-        {
-          model: used,
-          fallback,
-          providerStatus: provider.providerStatus,
-          providerMessage: provider.message,
-        },
-        'ai model is retired, retried with the code default',
-      );
+      // The first ask always happens. A later one only with time to answer.
+      if (index > 0 && left !== null && left < leastAttempt) break;
 
-      return { body: await run(fallback), model: fallback };
+      // What this model may use: the first one leaves room for the ones behind
+      // it, every later one takes an even share of what is left, and the last
+      // one takes all of it.
+      const allowed =
+        deadline === null
+          ? undefined
+          : index === 0
+            ? Math.max(leastAttempt, Math.min(left, Math.ceil(budgetMs * 0.6)))
+            : Math.max(leastAttempt, Math.floor(left / (candidates.length - index)));
+
+      try {
+        return { body: await run(chosen, allowed), model: chosen };
+      } catch (error) {
+        last = error;
+
+        const provider = error.provider;
+        const retired = Boolean(provider && isRetiredModel(provider));
+        if (provider) refusal = error;
+
+        // A refusal and a model that used up its share are both worth another
+        // name; anything else is this code's own answer and stops here.
+        if (error?.code !== 'AI_UNAVAILABLE' && error?.code !== 'AI_TIMEOUT') throw error;
+
+        // Embeddings have no chain: only a retired name is worth a second ask.
+        if (!retired && chain.length === 0) throw error;
+
+        const wanted = retired && index === 0 ? candidates.indexOf(defaultModel) : index + 1;
+        const next = wanted > index ? wanted : index + 1;
+        if (next >= candidates.length) break;
+
+        logger.warn(
+          {
+            call,
+            model: chosen,
+            fallback: candidates[next],
+            providerStatus: provider?.providerStatus,
+            providerMessage: provider?.message,
+            msLeft: left,
+          },
+          'ai model did not answer, asking the next one',
+        );
+
+        index = next;
+      }
     }
+
+    // A chain that refused at least once and then ran out of time is a service
+    // that is refusing, not a slow answer: the sheet must not split the call
+    // and ask it again.
+    if (last?.code === 'AI_TIMEOUT' && refusal) throw refusal;
+
+    throw last ?? new AppError('AI_UNAVAILABLE', `${call} had no time left to ask another model`);
   }
 
   return {
@@ -259,22 +347,25 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
         throw new AppError('AI_UNAVAILABLE', 'No writing key is configured on this server');
       }
 
-      const { body, model: used } = await withModel(effectiveModel, DEFAULT_AI_MODEL, (chosen) =>
-        post(
-          `${ENDPOINT}/${chosen}:generateContent?key=${apiKey}`,
-          {
-            contents: [
-              {
-                parts: [
-                  { text: IMAGE_PROMPT },
-                  { inline_data: { mime_type: mimeType, data: base64 } },
-                ],
-              },
-            ],
-            generationConfig: { temperature: 0.6, responseMimeType: 'application/json' },
-          },
-          { call: 'describeImage', model: chosen },
-        ),
+      const { body, model: used } = await withModel(
+        effectiveModel,
+        (chosen, allowed) =>
+          post(
+            `${ENDPOINT}/${chosen}:generateContent?key=${apiKey}`,
+            {
+              contents: [
+                {
+                  parts: [
+                    { text: IMAGE_PROMPT },
+                    { inline_data: { mime_type: mimeType, data: base64 } },
+                  ],
+                },
+              ],
+              generationConfig: { temperature: 0.6, responseMimeType: 'application/json' },
+            },
+            { call: 'describeImage', model: chosen, timeoutMs: allowed },
+          ),
+        { chain: fallbackModels, budgetMs: timeoutMs, call: 'describeImage' },
       );
 
       effectiveModel = used;
@@ -323,7 +414,6 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
 
       const { body, model: used } = await withModel(
         effectiveEmbedModel,
-        DEFAULT_AI_EMBED_MODEL,
         (chosen) =>
           post(
             `${ENDPOINT}/${chosen}:batchEmbedContents?key=${apiKey}`,
@@ -335,6 +425,7 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
             },
             { call: 'embedMany', model: chosen },
           ),
+        { defaultModel: DEFAULT_AI_EMBED_MODEL },
       );
 
       effectiveEmbedModel = used;
@@ -350,13 +441,13 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
 
       const { body, model: used } = await withModel(
         effectiveEmbedModel,
-        DEFAULT_AI_EMBED_MODEL,
         (chosen) =>
           post(
             `${ENDPOINT}/${chosen}:embedContent?key=${apiKey}`,
             { model: `models/${chosen}`, content: { parts: [{ text }] } },
             { call: 'embed', model: chosen },
           ),
+        { defaultModel: DEFAULT_AI_EMBED_MODEL },
       );
 
       effectiveEmbedModel = used;
@@ -385,17 +476,20 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
       }
       if (items.length === 0) return [];
 
-      const { body, model: used } = await withModel(effectiveModel, DEFAULT_AI_MODEL, (chosen) =>
-        post(
-          `${ENDPOINT}/${chosen}:generateContent?key=${apiKey}`,
-          {
-            contents: [
-              { parts: [{ text: SHEET_PROMPT + JSON.stringify({ categories, rows: items }) }] },
-            ],
-            generationConfig: { temperature: 0.35, responseMimeType: 'application/json' },
-          },
-          { call: 'fillSheet', model: chosen, timeoutMs: sheetTimeoutMs },
-        ),
+      const { body, model: used } = await withModel(
+        effectiveModel,
+        (chosen, allowed) =>
+          post(
+            `${ENDPOINT}/${chosen}:generateContent?key=${apiKey}`,
+            {
+              contents: [
+                { parts: [{ text: SHEET_PROMPT + JSON.stringify({ categories, rows: items }) }] },
+              ],
+              generationConfig: { temperature: 0.35, responseMimeType: 'application/json' },
+            },
+            { call: 'fillSheet', model: chosen, timeoutMs: allowed ?? sheetTimeoutMs },
+          ),
+        { chain: fallbackModels, budgetMs: sheetTimeoutMs, call: 'fillSheet' },
       );
 
       effectiveModel = used;
@@ -449,15 +543,18 @@ export function createAiService({ config, logger, fetchImpl = globalThis.fetch }
         throw new AppError('AI_UNAVAILABLE', 'No writing key is configured on this server');
       }
 
-      const { body, model: used } = await withModel(effectiveModel, DEFAULT_AI_MODEL, (chosen) =>
-        post(
-          `${ENDPOINT}/${chosen}:generateContent?key=${apiKey}`,
-          {
-            contents: [{ parts: [{ text: buildPrompt({ name, categoryName, attributes }) }] }],
-            generationConfig: { temperature: 0.6, responseMimeType: 'application/json' },
-          },
-          { call: 'writeDescription', model: chosen },
-        ),
+      const { body, model: used } = await withModel(
+        effectiveModel,
+        (chosen, allowed) =>
+          post(
+            `${ENDPOINT}/${chosen}:generateContent?key=${apiKey}`,
+            {
+              contents: [{ parts: [{ text: buildPrompt({ name, categoryName, attributes }) }] }],
+              generationConfig: { temperature: 0.6, responseMimeType: 'application/json' },
+            },
+            { call: 'writeDescription', model: chosen, timeoutMs: allowed },
+          ),
+        { chain: fallbackModels, budgetMs: timeoutMs, call: 'writeDescription' },
       );
 
       effectiveModel = used;

@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { AI_FALLBACK_MODELS, DEFAULT_AI_MODEL } from '../../src/infrastructure/config/index.js';
 import { buildTestApp } from '../helpers/app.js';
 import { authHeader } from '../helpers/auth.js';
 import { customer } from '../helpers/checkout.js';
@@ -156,5 +157,81 @@ describe('the writing service', () => {
       description: { ar: 'وصف من البائع نفسه', en: 'The seller typed this' },
       categoryId: null,
     });
+  });
+});
+
+describe('a model the provider is too busy to serve', () => {
+  /** The refusal Google gives when a model is over capacity. */
+  const busy = () => ({
+    ok: false,
+    status: 503,
+    text: async () =>
+      JSON.stringify({
+        error: {
+          code: 503,
+          status: 'UNAVAILABLE',
+          message: 'The model is experiencing high demand',
+        },
+      }),
+  });
+
+  it('writes the description with the next model, and the seller sees one answer', async () => {
+    const fetchMock = vi.fn(async (url) =>
+      url.includes(`/${DEFAULT_AI_MODEL}:generateContent`)
+        ? busy()
+        : answerWith(JSON.stringify(ANSWER))(),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { app, seller } = await sellerApp();
+
+    const response = await request(app)
+      .post('/api/v1/ai/products/description')
+      .set(authHeader(seller.accessToken))
+      .send(BODY)
+      .expect(200);
+
+    expect(response.body.data.description).toEqual(ANSWER);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toContain(`${AI_FALLBACK_MODELS[0]}:generateContent`);
+  });
+
+  it("answers AI_UNAVAILABLE, and not the provider's words, when every model is busy", async () => {
+    const fetchMock = vi.fn(async () => busy());
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { app, seller } = await sellerApp();
+
+    const refused = await request(app)
+      .post('/api/v1/ai/products/description')
+      .set(authHeader(seller.accessToken))
+      .send(BODY)
+      .expect(503);
+
+    expect(refused.body.error.code).toBe('AI_UNAVAILABLE');
+    // The reason survives the whole chain, but only into the log: the seller
+    // gets the shop's own copy, never the provider's sentence.
+    expect(JSON.stringify(refused.body)).not.toContain('high demand');
+    // The configured model is the one this code ships with, so it is asked
+    // once, then each fallback in turn.
+    const chain = [...new Set([DEFAULT_AI_MODEL, ...AI_FALLBACK_MODELS])];
+    expect(fetchMock).toHaveBeenCalledTimes(chain.length);
+  });
+
+  it('never asks a model when the seller left a field out', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { app, seller } = await sellerApp();
+
+    const refused = await request(app)
+      .post('/api/v1/ai/products/description')
+      .set(authHeader(seller.accessToken))
+      .send({ name: { ar: 'شاحن سريع ٦٥ واط' }, attributes: [] })
+      .expect(422);
+
+    // A 422 is a 422 whichever model is asked, so no model is asked.
+    expect(refused.body.error.code).toBe('VALIDATION_ERROR');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
