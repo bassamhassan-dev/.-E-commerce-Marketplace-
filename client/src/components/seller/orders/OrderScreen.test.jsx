@@ -9,7 +9,10 @@ vi.mock('../../../api/seller', () => ({
   loadSellerStore: vi.fn(),
   transitionSellerOrder: vi.fn(),
 }));
-vi.mock('../../../lib/router', () => ({ navigate: vi.fn(), messagesPath: (id) => `/messages/${id}` }));
+vi.mock('../../../lib/router', () => ({
+  navigate: vi.fn(),
+  messagesPath: (id) => `/messages/${id}`,
+}));
 const show = vi.fn();
 vi.mock('../../../stores/toast', () => ({ useToast: () => ({ show }) }));
 vi.mock('../SellerLayout', () => ({ SellerLayout: ({ children }) => <div>{children}</div> }));
@@ -39,7 +42,9 @@ const ORDER = (over = {}) => ({
 
 function mount() {
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <OrderScreen orderId="s1" />
     </QueryClientProvider>,
   );
@@ -47,8 +52,55 @@ function mount() {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  api.loadSellerStore.mockResolvedValue({ shippingCompanies: [{ name: 'Aramex' }, { name: 'Bosta' }] });
+  api.loadSellerStore.mockResolvedValue({
+    shippingCompanies: [{ name: 'Aramex' }, { name: 'Bosta' }],
+  });
   api.loadSellerOrder.mockResolvedValue(ORDER());
+});
+
+describe('where the next step sits', () => {
+  const stubMatch = (matches) => {
+    const original = window.matchMedia;
+    window.matchMedia = (query) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    });
+
+    return () => {
+      window.matchMedia = original;
+    };
+  };
+
+  it('puts the next step above the customer on a phone, and under the order on a wide screen', async () => {
+    const restorePhone = stubMatch(true);
+    mount();
+    const accept = await screen.findByRole('button', { name: ar('bo.move.accept') });
+    const customer = screen.getByText(ar('bo.order.customer'));
+
+    // On a phone the action comes before the customer block, in the same card.
+    expect(
+      accept.compareDocumentPosition(customer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    restorePhone();
+  });
+
+  it('keeps the next step below the order on a wide screen', async () => {
+    const restore = stubMatch(false);
+    mount();
+    const accept = await screen.findByRole('button', { name: ar('bo.move.accept') });
+    const customer = screen.getByText(ar('bo.order.customer'));
+
+    expect(
+      accept.compareDocumentPosition(customer) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    restore();
+  });
 });
 
 describe('a seller order', () => {
@@ -70,7 +122,9 @@ describe('a seller order', () => {
     api.transitionSellerOrder.mockResolvedValue(ORDER({ status: 'confirmed' }));
     mount();
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: ar('bo.move.accept') }));
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: ar('bo.move.accept') }));
 
     expect(api.transitionSellerOrder).toHaveBeenCalledWith('s1', { to: 'confirmed' });
     expect(await screen.findByRole('button', { name: ar('bo.move.start') })).toBeTruthy();
@@ -87,7 +141,10 @@ describe('a seller order', () => {
     expect(api.transitionSellerOrder).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: ar('bo.order.confirm') }));
 
-    expect(api.transitionSellerOrder).toHaveBeenCalledWith('s1', { to: 'cancelled', reason: 'out of stock' });
+    expect(api.transitionSellerOrder).toHaveBeenCalledWith('s1', {
+      to: 'cancelled',
+      reason: 'out of stock',
+    });
   });
 
   it('ships with the chosen carrier and a trimmed tracking number', async () => {
@@ -101,7 +158,11 @@ describe('a seller order', () => {
     await user.type(screen.getByRole('textbox'), ' TRK-1 ');
     await user.click(screen.getByRole('button', { name: ar('bo.order.confirm') }));
 
-    expect(api.transitionSellerOrder).toHaveBeenCalledWith('s1', { to: 'shipped', shippingCompany: 'Bosta', trackingNumber: 'TRK-1' });
+    expect(api.transitionSellerOrder).toHaveBeenCalledWith('s1', {
+      to: 'shipped',
+      shippingCompany: 'Bosta',
+      trackingNumber: 'TRK-1',
+    });
   });
 
   it('proposes the order total as the cash collected, in piasters, and sends what the seller types', async () => {
@@ -114,7 +175,10 @@ describe('a seller order', () => {
     const box = screen.getByRole('textbox');
     expect(box.value).toBe('1250.5');
     await user.click(screen.getByRole('button', { name: ar('bo.order.confirm') }));
-    expect(api.transitionSellerOrder).toHaveBeenLastCalledWith('s1', { to: 'delivered', collectedAmount: 125050 });
+    expect(api.transitionSellerOrder).toHaveBeenLastCalledWith('s1', {
+      to: 'delivered',
+      collectedAmount: 125050,
+    });
   });
 
   it('treats a lost answer as success when a re-read shows the order did move', async () => {
@@ -126,13 +190,17 @@ describe('a seller order', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: ar('bo.move.accept') }));
 
     expect(await screen.findByRole('button', { name: ar('bo.move.start') })).toBeTruthy();
-    expect(show).toHaveBeenCalledWith(ar('bo.order.moved', { status: orderStatus('confirmed').label }));
+    expect(show).toHaveBeenCalledWith(
+      ar('bo.order.moved', { status: orderStatus('confirmed').label }),
+    );
   });
 
   it('says the order moved elsewhere meanwhile, instead of blaming the move', async () => {
     const user = userEvent.setup();
     api.loadSellerOrder.mockResolvedValue(ORDER({ status: 'pending' }));
-    api.transitionSellerOrder.mockRejectedValue(new ApiError('x', { status: 409, code: 'INVALID_STATE_TRANSITION' }));
+    api.transitionSellerOrder.mockRejectedValue(
+      new ApiError('x', { status: 409, code: 'INVALID_STATE_TRANSITION' }),
+    );
     mount();
     await user.click(await screen.findByRole('button', { name: ar('bo.move.cancel') }));
     api.loadSellerOrder.mockResolvedValue(ORDER({ status: 'confirmed' }));
@@ -145,7 +213,9 @@ describe('a seller order', () => {
 
   it('says the move failed, in words, when nothing moved', async () => {
     const user = userEvent.setup();
-    api.transitionSellerOrder.mockRejectedValue(new ApiError('English', { status: 500, code: 'X' }));
+    api.transitionSellerOrder.mockRejectedValue(
+      new ApiError('English', { status: 500, code: 'X' }),
+    );
     mount();
     await screen.findByRole('button', { name: ar('bo.move.accept') });
     await user.click(screen.getByRole('button', { name: ar('bo.move.accept') }));
@@ -159,7 +229,9 @@ describe('a seller order', () => {
     startConversation.mockResolvedValue({ id: 'c9' });
     mount();
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: ar('bo.order.message') }));
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: ar('bo.order.message') }));
 
     expect(startConversation).toHaveBeenCalledWith({ userId: 'buyer-1' });
     expect(navigate).toHaveBeenCalledWith('/messages/c9');
@@ -169,7 +241,9 @@ describe('a seller order', () => {
     startConversation.mockRejectedValue(new Error('socket closed'));
     mount();
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: ar('bo.order.message') }));
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: ar('bo.order.message') }));
 
     expect(await screen.findByText(ar('bo.order.chatFailed'))).toBeTruthy();
     expect(screen.queryByText('socket closed')).toBeNull();
@@ -179,7 +253,12 @@ describe('a seller order', () => {
   it('writes the address without repeating the city as the governorate', async () => {
     api.loadSellerOrder.mockResolvedValue(
       ORDER({
-        shippingAddress: { street: '٣ شارع النصر', building: 12, city: 'الإسكندرية', governorateName: { ar: 'الإسكندرية', en: 'Alexandria' } },
+        shippingAddress: {
+          street: '٣ شارع النصر',
+          building: 12,
+          city: 'الإسكندرية',
+          governorateName: { ar: 'الإسكندرية', en: 'Alexandria' },
+        },
       }),
     );
     mount();
