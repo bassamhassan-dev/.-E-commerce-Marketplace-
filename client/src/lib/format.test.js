@@ -7,6 +7,7 @@ import {
   initialOf,
   money,
   moneyFromMinor,
+  formatCount,
   formatMoney,
   nameOf,
   piastresToPounds,
@@ -16,6 +17,27 @@ import {
 } from './format';
 
 afterEach(() => setCurrentLanguage('ar'));
+
+describe('a count typed on an Arabic keyboard', () => {
+  afterEach(() => setCurrentLanguage('ar'));
+
+  it('reads ٦٦ and 66 as the same number', () => {
+    setCurrentLanguage('ar');
+    expect(formatCount('٦٦')).toBe('٦٦');
+    expect(formatCount('66')).toBe('٦٦');
+    expect(formatCount(66)).toBe('٦٦');
+
+    setCurrentLanguage('en');
+    expect(formatCount('٦٦')).toBe('66');
+  });
+
+  it('never prints NaN for something that is not a number', () => {
+    setCurrentLanguage('ar');
+    expect(formatCount('أرضي')).toBe('أرضي');
+    expect(formatCount('NaN')).toBe('NaN');
+    expect(formatCount(undefined)).toBe('٠');
+  });
+});
 
 describe('money', () => {
   it('writes whole pounds in Arabic digits with the shop mark, and in Latin with the code in English', () => {
