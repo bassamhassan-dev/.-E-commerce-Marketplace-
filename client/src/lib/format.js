@@ -76,10 +76,40 @@ export function formatMoney(value, { compact = false } = {}) {
   return toDigits(pounds.toLocaleString('en-US', { maximumFractionDigits: 0 })) + currencyMark();
 }
 
-/** A count in the digits the copy uses, grouped so four figures stay readable. */
+/**
+ * A count, read the way a person typed it.
+ *
+ * The same number has two keyboards: "66" and "٦٦" are one count, and a buyer
+ * typing an address on an Arabic keyboard stores the second. Number() reads
+ * only the first and answers NaN for the other, which is how a stored building
+ * number became "عمارة NaN" on the seller's order screen. Digits are folded to
+ * Latin before the parse, and anything that is still not a number is returned
+ * as it was written: a floor called "أرضي" is not a count, and "NaN" is never
+ * an answer to anything.
+ */
 export function formatCount(value) {
-  const grouped = Number(value || 0).toLocaleString('en-US');
+  const count = asCount(value);
+  if (count === null) return String(value ?? '');
+
+  const grouped = count.toLocaleString('en-US');
   return currentLanguage === 'en' ? grouped : toArabicDigits(grouped);
+}
+
+const ARABIC_INDIC = /[\u0660-\u0669]/g;
+const EXTENDED_ARABIC_INDIC = /[\u06F0-\u06F9]/g;
+
+function asCount(value) {
+  if (value === null || value === undefined || value === '') return 0;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+
+  const latin = String(value)
+    .trim()
+    .replace(ARABIC_INDIC, (digit) => String(digit.codePointAt(0) - 0x0660))
+    .replace(EXTENDED_ARABIC_INDIC, (digit) => String(digit.codePointAt(0) - 0x06f0));
+
+  const parsed = Number(latin);
+
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 /**
@@ -178,7 +208,6 @@ export function fullDate(iso) {
     timeZone: 'UTC',
   }).format(date);
 }
-
 
 /**
  * The language the page is being read in.
