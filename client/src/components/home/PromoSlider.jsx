@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 
 import { PROMO_CARDS } from '../../data/promos';
 import { nameOf } from '../../lib/format';
+import { imageSrcSet, imageUrl } from '../../lib/image';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { cn } from '../../lib/utils';
 import { Section } from './Section';
@@ -72,9 +73,12 @@ function PromoCard({ card, onPick }) {
     >
       <span className="relative block min-h-0 flex-1 overflow-hidden bg-surface2">
         <img
-          src={card.image}
+          src={imageUrl(card.image, 'promo')}
+          srcSet={imageSrcSet(card.image, 'promo')}
+          sizes="(max-width: 560px) 92vw, (max-width: 900px) 232px, 268px"
           alt={nameOf(card.alt)}
           loading="lazy"
+          decoding="async"
           width={540}
           height={740}
           className="h-full w-full object-cover transition-transform duration-[680ms] ease-out-soft group-hover/card:scale-[1.06]"

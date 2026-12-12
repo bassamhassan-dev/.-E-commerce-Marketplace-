@@ -9,6 +9,8 @@ import { createMailer } from './infrastructure/mail/index.js';
 import { createApp } from './app.js';
 import { attachChatSocket } from './modules/chat/chat.socket.js';
 import { createServices } from './services.js';
+import { rateLimitStoreSize } from './shared/middleware/rate-limit.js';
+import { startMemorySampler } from './infrastructure/observability/memory-sample.js';
 
 async function main() {
   let config;
@@ -65,6 +67,15 @@ async function main() {
     logger,
     service: services.chat,
     events: services.chatEvents,
+    notificationEvents: services.notificationEvents,
+  });
+
+  // One line every thirty seconds: the instrument for the out-of-memory crash
+  // loop of 9 December, so the next one is a curve in the log instead of a guess.
+  const stopMemorySample = startMemorySampler({
+    logger,
+    io,
+    rateLimitEntries: rateLimitStoreSize,
   });
 
   const shutdown = (signal) => {
@@ -72,6 +83,8 @@ async function main() {
 
     // An open socket holds the HTTP server open, so it closes first: io.close
     // drops every connection and then closes the server underneath it.
+    stopMemorySample();
+
     io.close(() => {
       disconnectDatabase().finally(() => {
         logger.info('shutdown complete');

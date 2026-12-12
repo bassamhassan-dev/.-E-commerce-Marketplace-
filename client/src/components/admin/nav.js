@@ -1,4 +1,17 @@
-import { LayoutDashboard, LayoutGrid, MessageSquare, PenLine, ReceiptText, Store, Tag, Ticket, Users } from 'lucide-react';
+import {
+  LayoutDashboard,
+  LayoutGrid,
+  MessageSquare,
+  Package,
+  PenLine,
+  ReceiptText,
+  Store,
+  Tag,
+  Ticket,
+  Undo2,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 
 /**
  * The panel's map: every screen, in the order an admin thinks about them.
@@ -29,6 +42,7 @@ export const ADMIN_NAV = Object.freeze([
     items: [
       {
         key: 'messages',
+        badge: 'messages',
         route: 'admin-messages',
         href: '/admin/messages',
         label: 'bo.ad.nav.messages',
@@ -37,7 +51,38 @@ export const ADMIN_NAV = Object.freeze([
         subtitle: 'bo.ad.sub.messages',
       },
       {
+        key: 'applications',
+        badge: 'applications',
+        route: 'admin-applications',
+        href: '/admin/applications',
+        label: 'bo.ad.nav.applications',
+        Icon: UserPlus,
+        title: 'bo.ad.nav.applicationsTitle',
+        subtitle: 'bo.ad.sub.applications',
+      },
+      {
+        key: 'returns',
+        badge: 'returns',
+        route: 'admin-returns',
+        href: '/admin/returns',
+        label: 'bo.ad.nav.returns',
+        Icon: Undo2,
+        title: 'bo.ad.nav.returnsTitle',
+        subtitle: 'bo.ad.sub.returns',
+      },
+      {
+        key: 'products',
+        badge: 'products',
+        route: 'admin-products',
+        href: '/admin/products',
+        label: 'bo.ad.nav.products',
+        Icon: Package,
+        title: 'bo.ad.nav.productsTitle',
+        subtitle: 'bo.ad.sub.products',
+      },
+      {
         key: 'orders',
+        badge: 'orders',
         route: 'admin-orders',
         href: '/admin/orders',
         label: 'bo.nav.orders',

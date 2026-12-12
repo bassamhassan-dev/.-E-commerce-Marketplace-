@@ -16,6 +16,12 @@ const row = z.object({
   nameEn: z.string().trim().max(120).optional().default(''),
   descriptionAr: z.string().trim().min(2).max(5000),
   descriptionEn: z.string().trim().max(5000).optional().default(''),
+  // The specs the seller reviewed. The same shape the product's variant keeps:
+  // a name and a value, already in one language.
+  attributes: z
+    .record(z.string().trim().min(1).max(30), z.string().trim().min(1).max(40))
+    .optional()
+    .default({}),
   categoryId: objectId,
   price: z.coerce.number().int().min(1).max(100_000_000),
   stock: z.coerce.number().int().min(0).max(1_000_000).optional().default(0),

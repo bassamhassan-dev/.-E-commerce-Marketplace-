@@ -31,6 +31,17 @@ export function createSellerController(service) {
       );
     }),
 
+    /* The payout destination, on its own route: an approved seller can no longer
+       edit the application, and this is the one field they must be able to keep
+       current for as long as they sell. */
+    changePayout: asyncHandler(async (req, res) => {
+      const profile = await service.changePayout({ user: req.user, data: req.body });
+
+      return sendSuccess(res, {
+        application: serializeApplication(profile, sellerPayoutView(profile)),
+      });
+    }),
+
     getMyApplication: asyncHandler(async (req, res) => {
       const { profile, store } = await service.getMyApplication({ user: req.user });
 

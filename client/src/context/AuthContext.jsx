@@ -2,7 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo } from 'reac
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ApiError, request, setAccessToken } from '../lib/api';
-import { clearStoredSession, readStoredSession, storeSession } from '../lib/session';
+import {
+  clearStoredSession,
+  mayHaveSession,
+  readStoredSession,
+  storeSession,
+} from '../lib/session';
 import { SITE_SETTINGS_KEY } from '../lib/site-settings';
 
 const AuthContext = createContext(null);
@@ -45,6 +50,13 @@ function primeStoredToken() {
 async function readSession() {
   const stored = readStoredSession();
   if (stored) setAccessToken(stored.accessToken);
+
+  /* A browser that has never signed in here has nothing to renew, so the boot
+     exchange is skipped entirely: every signed-out visitor used to POST
+     /auth/refresh and collect a 401 before the first product could be drawn.
+     The marker that answers this is written on sign-in and cleared on sign-out
+     (lib/session.js), so it costs no request of its own. */
+  if (!stored && !mayHaveSession()) return null;
 
   let session = null;
 

@@ -25,6 +25,13 @@ export const loadNotifications = ({ unread = false, limit = 20 } = {}) =>
 export const loadUnreadCount = () =>
   request('/api/v1/notifications/unread-count').then((data) => data.unread);
 
+/**
+ * Every counter a signed-in screen shows, in one request, shaped by the
+ * caller's role: the bell's number, the messages, and for a shop or the desk
+ * the counters on the rail. One read, so a rail and a bell cannot disagree.
+ */
+export const loadBadges = () => request('/api/v1/notifications/badges').then((data) => data.badges);
+
 export const markNotificationRead = (notificationId) =>
   request(`/api/v1/notifications/${encodeURIComponent(notificationId)}/read`, { method: 'POST' });
 

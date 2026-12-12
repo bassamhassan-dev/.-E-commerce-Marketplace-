@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { ArrowRight, CircleCheck, MessageCircle, Truck } from 'lucide-react';
 import { useState } from 'react';
 
@@ -250,6 +251,10 @@ export function OrderScreen({ orderId }) {
 
   const meta = order ? orderStatus(order.status) : null;
   const moves = order ? (MOVES[order.status] ?? []) : [];
+  /* A notification lands here and the seller came to press one button, so on a
+     phone the next step sits directly under the status, above the customer and
+     the items. On a wide screen the card keeps its place under the order. */
+  const phone = useMediaQuery('(max-width: 900px)');
   const error = loadProblem ? sellerMessage(loadProblem, t) : null;
 
   /**
@@ -288,7 +293,7 @@ export function OrderScreen({ orderId }) {
         if (fresh.status !== before) return { problem: t('bo.order.stateChanged') };
       }
 
-      return { problem: sellerMessage(problem, t) };
+      return { problem: sellerMessage(problem, t, 'bo.order.moveFailed') };
     }
   }
 
@@ -301,9 +306,36 @@ export function OrderScreen({ orderId }) {
       const conversation = await startConversation({ userId: order.customer.id });
       navigate(messagesPath(conversation.id));
     } catch (problem) {
-      setChatProblem(sellerMessage(problem, t));
+      setChatProblem(sellerMessage(problem, t, 'bo.order.chatFailed'));
     }
   }
+
+  /* One block, built once, placed by the breakpoint: inside the order card on a
+     phone, its own card under the order on a wide screen. */
+  const nextStep = (flat) => (
+    <Panel
+      title={t('bo.order.next')}
+      hint={meta.hint}
+      className={flat ? 'border-0 bg-transparent shadow-none' : undefined}
+      bodyClassName={flat ? 'px-0 py-0' : undefined}
+      action={
+        flat ? null : <Truck className="h-4 w-4 text-muted" strokeWidth={2} aria-hidden="true" />
+      }
+    >
+      {moves.length > 0 ? (
+        <div className="flex flex-wrap items-start gap-2">
+          {moves.map((move) => (
+            <Move key={move.to} move={move} order={order} store={store} onMove={runMove} />
+          ))}
+        </div>
+      ) : (
+        <p className="flex items-center gap-2 text-[12.5px] text-muted">
+          <CircleCheck className="h-4 w-4 text-link-deep" strokeWidth={2.2} aria-hidden="true" />
+          {t('bo.order.nothingToDo')}
+        </p>
+      )}
+    </Panel>
+  );
 
   return (
     <SellerLayout
@@ -353,6 +385,8 @@ export function OrderScreen({ orderId }) {
                 </div>
               }
             >
+              {phone ? <div className="mb-3">{nextStep(true)}</div> : null}
+
               <div className="grid gap-3 max-[900px]:grid-cols-1 [grid-template-columns:1.2fr_1fr]">
                 <div>
                   <p className="font-head text-[12px] font-extrabold text-body">
@@ -437,30 +471,7 @@ export function OrderScreen({ orderId }) {
               </ul>
             </Panel>
 
-            {moves.length > 0 ? (
-              <Panel
-                title={t('bo.order.next')}
-                hint={meta.hint}
-                action={<Truck className="h-4 w-4 text-muted" strokeWidth={2} aria-hidden="true" />}
-              >
-                <div className="flex flex-wrap items-start gap-2">
-                  {moves.map((move) => (
-                    <Move key={move.to} move={move} order={order} store={store} onMove={runMove} />
-                  ))}
-                </div>
-              </Panel>
-            ) : (
-              <Panel title={t('bo.order.next')} hint={meta.hint}>
-                <p className="flex items-center gap-2 text-[12.5px] text-muted">
-                  <CircleCheck
-                    className="h-4 w-4 text-link-deep"
-                    strokeWidth={2.2}
-                    aria-hidden="true"
-                  />
-                  {t('bo.order.nothingToDo')}
-                </p>
-              </Panel>
-            )}
+            {phone ? null : nextStep(false)}
 
             {order.timeline?.length ? (
               <Panel title={t('bo.order.history')} hint={t('bo.order.historyHint')}>

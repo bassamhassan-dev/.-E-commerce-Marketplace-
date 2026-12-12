@@ -1,10 +1,11 @@
 /**
  * البحث بالصورة: the photo search dialog.
  *
- * The failure line is deliberately about the server and not about the shopper's
- * photo: the same screen appears when no key is configured, when the provider is
- * slow and when the account hit its limit, and telling someone their picture was
- * bad when the server simply had no key would be a lie.
+ * The unavailable line is about the server and not about the shopper's photo,
+ * and it is only for the server being unable to answer: no key configured, the
+ * provider down, a timeout. A photo the server could not read is a different
+ * sentence, because telling someone their picture was bad when the provider was
+ * simply down would be a lie, and so would the reverse.
  */
 export const photoSearch = {
   'photo.open': { ar: 'ابحث بالصورة', en: 'Search by photo' },
@@ -37,6 +38,11 @@ export const photoSearch = {
   },
   'photo.textFallback': { ar: 'ابحث بالكلمة بدل الصورة', en: 'Search by word instead' },
   'photo.notImage': { ar: 'الملف ده مش صورة.', en: 'That file is not an image.' },
+  'photo.badTitle': { ar: 'مقدرناش نقرا الصورة دي', en: 'We could not read that photo' },
+  'photo.unreadable': {
+    ar: 'جرّب صورة تانية أوضح، أو ابحث بالكلمة.',
+    en: 'Try a clearer photo, or search by word.',
+  },
   'photo.tooLarge': {
     ar: 'الصورة كبيرة أوي. اختار صورة أقل من ١٢ ميجا.',
     en: 'That photo is too large. Choose one under 12 MB.',

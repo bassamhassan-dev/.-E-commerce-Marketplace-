@@ -9,6 +9,8 @@
  * cookie scoped to /api/v1/auth, so a refresh is a plain POST with
  * `credentials: 'include'` and the browser does the rest.
  */
+import { apiAnswered, apiIsStarting, looksLikeStarting } from './api-boot';
+
 export const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(
   /\/+$/,
   '',
@@ -37,11 +39,15 @@ export function getAccessToken() {
 }
 
 /**
- * `data` from `{ data, meta }` on success; an ApiError carrying the server's
- * own code and message on failure. Errors are never swallowed here: the caller
- * decides what a 401 or a 422 means for the screen it owns.
+ * `{ data, meta }` on success; an ApiError carrying the server's own code and
+ * message on failure. Errors are never swallowed here: the caller decides what
+ * a 401 or a 422 means for the screen it owns.
+ *
+ * `meta` is kept because a list that is one page of more says how many there
+ * are in all only there. A screen that shows a count without it is showing the
+ * page size and calling it a total.
  */
-export async function request(
+export async function requestPage(
   path,
   { method = 'GET', body, auth = true, signal, timeout = TIMEOUT_MS, headers: extra = null } = {},
 ) {
@@ -68,6 +74,9 @@ export async function request(
     });
   } catch (error) {
     const aborted = error.name === 'AbortError';
+    // Nothing answered at all: the API is not there, which is the shop being
+    // closed rather than this call being wrong.
+    if (!aborted) apiIsStarting();
     throw new ApiError(aborted ? 'انتهت مهلة الاتصال بالسيرفر' : 'تعذّر الاتصال بالسيرفر', {
       code: aborted ? 'TIMEOUT' : 'NETWORK',
     });
@@ -79,6 +88,9 @@ export async function request(
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (looksLikeStarting(response.status, response.headers)) apiIsStarting();
+    else apiAnswered();
+
     const error = (payload && payload.error) || {};
     throw new ApiError(error.message || 'HTTP ' + response.status, {
       status: response.status,
@@ -87,5 +99,17 @@ export async function request(
     });
   }
 
-  return payload ? payload.data : null;
+  apiAnswered();
+
+  return { data: payload ? payload.data : null, meta: (payload && payload.meta) || {} };
+}
+
+/**
+ * `data` alone, for every caller whose number is not a count of a longer list.
+ * A screen that prints how many rows it has wants `requestPage` instead.
+ */
+export async function request(path, options = {}) {
+  const { data } = await requestPage(path, options);
+
+  return data;
 }

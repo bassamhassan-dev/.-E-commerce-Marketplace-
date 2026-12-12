@@ -43,12 +43,21 @@ export function CatalogHealth({ catalog, stores }) {
         <Stat label={t('bo.ad.catalog.published')} value={catalog.published} Icon={Boxes} />
         <Stat label={t('bo.ad.catalog.draft')} value={catalog.draft} Icon={Boxes} />
         <Stat label={t('bo.ad.catalog.hidden')} value={catalog.hidden} Icon={Boxes} />
-        <Stat label={t('bo.ad.catalog.outOfStock')} value={catalog.outOfStock} Icon={PackageX} tone="danger" />
+        <Stat
+          label={t('bo.ad.catalog.outOfStock')}
+          value={catalog.outOfStock}
+          Icon={PackageX}
+          tone="danger"
+        />
       </div>
 
       <div className="mt-3.5 border-t border-line pt-3">
         <p className="mb-2 flex items-center gap-1.5 font-head text-[11.5px] font-extrabold text-body">
-          <PackageX className="h-[13px] w-[13px] text-danger" strokeWidth={2.2} aria-hidden="true" />
+          <PackageX
+            className="h-[13px] w-[13px] text-danger"
+            strokeWidth={2.2}
+            aria-hidden="true"
+          />
           {t('bo.ad.catalog.lowTitle')}
         </p>
 

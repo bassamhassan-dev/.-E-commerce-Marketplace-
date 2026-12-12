@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { BRAND } from './brand';
@@ -10,8 +10,6 @@ import {
   loadStreet,
   loadStrip,
 } from './api/catalog';
-import { BrandBookDialog } from './components/BrandBookDialog';
-import { WishlistPage } from './components/wishlist/WishlistPage';
 import { CartDrawer } from './components/CartDrawer';
 import { BestSellers } from './components/home/BestSellers';
 import { BrandWindow } from './components/home/BrandWindow';
@@ -27,20 +25,36 @@ import { SectionRow } from './components/home/SectionRow';
 import { StoreCards } from './components/home/StoreCards';
 import { TrustStrip } from './components/home/TrustStrip';
 import { Footer } from './components/layout/Footer';
+import { StoreStarting } from './components/store/StoreStarting';
 import { Toast } from './components/ui/toast';
 import { useCopy } from './lib/copy';
+import { useStoreBoot } from './hooks/useStoreBoot';
 import { TickerStrip } from './components/layout/TickerStrip';
 import { orderedSections, useSiteSettings } from './lib/site-settings';
 import { Header } from './components/layout/Header';
-import { SignInPage } from './components/auth/SignInPage';
-import { ChatPage } from './components/chat/ChatPage';
-import { OrderPage } from './components/orders/OrderPage';
-import { AccountScreen } from './components/account/AccountScreen';
-import { OrdersPage } from './components/orders/OrdersPage';
-import { AdminSurface } from './components/admin/AdminSurface';
-import { SellerSurface } from './components/seller/SellerSurface';
-import { ProductPage } from './components/product/ProductPage';
-import { CheckoutPage } from './components/checkout/CheckoutPage';
+/**
+ * Every screen that is not the home page, in a chunk of its own.
+ *
+ * A shopper on the home page used to download the seller panel, the admin
+ * desk, checkout and the chat before the first product card could be drawn:
+ * one 283KB bundle for a page that needs a fraction of it. A screen is now
+ * fetched when its address is opened, and the home page carries only what it
+ * draws.
+ */
+const screen = (load, name) =>
+  lazy(() => load().then((module) => ({ default: module[name] })));
+
+const AdminSurface = screen(() => import('./components/admin/AdminSurface'), 'AdminSurface');
+const SellerSurface = screen(() => import('./components/seller/SellerSurface'), 'SellerSurface');
+const ProductPage = screen(() => import('./components/product/ProductPage'), 'ProductPage');
+const CheckoutPage = screen(() => import('./components/checkout/CheckoutPage'), 'CheckoutPage');
+const SignInPage = screen(() => import('./components/auth/SignInPage'), 'SignInPage');
+const ChatPage = screen(() => import('./components/chat/ChatPage'), 'ChatPage');
+const AccountScreen = screen(() => import('./components/account/AccountScreen'), 'AccountScreen');
+const OrdersPage = screen(() => import('./components/orders/OrdersPage'), 'OrdersPage');
+const OrderPage = screen(() => import('./components/orders/OrderPage'), 'OrderPage');
+const WishlistPage = screen(() => import('./components/wishlist/WishlistPage'), 'WishlistPage');
+const BrandBookDialog = screen(() => import('./components/BrandBookDialog'), 'BrandBookDialog');
 import { useCart } from './context/CartContext';
 import { useToast } from './context/ToastContext';
 import {
@@ -74,6 +88,17 @@ function NotFound() {
       </div>
     </main>
   );
+}
+
+/**
+ * What holds the page while a screen's own code is on its way.
+ *
+ * The same height as the page it replaces, so nothing jumps when it lands; no
+ * spinner, because a chunk arrives in a fraction of a second and a flash of
+ * chrome is worse than the wait.
+ */
+function ScreenFallback() {
+  return <main className="min-h-[70vh]" aria-busy="true" />;
 }
 
 /** A value that only moves once it has stopped moving. */
@@ -118,13 +143,26 @@ export default function App() {
     return slug ? { slug, name: null } : null;
   });
   const { open: openCart, isOpen: cartOpen } = useCart();
+  /* The shop can be open while its API is not: on a free host the API boots
+     behind the page. While that is true nothing below it is trustworthy, and
+     the page says so instead of drawing an empty catalogue. */
+  const { starting: storeStarting, retryNow } = useStoreBoot();
 
   /* The shelves are the admin's rows, resolved by the server. One cached read:
      they change when the admin changes them, not while someone is reading, and
      the admin screen drops this key when it saves. A read that is still on its
      way holds the shelves' place with a skeleton rather than a silent gap. */
   const queryClient = useQueryClient();
-  const sectionsQuery = useQuery({ queryKey: ['sections'], queryFn: loadSections, retry: false });
+  /* The shelves, the window, the street, the strip, the rail and the grid are
+     the home page's own reads. They used to run on every route: a product page
+     asked for five blocks it does not draw. */
+  const isHome = route.name === 'home';
+  const sectionsQuery = useQuery({
+    queryKey: ['sections'],
+    queryFn: loadSections,
+    retry: false,
+    enabled: isHome,
+  });
   const sections = sectionsQuery.isPending ? null : sectionsQuery.data || [];
   const sectionsFailed = sectionsQuery.isError;
 
@@ -135,9 +173,13 @@ export default function App() {
     queryKey: ['brand-window'],
     queryFn: loadBrandWindow,
     retry: false,
+    enabled: isHome,
   }).data;
-  const street = useQuery({ queryKey: ['street'], queryFn: loadStreet, retry: false }).data || [];
-  const strip = useQuery({ queryKey: ['strip'], queryFn: loadStrip, retry: false }).data;
+  const street =
+    useQuery({ queryKey: ['street'], queryFn: loadStreet, retry: false, enabled: isHome }).data ||
+    [];
+  const strip = useQuery({ queryKey: ['strip'], queryFn: loadStrip, retry: false, enabled: isHome })
+    .data;
 
   /* The rail keeps the one thing that made it a failure rather than an empty
      row: `loadPromos` answers null for "no cards", and throws when it could not
@@ -146,6 +188,7 @@ export default function App() {
     queryKey: ['promos', 'rail'],
     queryFn: () => loadPromos('rail'),
     retry: false,
+    enabled: isHome,
   });
   const promos = promosQuery.isPending ? null : promosQuery.data || [];
   const promosFailed = promosQuery.isError;
@@ -192,6 +235,7 @@ export default function App() {
     // "شوف المزيد" adds a page to the list already on screen, so those rows stay
     // put while the next page lands. A new filter starts from nothing.
     placeholderData: (previous) => (page > 1 ? previous : undefined),
+    enabled: isHome,
   });
   const grid = {
     items: gridQuery.data?.items || [],
@@ -286,14 +330,26 @@ export default function App() {
      none of the storefront around it. Which screen inside it is `AdminSurface`'s
      decision, so this file never grows another branch per panel page. */
   if (route.name.startsWith('admin')) {
-    return <AdminSurface route={route} />;
+    return (
+      <Suspense fallback={<ScreenFallback />}>
+        <AdminSurface route={route} />
+      </Suspense>
+    );
   }
 
   /* A seller's address is the shop's own panel, with none of the storefront
      around it either. */
   if (route.name.startsWith('seller')) {
-    return <SellerSurface route={route} />;
+    return (
+      <Suspense fallback={<ScreenFallback />}>
+        <SellerSurface route={route} />
+      </Suspense>
+    );
   }
+
+  /* An empty grid is not "this shop sells nothing", it is "not yet": the API
+     is booting or unreachable, and the page waits for it rather than guess. */
+  if (storeStarting) return <StoreStarting onRetry={retryNow} />;
 
   return (
     <div id="top">
@@ -316,6 +372,7 @@ export default function App() {
         }}
       />
 
+      <Suspense fallback={<ScreenFallback />}>
       {route.name === 'wishlist' ? (
         <WishlistPage />
       ) : route.name === 'product' ? (
@@ -494,11 +551,16 @@ export default function App() {
       ) : (
         <NotFound />
       )}
+      </Suspense>
 
       <Footer />
 
       <CartDrawer />
-      <BrandBookDialog open={brandBookOpen} onOpenChange={setBrandBookOpen} />
+      {brandBookOpen ? (
+        <Suspense fallback={null}>
+          <BrandBookDialog open={brandBookOpen} onOpenChange={setBrandBookOpen} />
+        </Suspense>
+      ) : null}
 
       {/* The drawer shows the same line above its own footer, so this one stands
           down while it is open rather than float over the checkout row. */}

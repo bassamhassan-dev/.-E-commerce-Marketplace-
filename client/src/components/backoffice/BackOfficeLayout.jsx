@@ -3,12 +3,37 @@ import { useEffect } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
+import { useToast } from '../../context/ToastContext';
+import { useBadges } from '../../hooks/useBadges';
 import { useCopy } from '../../lib/copy';
-import { initialOf, nameOf } from '../../lib/format';
+import { initialOf, nameOf, toDigits } from '../../lib/format';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { BrandLockup } from '../BrandMark';
+import { NotificationBell } from '../notifications/NotificationBell';
 import { ThemeToggle } from '../layout/ThemeToggle';
+import { Toast } from '../ui/toast';
+
+/**
+ * A count on a rail entry: work waiting behind that screen, from the server.
+ * Nothing is shown for zero, because a rail of zeros is noise, and the pill
+ * flips its colours on the active entry so it stays readable on gold.
+ */
+function CountPill({ count, active }) {
+  if (!count || count <= 0) return null;
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'ms-auto grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-pill px-1 font-head text-[10.5px] font-extrabold',
+        active ? 'bg-ink text-gold' : 'bg-gold text-ink',
+      )}
+    >
+      {count > 99 ? toDigits(99) + '+' : toDigits(count)}
+    </span>
+  );
+}
 
 /** The admin's own mark in the sidebar: their initial, not an icon of a person. */
 function Initial({ name }) {
@@ -24,7 +49,7 @@ function Initial({ name }) {
   );
 }
 
-function NavButton({ item, active, onPick }) {
+function NavButton({ item, active, onPick, count = 0 }) {
   const t = useCopy();
   const { label, Icon } = item;
 
@@ -42,6 +67,7 @@ function NavButton({ item, active, onPick }) {
     >
       <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={2} aria-hidden="true" />
       <span className="truncate">{t(label)}</span>
+      <CountPill count={count} active={active} />
     </button>
   );
 }
@@ -74,11 +100,19 @@ export function BackOfficeLayout({
   subtitle,
   action,
   narrow = false,
+  bellHref = '/orders',
+  bellLabel = 'notify.allOrders',
   children,
 }) {
   const { user, signOut } = useAuth();
   const confirm = useConfirm();
+  const { message } = useToast();
   const t = useCopy();
+  /* The rail's numbers are the server's, pushed over the socket: a shop sees
+     the orders it has to confirm and the returns it has to decide, the desk
+     sees the applications waiting for it. */
+  const { badges } = useBadges();
+  const countFor = (entry) => (entry.badge ? (badges[entry.badge] ?? 0) : 0);
 
   /* Both panels share this header, so both ask before signing out. */
   const askSignOut = async () => {
@@ -125,6 +159,7 @@ export function BackOfficeLayout({
                         item={entry}
                         active={current === entry.key || current === entry.route}
                         onPick={go}
+                        count={countFor(entry)}
                       />
                     </li>
                   ))}
@@ -177,7 +212,11 @@ export function BackOfficeLayout({
             <div className="flex items-center justify-between gap-3 px-4 pt-3">
               <BrandLockup size="sm" tone="light" />
               <div className="flex items-center gap-1">
-                <div className="flex items-center gap-0.5">
+                {/* The bell and the way out are what a phone needs. The theme
+                    switch goes at 560 and below, where the strip is cramped; a
+                    tablet keeps it. */}
+                <NotificationBell allHref={bellHref} allLabel={bellLabel} />
+                <div className="flex items-center gap-0.5 max-[560px]:hidden">
                   <ThemeToggle />
                 </div>
                 <button
@@ -190,7 +229,10 @@ export function BackOfficeLayout({
                 </button>
               </div>
             </div>
-            <nav aria-label={ariaLabel} className="fade-x mt-2 flex flex-wrap gap-1.5 overflow-x-auto px-3 pb-3 max-[560px]:overflow-visible">
+            <nav
+              aria-label={ariaLabel}
+              className="fade-x mt-2 flex flex-wrap gap-1.5 overflow-x-auto px-3 pb-3 max-[560px]:overflow-visible"
+            >
               {nav
                 .flatMap((group) => group.items)
                 .map((entry) => {
@@ -214,6 +256,7 @@ export function BackOfficeLayout({
                         aria-hidden="true"
                       />
                       {t(entry.label)}
+                      <CountPill count={countFor(entry)} active={active} />
                     </button>
                   );
                 })}
@@ -255,6 +298,15 @@ export function BackOfficeLayout({
           </main>
         </div>
       </div>
+
+      {/* The panel is a second surface and its own shell, so it needs its own
+          host: a screen that saved something said so into a store nothing was
+          listening to, and every "saved" and "did not save" on the seller's
+          settings went unseen. */}
+      <Toast
+        message={message}
+        className="fixed bottom-[26px] start-1/2 z-110 translate-x-1/2 max-[560px]:inset-x-3.5 max-[560px]:bottom-[18px] max-[560px]:translate-x-0"
+      />
 
       <a
         href="#top"

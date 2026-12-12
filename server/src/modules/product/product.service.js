@@ -52,7 +52,7 @@ function normalizeVariant(data) {
   };
 }
 
-export function createProductService({ logger, inventory, imageStorage }) {
+export function createProductService({ logger, inventory, imageStorage, notifier = null }) {
   async function uniqueSlug(name) {
     const base = slugify(name?.en) || slugify(name?.ar) || 'product';
 
@@ -322,7 +322,16 @@ export function createProductService({ logger, inventory, imageStorage }) {
       await session.endSession();
     }
 
-    return { product: updated, variant: updated.variants.id(variantId), movement };
+    const updatedVariant = updated.variants.id(variantId);
+
+    // A line that just sold out is work for the shop and a hole in the catalogue
+    // for the desk, so both are told.
+    if (notifier && updatedVariant.stock === 0 && variant.stock > 0) {
+      const rows = await notifier.stockOut({ product: updated, variant: updatedVariant, store });
+      notifier.dispatchAfterCommit(rows);
+    }
+
+    return { product: updated, variant: updatedVariant, movement };
   }
 
   async function listMovements({ store, productId, page, limit }) {

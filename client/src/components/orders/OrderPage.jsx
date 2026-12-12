@@ -18,6 +18,12 @@ import { ReviewBlock } from './ReviewBlock';
 import { StatusTrail } from './StatusTrail';
 import { imageUrl } from '../../lib/image';
 
+import { orders } from '../../lib/copy/orders';
+import { registerCopy } from '../../lib/copy';
+
+/* This screen's words come with its chunk: the storefront carries none of them. */
+registerCopy(orders);
+
 const TRACKING_LABEL = {
   picked_up: { ar: 'شركة الشحن استلمت الشحنة', en: 'The carrier has the parcel' },
   in_transit: { ar: 'في الطريق', en: 'On the way' },

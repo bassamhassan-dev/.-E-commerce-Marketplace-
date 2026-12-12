@@ -1,5 +1,6 @@
 import { ChevronLeft } from 'lucide-react';
 
+import { imageSrcSet, imageUrl } from '../../lib/image';
 import { cn } from '../../lib/utils';
 import { Reveal } from '../Reveal';
 
@@ -17,9 +18,12 @@ function Tile({ img, label, cat, onPick, hero = false }) {
       )}
     >
       <img
-        src={img}
+        src={imageUrl(img, 'tile')}
+        srcSet={imageSrcSet(img, 'tile')}
+        sizes="(max-width: 560px) 42vw, (max-width: 1024px) 22vw, 190px"
         alt={label}
         loading="lazy"
+        decoding="async"
         width={820}
         height={820}
         className="h-full w-full object-cover transition-transform duration-[620ms] ease-out-soft group-hover/tile:scale-[1.09]"

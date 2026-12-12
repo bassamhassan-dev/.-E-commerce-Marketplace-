@@ -243,9 +243,11 @@ function describeWords(described) {
 /**
  * What the panel says when the call fails.
  *
- * A missing key and a provider timeout look the same to the shopper and mean the
- * same thing to them: the photo search is not working right now, the text search
- * is. Only the rate limit gets its own line, because waiting a minute fixes it.
+ * The unavailability line is kept for the server not being able to answer: a
+ * missing key, a provider outage, a timeout. A photo the server refused to read
+ * (a 422) is not that, so it gets its own sentence instead of sending the
+ * shopper away believing the shop is broken. The rate limit has its own line
+ * because waiting a minute fixes it.
  */
 function describeFailure(error, t) {
   const code = (error && error.code) || '';
@@ -256,6 +258,9 @@ function describeFailure(error, t) {
   }
   if (status === 429 || code === 'RATE_LIMITED' || code === 'TOO_MANY_REQUESTS') {
     return { title: t('photo.failedTitle'), body: t('photo.busy') };
+  }
+  if (status === 422 || status === 400 || code === 'VALIDATION_ERROR') {
+    return { title: t('photo.badTitle'), body: t('photo.unreadable') };
   }
 
   return { title: t('photo.failedTitle'), body: t('photo.failedBody') };

@@ -65,10 +65,7 @@ export function MoneyCard({ totals }) {
           return (
             <li
               key={row.key}
-              className={cn(
-                'flex items-center gap-2.5 py-2',
-                index > 0 && 'border-t border-line',
-              )}
+              className={cn('flex items-center gap-2.5 py-2', index > 0 && 'border-t border-line')}
             >
               <span
                 className={cn(

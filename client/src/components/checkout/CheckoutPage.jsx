@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, MapPin } from 'lucide-react';
+import { Check, MapPin, Store } from 'lucide-react';
 
 import {
   createAddress,
@@ -23,6 +23,12 @@ import { deliveryText } from '../../lib/orderStatus';
 import { navigate } from '../../lib/router';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
+
+import { checkout } from '../../lib/copy/checkout';
+import { registerCopy } from '../../lib/copy';
+
+/* This screen's words come with its chunk: the storefront carries none of them. */
+registerCopy(checkout);
 
 const PHONE = /^(?:\+20|0020|0)?1[0125]\d{8}$/;
 
@@ -592,8 +598,18 @@ export function CheckoutPage() {
             <div className="mt-3 flex flex-col gap-3">
               {quote.stores.map((group) => (
                 <div key={group.store.id} className="rounded-sm border border-line p-3">
-                  <p className="text-[13px] font-extrabold">
-                    {nameOf(group.store.name) || t('checkout.storeFallback')}
+                  {/* Whose lines these are: the summary is grouped by store, so
+                      each group says the store's name instead of leaving the
+                      buyer to guess which shop a line belongs to. */}
+                  <p className="flex items-center gap-1.5 text-[13px] font-extrabold">
+                    <Store
+                      className="h-3.5 w-3.5 shrink-0 text-gold-deep"
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 truncate">
+                      {nameOf(group.store.name) || t('checkout.storeFallback')}
+                    </span>
                   </p>
                   <ul className="mt-1.5 flex flex-col gap-1">
                     {group.items.map((line) => (

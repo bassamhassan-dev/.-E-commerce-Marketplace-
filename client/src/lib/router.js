@@ -64,7 +64,8 @@ const ROUTES = [
   },
   {
     name: 'seller-product-new',
-    match: (path) => (path === '/seller/products/new' || path === '/seller/products/new/' ? {} : null),
+    match: (path) =>
+      path === '/seller/products/new' || path === '/seller/products/new/' ? {} : null,
   },
   {
     name: 'seller-product',
@@ -80,6 +81,40 @@ const ROUTES = [
   {
     name: 'seller-import',
     match: (path) => (path === '/seller/import' || path === '/seller/import/' ? {} : null),
+  },
+  {
+    name: 'admin-application',
+    match: (path) => {
+      const found = /^\/admin\/applications\/([^/]+)\/?$/.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  {
+    name: 'admin-applications',
+    match: (path) =>
+      path === '/admin/applications' || path === '/admin/applications/' ? {} : null,
+  },
+  {
+    name: 'admin-return',
+    match: (path) => {
+      const found = /^\/admin\/returns\/([^/]+)\/?$/.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  {
+    name: 'admin-returns',
+    match: (path) => (path === '/admin/returns' || path === '/admin/returns/' ? {} : null),
+  },
+  {
+    name: 'admin-product',
+    match: (path) => {
+      const found = /^\/admin\/products\/([^/]+)\/?$/.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  {
+    name: 'admin-products',
+    match: (path) => (path === '/admin/products' || path === '/admin/products/' ? {} : null),
   },
   {
     name: 'admin-order',
@@ -127,8 +162,14 @@ const ROUTES = [
       return found ? { id: decodeURIComponent(found[1]) } : null;
     },
   },
-  { name: 'messages', match: (path) => (path === '/messages' || path === '/messages/' ? {} : null) },
-  { name: 'wishlist', match: (path) => (path === '/wishlist' || path === '/wishlist/' ? {} : null) },
+  {
+    name: 'messages',
+    match: (path) => (path === '/messages' || path === '/messages/' ? {} : null),
+  },
+  {
+    name: 'wishlist',
+    match: (path) => (path === '/wishlist' || path === '/wishlist/' ? {} : null),
+  },
   {
     name: 'order',
     match: (path) => {

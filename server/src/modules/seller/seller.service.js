@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 
 import { AppError } from '../../shared/errors/app-error.js';
+import { maskSecret } from '../../shared/utils/mask.js';
+import { verifyPassword } from '../../shared/utils/password.js';
 import { slugify } from '../../shared/utils/slug.js';
 import { recordAuditEntry } from '../audit/audit-log.service.js';
 import { CodRemittance } from '../ledger/cod-remittance.model.js';
@@ -9,6 +11,7 @@ import { SELLER_ORDER_STATUS, SELLER_ORDER_STATUS_VALUES } from '../order/order.
 import { SellerOrder } from '../order/seller-order.model.js';
 import { PRODUCT_STATUS, PRODUCT_STATUS_VALUES } from '../product/product.states.js';
 import { Product } from '../product/product.model.js';
+import { User } from '../user/user.model.js';
 import { RETURN_STATUS } from '../return/return.states.js';
 import { ReturnRequest } from '../return/return.model.js';
 import { SellerProfile } from './seller-profile.model.js';
@@ -30,13 +33,110 @@ function storeSlugFrom(name) {
   return base.length >= 3 ? base : `store-${randomBytes(3).toString('hex')}`;
 }
 
-export function createSellerService({ logger, payoutEncryption, ledger }) {
+export function createSellerService({ logger, payoutEncryption, ledger, notifier = null }) {
   /** The account number is encrypted before it ever reaches the database. */
   function encryptPayoutMethod(payout) {
     return {
       ...payout,
       accountNumber: payoutEncryption.encrypt(payout.accountNumber),
     };
+  }
+
+  /**
+   * The payout account after an edit that may not carry a number.
+   *
+   * The settings screen shows the last four digits and asks for the field only
+   * when the account changes, so a save without one keeps what is on file. A
+   * number is never carried across a change of type: a wallet number is not a
+   * bank account, and the seller has to give the new one.
+   */
+  function mergePayoutMethod(stored, incoming) {
+    if (incoming.accountNumber) return encryptPayoutMethod(incoming);
+
+    if (!stored?.accountNumber) {
+      throw new AppError('VALIDATION_ERROR', 'Enter the account the money should go to.', {
+        details: [
+          { field: 'payoutMethod.accountNumber', message: 'The account number is required' },
+        ],
+      });
+    }
+
+    if (stored.type !== incoming.type) {
+      throw new AppError('VALIDATION_ERROR', 'Enter the new account number for the new type.', {
+        details: [
+          {
+            field: 'payoutMethod.accountNumber',
+            message: 'A new number is needed when the account type changes',
+          },
+        ],
+      });
+    }
+
+    return { ...stored, type: incoming.type, accountName: incoming.accountName };
+  }
+
+  /**
+   * Where the money goes, changed on its own.
+   *
+   * Separate from the application on purpose: an approved application cannot be
+   * edited any more, and the payout destination is the seller's to keep current
+   * for as long as they sell. The password is asked for here rather than taken
+   * from the session, because a stolen session is exactly how a payout account
+   * gets moved, and it is checked against the account, not a cookie.
+   */
+  async function changePayout({ user, data }) {
+    const profile = await SellerProfile.findOne({ user: user._id });
+    if (!profile) throw new AppError('NOT_FOUND', 'You have not applied to sell yet');
+
+    const account = await User.findById(user._id).select('+passwordHash email name');
+
+    // An account made through Google has no password to check. It is refused
+    // here rather than silently trusted: the seller has to set one first.
+    const matches = account?.passwordHash
+      ? await verifyPassword(data.password, account.passwordHash)
+      : false;
+
+    if (!matches) {
+      throw new AppError('PASSWORD_MISMATCH', 'That password is not right', {
+        details: [{ field: 'password', message: 'The password does not match the account' }],
+      });
+    }
+
+    const beforeNumber = readPayoutAccountNumber(profile);
+
+    profile.payoutMethod = mergePayoutMethod(profile.payoutMethod, {
+      type: data.type,
+      accountName: data.accountName,
+      ...(data.accountNumber ? { accountNumber: data.accountNumber } : {}),
+    });
+
+    await profile.save();
+
+    const afterNumber = data.accountNumber ?? beforeNumber;
+
+    // Who moved the money, from what to what, in the masked form only: the
+    // entry has to answer "when did this change" without holding the number.
+    await recordAuditEntry({
+      actor: user,
+      action: 'seller.payout.change',
+      resourceType: 'SellerProfile',
+      resourceId: profile._id,
+      metadata: {
+        type: profile.payoutMethod.type,
+        from: maskSecret(beforeNumber),
+        to: maskSecret(afterNumber),
+      },
+    });
+
+    if (notifier?.payoutChanged) {
+      await notifier.payoutChanged({
+        email: account?.email ?? null,
+        storeName: profile.storeName ?? null,
+        masked: maskSecret(afterNumber),
+      });
+    }
+
+    return profile;
   }
 
   /**
@@ -94,7 +194,16 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
       submittedAt: new Date(),
     });
 
-    return profile.populate('user', 'name email emailVerifiedAt');
+    const populated = await profile.populate('user', 'name email emailVerifiedAt');
+
+    // The desk hears about it the moment the application exists: the decision
+    // is the admin's, and until now nobody told them there was one to make.
+    if (notifier) {
+      const rows = await notifier.applicationSubmitted({ profile: populated, applicant: user });
+      notifier.dispatchAfterCommit(rows);
+    }
+
+    return populated;
   }
 
   async function getMyApplication({ user }) {
@@ -122,7 +231,7 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
     if (data.storeDescription !== undefined) profile.storeDescription = data.storeDescription;
     if (data.phone !== undefined) profile.phone = data.phone;
     if (data.payoutMethod !== undefined) {
-      profile.payoutMethod = encryptPayoutMethod(data.payoutMethod);
+      profile.payoutMethod = mergePayoutMethod(profile.payoutMethod, data.payoutMethod);
     }
 
     if (resubmitting) {
@@ -299,7 +408,16 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
       metadata: { storeId: String(store._id), storeName: store.name },
     });
 
-    return { profile: await SellerProfile.findById(applicationId), store };
+    const decided = await SellerProfile.findById(applicationId);
+
+    // The applicant is told the answer where they will see it, not by a screen
+    // they would have to think to open.
+    if (notifier) {
+      const rows = await notifier.applicationDecided({ profile: decided, decision: 'approved' });
+      notifier.dispatchAfterCommit(rows);
+    }
+
+    return { profile: decided, store };
   }
 
   async function rejectApplication({ admin, applicationId, reason }) {
@@ -337,6 +455,15 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
       resourceId: applicationId,
       metadata: { reason },
     });
+
+    if (notifier) {
+      const rows = await notifier.applicationDecided({
+        profile: updated,
+        decision: 'rejected',
+        note: reason,
+      });
+      notifier.dispatchAfterCommit(rows);
+    }
 
     return updated;
   }
@@ -376,6 +503,15 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
       resourceId: applicationId,
       metadata: { message },
     });
+
+    if (notifier) {
+      const rows = await notifier.applicationDecided({
+        profile: updated,
+        decision: 'more_information',
+        note: message,
+      });
+      notifier.dispatchAfterCommit(rows);
+    }
 
     return updated;
   }
@@ -553,10 +689,43 @@ export function createSellerService({ logger, payoutEncryption, ledger }) {
     return store;
   }
 
+  /**
+   * The counts the panel's own rail shows: what is waiting on the shop, read
+   * from the same records the dashboard counts, so a badge and the screen it
+   * stands for can never disagree.
+   */
+  async function badges({ store }) {
+    const [orderCounts, outOfStock, returnsAwaiting] = await Promise.all([
+      SellerOrder.aggregate([
+        { $match: { store: store._id } },
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
+      Product.countDocuments({
+        store: store._id,
+        status: PRODUCT_STATUS.PUBLISHED,
+        variants: { $not: { $elemMatch: { isActive: true, stock: { $gt: 0 } } } },
+      }),
+      ReturnRequest.countDocuments({ store: store._id, status: RETURN_STATUS.REQUESTED }),
+    ]);
+
+    const byStatus = Object.fromEntries(orderCounts.map((row) => [row._id, row.count]));
+
+    return {
+      orders:
+        (byStatus[SELLER_ORDER_STATUS.PENDING] ?? 0) +
+        (byStatus[SELLER_ORDER_STATUS.CONFIRMED] ?? 0) +
+        (byStatus[SELLER_ORDER_STATUS.PROCESSING] ?? 0),
+      returns: returnsAwaiting,
+      products: outOfStock,
+    };
+  }
+
   return {
     overview,
+    badges,
     updateShippingCompanies,
     readPayoutAccountNumber,
+    changePayout,
     submitApplication,
     getMyApplication,
     updateApplication,

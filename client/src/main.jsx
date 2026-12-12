@@ -25,6 +25,22 @@ function Root() {
   return <App key={lang} />;
 }
 
+/**
+ * The Latin faces arrive after the first paint.
+ *
+ * Cairo's Latin subset and Archivo together are 133KB, fetched for the few
+ * Latin characters a page shows above the fold, and they were competing with
+ * the bundle and the first shelf for a phone's bandwidth. The Arabic faces the
+ * first screen actually draws are in the entry stylesheet; these load once the
+ * page has painted and swap in.
+ */
+function loadLatinFaces() {
+  import('./styles/fonts-latin.css');
+}
+
+if (document.readyState === 'complete') loadLatinFaces();
+else window.addEventListener('load', loadLatinFaces, { once: true });
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

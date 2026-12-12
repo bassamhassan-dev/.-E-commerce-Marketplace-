@@ -1,13 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  clearStoredSession,
-  hasProbed,
-  markProbed,
-  mayHaveSession,
-  readStoredSession,
-  storeSession,
-} from './session';
+import { clearStoredSession, mayHaveSession, readStoredSession, storeSession } from './session';
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -37,11 +30,5 @@ describe('the stored session', () => {
 
     window.localStorage.setItem('dokkan-session-v1', 'not json');
     expect(readStoredSession()).toBeNull();
-  });
-
-  it('asks the API who it is once per tab', () => {
-    expect(hasProbed()).toBe(false);
-    markProbed();
-    expect(hasProbed()).toBe(true);
   });
 });

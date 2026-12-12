@@ -17,6 +17,7 @@ import { Skeleton } from '../../ui/skeleton';
 import { Empty, Panel } from '../../backoffice/Panel';
 import { SellerLayout } from '../SellerLayout';
 import { imageUrl } from '../../../lib/image';
+import { sellerMessage } from '../../../lib/sellerError';
 
 /** The three states a listing can be in, in the words the admin catalogue uses. */
 const STATUS = {
@@ -95,7 +96,7 @@ function StockEditor({ product, onSaved }) {
     try {
       onSaved(await setSellerStock(product.id, variant.id, Number(value)));
     } catch (error) {
-      setProblem(error.message || t('bo.prod.inventoryFailed'));
+      setProblem(sellerMessage(error, t, 'bo.prod.inventoryFailed'));
     } finally {
       setSaving(null);
     }
@@ -151,15 +152,23 @@ export function ProductsScreen() {
   const [busyId, setBusyId] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  /* The page lives beside the rows it brought, and never inside them: a filter
+     change starts the list again at one rather than leaving the seller on page
+     four of a two-page result. */
+  const [page, setPage] = useState(1);
+  const [moreBusy, setMoreBusy] = useState(false);
+
+  const filters = {
+    ...(status === 'all' ? {} : { status }),
+    ...(query ? { q: query } : {}),
+  };
 
   useEffect(() => {
     let alive = true;
     setError(null);
+    setPage(1);
 
-    loadSellerProducts({
-      ...(status === 'all' ? {} : { status }),
-      ...(query ? { q: query } : {}),
-    })
+    loadSellerProducts({ ...filters, page: 1 })
       .then((next) => {
         if (alive) setData(next);
       })
@@ -170,9 +179,34 @@ export function ProductsScreen() {
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, query, attempt]);
 
+  /* The rest of the list, appended in place: the seller keeps what they were
+     reading and the panel keeps its one count line. */
+  async function showMore() {
+    setMoreBusy(true);
+    try {
+      const next = await loadSellerProducts({ ...filters, page: page + 1 });
+      setData((current) => ({
+        items: [...(Array.isArray(current) ? current : (current?.items ?? [])), ...next.items],
+        meta: next.meta,
+      }));
+      setPage(page + 1);
+    } catch (problem) {
+      setError(problem);
+    } finally {
+      setMoreBusy(false);
+    }
+  }
+
   const products = Array.isArray(data) ? data : (data?.items ?? []);
+  /* The list is one page of the shop, so the count says both numbers: a page
+     that is all of them reads "13 من 13", and one that is not reads "50 من 80"
+     instead of claiming the shop has 50 products. */
+  const total = data?.meta && Number.isFinite(data.meta.total) ? data.meta.total : products.length;
+  const pages = data?.meta && Number.isFinite(data.meta.pages) ? data.meta.pages : 1;
+  const hasMore = page < pages;
   /* Nothing yet and nothing matching are different answers, and the screen
      offers a different way out of each. */
   const filtered = status !== 'all' || Boolean(query);
@@ -180,7 +214,9 @@ export function ProductsScreen() {
   const replace = (next) =>
     setData((current) => {
       const list = Array.isArray(current) ? current : (current?.items ?? []);
-      return list.map((item) => (item.id === next.id ? next : item));
+      const rows = list.map((item) => (item.id === next.id ? next : item));
+
+      return Array.isArray(current) ? rows : { ...current, items: rows };
     });
 
   const confirm = useConfirm();
@@ -239,20 +275,20 @@ export function ProductsScreen() {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="fade-x order-2 flex min-w-0 items-center gap-1 overflow-x-auto pb-0.5 sm:order-1">
             {FILTERS.map((filter) => (
-            <button
-              key={filter.key}
-              type="button"
-              onClick={() => setStatus(filter.key)}
-              aria-pressed={status === filter.key}
-              className={cn(
-                'shrink-0 whitespace-nowrap rounded-pill border px-2.5 py-1 font-head text-[11.5px] font-extrabold transition-colors',
-                status === filter.key
-                  ? 'border-transparent bg-ink text-paper'
-                  : 'border-line bg-surface text-muted hover:text-body',
-              )}
-            >
-              {t(filter.label)}
-            </button>
+              <button
+                key={filter.key}
+                type="button"
+                onClick={() => setStatus(filter.key)}
+                aria-pressed={status === filter.key}
+                className={cn(
+                  'shrink-0 whitespace-nowrap rounded-pill border px-2.5 py-1 font-head text-[11.5px] font-extrabold transition-colors',
+                  status === filter.key
+                    ? 'border-transparent bg-ink text-paper'
+                    : 'border-line bg-surface text-muted hover:text-body',
+                )}
+              >
+                {t(filter.label)}
+              </button>
             ))}
           </div>
 
@@ -263,7 +299,11 @@ export function ProductsScreen() {
             }}
             className="order-1 flex w-full items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1.5 sm:order-2 sm:ms-auto sm:w-auto sm:min-w-[200px] sm:max-w-[240px] sm:py-1"
           >
-            <Search className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={2.2} aria-hidden="true" />
+            <Search
+              className="h-3.5 w-3.5 shrink-0 text-muted"
+              strokeWidth={2.2}
+              aria-hidden="true"
+            />
             <input
               value={term}
               onChange={(event) => setTerm(event.target.value)}
@@ -287,13 +327,7 @@ export function ProductsScreen() {
         ) : (
           <Panel
             title={
-              products.length
-                ? status === 'all' && !query
-                  ? t('bo.count.products', { count: products.length })
-                  : t('bo.prod.inResult', {
-                      count: t('bo.count.products', { count: products.length }),
-                    })
-                : null
+              products.length ? t('bo.count.productsOf', { shown: products.length, total }) : null
             }
           >
             {products.length === 0 ? (
@@ -464,6 +498,22 @@ export function ProductsScreen() {
                 })}
               </ul>
             )}
+
+            {/* The rest of the shop is one press away, in the same words the
+                storefront uses, and only while there is more to fetch. */}
+            {hasMore ? (
+              <div className="mt-3 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={showMore}
+                  disabled={moreBusy}
+                >
+                  {moreBusy ? t('bo.more.loading') : t('bo.more')}
+                </Button>
+              </div>
+            ) : null}
           </Panel>
         )}
       </div>

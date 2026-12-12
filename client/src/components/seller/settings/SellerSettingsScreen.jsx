@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   loadSellerApplication,
-  updateSellerApplication,
+  updateSellerPayout,
   updateSellerShipping,
   updateSellerShippingCompanies,
   updateSellerStore,
@@ -15,6 +15,7 @@ import { formatCount, nameOf } from '../../../lib/format';
 import { GoogleLinkRow } from '../../account/GoogleLinkRow';
 import { Button } from '../../ui/button';
 import { SellerLayout } from '../SellerLayout';
+import { sellerMessage } from '../../../lib/sellerError';
 
 /**
  * إعدادات المتجر: the shop's own record, in the seller's hands.
@@ -70,7 +71,16 @@ export function SellerSettingsScreen() {
   const [duration, setDuration] = useState({ minDays: '', maxDays: '' });
   const [defaultCompany, setDefaultCompany] = useState('');
   const [companies, setCompanies] = useState([]);
-  const [payout, setPayout] = useState({ type: 'wallet', accountName: '', accountNumber: '' });
+  const [payout, setPayout] = useState({
+    type: 'wallet',
+    accountName: '',
+    accountNumber: '',
+    password: '',
+  });
+  /* A refusal about this card stays on it, under the field it is about, until
+     the seller edits something or tries again. A toast is gone in 2.4s, and a
+     refused password is the one line on this screen nobody can afford to miss. */
+  const [payoutError, setPayoutError] = useState('');
 
   const applyStore = useCallback((next) => {
     setStore(next);
@@ -113,7 +123,7 @@ export function SellerSettingsScreen() {
       }));
       setGovernorates(list ?? []);
     } catch (error) {
-      show(error?.message || t('bo.set.loadFailed'));
+      show(sellerMessage(error, t, 'bo.set.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -131,7 +141,7 @@ export function SellerSettingsScreen() {
         if (next) applyStore(next);
         show(done);
       } catch (error) {
-        show(error?.message || t('bo.set.saveFailed'));
+        show(sellerMessage(error, t, 'bo.set.saveFailed'));
       } finally {
         setSaving('');
       }
@@ -176,26 +186,51 @@ export function SellerSettingsScreen() {
       t('bo.set.shippingSaved'),
     );
 
-  const savePayout = () =>
-    save(
-      'payout',
-      async () => {
-        const accountNumber = payout.accountNumber.trim();
-        if (!accountNumber) {
-          throw new Error(t('bo.set.accountRequired'));
-        }
-        await updateSellerApplication({
-          payoutMethod: {
-            type: payout.type,
-            accountName: payout.accountName.trim(),
-            accountNumber,
-          },
-        });
-        await load();
-        return null;
-      },
-      t('bo.set.payoutSaved'),
-    );
+  const editPayout = (patch) => {
+    setPayoutError('');
+    setPayout((row) => ({ ...row, ...patch }));
+  };
+
+  const savePayout = async () => {
+    /* The field starts empty and shows the last four digits, so an empty field
+       means "keep the number I have", exactly as the line under it says. The
+       exception is a change of type: a wallet number is not a bank account, and
+       neither the screen nor the server carries one across. */
+    const accountNumber = payout.accountNumber.trim();
+    const saved = application?.payoutMethod ?? null;
+
+    if (!accountNumber && saved?.type && saved.type !== payout.type) {
+      setPayoutError(t('bo.set.accountNumberForType'));
+      return;
+    }
+    if (!accountNumber && !saved?.accountNumberMasked) {
+      setPayoutError(t('bo.set.accountRequired'));
+      return;
+    }
+    if (!payout.password) {
+      setPayoutError(t('bo.set.payoutPasswordRequired'));
+      return;
+    }
+
+    setPayoutError('');
+    setSaving('payout');
+    try {
+      await updateSellerPayout({
+        type: payout.type,
+        accountName: payout.accountName.trim(),
+        ...(accountNumber ? { accountNumber } : {}),
+        password: payout.password,
+      });
+      setPayout((row) => ({ ...row, accountNumber: '', password: '' }));
+      await load();
+      show(t('bo.set.payoutSaved'));
+    } catch (error) {
+      if (error?.code === 'PASSWORD_MISMATCH') setPayoutError(t('bo.set.payoutPasswordWrong'));
+      else show(sellerMessage(error, t, 'bo.set.saveFailed'));
+    } finally {
+      setSaving('');
+    }
+  };
 
   const saveCompanies = () =>
     save(
@@ -219,10 +254,13 @@ export function SellerSettingsScreen() {
     [governorates],
   );
 
+  /* The payout has its own route, so an approved shop can keep it current. Only
+     a shop whose application was turned down has nowhere to put it, and the card
+     says that instead of offering a save that cannot land. */
+  const payoutLocked = !application || application.status === 'rejected';
+
   const controls = (
-    <p className="max-w-[32ch] text-[12px] leading-relaxed text-muted">
-      {t('bo.set.intro')}
-    </p>
+    <p className="max-w-[32ch] text-[12px] leading-relaxed text-muted">{t('bo.set.intro')}</p>
   );
 
   if (loading) {
@@ -307,10 +345,7 @@ export function SellerSettingsScreen() {
           </div>
         </Card>
 
-        <Card
-          title={t('account.googleTitle')}
-          hint={t('account.googleHint')}
-        >
+        <Card title={t('account.googleTitle')} hint={t('account.googleHint')}>
           <GoogleLinkRow />
         </Card>
 
@@ -377,7 +412,10 @@ export function SellerSettingsScreen() {
 
           <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {governorateRows.map((row) => (
-              <label key={row.code} className="flex items-center justify-between gap-2 rounded-sm border border-line bg-surface2 px-3 py-2">
+              <label
+                key={row.code}
+                className="flex items-center justify-between gap-2 rounded-sm border border-line bg-surface2 px-3 py-2"
+              >
                 <span className="text-[13px] text-body">{nameOf(row.name)}</span>
                 <span className="flex items-center gap-1.5">
                   <input
@@ -395,9 +433,7 @@ export function SellerSettingsScreen() {
               </label>
             ))}
           </div>
-          <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-            {t('bo.set.ratesNote')}
-          </p>
+          <p className="mt-2 text-[11.5px] leading-relaxed text-muted">{t('bo.set.ratesNote')}</p>
         </Card>
 
         <Card
@@ -408,7 +444,9 @@ export function SellerSettingsScreen() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setCompanies((rows) => [...rows, { name: '', trackingUrlPattern: '' }])}
+                onClick={() =>
+                  setCompanies((rows) => [...rows, { name: '', trackingUrlPattern: '' }])
+                }
               >
                 <Plus className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 {t('bo.set.addCompany')}
@@ -421,9 +459,7 @@ export function SellerSettingsScreen() {
           }
         >
           {companies.length === 0 ? (
-            <p className="text-[13px] text-muted">
-              {t('bo.set.noCompanies')}
-            </p>
+            <p className="text-[13px] text-muted">{t('bo.set.noCompanies')}</p>
           ) : (
             <div className="grid gap-2">
               {companies.map((company, index) => (
@@ -470,12 +506,14 @@ export function SellerSettingsScreen() {
 
         <Card
           title={t('bo.set.payout')}
-          hint={t('bo.set.payoutHint')}
+          hint={payoutLocked ? t('bo.set.payoutLocked') : t('bo.set.payoutHint')}
           action={
-            <Button type="button" size="sm" onClick={savePayout} disabled={saving === 'payout'}>
-              <Save className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              {saving === 'payout' ? t('bo.set.saving') : t('bo.set.savePayout')}
-            </Button>
+            payoutLocked ? null : (
+              <Button type="button" size="sm" onClick={savePayout} disabled={saving === 'payout'}>
+                <Save className="me-1.5 h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                {saving === 'payout' ? t('bo.set.saving') : t('bo.set.savePayout')}
+              </Button>
+            )
           }
         >
           <div className="grid gap-3 sm:grid-cols-2">
@@ -484,7 +522,8 @@ export function SellerSettingsScreen() {
               <select
                 className={INPUT}
                 value={payout.type}
-                onChange={(event) => setPayout((row) => ({ ...row, type: event.target.value }))}
+                disabled={payoutLocked}
+                onChange={(event) => editPayout({ type: event.target.value })}
               >
                 <option value="wallet">{t('bo.set.wallet')}</option>
                 <option value="bank">{t('bo.set.bank')}</option>
@@ -495,9 +534,8 @@ export function SellerSettingsScreen() {
               <input
                 className={INPUT}
                 value={payout.accountName}
-                onChange={(event) =>
-                  setPayout((row) => ({ ...row, accountName: event.target.value }))
-                }
+                disabled={payoutLocked}
+                onChange={(event) => editPayout({ accountName: event.target.value })}
               />
             </label>
             <label className="grid gap-1.5 sm:col-span-2">
@@ -505,21 +543,44 @@ export function SellerSettingsScreen() {
               <input
                 className={`${INPUT} font-latin`}
                 value={payout.accountNumber}
+                disabled={payoutLocked}
                 placeholder={
                   application?.payoutMethod?.accountNumberMasked || t('bo.set.accountPlaceholder')
                 }
-                onChange={(event) =>
-                  setPayout((row) => ({ ...row, accountNumber: event.target.value }))
-                }
+                onChange={(event) => editPayout({ accountNumber: event.target.value })}
               />
               <span className="text-[11.5px] text-muted">
                 {application?.payoutMethod?.accountNumberMasked
-                  ? t('bo.set.currentNumber', {
-                      masked: application.payoutMethod.accountNumberMasked,
-                    })
+                  ? payoutLocked
+                    ? t('bo.set.numberOnFile', {
+                        masked: application.payoutMethod.accountNumberMasked,
+                      })
+                    : t('bo.set.currentNumber', {
+                        masked: application.payoutMethod.accountNumberMasked,
+                      })
                   : t('bo.set.noNumber')}
               </span>
             </label>
+            <label className="grid gap-1.5 sm:col-span-2">
+              <span className="text-[11.5px] text-muted">{t('bo.set.payoutPassword')}</span>
+              <input
+                className={INPUT}
+                type="password"
+                autoComplete="current-password"
+                value={payout.password}
+                disabled={payoutLocked}
+                onChange={(event) => editPayout({ password: event.target.value })}
+              />
+              <span className="text-[11.5px] text-muted">{t('bo.set.payoutPasswordHint')}</span>
+            </label>
+            {payoutError ? (
+              <p
+                role="alert"
+                className="rounded-sm bg-danger-tint px-3 py-2 text-[12.5px] font-bold text-danger sm:col-span-2"
+              >
+                {payoutError}
+              </p>
+            ) : null}
           </div>
         </Card>
       </div>

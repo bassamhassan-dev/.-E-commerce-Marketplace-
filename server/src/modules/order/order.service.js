@@ -572,6 +572,18 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
               session,
             }),
           );
+
+          // The seller's own copy of the same moment: the work starts here, and
+          // until now nothing told them it had.
+          notifications.push(
+            ...(await notifier.newOrder({
+              sellerOrder,
+              store: group.store,
+              order,
+              customerName: user?.name ?? null,
+              session,
+            })),
+          );
         }
 
         await Cart.updateOne({ _id: cart._id }, { $set: { items: [] } }, { session });
@@ -842,6 +854,34 @@ export function createOrderService({ inventory, ledger, notifier, coupons }) {
             session,
           }),
         );
+
+        // The seller's own moves are not news to them; someone else's are. And a
+        // shop closing an order is the desk's business either way.
+        if (role !== 'seller') {
+          notifications.push(
+            ...(await notifier.sellerOrderStatus({
+              sellerOrder: updated,
+              store,
+              status: to,
+              reason,
+              actorRole: role,
+              session,
+            })),
+          );
+        } else if (
+          to === SELLER_ORDER_STATUS.CANCELLED ||
+          to === SELLER_ORDER_STATUS.RETURNED
+        ) {
+          notifications.push(
+            ...(await notifier.orderEventForAdmins({
+              sellerOrder: updated,
+              store,
+              status: to,
+              reason,
+              session,
+            })),
+          );
+        }
 
         await applyShipment({
           sellerOrder: updated,

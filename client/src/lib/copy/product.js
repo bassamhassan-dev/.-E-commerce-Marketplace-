@@ -15,6 +15,9 @@ export const product = {
     en: 'This product cannot be bought right now.',
   },
   'product.added': { ar: 'أُضيف إلى العربة: {name}', en: 'Added to the cart: {name}' },
+  'product.inCart': { ar: 'في العربة', en: 'In the cart' },
+  'product.inCartLabel': { ar: 'إزالة {name} من العربة', en: 'Remove {name} from the cart' },
+  'product.removed': { ar: 'اتشالت من العربة: {name}', en: 'Removed from the cart: {name}' },
   'product.notFoundTitle': { ar: 'المنتج مش موجود', en: 'Product not found' },
   'product.notFoundBody': {
     ar: 'يمكن الرابط قديم أو المنتج اتشال من المتجر. جرّب ترجع للنتائج.',

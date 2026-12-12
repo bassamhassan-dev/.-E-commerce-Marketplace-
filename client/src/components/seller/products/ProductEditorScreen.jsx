@@ -21,6 +21,7 @@ import { PublishPanel } from './PublishPanel';
 import { VariantsPanel } from './VariantsPanel';
 import { Area, Field, Picker } from './fields';
 import { Problem } from './problem';
+import { WRITE_PROBLEM_COPY, writeProblemFor } from './writeProblem';
 
 const toPiastres = (value) => Math.round(Number(value) * 100);
 
@@ -39,6 +40,11 @@ function NewProduct({ categories }) {
   const [writing, setWriting] = useState(false);
   const [writeProblem, setWriteProblem] = useState(false);
   const confirm = useConfirm();
+
+  /* The writing needs a name and a category: the server asks for both, so the
+     button waits for them instead of letting the seller press it and be told
+     the service is down. */
+  const canWrite = Boolean(name.trim() && categoryId) && !writing;
 
   /* The same control as the edit screen's, on the field the seller is already
      typing in: a new product should not be the one place it is missing. */
@@ -68,7 +74,7 @@ function NewProduct({ categories }) {
 
       setDescription(written.ar);
     } catch (error) {
-      setWriteProblem(error?.code === 'AI_UNAVAILABLE' ? 'unavailable' : 'failed');
+      setWriteProblem(writeProblemFor(error));
     } finally {
       setWriting(false);
     }
@@ -156,7 +162,7 @@ function NewProduct({ categories }) {
                     type="button"
                     variant="quiet"
                     size="sm"
-                    disabled={writing || !name.trim()}
+                    disabled={!canWrite}
                     onClick={write}
                     aria-label={t('bo.ed.suggestWithAi')}
                   >
@@ -167,9 +173,7 @@ function NewProduct({ categories }) {
               />
               {writeProblem ? (
                 <p className="mt-1.5 text-[11.5px] leading-relaxed text-danger" role="status">
-                  {writeProblem === 'unavailable'
-                    ? t('bo.ed.aiUnavailable')
-                    : t('bo.ed.writeFailed')}
+                  {t(WRITE_PROBLEM_COPY[writeProblem] ?? 'bo.ed.writeFailed')}
                 </p>
               ) : null}
             </div>

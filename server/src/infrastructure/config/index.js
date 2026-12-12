@@ -14,6 +14,29 @@ const ENV_FILE_PATH = fileURLToPath(new URL('../../../.env', import.meta.url));
 
 let dotenvLoaded = false;
 
+/**
+ * The model names this code ships with.
+ *
+ * Exported because the AI service retries with them when a deployment has
+ * pinned a model the provider has since retired: one constant, so the fallback
+ * and the default can never drift apart.
+ */
+export const DEFAULT_AI_MODEL = 'gemini-3.8-flash';
+export const DEFAULT_AI_EMBED_MODEL = 'gemini-embedding-001';
+
+/**
+ * The text models asked, in order, when the preferred one is busy.
+ *
+ * One model under load is the whole feature down, so a refusal is answered by
+ * the next name on the same key and the same free tier: nothing to buy, no
+ * second provider, no second key. Smallest and oldest last, because a model
+ * that is not the newest is the one least likely to be the one everybody is
+ * queueing for. A name the provider has dropped costs one 404 and the chain
+ * moves on, so a wrong guess here degrades to the shipped default, not to an
+ * outage.
+ */
+export const AI_FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+
 export class ConfigError extends Error {
   constructor(issues) {
     super(`Invalid environment configuration:\n${issues.map((line) => `  - ${line}`).join('\n')}`);
@@ -102,9 +125,21 @@ const envSchema = z.object({
   // Pinned to a model that is on the provider's current price list. The old
   // default, gemini-2.5-flash, is no longer listed there, so a fresh key would
   // have failed on the first call with nothing to explain it.
-  AI_MODEL: z.string().trim().default('gemini-3.8-flash'),
-  AI_EMBED_MODEL: z.string().trim().default('gemini-embedding-001'),
+  AI_MODEL: z.string().trim().default(DEFAULT_AI_MODEL),
+  // Comma-separated, in the order they are tried. The default in code is the
+  // free tier on the same key; a deployment can reorder it without a release.
+  AI_FALLBACK_MODELS: z.string().trim().default(AI_FALLBACK_MODELS.join(',')),
+  AI_EMBED_MODEL: z.string().trim().default(DEFAULT_AI_EMBED_MODEL),
+  // The free tier counts every embedded text against a per-minute quota, so the
+  // catalogue is filled a slice at a time. Below the provider's own limit on
+  // purpose: a search that trips the quota returns nothing to compare against.
+  AI_EMBED_PER_MINUTE: z.coerce.number().int().min(1).max(10000).default(90),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+  // A sheet call carries several rows and is slower than a single description:
+  // measured on the live model, four rows take 8.9s to 11.6s. The same fifteen
+  // seconds would abort a normal sheet, so the sheet gets its own, longer
+  // budget while every other call keeps the short one.
+  AI_SHEET_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(25000),
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,
   CLOUDINARY_API_SECRET: optionalString,
@@ -122,6 +157,11 @@ const envSchema = z.object({
   // meant to save, so the read falls through to the database.
   MERCH_CACHE_TIMEOUT_MS: z.coerce.number().int().min(20).max(2000).default(200),
 
+  // Mail goes out over the provider's HTTPS API when a key is set, and over
+  // SMTP when it is not: an HTTPS transport is the only one a host that blocks
+  // outbound SMTP can actually use, and SMTP stays for local development.
+  BREVO_API_KEY: optionalString,
+  BREVO_API_URL: optionalString,
   SMTP_HOST: optionalString,
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_SECURE: bool.default(false),
@@ -208,8 +248,13 @@ function toConfig(values) {
     ai: {
       apiKey: values.GEMINI_API_KEY || null,
       model: values.AI_MODEL,
+      fallbackModels: values.AI_FALLBACK_MODELS.split(',')
+        .map((name) => name.trim())
+        .filter(Boolean),
       embedModel: values.AI_EMBED_MODEL,
+      embedPerMinute: values.AI_EMBED_PER_MINUTE,
       timeoutMs: values.AI_TIMEOUT_MS,
+      sheetTimeoutMs: values.AI_SHEET_TIMEOUT_MS,
     },
 
     cloudinary:
@@ -230,6 +275,12 @@ function toConfig(values) {
 
     mail: {
       from: values.MAIL_FROM ?? 'Marketplace <no-reply@localhost>',
+      brevo: values.BREVO_API_KEY
+        ? {
+            apiKey: values.BREVO_API_KEY,
+            baseUrl: values.BREVO_API_URL ?? 'https://api.brevo.com',
+          }
+        : null,
       smtp: values.SMTP_HOST
         ? {
             host: values.SMTP_HOST,
@@ -277,7 +328,11 @@ export function loadConfig(rawEnv) {
 
   if (values.NODE_ENV === 'production') {
     const missing = [];
-    if (!values.SMTP_HOST) missing.push('SMTP_HOST: required in production (password reset email)');
+    if (!values.SMTP_HOST && !values.BREVO_API_KEY) {
+      missing.push(
+        'SMTP_HOST or BREVO_API_KEY: one of them is required in production (account email)',
+      );
+    }
     if (!values.MAIL_FROM) missing.push('MAIL_FROM: required in production');
     if (missing.length > 0) throw new ConfigError(missing);
   }

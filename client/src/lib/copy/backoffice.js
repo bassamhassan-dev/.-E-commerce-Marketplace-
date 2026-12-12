@@ -75,6 +75,13 @@ export const backoffice = {
     en: '{count} orders',
     enOne: '{count} order',
   },
+  /* One page of a longer list says both numbers, so a page size can never be
+     read as the shop's whole count. */
+  'bo.count.ordersOf': { ar: '{shown} من {total} طلب', en: '{shown} of {total} orders' },
+  /* The panel's way to the rest of a list: the same "see more" the storefront
+     grid uses, so a seller reads one idiom in both places. */
+  'bo.more': { ar: 'شوف المزيد', en: 'See more' },
+  'bo.more.loading': { ar: 'بنجيب المزيد…', en: 'Loading more…' },
   'bo.count.waitingMove': {
     ar: {
       one: 'طلب واحد محتاج حركة',
@@ -438,7 +445,7 @@ export const backoffice = {
     en: 'Try refreshing the page. If it keeps failing, the admin can look from their side.',
   },
   'bo.orders.title': { ar: 'طلبات متجرك', en: 'Your shop orders' },
-  'bo.orders.countFiltered': { ar: '{count} في الحالة دي', en: '{count} in this status' },
+
   'bo.orders.empty': { ar: 'مفيش طلبات هنا', en: 'No orders here' },
   'bo.orders.emptyHint': {
     ar: 'لو الفلتر ضيّق، جرّب الكل. أول طلب يتم في متجرك هيظهر هنا.',
@@ -516,6 +523,29 @@ export const backoffice = {
     en: 'The money goes to this account. You can change it here at any time, and the new number takes the next order after it.',
   },
   'bo.set.savePayout': { ar: 'احفظ الحساب', en: 'Save the account' },
+  /* A shop whose application was turned down has nowhere to put a payout, so
+     the card says that instead of offering a save that cannot land. */
+  'bo.set.payoutLocked': {
+    ar: 'مش متاح تغيير حساب التحصيل من هنا دلوقتي.',
+    en: 'The payout account cannot be changed here right now.',
+  },
+  'bo.set.payoutPassword': { ar: 'كلمة سر حسابك', en: 'Your password' },
+  'bo.set.payoutPasswordHint': {
+    ar: 'بنطلبها قبل أي تغيير في حساب التحصيل، عشان محدش يغيّره بحسابك.',
+    en: 'We ask for it before any change to the payout account, so nobody changes it with your account.',
+  },
+  'bo.set.payoutPasswordRequired': {
+    ar: 'اكتب كلمة السر عشان نحفظ التغيير.',
+    en: 'Enter your password to save the change.',
+  },
+  'bo.set.payoutPasswordWrong': {
+    ar: 'كلمة السر مش صح، وحساب التحصيل زي ما هو.',
+    en: 'That password is not right, and the payout account is unchanged.',
+  },
+  'bo.set.numberOnFile': {
+    ar: 'المسجل حالياً {masked}.',
+    en: 'Currently {masked}.',
+  },
   'bo.set.accountType': { ar: 'نوع الحساب', en: 'Account type' },
   'bo.set.wallet': { ar: 'محفظة إلكترونية', en: 'Mobile wallet' },
   'bo.set.bank': { ar: 'حساب بنكي', en: 'Bank account' },
@@ -523,8 +553,12 @@ export const backoffice = {
   'bo.set.accountNumber': { ar: 'رقم الحساب', en: 'Account number' },
   'bo.set.accountPlaceholder': { ar: 'رقم المحفظة أو الآيبان', en: 'The wallet number or IBAN' },
   'bo.set.currentNumber': {
-    ar: 'المسجل حالياً {masked}. سيب الخانة فاضية لو مش عايز تغيّره.',
-    en: 'Currently {masked}. Leave the field empty if you do not want to change it.',
+    ar: 'المسجل حالياً {masked}. سيب الخانة فاضية لو مش عايز تغيّره، لكن لو غيّرت نوع الحساب لازم تكتب الرقم الجديد.',
+    en: 'Currently {masked}. Leave the field empty to keep it, but a change of account type needs the new number.',
+  },
+  'bo.set.accountNumberForType': {
+    ar: 'غيّرت نوع الحساب: اكتب رقم الحساب الجديد.',
+    en: 'You changed the account type: enter the new account number.',
   },
   'bo.set.noNumber': { ar: 'لسه مفيش رقم مسجل.', en: 'No number recorded yet.' },
 
@@ -627,7 +661,8 @@ export const backoffice = {
     en: '{count} products',
     enOne: '{count} product',
   },
-  'bo.prod.inResult': { ar: '{count} في النتيجة دي', en: '{count} in this result' },
+  'bo.count.productsOf': { ar: '{shown} من {total} منتج', en: '{shown} of {total} products' },
+
   'bo.prod.empty': { ar: 'مفيش منتجات هنا', en: 'No products here' },
   'bo.prod.noMatch': { ar: 'مفيش منتج بالفلتر ده', en: 'Nothing matches that filter' },
   'bo.prod.noMatchHint': {
@@ -875,6 +910,54 @@ export const backoffice = {
   'bo.var.deleteAria': { ar: 'احذف {sku}', en: 'Delete {sku}' },
   'bo.var.add': { ar: 'زوّد الخيار', en: 'Add the option' },
   'bo.err.generic': { ar: 'حصلت مشكلة، جرّب تاني.', en: 'Something went wrong, try again.' },
+  'bo.err.notFound': {
+    ar: 'الحاجة اللي بتحاول تفتحها مش موجودة. حدّث الصفحة وجرّب تاني.',
+    en: 'What you are opening is not there. Refresh the page and try again.',
+  },
+  'bo.err.serverBusy': {
+    ar: 'السيرفر مش قادر يخدم دلوقتي. جرّب تاني بعد شوية.',
+    en: 'The server cannot answer right now. Try again in a moment.',
+  },
+  'bo.err.tooMany': {
+    ar: 'عملت حركات كتير ورا بعض. استنى شوية وجرّب تاني.',
+    en: 'That is a lot of changes in a row. Wait a moment and try again.',
+  },
+  'bo.err.stockConflict': {
+    ar: 'المخزون اتغيّر من ناحية تانية. حدّث المنتج وشوف الرقم الحالي.',
+    en: 'The stock changed somewhere else. Refresh the product and check the current number.',
+  },
+  'bo.err.skuTaken': {
+    ar: 'كود المنتج (SKU) ده مستخدم في منتج تاني في متجرك.',
+    en: 'That SKU is already used by another product in your shop.',
+  },
+  'bo.err.duplicate': {
+    ar: 'الحاجة دي متسجلة قبل كده. افتحها من القايمة بدل ما تعملها تاني.',
+    en: 'This already exists. Open it from the list instead of creating it again.',
+  },
+  'bo.err.sellerNotApproved': {
+    ar: 'حساب المتجر لسه مستني موافقة الإدارة، فمش قادر تعدّل حاجة دلوقتي.',
+    en: 'Your shop account is still waiting for admin approval, so it cannot change anything yet.',
+  },
+  'bo.err.storeNotActive': {
+    ar: 'المتجر موقوف دلوقتي، فمش قادر تنشر أو تبيع لحد ما الإدارة ترجّعه.',
+    en: 'The shop is suspended, so nothing can be published or sold until the admin restores it.',
+  },
+  'bo.err.applicationExists': {
+    ar: 'في طلب فتح متجر متسجل بالفعل. افتح الإعدادات وشوفه.',
+    en: 'A shop application already exists. Open the settings to see it.',
+  },
+  'bo.err.returnExists': {
+    ar: 'في طلب إرجاع متسجل للطلب ده بالفعل.',
+    en: 'A return is already recorded for this order.',
+  },
+  'bo.err.imageUploadOff': {
+    ar: 'رفع الصور مش متظبط على السيرفر دلوقتي. الإدارة محتاجة تظبط إعدادات التخزين.',
+    en: 'Image upload is not configured on the server right now. An admin needs to set up the storage.',
+  },
+  'bo.err.checkFields': {
+    ar: 'في خانة محتاجة تصحيح. راجع البيانات وجرّب تاني.',
+    en: 'A field needs fixing. Check the details and try again.',
+  },
 
   /* ---- the admin panel ---- */
   'bo.ad.brand': { ar: 'لوحة تحكم السوق', en: 'Marketplace panel' },
@@ -1838,4 +1921,221 @@ export const backoffice = {
   'bo.ad.be.sortNewest': { ar: 'الأحدث', en: 'Newest' },
   'bo.ad.be.sortPriceAsc': { ar: 'الأرخص', en: 'Cheapest' },
   'bo.ad.be.sortPriceDesc': { ar: 'الأغلى', en: 'Most expensive' },
+
+  /* ------------------------------------------------------------ the desk's work */
+  'bo.ad.nav.applications': { ar: 'طلبات المتاجر', en: 'Shop applications' },
+  'bo.ad.nav.applicationsTitle': { ar: 'طلبات فتح المتاجر', en: 'Shop applications' },
+  'bo.ad.sub.applications': {
+    ar: 'اللي قدّموا يفتحوا متجر، وقرارك في كل طلب: قبول، أو طلب تعديل، أو رفض.',
+    en: 'The people who applied to open a store, and your decision on each: approve, ask for a change, or reject.',
+  },
+  'bo.ad.nav.returns': { ar: 'المرتجعات', en: 'Returns' },
+  'bo.ad.nav.returnsTitle': {
+    ar: 'المرتجعات اللي محتاجة قرار',
+    en: 'Returns that need a decision',
+  },
+  'bo.ad.sub.returns': {
+    ar: 'الاعتراضات اللي وصلتلك بعد رفض المتجر، والاستردادات اللي محتاجة تأكيدك.',
+    en: 'Appeals that reached you after a shop said no, and refunds that need your confirmation.',
+  },
+  'bo.ad.nav.products': { ar: 'المنتجات', en: 'Products' },
+  'bo.ad.nav.productsTitle': { ar: 'منتجات السوق', en: 'Market products' },
+  'bo.ad.sub.products': {
+    ar: 'كل منتج في السوق بمخزونه، وتقدر تنزّله أو ترجّعه.',
+    en: 'Every product in the market with its stock; take one down or put it back.',
+  },
+
+  'bo.ad.apps.title': { ar: 'طلبات فتح المتاجر', en: 'Shop applications' },
+  'bo.ad.apps.subtitle': {
+    ar: 'كل طلب بحالته، واللي مستني قرارك في الأول. القرار بيوصل لصاحب الطلب بكلامه.',
+    en: 'Every application with its state, the ones waiting on you first. The decision reaches the applicant in words.',
+  },
+  'bo.ad.apps.all': { ar: 'الكل', en: 'All' },
+  'bo.ad.apps.pending': { ar: 'مستني قرار', en: 'Waiting' },
+  'bo.ad.apps.more': { ar: 'محتاج تعديل', en: 'Needs a change' },
+  'bo.ad.apps.approved': { ar: 'اتقبل', en: 'Approved' },
+  'bo.ad.apps.rejected': { ar: 'اترفض', en: 'Rejected' },
+  'bo.ad.apps.state': { ar: 'حالة الطلب', en: 'Application state' },
+  'bo.ad.apps.loading': { ar: 'بنجيب الطلبات…', en: 'Loading the applications…' },
+  'bo.ad.apps.empty': { ar: 'مفيش طلبات هنا', en: 'No applications here' },
+  'bo.ad.apps.emptyHint': {
+    ar: 'لما حد يقدّم يفتح متجر، هيظهر هنا على طول.',
+    en: 'When someone applies to open a store, they appear here.',
+  },
+  'bo.ad.apps.focused': {
+    ar: 'ده الطلب اللي وصلك إشعار بيه',
+    en: 'This is the application your notification was about',
+  },
+  'bo.ad.apps.noName': { ar: 'من غير اسم', en: 'No name' },
+  'bo.ad.apps.payout': {
+    ar: 'حساب التحصيل: {name} — {number}',
+    en: 'Payout account: {name} — {number}',
+  },
+  'bo.ad.apps.decisionNote': { ar: 'ملاحظة القرار: {note}', en: 'Decision note: {note}' },
+  'bo.ad.apps.approve': { ar: 'قبول', en: 'Approve' },
+  'bo.ad.apps.ask': { ar: 'طلب تعديل', en: 'Ask for a change' },
+  'bo.ad.apps.reject': { ar: 'رفض', en: 'Reject' },
+  'bo.ad.apps.askTitle': { ar: '{decision}: {store}؟', en: '{decision}: {store}?' },
+  'bo.ad.apps.approveBody': {
+    ar: 'هيتفتح للمتجر على طول، ويقدر ينشر منتجاته، ورسالة القبول هتوصل لصاحبه.',
+    en: 'The store opens now, can publish its products, and the applicant is told it was approved.',
+  },
+  'bo.ad.apps.rejectBody': {
+    ar: 'الطلب هيترفض، وصاحبه هيقرأ السبب اللي هتكتبه. اكتب سبب واضح.',
+    en: 'The application is rejected, and the applicant reads the reason you write. Make it clear.',
+  },
+  'bo.ad.apps.askBody': {
+    ar: 'الطلب هيرجع لصاحبه يعدّله، وهتوصله رسالتك.',
+    en: 'The application goes back to the applicant to change, with your message.',
+  },
+  'bo.ad.apps.objectLabel': { ar: 'الطلب', en: 'Application' },
+  'bo.ad.apps.reason': { ar: 'سبب الرفض', en: 'Reason for rejection' },
+  'bo.ad.apps.message': { ar: 'الرسالة لصاحب الطلب', en: 'Message to the applicant' },
+  'bo.ad.apps.notePlaceholder': { ar: 'اكتب هنا…', en: 'Write it here…' },
+  'bo.ad.apps.noteTooShort': { ar: 'اكتب ١٠ حروف على الأقل.', en: 'Write at least 10 characters.' },
+  'bo.ad.apps.done': { ar: '{store}: {decision}.', en: '{store}: {decision}.' },
+  'bo.ad.apps.alreadyApproved': { ar: 'المتجر اتفتح بالفعل.', en: 'The store is already open.' },
+  'bo.ad.apps.alreadyRejected': {
+    ar: 'الطلب مرفوض، وصاحبه عارف السبب.',
+    en: 'The application was rejected, and the applicant has the reason.',
+  },
+  'bo.ad.apps.count': {
+    ar: 'عدد الطلبات: {shown} من {total}',
+    en: 'Applications: {shown} of {total}',
+  },
+
+  'bo.ad.ret.title': { ar: 'المرتجعات', en: 'Returns' },
+  'bo.ad.ret.subtitle': {
+    ar: 'المتجر بيقرر الأول لأنه اللي معاه البضاعة والفلوس. اللي بيوصل هنا: اعتراض على قراره، أو استرداد محتاج تأكيدك.',
+    en: 'The shop decides first: it holds the goods and the cash. What reaches here is an appeal against that, or a refund that needs your confirmation.',
+  },
+  'bo.ad.ret.all': { ar: 'الكل', en: 'All' },
+  'bo.ad.ret.requested': { ar: 'مستني المتجر', en: 'With the shop' },
+  'bo.ad.ret.approved': { ar: 'المتجر قبل', en: 'Shop approved' },
+  'bo.ad.ret.rejected': { ar: 'المتجر رفض', en: 'Shop rejected' },
+  'bo.ad.ret.escalated': { ar: 'محتاج قرارك', en: 'Needs your decision' },
+  'bo.ad.ret.refundRecorded': { ar: 'استرداد محتاج تأكيد', en: 'Refund to confirm' },
+  'bo.ad.ret.refunded': { ar: 'اترد', en: 'Refunded' },
+  'bo.ad.ret.reasonChangedMind': { ar: 'غيّر رأيه', en: 'Changed their mind' },
+  'bo.ad.ret.reasonDefective': { ar: 'المنتج فيه عيب', en: 'Defective' },
+  'bo.ad.ret.reasonWrongItem': { ar: 'وصل منتج تاني', en: 'Wrong item' },
+  'bo.ad.ret.reasonNotAsDescribed': { ar: 'مش زي الوصف', en: 'Not as described' },
+  'bo.ad.ret.reasonOther': { ar: 'سبب تاني', en: 'Another reason' },
+  'bo.ad.ret.state': { ar: 'حالة الإرجاع', en: 'Return state' },
+  'bo.ad.ret.loading': { ar: 'بنجيب المرتجعات…', en: 'Loading the returns…' },
+  'bo.ad.ret.empty': { ar: 'مفيش مرتجعات هنا', en: 'No returns here' },
+  'bo.ad.ret.emptyHint': {
+    ar: 'لما عميل يعترض على قرار متجر، أو متجر يسجّل استرداد، هيظهر هنا.',
+    en: 'When a buyer appeals a shop decision, or a shop records a refund, it appears here.',
+  },
+  'bo.ad.ret.focused': {
+    ar: 'ده الإرجاع اللي وصلك إشعار بيه',
+    en: 'This is the return your notification was about',
+  },
+  'bo.ad.ret.orderLine': { ar: 'طلب {order}', en: 'Order {order}' },
+  'bo.ad.ret.total': { ar: 'قيمة الطلب {amount}', en: 'Order total {amount}' },
+  'bo.ad.ret.refundAmount': { ar: 'الاسترداد {amount}', en: 'Refund {amount}' },
+  'bo.ad.ret.buyerNote': { ar: 'كلام العميل: {note}', en: 'The buyer wrote: {note}' },
+  'bo.ad.ret.approve': { ar: 'قبول الإرجاع', en: 'Approve the return' },
+  'bo.ad.ret.reject': { ar: 'رفض الإرجاع', en: 'Reject the return' },
+  'bo.ad.ret.decideTitle': { ar: '{decision} — طلب {order}؟', en: '{decision} — order {order}?' },
+  'bo.ad.ret.approveBody': {
+    ar: 'قرارك هو الكلمة الأخيرة: الإرجاع هيتقبل، والعميل هيعرف.',
+    en: 'Your decision is the last word: the return is approved and the buyer is told.',
+  },
+  'bo.ad.ret.rejectBody': {
+    ar: 'قرارك هو الكلمة الأخيرة: الإرجاع هيرفض، والعميل هيقرأ الملاحظة اللي هتكتبها.',
+    en: 'Your decision is the last word: the return is rejected, and the buyer reads the note you write.',
+  },
+  'bo.ad.ret.objectLabel': { ar: 'الإرجاع', en: 'Return' },
+  'bo.ad.ret.note': { ar: 'ملاحظة', en: 'Note' },
+  'bo.ad.ret.notePlaceholder': { ar: 'اكتب هنا…', en: 'Write it here…' },
+  'bo.ad.ret.decidedToast': { ar: '{decision} اتسجل.', en: '{decision} was recorded.' },
+  'bo.ad.ret.verifyYes': { ar: 'تأكيد الاسترداد', en: 'Confirm the refund' },
+  'bo.ad.ret.verifyNo': { ar: 'رفض الاسترداد', en: 'Reject the refund' },
+  'bo.ad.ret.verifyTitle': { ar: 'الاسترداد — طلب {order}؟', en: 'The refund — order {order}?' },
+  'bo.ad.ret.verifyYesBody': {
+    ar: 'المبلغ هيتسجل في الحساب، والعميل هيوصله إن فلوسه رجعت.',
+    en: 'The amount is posted, and the buyer is told the money is back.',
+  },
+  'bo.ad.ret.verifyNoBody': {
+    ar: 'الاسترداد هيرفض، والمتجر هيقرأ الملاحظة اللي هتكتبها ويصحّح.',
+    en: 'The refund is rejected, and the shop reads your note and corrects it.',
+  },
+  'bo.ad.ret.verifiedToast': { ar: '{decision} اتسجل.', en: '{decision} was recorded.' },
+  'bo.ad.ret.waitingShop': {
+    ar: 'المتجر لسه بيقرر، مفيش إجراء هنا دلوقتي.',
+    en: 'The shop is still deciding; there is nothing to do here yet.',
+  },
+  'bo.ad.ret.closed': {
+    ar: 'الإرجاع اتقفل والفلوس رجعت.',
+    en: 'The return is closed and the money went back.',
+  },
+  'bo.ad.ret.notYourTurn': {
+    ar: 'مفيش إجراء مطلوب منك على الإرجاع ده دلوقتي.',
+    en: 'Nothing is waiting on you for this return right now.',
+  },
+  'bo.ad.ret.count': {
+    ar: 'عدد المرتجعات: {shown} من {total}',
+    en: 'Returns: {shown} of {total}',
+  },
+
+  'bo.ad.prod.title': { ar: 'منتجات السوق', en: 'Market products' },
+  'bo.ad.prod.subtitle': {
+    ar: 'كل منتج في السوق، من كل متجر، بمخزونه. تقدر تنزّل منتج بسبب واضح، وترجّعه.',
+    en: 'Every product in the market, from every shop, with its stock. Take one down with a reason, and put it back.',
+  },
+  'bo.ad.prod.stockLimit': {
+    ar: 'المخزون بيتعدّل من لوحة البائع، لأنه هو اللي معاه البضاعة. هنا بتشوفه وتنزّل المنتج أو ترجّعه.',
+    en: 'Stock is changed from the seller panel, because the shop holds the goods. Here you see it, and take a product down or put it back.',
+  },
+  'bo.ad.prod.all': { ar: 'الكل', en: 'All' },
+  'bo.ad.prod.published': { ar: 'منشور', en: 'Published' },
+  'bo.ad.prod.hidden': { ar: 'متشال', en: 'Taken down' },
+  'bo.ad.prod.draft': { ar: 'مسودة', en: 'Draft' },
+  'bo.ad.prod.state': { ar: 'حالة المنتج', en: 'Product state' },
+  'bo.ad.prod.loading': { ar: 'بنجيب المنتجات…', en: 'Loading the products…' },
+  'bo.ad.prod.empty': { ar: 'مفيش منتجات هنا', en: 'No products here' },
+  'bo.ad.prod.emptyHint': {
+    ar: 'جرّب حالة تانية من اللي فوق.',
+    en: 'Try another state from the row above.',
+  },
+  'bo.ad.prod.focused': {
+    ar: 'ده المنتج اللي وصلك إشعار بيه',
+    en: 'This is the product your notification was about',
+  },
+  'bo.ad.prod.price': { ar: 'السعر {amount}', en: 'Price {amount}' },
+  'bo.ad.prod.stock': { ar: 'المخزون {count}', en: 'Stock {count}' },
+  'bo.ad.prod.outOfStock': { ar: 'خلص من المخزن', en: 'Out of stock' },
+  'bo.ad.prod.outBadge': { ar: 'خلص', en: 'Out' },
+  'bo.ad.prod.hiddenBecause': { ar: 'متشال بسبب: {reason}', en: 'Taken down because: {reason}' },
+  'bo.ad.prod.hide': { ar: 'تنزيل المنتج', en: 'Take it down' },
+  'bo.ad.prod.restore': { ar: 'إرجاع المنتج', en: 'Put it back' },
+  'bo.ad.prod.hideTitle': { ar: 'تنزيل {name}؟', en: 'Take down {name}?' },
+  'bo.ad.prod.hideBody': {
+    ar: 'المنتج هيختفي من المتجر على طول، والمتجر هيقرأ السبب اللي هتكتبه.',
+    en: 'The product leaves the shop now, and the shop reads the reason you write.',
+  },
+  'bo.ad.prod.restoreTitle': { ar: 'إرجاع {name}؟', en: 'Put {name} back?' },
+  'bo.ad.prod.restoreBody': {
+    ar: 'المنتج هيرجع يظهر في المتجر على طول.',
+    en: 'The product shows in the shop again straight away.',
+  },
+  'bo.ad.prod.objectLabel': { ar: 'المنتج', en: 'Product' },
+  'bo.ad.prod.reason': { ar: 'سبب التنزيل', en: 'Reason for taking it down' },
+  'bo.ad.prod.reasonPlaceholder': {
+    ar: 'مثال: صورة مضللة للمنتج',
+    en: 'For example: a misleading product photo',
+  },
+  'bo.ad.prod.reasonTooShort': {
+    ar: 'اكتب ١٠ حروف على الأقل في السبب.',
+    en: 'Write at least 10 characters for the reason.',
+  },
+  'bo.ad.prod.hiddenToast': { ar: '{name} اتشال من المتجر.', en: '{name} was taken down.' },
+  'bo.ad.prod.restoredToast': { ar: '{name} رجع للمتجر.', en: '{name} is back in the shop.' },
+  'bo.ad.prod.open': { ar: 'افتح صفحته', en: 'Open its page' },
+  'bo.ad.prod.count': {
+    ar: 'عدد المنتجات: {shown} من {total}',
+    en: 'Products: {shown} of {total}',
+  },
 };

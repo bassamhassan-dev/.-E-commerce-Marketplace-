@@ -4,6 +4,12 @@ import { navigate } from '../../lib/router';
 import { Button } from '../ui/button';
 import { GoogleLinkRow } from './GoogleLinkRow';
 
+import { account } from '../../lib/copy/account';
+import { registerCopy } from '../../lib/copy';
+
+/* This screen's words come with its chunk: the storefront carries none of them. */
+registerCopy(account);
+
 const CARD = 'rounded-lg border border-line bg-surface p-4 shadow-2';
 const LABEL = 'text-[11.5px] font-extrabold text-muted';
 

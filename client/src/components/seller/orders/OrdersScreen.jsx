@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, PackageSearch } from 'lucide-react';
 import { useState } from 'react';
 
@@ -53,13 +53,42 @@ export function OrdersScreen() {
   /* The list lives in the cache, not in this component: a status change made on
      the order screen invalidates this key and the row it belongs to is already
      correct when the seller comes back. */
-  const { data, error, isPending, isFetching, refetch } = useQuery({
+  const {
+    data,
+    error,
+    isPending,
+    isFetching,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ['seller-orders', status],
-    queryFn: () => loadSellerOrders(status === 'all' ? {} : { status }),
+    queryFn: ({ pageParam = 1 }) =>
+      loadSellerOrders({ ...(status === 'all' ? {} : { status }), page: pageParam }),
+    initialPageParam: 1,
+    /* The server already says how many pages there are, so the panel never
+         guesses at "is there more": it asks for the next one only while the
+         last answer said there is one. */
+    getNextPageParam: (last) => {
+      const meta = last?.meta ?? {};
+      const page = Number(meta.page);
+      const pages = Number(meta.pages);
+
+      return Number.isFinite(page) && Number.isFinite(pages) && page < pages ? page + 1 : undefined;
+    },
+    /* A new status is a new key, so the list starts at page one instead of
+         staying on page four of a two-page answer. */
     refetchInterval: LIVE_MS,
   });
 
-  const orders = data?.orders ?? [];
+  /* Every page the seller has asked for, in the order the server gave them. */
+  const pages = data?.pages ?? [];
+  const orders = pages.flatMap((page) => page?.orders ?? []);
+  /* The count says both numbers: a list that is all of them reads "13 من 13",
+     and one that is not reads "50 من 80". */
+  const total =
+    pages[0]?.meta && Number.isFinite(pages[0].meta.total) ? pages[0].meta.total : orders.length;
 
   return (
     <SellerLayout
@@ -116,15 +145,7 @@ export function OrdersScreen() {
         ) : (
           <Panel
             title={t('bo.orders.title')}
-            hint={
-              orders.length
-                ? status === 'all'
-                  ? t('bo.count.orders', { count: orders.length })
-                  : t('bo.orders.countFiltered', {
-                      count: t('bo.count.orders', { count: orders.length }),
-                    })
-                : null
-            }
+            hint={orders.length ? t('bo.count.ordersOf', { shown: orders.length, total }) : null}
           >
             {orders.length === 0 ? (
               <Empty
@@ -179,6 +200,22 @@ export function OrdersScreen() {
                 })}
               </ul>
             )}
+
+            {/* The rest of the shop's orders, one press away, in the same words
+                the storefront and the products panel use. */}
+            {hasNextPage ? (
+              <div className="mt-3 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                >
+                  {isFetchingNextPage ? t('bo.more.loading') : t('bo.more')}
+                </Button>
+              </div>
+            ) : null}
           </Panel>
         )}
       </div>

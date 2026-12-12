@@ -8,6 +8,7 @@ import { Empty, Panel } from '../../backoffice/Panel';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { SellerLayout } from '../SellerLayout';
+import { sellerMessage } from '../../../lib/sellerError';
 
 const REASON = {
   changed_mind: 'bo.ret.reason.changed_mind',
@@ -129,7 +130,7 @@ export function SellerReturnsScreen() {
           <Empty
             Icon={Undo2}
             title={t('bo.ret.loadFailed')}
-            hint={error.message || t('bo.ret.loadFailedHint')}
+            hint={sellerMessage(error, t, 'bo.ret.loadFailedHint')}
           />
         </Panel>
       ) : loading ? (
@@ -161,7 +162,9 @@ export function SellerReturnsScreen() {
                 <div>
                   <dt className="text-[11.5px] text-muted">{t('bo.ret.reversePaid')}</dt>
                   <dd className="text-[13.5px] text-body">
-                    {row.reverseShippingPaidBy === 'seller' ? t('bo.ret.shop') : t('bo.ret.customer')}
+                    {row.reverseShippingPaidBy === 'seller'
+                      ? t('bo.ret.shop')
+                      : t('bo.ret.customer')}
                   </dd>
                 </div>
                 <div>
@@ -236,12 +239,16 @@ export function SellerReturnsScreen() {
                       placeholder={t('bo.ret.amountPlaceholder')}
                       inputMode="decimal"
                       value={refund.amount}
-                      onChange={(event) => setRefund((row2) => ({ ...row2, amount: event.target.value }))}
+                      onChange={(event) =>
+                        setRefund((row2) => ({ ...row2, amount: event.target.value }))
+                      }
                     />
                     <select
                       className="rounded-sm border border-line bg-surface px-3 py-2 text-[13px] text-body"
                       value={refund.method}
-                      onChange={(event) => setRefund((row2) => ({ ...row2, method: event.target.value }))}
+                      onChange={(event) =>
+                        setRefund((row2) => ({ ...row2, method: event.target.value }))
+                      }
                     >
                       <option value="cash">{t('bo.ret.cash')}</option>
                       <option value="wallet">{t('bo.ret.wallet')}</option>
@@ -250,7 +257,9 @@ export function SellerReturnsScreen() {
                       className="rounded-sm border border-line bg-surface px-3 py-2 text-[13px] text-body"
                       placeholder={t('bo.ret.referencePlaceholder')}
                       value={refund.reference}
-                      onChange={(event) => setRefund((row2) => ({ ...row2, reference: event.target.value }))}
+                      onChange={(event) =>
+                        setRefund((row2) => ({ ...row2, reference: event.target.value }))
+                      }
                     />
                     <Button
                       type="button"

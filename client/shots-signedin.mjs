@@ -1,3 +1,4 @@
+/* global window, document, fetch, console, setTimeout */
 import express from 'express';
 import http from 'node:http';
 import path from 'node:path';

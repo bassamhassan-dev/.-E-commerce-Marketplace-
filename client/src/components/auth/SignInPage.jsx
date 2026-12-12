@@ -12,6 +12,12 @@ import { BrandMark } from '../BrandMark';
 import { BRAND } from '../../brand';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
+import { signin } from '../../lib/copy/signin';
+import { registerCopy } from '../../lib/copy';
+
+/* This screen's words come with its chunk: the storefront carries none of them. */
+registerCopy(signin);
+
 /** The server's codes, said the way a person would say them. */
 const MESSAGES = {
   INVALID_CREDENTIALS: 'signin.err.invalidCredentials',

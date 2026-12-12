@@ -29,26 +29,82 @@ import { Empty, Panel } from '../../backoffice/Panel';
  * that hides rows is worse than one that reads plainly.
  */
 const ACTIONS = {
-  'seller.application.approve': { label: { ar: 'قبل طلب بائع', en: 'Approved a seller application' }, Icon: BadgeCheck, tone: 'link' },
-  'seller.application.reject': { label: { ar: 'رفض طلب بائع', en: 'Rejected a seller application' }, Icon: CircleSlash, tone: 'danger' },
+  'seller.application.approve': {
+    label: { ar: 'قبل طلب بائع', en: 'Approved a seller application' },
+    Icon: BadgeCheck,
+    tone: 'link',
+  },
+  'seller.application.reject': {
+    label: { ar: 'رفض طلب بائع', en: 'Rejected a seller application' },
+    Icon: CircleSlash,
+    tone: 'danger',
+  },
   'seller.application.request-information': {
     label: { ar: 'طلب بيانات إضافية من بائع', en: 'Asked a seller for more details' },
     Icon: TriangleAlert,
     tone: 'gold',
   },
   'store.suspend': { label: { ar: 'وقف متجر', en: 'Suspended a shop' }, Icon: Ban, tone: 'danger' },
-  'store.reactivate': { label: { ar: 'رجّع متجر للعمل', en: 'Put a shop back to work' }, Icon: Store, tone: 'link' },
-  'product.hide': { label: { ar: 'خفى منتج من المتجر', en: 'Hid a product from the shop' }, Icon: EyeOff, tone: 'gold' },
-  'product.restore': { label: { ar: 'رجّع منتج للمتجر', en: 'Put a product back in the shop' }, Icon: Eye, tone: 'link' },
-  'commissionRate.create': { label: { ar: 'ظبط نسبة عمولة', en: 'Set a commission rate' }, Icon: Percent, tone: 'ink' },
-  'commissionPayment.create': { label: { ar: 'سجّل سداد عمولة', en: 'Recorded a commission payment' }, Icon: HandCoins, tone: 'ink' },
-  'remittance.reconcile': { label: { ar: 'طابق تحويل من شركة شحن', en: 'Reconciled a courier remittance' }, Icon: Scale, tone: 'link' },
-  'remittance.dispute': { label: { ar: 'فتح نزاع على تحويل', en: 'Opened a dispute on a remittance' }, Icon: TriangleAlert, tone: 'danger' },
-  'ledgerEntry.reverse': { label: { ar: 'عمل قيد عكسي', en: 'Posted a reversing entry' }, Icon: Undo2, tone: 'gold' },
-  'category.create': { label: { ar: 'أضاف تصنيف', en: 'Added a category' }, Icon: Shapes, tone: 'muted' },
-  'category.update': { label: { ar: 'عدّل تصنيف', en: 'Edited a category' }, Icon: Shapes, tone: 'muted' },
-  'category.delete': { label: { ar: 'حذف تصنيف', en: 'Deleted a category' }, Icon: Shapes, tone: 'muted' },
-  'promo.create': { label: { ar: 'أضاف كارت عرض', en: 'Added a promo card' }, Icon: Tag, tone: 'muted' },
+  'store.reactivate': {
+    label: { ar: 'رجّع متجر للعمل', en: 'Put a shop back to work' },
+    Icon: Store,
+    tone: 'link',
+  },
+  'product.hide': {
+    label: { ar: 'خفى منتج من المتجر', en: 'Hid a product from the shop' },
+    Icon: EyeOff,
+    tone: 'gold',
+  },
+  'product.restore': {
+    label: { ar: 'رجّع منتج للمتجر', en: 'Put a product back in the shop' },
+    Icon: Eye,
+    tone: 'link',
+  },
+  'commissionRate.create': {
+    label: { ar: 'ظبط نسبة عمولة', en: 'Set a commission rate' },
+    Icon: Percent,
+    tone: 'ink',
+  },
+  'commissionPayment.create': {
+    label: { ar: 'سجّل سداد عمولة', en: 'Recorded a commission payment' },
+    Icon: HandCoins,
+    tone: 'ink',
+  },
+  'remittance.reconcile': {
+    label: { ar: 'طابق تحويل من شركة شحن', en: 'Reconciled a courier remittance' },
+    Icon: Scale,
+    tone: 'link',
+  },
+  'remittance.dispute': {
+    label: { ar: 'فتح نزاع على تحويل', en: 'Opened a dispute on a remittance' },
+    Icon: TriangleAlert,
+    tone: 'danger',
+  },
+  'ledgerEntry.reverse': {
+    label: { ar: 'عمل قيد عكسي', en: 'Posted a reversing entry' },
+    Icon: Undo2,
+    tone: 'gold',
+  },
+  'category.create': {
+    label: { ar: 'أضاف تصنيف', en: 'Added a category' },
+    Icon: Shapes,
+    tone: 'muted',
+  },
+  'category.update': {
+    label: { ar: 'عدّل تصنيف', en: 'Edited a category' },
+    Icon: Shapes,
+    tone: 'muted',
+  },
+  'category.delete': {
+    label: { ar: 'حذف تصنيف', en: 'Deleted a category' },
+    Icon: Shapes,
+    tone: 'muted',
+  },
+  'promo.create': {
+    label: { ar: 'أضاف كارت عرض', en: 'Added a promo card' },
+    Icon: Tag,
+    tone: 'muted',
+  },
   /* The codes the server writes with an underscore, and the switches, which
      fell through to "إجراء على رف عروض": an audit row that says what it was
      done to but not what was done is not an audit row. */
@@ -59,10 +115,26 @@ const ACTIONS = {
   },
   /* The log records that a shelf's switch was changed, not which way, so the
      row says what it knows: the thing and the act, no invented direction. */
-  'user.role': { label: { ar: 'غيّر صلاحية حساب', en: 'Changed an account role' }, Icon: BadgeCheck, tone: 'gold' },
-  'dealBlock.set_active': { label: { ar: 'عدّل تشغيل رف عروض', en: 'Changed a deal shelf' }, Icon: Tag, tone: 'muted' },
-  'promo.set_active': { label: { ar: 'عدّل تشغيل كارت عرض', en: 'Changed a promo card' }, Icon: Tag, tone: 'muted' },
-  'promo.update': { label: { ar: 'عدّل كارت عرض', en: 'Edited a promo card' }, Icon: Tag, tone: 'muted' },
+  'user.role': {
+    label: { ar: 'غيّر صلاحية حساب', en: 'Changed an account role' },
+    Icon: BadgeCheck,
+    tone: 'gold',
+  },
+  'dealBlock.set_active': {
+    label: { ar: 'عدّل تشغيل رف عروض', en: 'Changed a deal shelf' },
+    Icon: Tag,
+    tone: 'muted',
+  },
+  'promo.set_active': {
+    label: { ar: 'عدّل تشغيل كارت عرض', en: 'Changed a promo card' },
+    Icon: Tag,
+    tone: 'muted',
+  },
+  'promo.update': {
+    label: { ar: 'عدّل كارت عرض', en: 'Edited a promo card' },
+    Icon: Tag,
+    tone: 'muted',
+  },
 };
 
 const VERBS = {
@@ -113,7 +185,11 @@ function describe(action) {
   const verb = VERBS[parts.pop()] ?? { ar: 'إجراء على', en: 'action on' };
   const noun = NOUNS[parts.join('.')] ?? NOUNS[parts[parts.length - 1]] ?? { ar: '', en: '' };
 
-  return { label: { ar: `${verb.ar} ${noun.ar}`.trim(), en: `${verb.en} ${noun.en}`.trim() }, Icon: CircleSlash, tone: 'muted' };
+  return {
+    label: { ar: `${verb.ar} ${noun.ar}`.trim(), en: `${verb.en} ${noun.en}`.trim() },
+    Icon: CircleSlash,
+    tone: 'muted',
+  };
 }
 
 /**

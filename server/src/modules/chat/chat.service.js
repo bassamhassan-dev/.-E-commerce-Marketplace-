@@ -31,7 +31,7 @@ function pairKey(first, second) {
  * is what clears it, on the same row, in the same step that marks the other
  * side's messages read.
  */
-export function createChatService({ imageStorage }) {
+export function createChatService({ imageStorage, notifier = null }) {
   /** The thread, from the caller's side, or a 404 that says nothing about it. */
   async function load({ user, conversationId }) {
     const conversation = await Conversation.findOne({
@@ -191,6 +191,19 @@ export function createChatService({ imageStorage }) {
       { arrayFilters: [{ 'peer.user': peer.user?._id ?? peer.user }], new: true },
     );
 
+    // The other side is told where they will see it. The socket already moves
+    // their badge; the row is what the bell reads when they were not looking.
+    if (notifier) {
+      const rows = await notifier.chatMessage({
+        conversation: updated ?? conversation,
+        message,
+        recipient: idOf(peer.user),
+        recipientRole: peer.user?.role === 'seller' ? 'seller' : 'customer',
+        senderName: user?.name ?? null,
+      });
+      notifier.dispatchAfterCommit(rows);
+    }
+
     return { message, conversation: updated ?? conversation };
   }
 
@@ -282,6 +295,12 @@ export function createChatService({ imageStorage }) {
       { _id: conversation._id, 'participants.user': me },
       { $set: { 'participants.$.unread': 0, 'participants.$.lastReadAt': now } },
     );
+
+    // Opening the thread is what clears the chat row standing for it, so the
+    // bell and the thread agree the moment the thread is read.
+    if (notifier) {
+      await notifier.markConversationRead({ user: me, conversationId: conversation._id });
+    }
 
     return { read: result.modifiedCount ?? 0, readAt: now };
   }

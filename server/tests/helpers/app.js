@@ -10,10 +10,13 @@ export function buildTestApp({
   supportsTransactions = true,
   extraRouters = [],
   googleVerifier,
+  // A test can hand in its own mailbox, for the times the point is what the API
+  // does when the mail server does not answer.
+  mailer: mailerOverride = null,
 } = {}) {
   const config = loadConfig({ ...process.env, ...env });
   const logger = createLogger({ log: { level: 'silent', pretty: false } });
-  const mailer = createMailer(config, logger);
+  const mailer = mailerOverride ?? createMailer(config, logger);
   const services = createServices({ config, logger, mailer, googleVerifier });
 
   const app = createApp({

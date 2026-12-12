@@ -18,6 +18,16 @@ export const app = {
     en: 'A page for sharing only: colours, type and components in one place. Shoppers never see it in the store, and it opens from this address.',
   },
   'app.backToStore': { ar: 'رجوع للمتجر', en: 'Back to the store' },
+  'app.startingTitle': { ar: 'جاري تشغيل المتجر', en: 'The store is starting' },
+  'app.startingBody': {
+    ar: 'المتجر كان واقف شوية وبيصحى دلوقتي. أول ما يجهز هتلاقي كل حاجة زي ما هي.',
+    en: 'The shop was idle and is waking up. Everything will be here as soon as it is ready.',
+  },
+  'app.startingRetry': { ar: 'حاول تاني', en: 'Try again' },
+  'app.startingAuto': {
+    ar: 'بنحاول لوحدنا كل شوية، مش محتاج تعمل حاجة.',
+    en: 'It retries by itself every few seconds, so there is nothing to do.',
+  },
   'grid.loadFailed': { ar: 'تعذّر تحميل المنتجات.', en: 'Products could not be loaded.' },
   'section.shelvesFailed': {
     ar: 'الرفوف مش راضية تتحمّل دلوقتي. باقي الصفحة شغالة عادي.',

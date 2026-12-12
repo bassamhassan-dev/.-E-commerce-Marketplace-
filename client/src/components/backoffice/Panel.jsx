@@ -7,7 +7,10 @@ import { cn } from '../../lib/utils';
 export function Panel({ title, hint, action, children, className, bodyClassName }) {
   return (
     <section
-      className={cn('flex min-w-0 flex-col rounded-md border border-line bg-surface shadow-1', className)}
+      className={cn(
+        'flex min-w-0 flex-col rounded-md border border-line bg-surface shadow-1',
+        className,
+      )}
     >
       {title ? (
         <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
@@ -15,7 +18,9 @@ export function Panel({ title, hint, action, children, className, bodyClassName 
             <h2 className="font-head text-[13.5px] font-extrabold leading-tight text-body">
               {title}
             </h2>
-            {hint ? <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{hint}</p> : null}
+            {hint ? (
+              <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{hint}</p>
+            ) : null}
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}
         </header>
@@ -38,7 +43,9 @@ export function Empty({ Icon, title, hint, action }) {
         </span>
       ) : null}
       <p className="font-head text-[12.5px] font-extrabold text-body">{title}</p>
-      {hint ? <p className="max-w-[34ch] text-[11.5px] leading-relaxed text-muted">{hint}</p> : null}
+      {hint ? (
+        <p className="max-w-[34ch] text-[11.5px] leading-relaxed text-muted">{hint}</p>
+      ) : null}
       {action ? <div className="mt-1.5">{action}</div> : null}
     </div>
   );

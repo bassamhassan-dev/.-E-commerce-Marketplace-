@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { request } from './api';
+import { earlyBody } from './early-data';
 import { FOOTER_COLUMNS, HERO_SLIDES, NAV_LINKS, PAY_METHODS, TRUST_ITEMS } from '../data/sample';
 
 /** The footer's own line, kept here so a site nobody customised reads the same. */
@@ -102,6 +103,22 @@ export function mergeSiteSettings(stored) {
 export const SITE_SETTINGS_KEY = ['site-settings'];
 
 /**
+ * The row the boot script in index.html already asked for.
+ *
+ * `request` unwraps `{ data }` and the boot holds the whole body, so the early
+ * one is unwrapped here: both arrive as the row itself, and a page whose boot
+ * never ran asks exactly as it did before.
+ */
+export const BOOT_SETTINGS_PATH = '/api/v1/settings';
+
+export async function loadSiteSettings() {
+  const early = await earlyBody('settings');
+  if (early && early.data !== undefined) return early.data;
+
+  return request(BOOT_SETTINGS_PATH, { auth: false });
+}
+
+/**
  * The admin's copy, read once and shared.
  *
  * Header, footer, hero and trust strip all read the same row and mount at the
@@ -112,10 +129,7 @@ export const SITE_SETTINGS_KEY = ['site-settings'];
 export function useSiteSettings() {
   const { data } = useQuery({
     queryKey: SITE_SETTINGS_KEY,
-    queryFn: () =>
-      request('/api/v1/settings', { auth: false }).then((payload) =>
-        mergeSiteSettings(payload?.settings),
-      ),
+    queryFn: () => loadSiteSettings().then((payload) => mergeSiteSettings(payload?.settings)),
     placeholderData: DEFAULT_SITE_SETTINGS,
     staleTime: 5 * 60 * 1000,
   });

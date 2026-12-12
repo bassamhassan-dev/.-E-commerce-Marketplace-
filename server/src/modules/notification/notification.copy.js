@@ -129,3 +129,30 @@ export function shipmentStatusCopy(rawData) {
     html: emailHtml({ title, body, orderNumber: data.orderNumber }),
   };
 }
+
+/**
+ * The email a seller gets when the account their money lands in changes.
+ *
+ * It carries the masked number and no order, because it is not about a parcel:
+ * it is the one message that tells a seller something moved that they did not
+ * move, while there is still time to stop it.
+ */
+export function payoutChangedCopy({ storeName, masked }) {
+  const title = 'حساب التحصيل اتغيّر';
+  const body =
+    `حساب التحصيل بتاع ${isolate(storeName)} بقى ${isolate(masked)}، والفلوس هتتحول عليه من الطلب اللي بعده.` +
+    ' لو مش انت اللي غيرته، غيّر كلمة السر على طول وكلّم فريق دكان.';
+
+  return {
+    subject: title,
+    title,
+    body,
+    text: body,
+    html: `
+    <div dir="rtl" style="font-family: system-ui, sans-serif; line-height: 1.8">
+      <h2 style="margin: 0 0 8px">${title}</h2>
+      <p style="margin: 0">${body}</p>
+    </div>
+  `.trim(),
+  };
+}

@@ -238,6 +238,10 @@ export const OPERATIONS = {
     summary: "The account's notifications",
     returns: 'one page of notifications, newest first.',
   },
+  'GET /notifications/badges': {
+    summary: 'Every counter the signed-in account sees',
+    returns: "the counters for the bell, the messages and the rail, shaped by the caller's role.",
+  },
   'GET /notifications/unread-count': {
     summary: 'How many notifications are unread',
     returns: 'the unread count for the header bell.',
@@ -359,6 +363,12 @@ export const OPERATIONS = {
   'PATCH /seller/application': {
     summary: 'Edit an application that is still being reviewed',
     returns: 'the updated application.',
+  },
+  'PATCH /seller/payout': {
+    summary: 'Change where the money goes',
+    description:
+      'Its own write, so an approved seller can still move the account. Needs the password on file.',
+    returns: 'the application with the payout account masked.',
   },
   'GET /seller/overview': {
     summary: 'The shop at a glance',

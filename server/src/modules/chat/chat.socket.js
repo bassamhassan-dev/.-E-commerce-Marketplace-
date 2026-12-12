@@ -20,7 +20,7 @@ export const SOCKET_PATH = '/socket.io';
  * room is joined only after the service confirms the account is a participant,
  * so a guessed conversation id gets nothing.
  */
-export function attachChatSocket({ server, config, logger, service, events }) {
+export function attachChatSocket({ server, config, logger, service, events, notificationEvents = null }) {
   const io = new Server(server, {
     path: SOCKET_PATH,
     // The app's own origins, the same list the REST API allows.
@@ -72,6 +72,9 @@ export function attachChatSocket({ server, config, logger, service, events }) {
   });
 
   events.attach(io);
+  // The bell rides the same connection and the same per-account room, under its
+  // own event name: one socket for the whole app, not a second one for badges.
+  notificationEvents?.attach(io);
   logger.info({ path: SOCKET_PATH }, 'chat socket gateway listening');
 
   return io;

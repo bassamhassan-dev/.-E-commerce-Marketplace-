@@ -19,6 +19,7 @@ export function sellerAttention(dashboard, t) {
   if (needsAction.toConfirm > 0) {
     items.push({
       key: 'confirm',
+      href: '/seller/orders',
       Icon: ClipboardCheck,
       tone: 'gold',
       count: formatCount(needsAction.toConfirm),
@@ -30,6 +31,7 @@ export function sellerAttention(dashboard, t) {
   if (needsAction.toShip > 0) {
     items.push({
       key: 'ship',
+      href: '/seller/orders',
       Icon: Truck,
       tone: 'link',
       count: formatCount(needsAction.toShip),
@@ -41,6 +43,7 @@ export function sellerAttention(dashboard, t) {
   if (overview.returns.awaitingDecision > 0) {
     items.push({
       key: 'returns',
+      href: '/seller/returns',
       Icon: RotateCcw,
       tone: 'danger',
       count: formatCount(overview.returns.awaitingDecision),
@@ -52,6 +55,7 @@ export function sellerAttention(dashboard, t) {
   if (money.disputed.total.amount > 0) {
     items.push({
       key: 'disputed',
+      href: '/seller/orders',
       Icon: TriangleAlert,
       tone: 'danger',
       count: formatMoney(money.disputed.total, { compact: true }),
@@ -63,6 +67,7 @@ export function sellerAttention(dashboard, t) {
   if (catalog.outOfStock > 0) {
     items.push({
       key: 'stock',
+      href: '/seller/products',
       Icon: PackageX,
       tone: 'gold',
       count: formatCount(catalog.outOfStock),

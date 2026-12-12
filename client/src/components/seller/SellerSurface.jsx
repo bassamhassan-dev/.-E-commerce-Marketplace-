@@ -10,6 +10,13 @@ import { ChatPage } from '../chat/ChatPage';
 import { SellerLayout } from './SellerLayout';
 import { SellerGate } from './SellerGate';
 
+import { backoffice } from '../../lib/copy/backoffice';
+import { sellerImport } from '../../lib/copy/sellerImport';
+import { registerCopy } from '../../lib/copy';
+
+/* This screen's words come with its chunk: the storefront carries none of them. */
+registerCopy(backoffice, sellerImport);
+
 /**
  * The shop's panel, routed in one place.
  *

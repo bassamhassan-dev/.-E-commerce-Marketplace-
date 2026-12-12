@@ -7,9 +7,9 @@ import tailwindcss from '@tailwindcss/vite';
 /**
  * The page's own Content-Security-Policy, written to the built HTML.
  *
- * It names exactly what the app loads: its own bundle and styles, the one
- * inline theme script (by hash, so editing that script means updating this
- * file), Google's sign-in script and frame, Cloudinary photos, and the API.
+ * It names exactly what the app loads: its own bundle and styles, the inline
+ * scripts in index.html (each by hash, so editing one means this file recomputes
+ * it), Google's sign-in script and frame, Cloudinary photos, and the API.
  * `style-src` has to allow inline styles because the components set style
  * attributes at runtime.
  */
@@ -17,8 +17,12 @@ function contentSecurityPolicy() {
   return {
     name: 'dokkan-csp',
     transformIndexHtml(html) {
-      const inline = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
-      const hash = `'sha256-${createHash('sha256').update(inline).digest('base64')}'`;
+      // Every inline script, not the first one: index.html holds three (theme,
+      // language, and the first-screen reads), and a policy that names one hash
+      // blocks the other two silently.
+      const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+        (match) => `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`,
+      );
       const api = new URL(process.env.VITE_API_URL || 'http://localhost:4000').origin;
       // The chat socket is a different scheme on the same host and port, and a
       // policy that allows https does not allow wss.
@@ -26,7 +30,7 @@ function contentSecurityPolicy() {
 
       const policy = [
         "default-src 'self'",
-        `script-src 'self' ${hash} https://accounts.google.com`,
+        `script-src 'self' ${hashes.join(' ')} https://accounts.google.com`,
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: https://res.cloudinary.com",
         "font-src 'self' data:",

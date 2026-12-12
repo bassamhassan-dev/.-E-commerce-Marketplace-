@@ -35,6 +35,7 @@ export const SELLER_NAV = [
       },
       {
         key: 'orders',
+        badge: 'orders',
         route: 'seller-orders',
         href: '/seller/orders',
         label: 'bo.nav.orders',
@@ -53,6 +54,7 @@ export const SELLER_NAV = [
       },
       {
         key: 'returns',
+        badge: 'returns',
         route: 'seller-returns',
         href: '/seller/returns',
         label: 'bo.nav.returns',
@@ -62,6 +64,7 @@ export const SELLER_NAV = [
       },
       {
         key: 'products',
+        badge: 'products',
         route: 'seller-products',
         href: '/seller/products',
         label: 'bo.nav.products',
@@ -80,6 +83,7 @@ export const SELLER_NAV = [
       },
       {
         key: 'messages',
+        badge: 'messages',
         route: 'seller-messages',
         href: '/seller/messages',
         label: 'bo.nav.messages',

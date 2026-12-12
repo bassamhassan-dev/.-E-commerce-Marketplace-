@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 describe('the session', () => {
-  it('is anonymous when there is no stored session and the refresh cookie is refused', async () => {
+  it('is anonymous without asking the API when this browser has never signed in', async () => {
     request.mockRejectedValue(unauthorized());
 
     const { result } = mount();
@@ -42,6 +42,18 @@ describe('the session', () => {
 
     await waitFor(() => expect(result.current.status).toBe('anonymous'));
     expect(result.current.isSignedIn).toBe(false);
+    /* No stored session and no sign-in marker means no cookie to renew: the
+       boot exchange used to run anyway and collect a 401 on every cold load. */
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('asks for a renewal when this browser has signed in before, and stays anonymous when it is refused', async () => {
+    window.localStorage.setItem('dokkan-has-session-v1', '1');
+    request.mockRejectedValue(unauthorized());
+
+    const { result } = mount();
+
+    await waitFor(() => expect(result.current.status).toBe('anonymous'));
     expect(request).toHaveBeenCalledWith('/api/v1/auth/refresh', { method: 'POST', auth: false });
     expect(request).not.toHaveBeenCalledWith('/api/v1/auth/me');
   });
@@ -85,7 +97,6 @@ describe('the session', () => {
   });
 
   it('signs in, registers and signs in with Google through the matching routes, and adopts the session', async () => {
-    request.mockRejectedValueOnce(unauthorized());
     const { result } = mount();
     await waitFor(() => expect(result.current.status).toBe('anonymous'));
 
@@ -125,7 +136,6 @@ describe('the session', () => {
   });
 
   it('leaves the visitor anonymous when sign-in is refused, and surfaces the server\'s code', async () => {
-    request.mockRejectedValueOnce(unauthorized());
     const { result } = mount();
     await waitFor(() => expect(result.current.status).toBe('anonymous'));
 

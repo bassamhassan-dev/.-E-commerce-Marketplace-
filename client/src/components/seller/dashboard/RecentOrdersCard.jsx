@@ -20,10 +20,7 @@ export function RecentOrdersCard({ orders }) {
   const t = useCopy();
 
   return (
-    <Panel
-      title={t('bo.dash.recent')}
-      hint={orders.length ? t('bo.dash.recentHint') : null}
-    >
+    <Panel title={t('bo.dash.recent')} hint={orders.length ? t('bo.dash.recentHint') : null}>
       {orders.length === 0 ? (
         <Empty
           Icon={ShoppingBag}

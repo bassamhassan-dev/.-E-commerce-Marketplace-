@@ -9,6 +9,7 @@ import { Button } from '../../ui/button';
 import { Panel } from '../../backoffice/Panel';
 import { Area, Field, Picker } from './fields';
 import { Problem } from './problem';
+import { WRITE_PROBLEM_COPY, writeProblemFor } from './writeProblem';
 
 /** The category tree, flattened into what a select can show. */
 export function categoryOptions(nodes, depth = 0) {
@@ -96,9 +97,9 @@ export function BasicsPanel({ product, categories, onSaved }) {
       setDescription(written.ar);
       if (written.en) setDescriptionEn(written.en);
     } catch (error) {
-      /* A spent quota and a broken key both arrive as AI_UNAVAILABLE, and the
-         seller deserves to know it is the writing service and not their form. */
-      setWriteProblem(error?.code === 'AI_UNAVAILABLE' ? 'unavailable' : 'failed');
+      /* A spent quota and a broken key both arrive as AI_UNAVAILABLE; a field
+         the seller still has to fill is a different sentence. */
+      setWriteProblem(writeProblemFor(error));
     } finally {
       setWriting(false);
     }
@@ -156,7 +157,7 @@ export function BasicsPanel({ product, categories, onSaved }) {
           />
           {writeProblem ? (
             <p className="mt-1.5 text-[11.5px] leading-relaxed text-danger" role="status">
-              {writeProblem === 'unavailable' ? t('bo.ed.aiUnavailable') : t('bo.ed.writeFailed')}
+              {t(WRITE_PROBLEM_COPY[writeProblem] ?? 'bo.ed.writeFailed')}
             </p>
           ) : null}
         </div>
