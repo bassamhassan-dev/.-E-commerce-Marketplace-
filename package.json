@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Multi-vendor e-commerce marketplace (Egypt) - monorepo. Server only for now.",
+  "description": "Multi-vendor e-commerce marketplace (Egypt): the API and the storefront client, in one monorepo.",
   "engines": {
     "node": ">=22.0.0"
   },
