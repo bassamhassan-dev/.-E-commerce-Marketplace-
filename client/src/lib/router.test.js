@@ -23,6 +23,8 @@ describe('matchRoute', () => {
     ['/checkout', 'checkout', {}],
     ['/orders', 'orders', {}],
     ['/orders/abc123', 'order', { id: 'abc123' }],
+    ['/returns', 'returns', {}],
+    ['/returns/abc123', 'return', { id: 'abc123' }],
     ['/account', 'account', {}],
     ['/wishlist', 'wishlist', {}],
     ['/messages', 'messages', {}],
@@ -61,7 +63,7 @@ describe('matchRoute', () => {
     expect(matchRoute('/orders/a%20b?x=1')).toEqual({ name: 'order', id: 'a b' });
   });
 
-  it('does not let one screen\'s path fall into another\'s', () => {
+  it("does not let one screen's path fall into another's", () => {
     expect(matchRoute('/admin/orders/o1/extra').name).toBe('unknown');
     expect(matchRoute('/admin-users').name).toBe('unknown');
     expect(matchRoute('/seller/products/new/x').name).toBe('unknown');
