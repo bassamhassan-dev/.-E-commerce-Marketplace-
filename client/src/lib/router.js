@@ -25,6 +25,7 @@ export const HOME = '/';
 
 const ADMIN_PROMOS = /^\/admin\/promos(?:\/([^/]+))?\/?$/;
 const ORDER_DETAIL = /^\/orders\/([^/]+)\/?$/;
+const RETURN_DETAIL = /^\/returns\/([^/]+)\/?$/;
 const CONVERSATION = /^\/messages\/([^/]+)\/?$/;
 const ADMIN_BLOCKS = /^\/admin\/merch\/blocks(?:\/([^/]+))?\/?$/;
 const ADMIN_COUPONS = /^\/admin\/coupons\/?$/;
@@ -177,6 +178,14 @@ const ROUTES = [
       return found ? { id: decodeURIComponent(found[1]) } : null;
     },
   },
+  {
+    name: 'return',
+    match: (path) => {
+      const found = RETURN_DETAIL.exec(path);
+      return found ? { id: decodeURIComponent(found[1]) } : null;
+    },
+  },
+  { name: 'returns', match: (path) => (path === '/returns' || path === '/returns/' ? {} : null) },
   { name: 'account', match: (path) => (path === '/account' || path === '/account/' ? {} : null) },
   { name: 'orders', match: (path) => (path === '/orders' || path === '/orders/' ? {} : null) },
   { name: 'checkout', match: (path) => (/^\/checkout\/?$/.test(path) ? {} : null) },

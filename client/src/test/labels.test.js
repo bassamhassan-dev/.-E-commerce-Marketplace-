@@ -16,6 +16,7 @@ import { home } from '../lib/copy/home';
 import { orders } from '../lib/copy/orders';
 import { photoSearch } from '../lib/copy/photoSearch';
 import { product } from '../lib/copy/product';
+import { returns } from '../lib/copy/returns';
 import { sellerImport } from '../lib/copy/sellerImport';
 import { shell } from '../lib/copy/shell';
 import { signin } from '../lib/copy/signin';
@@ -43,6 +44,7 @@ const COPY = {
   ...product,
   ...photoSearch,
   ...orders,
+  ...returns,
   ...signin,
 };
 

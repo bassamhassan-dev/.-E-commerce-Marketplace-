@@ -34,6 +34,7 @@ export const header = {
   'header.returns': { ar: 'الإرجاع', en: 'Returns' },
   'header.dashboard': { ar: 'لوحة التحكم', en: 'Dashboard' },
   'header.orders': { ar: 'الطلبات', en: 'Orders' },
+  'header.returns': { ar: 'مرتجعاتي', en: 'My returns' },
   'header.ordersOneLine': { ar: 'الإرجاع والطلبات', en: 'Returns and orders' },
   'header.signIn': { ar: 'تسجيل الدخول', en: 'Sign in' },
   'header.messages': { ar: 'الرسائل', en: 'Messages' },

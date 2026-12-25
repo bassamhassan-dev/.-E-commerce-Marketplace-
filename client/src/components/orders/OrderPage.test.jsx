@@ -4,10 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../api/account', () => ({ loadOrder: vi.fn() }));
 vi.mock('../../api/orders', () => ({ cancelOrder: vi.fn() }));
+vi.mock('../../api/returns', () => ({ loadReturns: vi.fn(), openReturn: vi.fn() }));
 vi.mock('./ReviewBlock', () => ({ ReviewBlock: () => null }));
 
 const { loadOrder } = await import('../../api/account');
 const { cancelOrder } = await import('../../api/orders');
+const { loadReturns } = await import('../../api/returns');
 const { orderMoney } = await import('../../lib/orderStatus');
 const { ApiError } = await import('../../lib/api');
 const { OrderPage } = await import('./OrderPage');
@@ -29,7 +31,15 @@ const ORDER = (over = {}) => ({
       number: 'DK-1001-A',
       status: 'pending',
       store: { name: { ar: 'النور', en: 'Al Nour' } },
-      items: [{ sku: 'SKU-1', name: { ar: 'سماعة', en: 'Headphones' }, quantity: 2, unitPrice: money(250), lineTotal: money(500) }],
+      items: [
+        {
+          sku: 'SKU-1',
+          name: { ar: 'سماعة', en: 'Headphones' },
+          quantity: 2,
+          unitPrice: money(250),
+          lineTotal: money(500),
+        },
+      ],
       shippingFee: money(30),
       total: money(530),
     },
@@ -38,10 +48,13 @@ const ORDER = (over = {}) => ({
 });
 
 const onBack = vi.fn();
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  loadReturns.mockResolvedValue({ returns: [], meta: null });
+});
 
 describe('one order', () => {
-  it('shows the number, the items, the shipping, the address and the server\'s total', async () => {
+  it("shows the number, the items, the shipping, the address and the server's total", async () => {
     loadOrder.mockResolvedValue(ORDER());
     render(<OrderPage orderId="o1" onBack={onBack} />);
 
@@ -108,7 +121,9 @@ describe('one order', () => {
     });
 
     it('says it is too late when the shop has already started', async () => {
-      cancelOrder.mockRejectedValue(new ApiError('x', { status: 409, code: 'ORDER_NOT_CANCELLABLE' }));
+      cancelOrder.mockRejectedValue(
+        new ApiError('x', { status: 409, code: 'ORDER_NOT_CANCELLABLE' }),
+      );
       const user = await open(ORDER());
 
       await user.click(screen.getByRole('button', { name: 'أكد الإلغاء' }));

@@ -10,6 +10,7 @@ import {
   Menu,
   MessageCircle,
   Package,
+  Undo2,
   Search,
   ShoppingCart,
   Sun,
@@ -472,7 +473,11 @@ export function Header({
                 title={t('header.dashboard')}
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-pill border border-gold/55 px-3 font-head text-[12.5px] font-extrabold text-gold transition-colors hover:bg-gold/15 max-[560px]:h-9 max-[560px]:w-9 max-[560px]:justify-center max-[560px]:px-0"
               >
-                <LayoutDashboard className="h-[17px] w-[17px]" strokeWidth={1.9} aria-hidden="true" />
+                <LayoutDashboard
+                  className="h-[17px] w-[17px]"
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                />
                 <span className="max-[560px]:hidden">{t('header.dashboard')}</span>
               </a>
             ) : null}
@@ -529,6 +534,12 @@ export function Header({
                     <Package className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                     {t('header.orders')}
                   </MenuItem>
+                  {isSignedIn ? (
+                    <MenuItem onClick={() => navigate('/returns')}>
+                      <Undo2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                      {t('header.returns')}
+                    </MenuItem>
+                  ) : null}
                   {isSignedIn ? (
                     <MenuItem onClick={() => navigate('/messages')}>
                       <MessageCircle className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
@@ -690,7 +701,11 @@ export function Header({
                   onClick={() => setNavOpen(false)}
                   className="flex items-center gap-2 rounded-sm px-3 py-2.5 font-head text-[13.5px] font-extrabold text-gold hover:bg-white/10"
                 >
-                  <Zap className="h-4 w-4 fill-gold text-gold" strokeWidth={1.7} aria-hidden="true" />
+                  <Zap
+                    className="h-4 w-4 fill-gold text-gold"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
                   {t('header.deals')}
                 </a>
                 {site.nav.map((link) => (

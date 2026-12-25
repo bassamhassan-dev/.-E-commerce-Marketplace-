@@ -3,6 +3,7 @@ import { ArrowRight, ExternalLink, MapPin, Phone, Truck } from 'lucide-react';
 
 import { loadOrder } from '../../api/account';
 import { cancelOrder } from '../../api/orders';
+import { loadReturns } from '../../api/returns';
 import { useCopy } from '../../lib/copy';
 import { nameOf, toDigits } from '../../lib/format';
 import {
@@ -14,6 +15,7 @@ import {
 } from '../../lib/orderStatus';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
+import { ReturnAction } from '../returns/ReturnAction';
 import { ReviewBlock } from './ReviewBlock';
 import { StatusTrail } from './StatusTrail';
 import { imageUrl } from '../../lib/image';
@@ -52,7 +54,7 @@ function StatusBadge({ status }) {
   );
 }
 
-function SellerCard({ seller }) {
+function SellerCard({ seller, existing, onOpened }) {
   const t = useCopy();
   const store = nameOf(seller.store?.name) || t('order.storeFallback');
   const shipment = seller.shipment;
@@ -72,7 +74,10 @@ function SellerCard({ seller }) {
         {seller.items.map((item, index) => (
           <li key={`${item.sku}-${index}`} className="flex items-center gap-3 px-4 py-3">
             <img
-              src={imageUrl(item.image, 'thumb') || 'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg'}
+              src={
+                imageUrl(item.image, 'thumb') ||
+                'https://res.cloudinary.com/yjarka40/image/upload/dokkan/img/p-headphones.jpg'
+              }
               alt=""
               width={56}
               height={56}
@@ -140,6 +145,8 @@ function SellerCard({ seller }) {
             ) : null}
           </div>
         ) : null}
+
+        <ReturnAction seller={seller} existing={existing} onOpened={onOpened} />
       </footer>
     </section>
   );
@@ -174,7 +181,9 @@ function AddressCard({ order }) {
         </p>
       ) : null}
       {address.notes ? (
-        <p className="mt-1.5 text-[12.5px] text-muted">{t('order.notes', { notes: address.notes })}</p>
+        <p className="mt-1.5 text-[12.5px] text-muted">
+          {t('order.notes', { notes: address.notes })}
+        </p>
       ) : null}
     </section>
   );
@@ -219,9 +228,7 @@ function CancelPanel({ order, onDone }) {
       {confirming ? (
         <div className="flex flex-col gap-3">
           <p className="text-[13.5px] font-extrabold">{t('order.confirmCancel')}</p>
-          <p className="text-[12.5px] leading-[1.8] text-muted">
-            {t('order.cancelBody')}
-          </p>
+          <p className="text-[12.5px] leading-[1.8] text-muted">{t('order.cancelBody')}</p>
           <label className="flex flex-col gap-1 text-[12.5px] font-bold">
             {t('order.cancelReason')}
             <textarea
@@ -277,6 +284,34 @@ function CancelPanel({ order, onDone }) {
 export function OrderPage({ orderId, onBack }) {
   const t = useCopy();
   const [state, setState] = useState({ loading: true, order: null, error: null });
+  const [returnsBySellerOrder, setReturnsBySellerOrder] = useState({});
+
+  /**
+   * The returns this buyer already opened, so a parcel that has one shows it
+   * instead of an action that would only be refused. A failure here is silent
+   * on purpose: the order itself still reads, and the server refuses a second
+   * return anyway.
+   */
+  const loadMyReturns = useCallback(() => {
+    let alive = true;
+
+    loadReturns({ limit: 50 })
+      .then(({ returns: rows }) => {
+        if (!alive) return;
+        const map = {};
+        for (const row of rows) {
+          if (row.sellerOrder?.id) map[row.sellerOrder.id] = row;
+        }
+        setReturnsBySellerOrder(map);
+      })
+      .catch(() => {});
+
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => loadMyReturns(), [loadMyReturns]);
 
   const load = useCallback(() => {
     let alive = true;
@@ -377,7 +412,12 @@ export function OrderPage({ orderId, onBack }) {
 
         <div className="grid gap-3">
           {order.sellers.map((seller) => (
-            <SellerCard key={seller.id} seller={seller} />
+            <SellerCard
+              key={seller.id}
+              seller={seller}
+              existing={returnsBySellerOrder[seller.id] ?? null}
+              onOpened={loadMyReturns}
+            />
           ))}
         </div>
 
